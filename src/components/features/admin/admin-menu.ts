@@ -40,7 +40,9 @@ export const ADMIN_MENU: {
                 permission: "orders.manage",
                 count: ["to_deliver"],
             },
-            { href: "/admin/game-delivery", icon: "gamepad-2", label: "คิวเติมเกม", permission: "orders.manage" },
+            // เติมเกมผ่าน wePAY: เชื่อมต่อ/ยอดเงิน/นำเข้าเกม (app/admin/game-topup) + คิวงาน (app/admin/game-delivery)
+            { href: "/admin/game-topup", icon: "gamepad-2", label: "เติมเกม (wePAY)", permission: "orders.manage" },
+            { href: "/admin/game-delivery", icon: "gamepad-2", label: "คิวเติมเกม", permission: "orders.manage", count: ["game_review"] },
             {
                 href: "/admin/payments",
                 icon: "credit-card",

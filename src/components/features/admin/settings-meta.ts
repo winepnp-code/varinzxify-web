@@ -15,7 +15,7 @@ export const SETTING_GROUPS = {
         "home_text",
         "legal",
     ],
-    system: ["slip_verify", "tax", "star_rules"],
+    system: ["slip_verify", "tax", "game_topup", "star_rules"],
 } as const;
 
 export const SETTING_META: Record<
@@ -157,6 +157,15 @@ export const SETTING_META: Record<
             seller_address: "ที่อยู่",
         },
         long: ["seller_address"],
+    },
+    game_topup: {
+        title: "เติมเกม (wePAY)",
+        hint: "เปิดขายจริงได้เมื่อตั้ง WEPAY_USERNAME / WEPAY_PASSWORD / WEPAY_CALLBACK_SECRET ในเซิร์ฟเวอร์ API แล้ว · นำเข้าเกมที่ /admin/game-topup · ไม่แสดงหน้าร้าน",
+        fields: {
+            enabled: "เปิดขายเติมเกมจริง",
+            markup_percent: "% กำไรจากราคาทุน (ใช้ตอนนำเข้า/อัปเดตเกม)",
+            review_after_minutes: "รอผลจาก wePAY นานเกิน (นาที) → ส่งให้ทีมงานตรวจ",
+        },
     },
     star_rules: {
         title: "กติกาสะสมดาว",

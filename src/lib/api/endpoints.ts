@@ -20,6 +20,7 @@ import type { categoryService } from "@api/modules/categories";
 import type { couponService } from "@api/modules/coupons";
 import type { inventoryService } from "@api/modules/inventory";
 import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
+import type { gameTopupService } from "@api/modules/game-topup";
 import type { taxService } from "@api/modules/invoices";
 import type { membershipService } from "@api/modules/memberships";
 import type { notificationService } from "@api/modules/notifications";
@@ -136,6 +137,23 @@ export const taxApi = {
     resend: (id: string) => api.post<R<typeof taxService.resend>>(`/admin/tax/requests/${seg(id)}/resend`, {}),
 };
 
+/**
+ * ช่องทางเติมเกม (wePAY) → API varinzxify-api/src/modules/game-topup (README.md)
+ * หน้าร้าน /games, /games/[slug], /games/orders/[id] · หลังบ้าน /admin/game-topup, /admin/game-delivery
+ */
+export const gameTopupApi = {
+    games: () => api.get<R<typeof gameTopupService.games>>("/game-topup/games"),
+    game: (slug: string) => api.get<R<typeof gameTopupService.game>>(`/game-topup/games/${seg(slug)}`),
+    order: (input: unknown) => api.post<R<typeof gameTopupService.order>>("/game-topup/orders", input),
+    status: (id: string) => api.get<R<typeof gameTopupService.status>>(`/game-topup/orders/${seg(id)}`),
+    /* หลังบ้าน */
+    provider: () => api.get<R<typeof gameTopupService.provider>>("/admin/game-topup/provider"),
+    catalog: () => api.get<R<typeof gameTopupService.catalog>>("/admin/game-topup/catalog"),
+    importGame: (input: unknown) => api.post<R<typeof gameTopupService.importGame>>("/admin/game-topup/import", input),
+    jobAction: (item: string, input: { action: "retry" | "succeed" | "refund"; note?: string }) =>
+        api.post<R<typeof gameTopupService.jobAction>>(`/admin/game-topup/jobs/${seg(item)}`, input),
+};
+
 /* ---------- back office ---------- */
 export interface ResourceMeta {
     key: string;
@@ -147,7 +165,8 @@ export interface ResourceMeta {
 }
 
 export const adminApi = {
-    gameDeliveryQueue: () => api.get<R<typeof gameDeliveryQueue>>("/admin/game-delivery"),
+    gameDeliveryQueue: (recent = false) =>
+        api.get<R<typeof gameDeliveryQueue>>("/admin/game-delivery", recent ? { recent: "1" } : undefined),
     runGameDelivery: () => api.post<R<typeof runGameDelivery>>("/admin/game-delivery/run"),
     dashboard: () => api.get<R<typeof adminService.dashboard>>("/admin/dashboard"),
     salesSeries: (days = 14) => api.get<R<typeof adminService.salesSeries>>("/admin/sales-series", { days }),

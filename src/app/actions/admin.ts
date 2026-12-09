@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { adminApi, taxApi } from "@/lib/api/endpoints";
+import { adminApi, gameTopupApi, taxApi } from "@/lib/api/endpoints";
 
 import { run } from "./result";
 
@@ -304,6 +304,27 @@ export async function stockImportForm(variantId: string, v: V) {
 export async function runGameDeliveryQueue() {
     return run(async () => {
         await adminApi.runGameDelivery();
+        revalidatePath("/admin/game-delivery");
+    });
+}
+/* ---------- เติมเกม wePAY (หน้า /admin/game-topup และ /admin/game-delivery) ---------- */
+/** นำเข้า/อัปเดตเกมจาก wePAY เป็นสินค้า → API POST /admin/game-topup/import */
+export async function importGameTopup(input: {
+    company_id: string;
+    category_id?: string;
+    markup_percent?: number;
+    status?: "draft" | "active";
+}) {
+    return run(async () => {
+        const r = await gameTopupApi.importGame(input);
+        revalidatePath("/admin/game-topup");
+        return r;
+    });
+}
+/** งานเติมเกมที่ค้างตรวจ: ลองใหม่ / ยืนยันสำเร็จ / คืนเงิน → API POST /admin/game-topup/jobs/:item */
+export async function gameTopupJobAction(item: string, action: "retry" | "succeed" | "refund", note?: string) {
+    return run(async () => {
+        await gameTopupApi.jobAction(item, { action, note });
         revalidatePath("/admin/game-delivery");
     });
 }

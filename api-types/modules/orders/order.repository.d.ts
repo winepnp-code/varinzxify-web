@@ -13,6 +13,7 @@ export declare const orderRepository: {
             player_uid?: string;
             player_server?: string;
             provider_test?: boolean;
+            provider_live?: boolean;
             renewal_of?: string;
         }[];
         paymentMethod: string;

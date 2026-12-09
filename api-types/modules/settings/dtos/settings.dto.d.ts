@@ -281,6 +281,11 @@ export declare const settingSchemas: {
         seller_address: z.ZodString;
         min_topup_satang: z.ZodDefault<z.ZodNumber>;
     }, z.core.$strip>;
+    readonly game_topup: z.ZodObject<{
+        enabled: z.ZodDefault<z.ZodBoolean>;
+        markup_percent: z.ZodDefault<z.ZodNumber>;
+        review_after_minutes: z.ZodDefault<z.ZodNumber>;
+    }, z.core.$strip>;
 };
 export declare const sectionsUpdate: z.ZodArray<z.ZodObject<{
     key: z.ZodEnum<{

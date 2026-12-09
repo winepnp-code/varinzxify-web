@@ -2,44 +2,93 @@ import Link from "next/link";
 
 import { runGameDeliveryQueue } from "@/app/actions/admin";
 import { ActionButton } from "@/components/features/admin/controls";
-import { AdminHeader } from "@/components/features/admin/ui";
+import GameJobActions from "@/components/features/admin/game-job-actions";
+import { AdminHeader, flat, type SP } from "@/components/features/admin/ui";
+import { Badge } from "@/components/ui/badge";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { formatTHB } from "@/lib/validators";
 
 export const metadata = { title: "คิวเติมเกม" };
 
-const STATUS = { queued: "รอส่ง", processing: "รอผล", review: "ต้องตรวจสอบ" };
+const STATUS = {
+    queued: { label: "รอส่ง", tone: "lavender" },
+    processing: { label: "รอผล", tone: "lavender" },
+    review: { label: "ต้องตรวจสอบ", tone: "peach" },
+    succeeded: { label: "สำเร็จ", tone: "mint" },
+    refunded: { label: "คืนเงินแล้ว", tone: "pink" },
+} as const;
 
-export default async function GameDeliveryPage() {
+/**
+ * คิวเติมเกม (สิทธิ์ orders.manage) — ข้อมูล API GET /admin/game-delivery (orders/game-delivery.ts)
+ *   งาน "ต้องตรวจสอบ": ลองใหม่ (dest_ref เดิม wePAY ไม่ตัดเงินซ้ำ) / ยืนยันสำเร็จ / คืนเงินเข้ากระเป๋า
+ *   ปุ่ม → components/features/admin/game-job-actions.tsx → API POST /admin/game-topup/jobs/:item
+ *   ตั้งค่า/นำเข้าเกม → /admin/game-topup
+ */
+export default async function GameDeliveryPage({ searchParams }: { searchParams: SP }) {
     await requireStaff("orders.manage");
-    const { mockEnabled, jobs } = await adminApi.gameDeliveryQueue();
+    const recent = flat(await searchParams).tab === "done";
+    const { mockEnabled, live, jobs } = await adminApi.gameDeliveryQueue(recent);
     return (
         <>
             <AdminHeader
                 title="คิวเติมเกม"
+                subtitle={live ? "เชื่อม wePAY และเปิดขายจริงอยู่" : "ยังไม่เปิดขายจริง — ตั้งค่าที่หน้าเติมเกม (wePAY)"}
                 actions={
-                    mockEnabled ? <ActionButton action={runGameDeliveryQueue} label="ประมวลผลคิวจำลอง" /> : undefined
+                    <div className="flex items-center gap-3">
+                        <Link href="/admin/game-topup" className="text-sm text-primary hover:underline">
+                            ตั้งค่า wePAY →
+                        </Link>
+                        {(mockEnabled || live) && <ActionButton action={runGameDeliveryQueue} label="ประมวลผลคิวตอนนี้" />}
+                    </div>
                 }
             />
-            <div className="divide-y divide-border rounded-xl border border-border bg-card px-4">
-                {jobs.length === 0 && <p className="py-4 text-sm text-muted-foreground">ไม่มีรายการรอเติมเกมหรือตรวจสอบ</p>}
-                {jobs.map((job) => (
-                    <article key={job.order_item_id} className="space-y-1 py-4 text-sm">
-                        <Link
-                            className="font-medium text-primary hover:underline"
-                            href={`/admin/orders/${job.item.order.id}`}
-                        >
-                            {job.item.order.order_no}
-                        </Link>
-                        <p>
-                            {STATUS[job.status]} · ตรวจ {job.attempts} ครั้ง
-                        </p>
-                        {job.provider_reference && (
-                            <p className="break-all text-muted-foreground">{job.provider_reference}</p>
-                        )}
-                        {job.review_reason && <p className="text-muted-foreground">{job.review_reason}</p>}
-                    </article>
+            <nav aria-label="แท็บ" className="mb-4 flex gap-2">
+                {[
+                    ["", "กำลังดำเนินการ / ต้องตรวจ"],
+                    ["done", "จบล่าสุด"],
+                ].map(([tab, label]) => (
+                    <Link
+                        key={tab}
+                        href={tab ? `/admin/game-delivery?tab=${tab}` : "/admin/game-delivery"}
+                        aria-current={(tab === "done") === recent ? "page" : undefined}
+                        className="rounded-full border border-border px-4 py-1.5 text-sm aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground"
+                    >
+                        {label}
+                    </Link>
                 ))}
+            </nav>
+            <div className="divide-y divide-border rounded-xl border border-border bg-card px-4">
+                {jobs.length === 0 && <p className="py-4 text-sm text-muted-foreground">ไม่มีรายการ</p>}
+                {jobs.map((job) => {
+                    const s = STATUS[job.status];
+                    return (
+                        <article key={job.order_item_id} className="space-y-1.5 py-4 text-sm">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <Link className="font-medium text-primary hover:underline" href={`/admin/orders/${job.item.order.id}`}>
+                                    {job.item.order.order_no}
+                                </Link>
+                                <Badge tone={s.tone}>{s.label}</Badge>
+                                <span className="text-muted-foreground">
+                                    {formatTHB(job.item.unit_price_satang)} · ตรวจ {job.attempts} ครั้ง ·{" "}
+                                    {new Date(job.updated_at).toLocaleString("th-TH")}
+                                </span>
+                            </div>
+                            <p>
+                                {job.item.provider_sku} · UID {job.item.player_uid}
+                                {job.item.player_server ? ` · ${job.item.player_server}` : ""}
+                            </p>
+                            <p className="break-all text-xs text-muted-foreground">
+                                dest_ref {job.dest_ref ?? "-"} · wePAY txn {job.provider_reference ?? "-"}
+                                {job.refunded_satang ? ` · คืน ${formatTHB(job.refunded_satang)}` : ""}
+                            </p>
+                            {(job.review_reason || job.provider_note) && (
+                                <p className="text-muted-foreground">{job.review_reason ?? job.provider_note}</p>
+                            )}
+                            {job.status === "review" && <GameJobActions item={job.order_item_id} />}
+                        </article>
+                    );
+                })}
             </div>
         </>
     );

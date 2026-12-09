@@ -156,6 +156,10 @@ export declare const settingsService: {
         seller_branch: string;
         seller_address: string;
         min_topup_satang: number;
+    } | {
+        enabled: boolean;
+        markup_percent: number;
+        review_after_minutes: number;
     }>;
     updateSections(actor: Actor | null, input: unknown): Promise<{
         key: "activity_timeline" | "announcement" | "best_sellers" | "clearance" | "contact_footer" | "faq" | "featured" | "header" | "hero" | "live_ticker" | "mobile_nav" | "new_arrivals" | "popular_categories" | "promo_banner" | "quick_actions" | "reviews" | "shop_stats" | "special_offers" | "star_rewards" | "vip_membership";

@@ -38,6 +38,8 @@ export interface WorkCounts {
     stuck_stock: number;
     /** คำขอใบกำกับภาษีรอตรวจ (tax_requests.status = pending ← modules/invoices/tax.service.ts) */
     tax_requests: number;
+    /** งานเติมเกมที่ต้องให้ทีมงานตรวจ (game_delivery_jobs.status = review ← modules/game-topup) */
+    game_review: number;
 }
 export declare const worklistService: {
     /** จำนวนงานค้าง (ป้ายตัวเลขบนเมนู) — คิวที่ไม่มีสิทธิ์เป็น 0 */

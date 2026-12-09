@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { accountApi, shopApi, taxApi } from "@/lib/api/endpoints";
+import { accountApi, gameTopupApi, shopApi, taxApi } from "@/lib/api/endpoints";
 import { clearCartToken } from "@/lib/cart-owner";
 import { createClient } from "@/lib/supabase/server";
 
@@ -65,6 +65,17 @@ export async function deleteTaxProfile(id: string) {
         await taxApi.deleteProfile(id);
         return taxDone();
     });
+}
+
+/* ---------- เติมเกม (หน้า /games/[slug]) ---------- */
+/** สั่งเติมเกม + จ่ายด้วยยอดเงินทันที → API POST /game-topup/orders (ตรวจ UID/ยอดเงิน/กันกดซ้ำที่ API) */
+export async function orderGameTopup(input: {
+    variant_id: string;
+    player_uid: string;
+    player_server?: string;
+    idempotency_key: string;
+}) {
+    return run(() => gameTopupApi.order(input));
 }
 
 /* ---------- กระเป๋าเงิน ---------- */
