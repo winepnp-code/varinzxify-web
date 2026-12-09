@@ -1,6 +1,6 @@
 import type { HomeSectionKey, SiteSection } from '../../../database';
 import type { ChannelKey } from '../../channels/channel.registry';
-import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, MOTION_LEVELS, MENU_ICONS, MENU_MOTIONS, TOAST_POSITIONS } from '../dtos/settings.dto';
+import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, EffectsSettings, MOTION_LEVELS, MENU_ICONS, MENU_MOTIONS, TOAST_POSITIONS } from '../dtos/settings.dto';
 export type ToastPosition = (typeof TOAST_POSITIONS)[number];
 export type MotionLevel = (typeof MOTION_LEVELS)[number];
 /** หน้าตา & การเคลื่อนไหว (ดู settingSchemas.ui) */
@@ -74,17 +74,7 @@ export interface StoreSettings {
         instagram?: string | null;
         tiktok?: string | null;
     };
-    effects?: {
-        enabled: boolean;
-        allow_customer: boolean;
-        manual_effect?: EffectKey | null;
-        schedule: {
-            effect: EffectKey;
-            from: string;
-            to: string;
-            label: string;
-        }[];
-    };
+    effects?: EffectsSettings;
     ui?: UiSettings;
     stock_push?: StockPushSettings;
     channels?: ChannelSettings;

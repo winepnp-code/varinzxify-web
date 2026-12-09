@@ -33,7 +33,12 @@ export default async function GameTopupPage({ params }: P) {
     await requireChannel("games");
     const { slug } = await params;
     const [game, actor] = await Promise.all([load(slug), getActor()]);
-    const balance = actor ? await accountApi.wallet().then((w) => w.balance_satang).catch(() => null) : null;
+    const balance = actor
+        ? await accountApi
+              .wallet()
+              .then((w) => w.balance_satang)
+              .catch(() => null)
+        : null;
 
     return (
         <div className="container-page max-w-4xl pb-12">
@@ -47,6 +52,7 @@ export default async function GameTopupPage({ params }: P) {
                     slug: game.slug,
                     name: game.name,
                     live: game.live,
+                    input: game.input,
                     servers: game.servers,
                     needsServer: game.needs_server,
                     uidHint: game.uid_hint,

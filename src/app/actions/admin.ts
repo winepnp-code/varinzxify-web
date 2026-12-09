@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { adminApi, gameTopupApi, mailCodeApi, taxApi } from "@/lib/api/endpoints";
+import { adminApi, gameTopupApi, mailCodeApi, taxApi, type WepayTab } from "@/lib/api/endpoints";
 
 import { run } from "./result";
 
@@ -310,13 +310,52 @@ export async function runGameDeliveryQueue() {
 /* ---------- เติมเกม wePAY (หน้า /admin/game-topup และ /admin/game-delivery) ---------- */
 /** นำเข้า/อัปเดตเกมจาก wePAY เป็นสินค้า → API POST /admin/game-topup/import */
 export async function importGameTopup(input: {
+    type?: WepayTab;
     company_id: string;
     category_id?: string;
     markup_percent?: number;
+    /** ค่ายที่มีเกิน 30 ยอด: ยอด (บาท) ที่เลือกขาย */
+    amounts?: number[];
     status?: "draft" | "active";
 }) {
     return run(async () => {
         const r = await gameTopupApi.importGame(input);
+        revalidatePath("/admin/game-topup");
+        return r;
+    });
+}
+/** ตั้งกฎกำไร (ทั้งประเภท company_id "*" หรือรายค่าย) → API PUT /admin/game-topup/pricing (คำนวณราคาใหม่ทันที) */
+export async function saveTopupPricing(
+    input:
+        | {
+              type: WepayTab;
+              company_id: string;
+              mode: "cost_plus" | "face_plus";
+              markup_percent: number;
+              markup_baht: number;
+              round: "none" | "baht" | "five";
+              cap_at_face: boolean;
+          }
+        | { type: WepayTab; company_id: string; reset: true },
+) {
+    return run(async () => {
+        const r = await gameTopupApi.savePricing(input);
+        revalidatePath("/admin/game-topup");
+        return r;
+    });
+}
+/** กรอกส่วนลด wePAY เอง (null = ล้าง ให้ซิงก์เรียนรู้ใหม่) → API PUT /admin/game-topup/rates */
+export async function saveTopupRate(input: { type: WepayTab; company_id: string; discount_percent: number | null }) {
+    return run(async () => {
+        const r = await gameTopupApi.saveRate(input);
+        revalidatePath("/admin/game-topup");
+        return r;
+    });
+}
+/** ซิงก์ราคาจาก wePAY ตอนนี้ (ปกติ cron ทุก 10 นาที) → API POST /admin/game-topup/sync */
+export async function syncTopupPrices() {
+    return run(async () => {
+        const r = await gameTopupApi.sync();
         revalidatePath("/admin/game-topup");
         return r;
     });

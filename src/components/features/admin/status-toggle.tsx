@@ -1,12 +1,13 @@
 "use client";
 
 import { Eye, EyeOff } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 
 import type { ActionResult } from "@/app/actions/result";
-import { toast } from "@/components/ui/overlay";
+import { confirm, toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
+import { actionDestination } from "./preview-destinations";
 
 /**
  * สวิตช์ เปิดขาย / ซ่อน — กดแล้วเปลี่ยนทันที (optimistic) ถ้าบันทึกไม่สำเร็จจะเด้งกลับและแจ้งข้อผิดพลาด
@@ -27,6 +28,7 @@ export function StatusToggle({
     const router = useRouter();
     const [pending, start] = useTransition();
     const [optimistic, setOptimistic] = useOptimistic(checked);
+    const target = actionDestination(usePathname(), !optimistic ? onLabel : offLabel);
 
     return (
         <button
@@ -35,15 +37,23 @@ export function StatusToggle({
             aria-checked={optimistic}
             aria-busy={pending || undefined}
             disabled={pending}
-            onClick={() =>
+            onClick={async () => {
+                const next = !optimistic;
+                if (
+                    !(await confirm({
+                        title: `เปลี่ยนเป็น “${next ? onLabel : offLabel}”`,
+                        description: `${target.title} · ${target.text}`,
+                    }))
+                )
+                    return;
                 start(async () => {
-                    setOptimistic(!optimistic);
-                    const r = await onToggle(!optimistic);
+                    setOptimistic(next);
+                    const r = await onToggle(next);
                     // สำเร็จ = แจ้งสั้นๆ, ไม่สำเร็จ = สวิตช์เด้งกลับ (refresh) + แจ้งเหตุผล
                     toast.result(r, !optimistic ? `${onLabel}แล้ว` : `เปลี่ยนเป็น "${offLabel}" แล้ว`);
                     router.refresh();
-                })
-            }
+                });
+            }}
             className={cn(
                 "group inline-flex items-center gap-2 rounded-full border px-1 py-1 pe-3 text-xs font-medium transition-colors disabled:opacity-70",
                 // ใช้สี success ของธีม (เปลี่ยนตามธีมที่แอดมินตั้ง)

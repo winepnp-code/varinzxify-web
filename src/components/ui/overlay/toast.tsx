@@ -25,7 +25,8 @@ const KIND: Record<ToastKind, { icon: ReactNode; tone: string }> = {
 const POSITION = {
     top: "top-3 left-1/2 -translate-x-1/2 items-center",
     bottom: "bottom-20 left-1/2 -translate-x-1/2 items-center sm:bottom-6",
-    "top-right": "top-3 right-3 items-end max-sm:left-1/2 max-sm:right-auto max-sm:-translate-x-1/2 max-sm:items-center",
+    "top-right":
+        "top-3 right-3 items-end max-sm:left-1/2 max-sm:right-auto max-sm:-translate-x-1/2 max-sm:items-center",
     "bottom-right":
         "bottom-20 right-3 items-end sm:bottom-6 max-sm:left-1/2 max-sm:right-auto max-sm:-translate-x-1/2 max-sm:items-center",
 } as const;
@@ -107,7 +108,10 @@ function ToastCard({ item, fromTop, duration }: { item: ToastItem; fromTop: bool
                             toast.dismiss(item.id);
                         }}
                         className="mt-2 rounded-full px-3 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                        style={{ background: "color-mix(in oklab, var(--vz-tone) 14%, transparent)", color: "var(--vz-tone)" }}
+                        style={{
+                            background: "color-mix(in oklab, var(--vz-tone) 14%, transparent)",
+                            color: "var(--vz-tone)",
+                        }}
                     >
                         {item.action.label}
                     </button>

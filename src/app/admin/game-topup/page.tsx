@@ -1,38 +1,56 @@
 import Link from "next/link";
 
-import GameCatalog from "@/components/features/admin/game-topup-catalog";
+import GameCatalog, { TAB_TEXT } from "@/components/features/admin/game-topup-catalog";
+import TopupPricingCard from "@/components/features/admin/topup-pricing-card";
 import { AdminHeader } from "@/components/features/admin/ui";
 import WepayConnection from "@/components/features/admin/wepay-connection";
 import { Badge } from "@/components/ui/badge";
-import { gameTopupApi } from "@/lib/api/endpoints";
+import { gameTopupApi, type WepayTab } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 import { getCategories } from "@/lib/data";
+import { cn } from "@/lib/utils";
 
-export const metadata = { title: "เติมเกม (wePAY)" };
+export const metadata = { title: "เติมเกม · มือถือ · บัตร (wePAY)" };
+
+// แท็บ 3 ประเภทของ wePAY (?tab=) → ชนิดสินค้า/หมวดที่แนะนำ
+const TABS: { key: WepayTab; label: string; kind: string }[] = [
+    { key: "gtopup", label: "เติมเกม", kind: "game" },
+    { key: "mtopup", label: "เติมเงินมือถือ", kind: "mobile" },
+    { key: "cashcard", label: "บัตรเงินสด/บัตรเกม", kind: "card" },
+];
 
 /**
  * หลังบ้านเติมเกมผ่าน wePAY (สิทธิ์ orders.manage + products.manage สำหรับนำเข้า)
  *   สถานะเชื่อมต่อ/ยอดเงิน: API GET /admin/game-topup/provider
  *   ตั้ง ชื่อผู้ใช้/รหัสผ่าน/IP wePAY เอง (บันทึกแล้วล็อก): GET/PUT /admin/game-topup/connection → wepay-connection.tsx
- *   รายชื่อเกม wePAY + นำเข้าเป็นสินค้า: GET /admin/game-topup/catalog · POST /admin/game-topup/import
+ *   แท็บ ?tab=gtopup|mtopup|cashcard: รายชื่อจาก wePAY + นำเข้าเป็นสินค้า: GET /admin/game-topup/catalog?type= · POST /admin/game-topup/import
+ *   กฎกำไร/ส่วนลด/ซิงก์ราคา: GET/PUT /admin/game-topup/pricing, PUT /rates, POST /sync, GET /sync-log → topup-pricing-card.tsx
  *   เปิด/ปิดขายจริง + % กำไร: /admin/settings/game_topup · งานค้างตรวจ: /admin/game-delivery
  * คู่มือเชื่อมต่อ: varinzxify-api/src/modules/game-topup/README.md
  */
-export default async function AdminGameTopup() {
+export default async function AdminGameTopup({
+    searchParams,
+}: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
     const actor = await requireStaff("orders.manage");
     const canImport = actor.permissions.has("products.manage");
-    const [p, conn, catalog, categories] = await Promise.all([
+    const sp = await searchParams;
+    const tab = TABS.find((t) => t.key === sp.tab) ?? TABS[0]!;
+    const [p, conn, catalog, categories, pricing, log] = await Promise.all([
         gameTopupApi.provider(),
         gameTopupApi.connection(),
-        canImport ? gameTopupApi.catalog().catch(() => null) : Promise.resolve(null),
+        canImport ? gameTopupApi.catalog(tab.key).catch(() => null) : Promise.resolve(null),
         getCategories(),
+        canImport ? gameTopupApi.pricing().catch(() => null) : Promise.resolve(null),
+        canImport ? gameTopupApi.syncLog().catch(() => []) : Promise.resolve([]),
     ]);
 
     return (
         <>
             <AdminHeader
-                title="เติมเกม (wePAY)"
-                subtitle="ลูกค้าเลือกเกม กรอก UID จ่ายด้วยยอดเงิน → ระบบส่งให้ wePAY เติมอัตโนมัติ → ไม่สำเร็จคืนเงินเข้ากระเป๋าเอง"
+                title="เติมเกม · มือถือ · บัตร (wePAY)"
+                subtitle="ลูกค้าเลือกรายการ จ่ายด้วยยอดเงิน → ระบบส่งให้ wePAY อัตโนมัติ → ไม่สำเร็จคืนเงินเข้ากระเป๋าเอง · ราคาส่งอัปเดตเองทุก 10 นาที"
                 actions={
                     <Link href="/admin/game-delivery" className="text-sm text-primary hover:underline">
                         คิวเติมเกม →
@@ -52,24 +70,33 @@ export default async function AdminGameTopup() {
                     ) : (
                         <>
                             <Badge tone="peach">ยังตั้งค่าไม่ครบ</Badge>
-                            <p className="text-sm text-muted-foreground">กรอกชื่อผู้ใช้/รหัสผ่าน/IP ในการ์ด “เชื่อมต่อ wePAY” ด้านล่าง</p>
+                            <p className="text-sm text-muted-foreground">
+                                กรอกชื่อผู้ใช้/รหัสผ่าน/IP ในการ์ด “เชื่อมต่อ wePAY” ด้านล่าง
+                            </p>
                         </>
                     )}
                     <p className="text-sm">
-                        ขายจริง:{" "}
-                        {p.live ? <Badge tone="mint">เปิด</Badge> : <Badge tone="neutral">ปิด</Badge>}{" "}
+                        ขายจริง: {p.live ? <Badge tone="mint">เปิด</Badge> : <Badge tone="neutral">ปิด</Badge>}{" "}
                         <Link href="/admin/settings/game_topup" className="text-primary hover:underline">
-                            เปิด/ปิด · % กำไร
+                            เปิด/ปิด
+                        </Link>{" "}
+                        ·{" "}
+                        <Link href="/admin/settings/channels" className="text-primary hover:underline">
+                            ช่องทางหน้าเว็บ
                         </Link>
                     </p>
                 </div>
                 <div className="space-y-1 rounded-xl border border-border bg-card p-4">
                     <h2 className="font-medium">ยอดเงินใน wePAY</h2>
                     <p className="text-2xl font-semibold">
-                        {p.balance_baht !== null ? `฿${p.balance_baht.toLocaleString("th-TH", { minimumFractionDigits: 2 })}` : "-"}
+                        {p.balance_baht !== null
+                            ? `฿${p.balance_baht.toLocaleString("th-TH", { minimumFractionDigits: 2 })}`
+                            : "-"}
                     </p>
                     {p.balance_error && <p className="text-sm text-destructive">{p.balance_error}</p>}
-                    <p className="text-xs text-muted-foreground">ยอดไม่พอ งานจะค้างตรวจ — เติมเงิน wePAY แล้วกด “ลองใหม่” ที่คิวเติมเกม</p>
+                    <p className="text-xs text-muted-foreground">
+                        ยอดไม่พอ งานจะค้างตรวจ — เติมเงิน wePAY แล้วกด “ลองใหม่” ที่คิวเติมเกม
+                    </p>
                 </div>
                 <div className="space-y-1 rounded-xl border border-border bg-card p-4">
                     <h2 className="font-medium">Callback URL</h2>
@@ -82,17 +109,52 @@ export default async function AdminGameTopup() {
 
             <WepayConnection c={conn} />
 
+            {/* แท็บประเภท wePAY: เกม / มือถือ / บัตร (?tab=) */}
+            {canImport && (
+                <nav aria-label="ประเภท wePAY" className="mt-6 mb-4 flex flex-wrap gap-2">
+                    {TABS.map((t) => (
+                        <Link
+                            key={t.key}
+                            href={`/admin/game-topup?tab=${t.key}`}
+                            aria-current={t.key === tab.key ? "page" : undefined}
+                            className={cn(
+                                "rounded-full border px-4 py-1.5 text-sm transition",
+                                t.key === tab.key
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : "border-border bg-card hover:border-primary/50",
+                            )}
+                        >
+                            {t.label}
+                        </Link>
+                    ))}
+                </nav>
+            )}
+
+            {canImport && pricing && (
+                <TopupPricingCard
+                    key={`pricing-${tab.key}`}
+                    type={tab.key}
+                    rules={pricing.rules}
+                    rates={pricing.rates}
+                    log={log.filter((l) => l.type === tab.key).slice(0, 50)}
+                    companies={(catalog ?? []).map((g) => ({ company_id: g.company_id, name: g.name }))}
+                />
+            )}
+
             {canImport &&
                 (catalog ? (
                     <GameCatalog
+                        key={`catalog-${tab.key}`}
+                        type={tab.key}
                         games={catalog}
-                        categories={categories.filter((c) => c.kind === "game").map((c) => ({ id: c.id, name: c.name }))}
+                        categories={categories
+                            .filter((c) => c.kind === tab.kind)
+                            .map((c) => ({ id: c.id, name: c.name }))}
                         allCategories={categories.map((c) => ({ id: c.id, name: c.name }))}
-                        markup={p.settings.markup_percent}
                     />
                 ) : (
                     <p className="rounded-xl border border-dashed border-border bg-card p-6 text-sm text-muted-foreground">
-                        โหลดรายชื่อเกมจาก wePAY ไม่ได้ ลองใหม่ภายหลัง
+                        โหลดรายชื่อ{TAB_TEXT[tab.key].noun}จาก wePAY ไม่ได้ ลองใหม่ภายหลัง
                     </p>
                 ))}
         </>

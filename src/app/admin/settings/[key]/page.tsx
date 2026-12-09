@@ -9,9 +9,12 @@ import SettingForm from "@/components/features/admin/setting-form";
 import { SETTING_META } from "@/components/features/admin/settings-meta";
 import ThemeEditor from "@/components/features/admin/theme-editor";
 import UiEditor from "@/components/features/admin/ui-editor";
+import { PreviewPlacement } from "@/components/features/admin/admin-preview";
+import { SETTING_DESTINATIONS } from "@/components/features/admin/preview-destinations";
 import { AdminHeader } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { getSettings } from "@/lib/data";
+import { getContent, getSections, getSettings } from "@/lib/data";
+import { homeChannel } from "@/lib/channels";
 import { isOn } from "@/lib/features";
 import { requireStaff } from "@/lib/auth";
 import { isSettingKey, settingPermission } from "@/lib/validators/access";
@@ -22,11 +25,12 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
     await requireStaff(settingPermission(key));
     const value = (await adminApi.setting(key)) as Record<string, unknown>;
     const meta = SETTING_META[key]!;
+    const home = key === "home_text" ? await loadHomeContext() : undefined;
     const editor =
         key === "theme" ? (
             <ThemeEditor value={value} />
         ) : key === "effects" ? (
-            <EffectsEditor value={value} />
+            <EffectsEditor value={value} theme={(await getSettings()).theme} />
         ) : key === "features" ? (
             <FeaturesEditor value={value as Record<string, boolean>} />
         ) : key === "contact" ? (
@@ -41,7 +45,7 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
             // หน้าตา & การเคลื่อนไหว: ตัวโหลด, toast, overlay (components/features/admin/ui-editor.tsx)
             <UiEditor value={value} />
         ) : (
-            <SettingForm settingKey={key} value={value} meta={meta} />
+            <SettingForm settingKey={key} value={value} meta={meta} home={home} />
         );
     return (
         <div
@@ -58,7 +62,20 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
             }
         >
             <AdminHeader title={meta.title} subtitle={meta.hint} />
+            {SETTING_DESTINATIONS[key] && <PreviewPlacement destinations={SETTING_DESTINATIONS[key]} />}
             {editor}
         </div>
     );
+}
+
+async function loadHomeContext() {
+    const [{ banners }, sections, settings] = await Promise.all([getContent(), getSections(), getSettings()]);
+    const hero = banners.find((banner) => banner.placement === "hero");
+    return {
+        visible: sections.some((section) => section.key === "hero" && section.enabled),
+        title: hero?.title,
+        subtitle: hero?.subtitle,
+        buttonTarget: hero?.link,
+        redirectLabel: homeChannel(settings)?.label,
+    };
 }

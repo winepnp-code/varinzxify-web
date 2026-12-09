@@ -32,10 +32,10 @@ export async function SiteFooter() {
                     {[...(mail_codes?.enabled ? [{ href: "/code", label: "รับรหัสยืนยันจากอีเมล" }] : []), ...LINKS]
                         .filter((l) => !routeOff(features, l.href))
                         .map((l) => (
-                        <Link key={l.href} href={l.href} className="text-muted-foreground hover:text-foreground">
-                            {l.label}
-                        </Link>
-                    ))}
+                            <Link key={l.href} href={l.href} className="text-muted-foreground hover:text-foreground">
+                                {l.label}
+                            </Link>
+                        ))}
                 </nav>
                 <div className="flex flex-col gap-2 text-sm">
                     <p className="font-medium">ติดต่อเรา</p>

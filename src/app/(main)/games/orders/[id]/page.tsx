@@ -11,7 +11,7 @@ import { requireActor } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
-export const metadata: Metadata = { title: "สถานะเติมเกม", robots: { index: false } };
+export const metadata: Metadata = { title: "สถานะรายการ", robots: { index: false } };
 
 type P = { params: Promise<{ id: string }> };
 
@@ -44,24 +44,35 @@ export default async function GameOrderPage({ params }: P) {
             {running && <AutoRefresh seconds={5} />}
             <header className="space-y-1">
                 <p className="text-sm font-medium text-primary">คำสั่งซื้อ {order.order_no}</p>
-                <h1 className="text-3xl">สถานะเติมเกม</h1>
-                <p className="text-sm text-muted-foreground">ยอดชำระ {formatTHB(order.amount_satang)} (หักจากยอดเงินในกระเป๋า)</p>
+                <h1 className="text-3xl">สถานะรายการ</h1>
+                <p className="text-sm text-muted-foreground">
+                    ยอดชำระ {formatTHB(order.amount_satang)} (หักจากยอดเงินในกระเป๋า)
+                </p>
             </header>
             <ul className="space-y-3">
                 {order.items.map((item, n) => {
                     const s = STATUS[item.status as keyof typeof STATUS] ?? STATUS.queued;
                     return (
-                        <li key={n} className="space-y-2 rounded-2xl border border-border bg-card p-4" aria-live="polite">
+                        <li
+                            key={n}
+                            className="space-y-2 rounded-2xl border border-border bg-card p-4"
+                            aria-live="polite"
+                        >
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <p className="font-medium">{item.name}</p>
                                 <Badge tone={s.tone}>{s.label}</Badge>
                             </div>
-                            <p className="text-sm text-muted-foreground">
-                                UID {item.player_uid}
-                                {item.player_server ? ` · ${item.player_server}` : ""}
-                            </p>
+                            {/* บัตร (player_uid = "CARD") ไม่มี UID · มือถือ = เบอร์ */}
+                            {item.player_uid !== "CARD" && (
+                                <p className="text-sm text-muted-foreground">
+                                    {/^0\d{9}$/.test(item.player_uid ?? "") ? "เบอร์" : "UID"} {item.player_uid}
+                                    {item.player_server ? ` · ${item.player_server}` : ""}
+                                </p>
+                            )}
                             <p className="text-sm">
-                                {s.hint}
+                                {item.player_uid === "CARD" && item.status === "succeeded"
+                                    ? "ออกบัตรสำเร็จ กด \"ดูรายละเอียดคำสั่งซื้อ\" เพื่อดูรหัสบัตร"
+                                    : s.hint}
                                 {item.refunded_satang ? ` (${formatTHB(item.refunded_satang)})` : ""}
                             </p>
                         </li>
@@ -70,7 +81,7 @@ export default async function GameOrderPage({ params }: P) {
             </ul>
             <div className="flex flex-wrap gap-2">
                 <Link href="/games" className={cn(buttonVariants({ variant: "soft" }))}>
-                    เติมเกมอื่น
+                    สั่งรายการอื่น
                 </Link>
                 <Link href={`/account/orders/${order.order_id}`} className={cn(buttonVariants({ variant: "ghost" }))}>
                     ดูรายละเอียดคำสั่งซื้อ

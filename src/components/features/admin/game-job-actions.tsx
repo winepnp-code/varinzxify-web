@@ -7,6 +7,13 @@ import { gameTopupJobAction } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm, toast } from "@/components/ui/overlay";
+import { PreviewRows } from "./admin-preview";
+
+const JOB_PREVIEWS = {
+    retry: { label: "ลองใหม่", result: "จะส่งงานรายการนี้เข้าคิวเติมเกมอีกครั้ง" },
+    succeed: { label: "ยืนยันสำเร็จ", result: "ลูกค้าจะเห็นผลว่าเติมเกมสำเร็จในรายละเอียดคำสั่งซื้อ" },
+    refund: { label: "คืนเงิน", result: "ระบบคืนยอดของรายการนี้เข้ากระเป๋าลูกค้า ตรวจสอบผลการเติมที่ wePAY ก่อนยืนยัน" },
+};
 
 /**
  * ปุ่มจัดการงานเติมเกมที่ "ต้องตรวจสอบ" (หน้า /admin/game-delivery)
@@ -26,17 +33,23 @@ export default function GameJobActions({ item }: { item: string }) {
                 toast.error("กรุณาใส่หมายเหตุ เช่น ตรวจใน wePAY แล้ว");
                 return;
             }
+            const preview = JOB_PREVIEWS[action];
             if (
-                action === "refund" &&
                 !(await confirm({
-                    title: "คืนเงินรายการนี้เข้ากระเป๋าลูกค้า?",
-                    description: "ตรวจใน wePAY ก่อนว่าไม่ได้เติมเข้าเกมจริง (ถ้าเติมไปแล้วจะเสียเงินซ้ำ)",
-                    danger: true,
+                    title: `พรีวิวก่อน${preview.label}`,
+                    description: preview.result,
+                    confirmText: preview.label,
+                    cancelText: "กลับไปแก้ไข",
+                    danger: action === "refund",
+                    body: <PreviewRows rows={[{ label: "หมายเหตุ", value: note.trim() || "—" }]} />,
                 }))
             )
                 return;
             const r = await gameTopupJobAction(item, action, note.trim() || undefined);
-            toast.result(r, action === "retry" ? "ส่งเข้าคิวใหม่แล้ว" : action === "succeed" ? "บันทึกว่าเติมสำเร็จแล้ว" : "คืนเงินแล้ว");
+            toast.result(
+                r,
+                action === "retry" ? "ส่งเข้าคิวใหม่แล้ว" : action === "succeed" ? "บันทึกว่าเติมสำเร็จแล้ว" : "คืนเงินแล้ว",
+            );
             if (r.ok) router.refresh();
         });
     }

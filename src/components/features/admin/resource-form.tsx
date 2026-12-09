@@ -1,17 +1,23 @@
 "use client";
 
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { assetUpload, deleteResource, saveResource } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
+import { AppIcon } from "@/components/ui/app-icon";
 import { Input, Textarea } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
+import { formatTHB } from "@/lib/validators";
+import { publicImageUrl } from "@/lib/storage-url";
 import type { ResourceField } from "@api/modules/admin/fields";
 
 import { ImageUploader } from "./image-uploader";
 import IconPicker from "./icon-picker";
+import { AdminPreview, PreviewPlacement, PreviewRows } from "./admin-preview";
+import { RESOURCE_DESTINATIONS } from "./preview-destinations";
 
 /** ฟอร์มที่สร้างจาก config ของ resource — แปลงบาท↔สตางค์ และเวลาไทย↔ISO ให้ */
 export default function ResourceForm({
@@ -32,6 +38,12 @@ export default function ResourceForm({
     const router = useRouter();
     const [pending, start] = useTransition();
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[] | undefined>>({});
+    const [draft, setDraft] = useState<Record<string, unknown>>(() => initial ?? {});
+    const destination = RESOURCE_DESTINATIONS[resource];
+    const imageKey = fields.find((field) => field.type === "image")?.name;
+    const previewImage =
+        imageKey && typeof draft[imageKey] === "string" ? publicImageUrl(draft[imageKey] as string) : null;
+    const change = (name: string, value: unknown) => setDraft((current) => ({ ...current, [name]: value }));
 
     function collect(fd: FormData) {
         const out: Record<string, unknown> = {};
@@ -79,7 +91,25 @@ export default function ResourceForm({
     return (
         <form
             className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6"
-            action={(fd) =>
+            onChange={(event) => {
+                const field = event.nativeEvent.target;
+                if (!(
+                    field instanceof HTMLInputElement ||
+                    field instanceof HTMLSelectElement ||
+                    field instanceof HTMLTextAreaElement
+                ))
+                    return;
+                const config = fields.find((entry) => entry.name === field.name);
+                if (config)
+                    change(
+                        field.name,
+                        field instanceof HTMLInputElement && config.type === "boolean" ? field.checked : field.value,
+                    );
+            }}
+            onSubmit={(event) => {
+                event.preventDefault();
+                if (pending) return;
+                const fd = new FormData(event.currentTarget);
                 start(async () => {
                     const res = await saveResource(resource, collect(fd), id);
                     // ช่องที่กรอกผิดยังแสดงใต้ช่อง (fieldErrors) ส่วนผลรวมแจ้งเป็น toast
@@ -87,9 +117,10 @@ export default function ResourceForm({
                     if (!toast.result(res, "บันทึกแล้ว")) return;
                     router.push(`/admin/r/${resource}`);
                     router.refresh();
-                })
-            }
+                });
+            }}
         >
+            {destination && <PreviewPlacement destinations={[destination]} />}
             {fields.map((f) => (
                 <div key={f.name} className="flex flex-col gap-2">
                     {f.type === "boolean" ? (
@@ -109,7 +140,11 @@ export default function ResourceForm({
                                 {f.required && <span className="text-destructive"> *</span>}
                             </Label>
                             {f.type === "image" && f.image ? (
-                                <ImageField field={f} initial={(initial?.[f.name] as string | null) ?? null} />
+                                <ImageField
+                                    field={f}
+                                    initial={(initial?.[f.name] as string | null) ?? null}
+                                    onChange={(path) => change(f.name, path)}
+                                />
                             ) : f.type === "textarea" || f.type === "tags" ? (
                                 <Textarea
                                     id={f.name}
@@ -118,7 +153,12 @@ export default function ResourceForm({
                                     rows={f.type === "tags" ? 4 : 5}
                                 />
                             ) : f.type === "icon" ? (
-                                <IconPicker name={f.name} value={val(f) || null} label={f.label} />
+                                <IconPicker
+                                    name={f.name}
+                                    value={val(f) || null}
+                                    label={f.label}
+                                    onChange={(icon) => change(f.name, icon)}
+                                />
                             ) : f.type === "select" ? (
                                 <select
                                     id={f.name}
@@ -155,6 +195,76 @@ export default function ResourceForm({
                     <FieldError>{fieldErrors[f.name]?.[0]}</FieldError>
                 </div>
             ))}
+            <AdminPreview caption={destination?.title ?? "ตัวอย่างรายการในหลังบ้าน"}>
+                {draft.active === false && <p className="text-sm text-muted-foreground">สถานะปิด · รายการนี้จะถูกซ่อน</p>}
+                {resource === "faqs" ? (
+                    <details className="rounded-lg border border-border bg-card p-3">
+                        <summary className="cursor-pointer break-words font-medium">
+                            {String(draft.question || "หัวข้อคำถาม")}
+                        </summary>
+                        <p className="mt-2 whitespace-pre-wrap break-words text-sm">
+                            {String(draft.answer || "คำตอบจะแสดงตรงนี้")}
+                        </p>
+                    </details>
+                ) : (
+                    <div className="rounded-xl border border-border bg-card p-4">
+                        {previewImage && (
+                            <Image
+                                src={previewImage}
+                                alt="รูปตัวอย่าง"
+                                width={600}
+                                height={220}
+                                unoptimized
+                                className="mb-3 max-h-48 w-full rounded-lg object-cover"
+                            />
+                        )}
+                        {typeof draft.icon === "string" && draft.icon && (
+                            <AppIcon name={draft.icon} className="mb-2 size-5 text-primary" />
+                        )}
+                        {[
+                            "banners",
+                            "announcements",
+                            "promotions",
+                            "rewards",
+                            "membership_plans",
+                            "categories",
+                        ].includes(resource) && (
+                            <h3 className="mb-2 break-words font-display text-xl">
+                                {String(draft.title || draft.name || draft.message || "หัวข้อตัวอย่าง")}
+                            </h3>
+                        )}
+                        <PreviewRows
+                            rows={fields
+                                .filter((field) => field.type !== "image")
+                                .map((field) => {
+                                    const value = draft[field.name];
+                                    return {
+                                        label: field.label,
+                                        value:
+                                            field.type === "boolean"
+                                                ? (value ?? !initial)
+                                                    ? "เปิด"
+                                                    : "ปิด"
+                                                : field.type === "money" &&
+                                                    value !== "" &&
+                                                    value != null &&
+                                                    Number.isFinite(Number(value))
+                                                  ? formatTHB(
+                                                        typeof value === "number"
+                                                            ? value
+                                                            : Math.round(Number(value) * 100),
+                                                    )
+                                                  : (field.options?.find((option) => option.value === String(value))
+                                                        ?.label ??
+                                                    (Array.isArray(value)
+                                                        ? value.join("\n")
+                                                        : String(value ?? field.options?.[0]?.label ?? "—"))),
+                                    };
+                                })}
+                        />
+                    </div>
+                )}
+            </AdminPreview>
             <div className="flex flex-wrap gap-2">
                 <Button type="submit" loading={pending}>
                     บันทึก
@@ -189,14 +299,25 @@ export default function ResourceForm({
     );
 }
 
-function ImageField({ field, initial }: { field: ResourceField; initial: string | null }) {
+function ImageField({
+    field,
+    initial,
+    onChange,
+}: {
+    field: ResourceField;
+    initial: string | null;
+    onChange: (path: string | null) => void;
+}) {
     const [path, setPath] = useState(initial);
     const spec = field.image!;
     return (
         <ImageUploader
             name={field.name}
             value={path}
-            onChange={setPath}
+            onChange={(next) => {
+                setPath(next);
+                onChange(next);
+            }}
             preset={{ maxWidth: spec.width, maxHeight: spec.height, label: `${spec.width}×${spec.height}px` }}
             requestUpload={assetUpload.bind(null, spec.kind)}
             aspect={spec.width > spec.height * 1.5 ? "aspect-[8/3]" : "aspect-square"}

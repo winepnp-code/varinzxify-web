@@ -45,8 +45,8 @@ export default async function TaxInvoicesPage() {
                 </section>
             ) : (
                 <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-                    ยังไม่มีรายการเติมเงินที่ขอใบกำกับภาษีได้ (ต้องเติมด้วยสลิปครั้งละ{" "}
-                    {formatTHB(eligible.min_topup_satang)} ขึ้นไป และร้านอนุมัติแล้ว) ·{" "}
+                    ยังไม่มีรายการเติมเงินที่ขอใบกำกับภาษีได้ (ต้องเติมด้วยสลิปครั้งละ {formatTHB(eligible.min_topup_satang)} ขึ้นไป
+                    และร้านอนุมัติแล้ว) ·{" "}
                     <Link href="/topup" className="text-primary hover:underline">
                         ไปเติมเงิน
                     </Link>

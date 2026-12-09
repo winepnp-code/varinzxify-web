@@ -18,9 +18,10 @@
  * API ของทุกช่องทาง (ให้เว็บอื่น/แอปอื่นเรียกได้): ดู README.md ในโฟลเดอร์นี้
  */
 /** ชนิดสินค้า (ตรงกับ enum public.product_kind ในฐานข้อมูล) */
-export declare const PRODUCT_KINDS: readonly ['app', 'game', 'font'];
+/** mobile = เติมเงินมือถือ · card = บัตรเงินสด/บัตรเกม (นำเข้าจาก wePAY — game-topup/) */
+export declare const PRODUCT_KINDS: readonly ['app', 'game', 'font', 'mobile', 'card'];
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
-export declare const CHANNEL_KEYS: readonly ['shop', 'topup', 'games', 'fonts'];
+export declare const CHANNEL_KEYS: readonly ['shop', 'topup', 'games', 'fonts', 'mobile', 'cards'];
 export type ChannelKey = (typeof CHANNEL_KEYS)[number];
 export interface ChannelDef {
     key: ChannelKey;

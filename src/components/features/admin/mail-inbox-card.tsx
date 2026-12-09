@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { confirm, Modal, toast } from "@/components/ui/overlay";
+import { PreviewRows } from "./admin-preview";
 
 /** ข้อมูลจาก API GET /admin/mail-codes/inbox (ไม่มีรหัสผ่าน) */
 export type MailInboxView = {
@@ -26,7 +27,8 @@ export type MailInboxView = {
     unlock_phrase: string;
 };
 
-const when = (s: string | null) => (s ? new Date(s).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "-");
+const when = (s: string | null) =>
+    s ? new Date(s).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "-";
 
 /**
  * การ์ด "กล่องอีเมลรับรหัส" (หน้า /admin/mail-codes) — ตั้ง IMAP ของอีเมลร้านที่บริการต่างๆ ส่งรหัสมา
@@ -53,7 +55,25 @@ export default function MailInboxCard({ c }: { c: MailInboxView }) {
 
     function save() {
         start(async () => {
-            if (!(await confirm({ title: "บันทึกและล็อกกล่องอีเมล?", description: "หลังบันทึก ระบบจะล็อกทันที แก้ไม่ได้จนกว่าจะปลดล็อก", confirmText: "บันทึกและล็อก" })))
+            if (
+                !(await confirm({
+                    title: "พรีวิวก่อนบันทึกกล่องอีเมลรับรหัส",
+                    description: "ระบบอ่านรหัสจากกล่องที่เลือกเพื่อใช้ในหน้ารับรหัสยืนยัน และล็อกการตั้งค่าทันทีที่บันทึก",
+                    confirmText: "บันทึกและล็อก",
+                    cancelText: "กลับไปแก้ไข",
+                    body: (
+                        <PreviewRows
+                            rows={[
+                                { label: "เซิร์ฟเวอร์ IMAP", value: `${f.host}:${Number(f.port) || 993}` },
+                                { label: "การเชื่อมต่อเข้ารหัส", value: f.secure ? "เปิด" : "ปิด" },
+                                { label: "ชื่อผู้ใช้", value: f.username || "—" },
+                                { label: "รหัสผ่าน", value: f.password ? "กรอกแล้ว · ซ่อนในพรีวิว" : "—" },
+                                { label: "กล่องอีเมล", value: f.mailbox || "—" },
+                            ]}
+                        />
+                    ),
+                }))
+            )
                 return;
             const r = await saveMailInbox({ ...f, port: Number(f.port) || 993 });
             setErrs(r.ok ? {} : (r.fieldErrors ?? {}));
@@ -122,7 +142,12 @@ export default function MailInboxCard({ c }: { c: MailInboxView }) {
                             <Input id="mi-port" value={f.port} onChange={set("port")} inputMode="numeric" required />
                         </div>
                         <label className="flex items-end gap-2 pb-3 text-sm">
-                            <input type="checkbox" checked={f.secure} onChange={(e) => setF({ ...f, secure: e.target.checked })} className="size-4 accent-primary" />
+                            <input
+                                type="checkbox"
+                                checked={f.secure}
+                                onChange={(e) => setF({ ...f, secure: e.target.checked })}
+                                className="size-4 accent-primary"
+                            />
                             SSL/TLS
                         </label>
                     </div>
@@ -133,13 +158,22 @@ export default function MailInboxCard({ c }: { c: MailInboxView }) {
                     </div>
                     <div className="space-y-1">
                         <Label htmlFor="mi-pass">รหัสผ่าน (Gmail ใช้รหัสผ่านแอป)</Label>
-                        <Input id="mi-pass" type="password" value={f.password} onChange={set("password")} autoComplete="new-password" required />
+                        <Input
+                            id="mi-pass"
+                            type="password"
+                            value={f.password}
+                            onChange={set("password")}
+                            autoComplete="new-password"
+                            required
+                        />
                         <FieldError>{errs.password?.[0]}</FieldError>
                     </div>
                     <div className="space-y-1 sm:col-span-2">
                         <Label htmlFor="mi-box">โฟลเดอร์ที่ค้น</Label>
                         <Input id="mi-box" value={f.mailbox} onChange={set("mailbox")} required />
-                        <p className="text-xs text-muted-foreground">ปกติ INBOX · Gmail ที่ตั้งตัวกรองข้ามกล่องจดหมาย ใช้ [Gmail]/All Mail</p>
+                        <p className="text-xs text-muted-foreground">
+                            ปกติ INBOX · Gmail ที่ตั้งตัวกรองข้ามกล่องจดหมาย ใช้ [Gmail]/All Mail
+                        </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-3 sm:col-span-2">
                         <Button type="submit" loading={pending}>
@@ -151,7 +185,8 @@ export default function MailInboxCard({ c }: { c: MailInboxView }) {
             ) : c.configured ? (
                 <div className="space-y-1 text-sm">
                     <p>
-                        <span className="font-mono">{c.username}</span> @ {c.host}:{c.port} {c.secure ? "(SSL)" : ""} · โฟลเดอร์ {c.mailbox}
+                        <span className="font-mono">{c.username}</span> @ {c.host}:{c.port} {c.secure ? "(SSL)" : ""} ·
+                        โฟลเดอร์ {c.mailbox}
                     </p>
                     <p className="text-muted-foreground">
                         ล็อกเมื่อ {when(c.locked_at)} · แก้ล่าสุด {when(c.updated_at)}
@@ -180,7 +215,12 @@ export default function MailInboxCard({ c }: { c: MailInboxView }) {
                         description="การปลดล็อกถูกบันทึกใน audit log และแจ้งเตือน super admin ทุกคน · ระหว่างปลดล็อก ระบบยังใช้ค่าเดิมจนกว่าจะบันทึกใหม่"
                         size="sm"
                         footer={
-                            <Button variant="dark" loading={pending} disabled={phrase.trim() !== c.unlock_phrase} onClick={unlock}>
+                            <Button
+                                variant="dark"
+                                loading={pending}
+                                disabled={phrase.trim() !== c.unlock_phrase}
+                                onClick={unlock}
+                            >
                                 ปลดล็อก
                             </Button>
                         }
@@ -189,7 +229,12 @@ export default function MailInboxCard({ c }: { c: MailInboxView }) {
                             <Label htmlFor="mi-unlock">
                                 พิมพ์คำว่า <b>{c.unlock_phrase}</b> เพื่อยืนยัน
                             </Label>
-                            <Input id="mi-unlock" value={phrase} onChange={(e) => setPhrase(e.target.value)} autoComplete="off" />
+                            <Input
+                                id="mi-unlock"
+                                value={phrase}
+                                onChange={(e) => setPhrase(e.target.value)}
+                                autoComplete="off"
+                            />
                         </div>
                     </Modal>
                 )}

@@ -146,7 +146,8 @@ export default function TaxRequestForm({
                     </dd>
                 </dl>
                 <p className="text-xs text-muted-foreground">
-                    ชื่อรายการในเอกสารระบบเลือกตามสินค้าที่ใช้ยอดเติมนี้ซื้อ (เจ้าของร้านยืนยันก่อนออก) · ใบกำกับฉบับจริงออกหลังเจ้าของร้านอนุมัติเท่านั้น
+                    ชื่อรายการในเอกสารระบบเลือกตามสินค้าที่ใช้ยอดเติมนี้ซื้อ (เจ้าของร้านยืนยันก่อนออก) ·
+                    ใบกำกับฉบับจริงออกหลังเจ้าของร้านอนุมัติเท่านั้น
                 </p>
                 <div className="flex flex-wrap gap-2">
                     <Button type="button" loading={pending} onClick={send}>
@@ -198,7 +199,10 @@ export default function TaxRequestForm({
                     <p className="text-sm font-medium">ใช้ข้อมูลที่บันทึกไว้</p>
                     <ul className="flex flex-wrap gap-2">
                         {profiles.map((p) => (
-                            <li key={p.id} className="flex items-center rounded-full border border-border bg-card text-sm">
+                            <li
+                                key={p.id}
+                                className="flex items-center rounded-full border border-border bg-card text-sm"
+                            >
                                 <button
                                     type="button"
                                     onClick={() => applyProfile(p)}
@@ -237,7 +241,11 @@ export default function TaxRequestForm({
             <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2 sm:col-span-2">
                     <Label htmlFor="tx-name">{type === "company" ? "ชื่อบริษัท" : "ชื่อ–นามสกุล"}</Label>
-                    <Input id="tx-name" autoComplete={type === "company" ? "organization" : "name"} {...register("buyer_name")} />
+                    <Input
+                        id="tx-name"
+                        autoComplete={type === "company" ? "organization" : "name"}
+                        {...register("buyer_name")}
+                    />
                     <FieldError>{errors.buyer_name?.message}</FieldError>
                 </div>
                 <div className="space-y-2">

@@ -1,0 +1,72 @@
+/**
+ * ราคาขาย = ทุนจาก wePAY + กำไรที่เจ้าของร้านตั้งเอง (ตาราง topup_pricing + wepay_rates)
+ *
+ *   ทุนจริง = ราคาหน้าบัตร × (1 − ส่วนลด wePAY%)   เช่น AIS 10 บาท ส่วนลด 3.5% → ทุน 9.65
+ *   cost_plus  : ราคาขาย = ทุนจริง + กำไร% + กำไรบาท
+ *   face_plus  : ราคาขาย = ราคาหน้าบัตร + ค่าบริการ% + ค่าบริการบาท (ร้านได้ส่วนลด wePAY เป็นกำไรด้วย)
+ *   แล้วปัดเศษ (none / baht / five) → ไม่เกินราคาหน้าบัตรถ้าเปิด cap_at_face → ไม่ต่ำกว่าทุนเสมอ
+ *
+ * ใช้ที่: นำเข้า (game-topup.service.ts importGame), ซิงก์ราคา (wepay-sync.ts), ตัวอย่างในหลังบ้าน (pricing())
+ */
+import { z } from 'zod';
+export declare const WEPAY_TYPES: readonly ['gtopup', 'mtopup', 'cashcard'];
+export type WepayType = (typeof WEPAY_TYPES)[number];
+export declare const pricingRule: z.ZodObject<{
+    mode: z.ZodEnum<{
+        cost_plus: "cost_plus";
+        face_plus: "face_plus";
+    }>;
+    markup_percent: z.ZodDefault<z.ZodNumber>;
+    markup_baht: z.ZodDefault<z.ZodNumber>;
+    round: z.ZodDefault<z.ZodEnum<{
+        baht: "baht";
+        five: "five";
+        none: "none";
+    }>>;
+    cap_at_face: z.ZodDefault<z.ZodBoolean>;
+}, z.core.$strip>;
+export type PricingRule = z.infer<typeof pricingRule>;
+/** กฎสำรองถ้าฐานข้อมูลยังไม่มีแถว (ตรงกับ seed ใน migration 20261219000100) */
+export declare const DEFAULT_RULES: Record<WepayType, PricingRule>;
+/** ทุนจริง (สตางค์) จากราคาหน้าบัตร (บาท) และส่วนลด % */
+export declare function costSatang(faceBaht: number, discountPercent: number): number;
+/** คำนวณราคาขายและทุน (สตางค์) */
+export declare function salePrice(faceBaht: number, discountPercent: number, rule: PricingRule): {
+    sale_satang: number;
+    cost_satang: number;
+    profit_satang: number;
+};
+type RuleRow = PricingRule & {
+    type: WepayType;
+    company_id: string;
+};
+export declare function pricingRules(): Promise<{
+    mode: "cost_plus" | "face_plus";
+    round: "baht" | "five" | "none";
+    cap_at_face: boolean;
+    type: WepayType;
+    company_id: string;
+    markup_percent: number;
+    markup_baht: number;
+}[]>;
+/** กฎของค่ายนี้ (รายค่ายชนะค่าเริ่มต้นของประเภท) */
+export declare function ruleFor(rules: RuleRow[], type: WepayType, company: string): PricingRule;
+export type RateRow = {
+    type: WepayType;
+    company_id: string;
+    discount_percent: number;
+    sof_min: number | null;
+    sof_max: number | null;
+    source: 'payee_info' | 'paid' | 'admin';
+    synced_at: string;
+};
+export declare function wepayRates(): Promise<RateRow[]>;
+export declare const discountFor: (rates: RateRow[], type: WepayType, company: string) => number;
+/** บันทึกส่วนลดที่เรียนรู้ใหม่ (ไม่ทับค่าที่แอดมินกรอกเอง) */
+export declare function learnRate(type: WepayType, company: string, values: {
+    discount_percent: number;
+    sof_min?: number | null;
+    sof_max?: number | null;
+    defined_amounts?: number[] | null;
+}, source: 'payee_info' | 'paid'): Promise<boolean>;
+export {};

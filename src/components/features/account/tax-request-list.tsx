@@ -35,15 +35,20 @@ export default function TaxRequestList({ items, profiles }: { items: TaxRequestV
     const [editing, setEditing] = useState<TaxRequestView | null>(null);
 
     async function cancel(r: TaxRequestView) {
-        if (!(await confirm({ title: "ยกเลิกคำขอใบกำกับภาษีนี้?", description: "ขอใหม่จากรายการเติมเงินเดิมได้ภายหลัง", danger: true })))
+        if (
+            !(await confirm({
+                title: "ยกเลิกคำขอใบกำกับภาษีนี้?",
+                description: "ขอใหม่จากรายการเติมเงินเดิมได้ภายหลัง",
+                danger: true,
+            }))
+        )
             return;
         const res = await cancelTaxRequest(r.id);
         toast.result(res, "ยกเลิกคำขอแล้ว");
         if (res.ok) router.refresh();
     }
 
-    if (!items.length)
-        return <p className="text-sm text-muted-foreground">ยังไม่มีคำขอใบกำกับภาษี</p>;
+    if (!items.length) return <p className="text-sm text-muted-foreground">ยังไม่มีคำขอใบกำกับภาษี</p>;
 
     return (
         <>
@@ -97,12 +102,7 @@ export default function TaxRequestList({ items, profiles }: { items: TaxRequestV
                 })}
             </ul>
             {/* แก้ข้อมูลตามที่ร้านขอ → ส่งกลับไปรอตรวจสอบ (Modal ของชุด UI) */}
-            <Modal
-                open={!!editing}
-                onOpenChange={(o) => !o && setEditing(null)}
-                title="แก้ไขข้อมูลใบกำกับภาษี"
-                size="lg"
-            >
+            <Modal open={!!editing} onOpenChange={(o) => !o && setEditing(null)} title="แก้ไขข้อมูลใบกำกับภาษี" size="lg">
                 {editing && (
                     <TaxRequestForm
                         topups={[]}

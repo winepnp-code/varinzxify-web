@@ -17,7 +17,11 @@ export const metadata: Metadata = {
  *   ค้นรหัส: components/features/mail-codes/mail-code-lookup.tsx → API POST /mail-codes/lookup
  * ปิดระบบที่ /admin/settings/mail_codes = หน้านี้ 404 · ?service=netflix&email=... เติมค่าให้ล่วงหน้าได้
  */
-export default async function CodePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function CodePage({
+    searchParams,
+}: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
     const config = await mailCodeApi.config().catch(() => null);
     if (!config?.enabled) notFound();
     const [actor, sp] = await Promise.all([getActor(), searchParams]);
@@ -39,8 +43,8 @@ export default async function CodePage({ searchParams }: { searchParams: Promise
                 initialEmail={one(sp.email)}
             />
             <p className="mt-8 text-xs text-muted-foreground">
-                กดส่งอีเมลยืนยัน/ขอรหัสในแอปก่อนค้นหา · รหัสมีอายุ {config.window_minutes} นาที · ระบบแสดงเฉพาะรหัสหรือลิงก์ยืนยัน ไม่แสดงเนื้อหาอีเมลอื่น
-                และไม่ส่งลิงก์เปลี่ยนรหัสผ่านให้
+                กดส่งอีเมลยืนยัน/ขอรหัสในแอปก่อนค้นหา · รหัสมีอายุ {config.window_minutes} นาที · ระบบแสดงเฉพาะรหัสหรือลิงก์ยืนยัน
+                ไม่แสดงเนื้อหาอีเมลอื่น และไม่ส่งลิงก์เปลี่ยนรหัสผ่านให้
             </p>
         </div>
     );

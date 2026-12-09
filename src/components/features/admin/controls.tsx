@@ -1,19 +1,21 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useId, useState, useTransition } from "react";
 
 import type { ActionResult } from "@/app/actions/result";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
+import { PreviewRows } from "./admin-preview";
+import { actionDestination } from "./preview-destinations";
 
 type Variant = "default" | "soft" | "outline" | "ghost" | "dark";
 
 /**
  * ปุ่มเรียก Server Action (bind อาร์กิวเมนต์มาจากฝั่ง server)
- * - ใส่ confirm = การกระทำที่ย้อนกลับไม่ได้ → เปิดกล่องยืนยัน (confirm() จาก ui/overlay) ก่อนทำ
+ * - แสดงผลที่จะเกิดขึ้นและรอยืนยันก่อนเรียก Server Action
  * - ไม่มีปุ่มที่กดแล้วเงียบ: แจ้งผลสำเร็จ/ข้อผิดพลาดเป็น toast เสมอ
  */
 export function ActionButton({
@@ -31,6 +33,7 @@ export function ActionButton({
     done?: string;
 }) {
     const router = useRouter();
+    const target = actionDestination(usePathname(), label);
     const [pending, start] = useTransition();
     return (
         <Button
@@ -40,12 +43,11 @@ export function ActionButton({
             loading={pending}
             onClick={async () => {
                 if (
-                    confirmText &&
                     !(await confirm({
-                        title: confirmText,
-                        description: "การกระทำนี้ย้อนกลับไม่ได้",
+                        title: confirmText ?? `ตรวจสอบก่อน${label}`,
+                        description: `${target.title} · ${target.text}`,
                         confirmText: label,
-                        danger: true,
+                        danger: Boolean(confirmText),
                     }))
                 )
                     return;
@@ -94,18 +96,68 @@ export function ActionForm({
     inline?: boolean;
 }) {
     const router = useRouter();
+    const fieldId = useId();
+    const target = actionDestination(usePathname(), submit);
     const [pending, start] = useTransition();
     return (
         <form
             className={inline ? "flex flex-wrap items-end gap-2" : "flex flex-col gap-3"}
-            action={(fd) =>
+            onSubmit={async (event) => {
+                event.preventDefault();
+                if (pending) return;
+                const form = event.currentTarget;
+                const fd = new FormData(form);
+                const values = Object.fromEntries(
+                    fields.map((f) => [
+                        f.name,
+                        f.type === "checkbox" ? (fd.get(f.name) === "on" ? "1" : "") : String(fd.get(f.name) ?? ""),
+                    ]),
+                );
+                const accepted = await confirm({
+                    title: `พรีวิวก่อน${submit}`,
+                    description: `${target.title} · ${target.text}`,
+                    confirmText: submit,
+                    cancelText: "กลับไปแก้ไข",
+                    body: (
+                        <div className="space-y-3">
+                            {submit === "ส่งแจ้งเตือน" && (
+                                <div className="rounded-xl border border-primary/30 bg-pastel-pink/40 p-4">
+                                    <p className={`break-words font-medium ${values.link ? "underline" : ""}`}>
+                                        {values.title}
+                                    </p>
+                                    {values.body && (
+                                        <p className="break-words text-sm text-muted-foreground">{values.body}</p>
+                                    )}
+                                </div>
+                            )}
+                            <PreviewRows
+                                rows={fields.map((field) => {
+                                    const value = values[field.name] ?? "";
+                                    const privateValue =
+                                        field.type === "password" ||
+                                        /(?:^|_)(?:secret|pass|password|token|pin|key|lines|csv|credential)(?:_|$)/i.test(
+                                            field.name,
+                                        );
+                                    return {
+                                        label: field.label,
+                                        value: privateValue
+                                            ? value
+                                                ? "กรอกข้อมูลแล้ว · ซ่อนในพรีวิว"
+                                                : "—"
+                                            : field.type === "checkbox"
+                                              ? value
+                                                  ? "เปิด"
+                                                  : "ปิด"
+                                              : (field.options?.find((option) => option.value === value)?.label ??
+                                                (value || "—")),
+                                    };
+                                })}
+                            />
+                        </div>
+                    ),
+                });
+                if (!accepted) return;
                 start(async () => {
-                    const values = Object.fromEntries(
-                        fields.map((f) => [
-                            f.name,
-                            f.type === "checkbox" ? (fd.get(f.name) === "on" ? "1" : "") : String(fd.get(f.name) ?? ""),
-                        ]),
-                    );
                     const r = await action(values);
                     if (!r.ok) return void toast.error(r.message);
                     const extra =
@@ -117,10 +169,10 @@ export function ActionForm({
                             : "";
                     // ผลลัพธ์ตัวเลขจาก API (เช่น นำเข้า 20 รายการ) แสดงเป็นคำอธิบายใต้ toast
                     toast.success(done, extra ? { description: extra } : undefined);
-                    if (reset) (document.activeElement as HTMLElement | null)?.closest("form")?.reset();
+                    if (reset) form.reset();
                     router.refresh();
-                })
-            }
+                });
+            }}
         >
             {fields.map((f) => (
                 <div key={f.name} className={inline ? "flex flex-col gap-1" : "flex flex-col gap-1.5"}>
@@ -136,12 +188,12 @@ export function ActionForm({
                         </label>
                     ) : (
                         <>
-                            <Label htmlFor={`af-${f.name}`} className={inline ? "text-xs" : undefined}>
+                            <Label htmlFor={`${fieldId}-${f.name}`} className={inline ? "text-xs" : undefined}>
                                 {f.label}
                             </Label>
                             {f.type === "textarea" ? (
                                 <Textarea
-                                    id={`af-${f.name}`}
+                                    id={`${fieldId}-${f.name}`}
                                     name={f.name}
                                     placeholder={f.placeholder}
                                     defaultValue={f.defaultValue}
@@ -150,7 +202,7 @@ export function ActionForm({
                                 />
                             ) : f.type === "select" ? (
                                 <select
-                                    id={`af-${f.name}`}
+                                    id={`${fieldId}-${f.name}`}
                                     name={f.name}
                                     defaultValue={f.defaultValue}
                                     className="h-11 rounded-md border border-input bg-card px-3 text-sm"
@@ -163,7 +215,7 @@ export function ActionForm({
                                 </select>
                             ) : (
                                 <Input
-                                    id={`af-${f.name}`}
+                                    id={`${fieldId}-${f.name}`}
                                     name={f.name}
                                     type={
                                         f.type === "number" || f.type === "email" || f.type === "password"

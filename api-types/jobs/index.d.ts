@@ -5,6 +5,14 @@ import { runGameDelivery } from '../modules/orders/game-delivery';
  */
 export declare const jobs: {
     readonly 'deliver-game': typeof runGameDelivery;
+    /** ราคาส่ง/ส่วนลดจาก wePAY → ราคาขายตามกฎกำไร — ทุก 10 นาที (game-topup/wepay-sync.ts) */
+    readonly 'wepay-sync': () => Promise<{
+        rates_checked: number;
+        updated: number;
+        disabled: number;
+        enabled: number;
+        errors: number;
+    }>;
     /** คืนสต๊อกของคำสั่งซื้อที่หมดเวลาจ่าย — ทุก 1 นาที */
     readonly 'release-expired': () => Promise<{
         released: number;
@@ -31,6 +39,12 @@ export declare const jobs: {
 export type JobName = keyof typeof jobs;
 export declare function runJob(name: string): Promise<{
     processed: number;
+} | {
+    rates_checked: number;
+    updated: number;
+    disabled: number;
+    enabled: number;
+    errors: number;
 } | {
     released: number;
 } | {

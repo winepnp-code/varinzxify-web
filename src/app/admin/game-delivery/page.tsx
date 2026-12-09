@@ -65,7 +65,10 @@ export default async function GameDeliveryPage({ searchParams }: { searchParams:
                     return (
                         <article key={job.order_item_id} className="space-y-1.5 py-4 text-sm">
                             <div className="flex flex-wrap items-center gap-2">
-                                <Link className="font-medium text-primary hover:underline" href={`/admin/orders/${job.item.order.id}`}>
+                                <Link
+                                    className="font-medium text-primary hover:underline"
+                                    href={`/admin/orders/${job.item.order.id}`}
+                                >
                                     {job.item.order.order_no}
                                 </Link>
                                 <Badge tone={s.tone}>{s.label}</Badge>

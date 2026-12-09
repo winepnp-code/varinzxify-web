@@ -105,6 +105,7 @@ export function CloseButton({ className }: { className?: string }) {
 export interface ConfirmOptions {
     title: string;
     description?: string;
+    body?: ReactNode;
     confirmText?: string;
     cancelText?: string;
     /** การกระทำอันตราย (ลบ/ยกเลิก) → ปุ่มสีแดง + ไอคอนเตือน */
@@ -177,11 +178,11 @@ export function ConfirmHost() {
             description={shown?.description}
             footer={
                 <>
-                    <Button variant="ghost" onClick={() => answer(false)}>
+                    <Button variant="ghost" autoFocus={!!shown?.body} onClick={() => answer(false)}>
                         {shown?.cancelText ?? "ยกเลิก"}
                     </Button>
                     <Button
-                        autoFocus
+                        autoFocus={!shown?.body}
                         onClick={() => answer(true)}
                         className={shown?.danger ? "bg-destructive text-white hover:bg-destructive/90" : undefined}
                     >
@@ -189,6 +190,8 @@ export function ConfirmHost() {
                     </Button>
                 </>
             }
-        />
+        >
+            {shown?.body}
+        </Modal>
     );
 }

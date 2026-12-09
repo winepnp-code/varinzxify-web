@@ -142,14 +142,27 @@ export const taxApi = {
  * ช่องทางเติมเกม (wePAY) → API varinzxify-api/src/modules/game-topup (README.md)
  * หน้าร้าน /games, /games/[slug], /games/orders/[id] · หลังบ้าน /admin/game-topup, /admin/game-delivery
  */
+/** ประเภทของ wePAY: gtopup = เติมเกม · mtopup = เติมเงินมือถือ · cashcard = บัตรเงินสด/บัตรเกม */
+export type WepayTab = "gtopup" | "mtopup" | "cashcard";
+
 export const gameTopupApi = {
-    games: () => api.get<R<typeof gameTopupService.games>>("/game-topup/games"),
+    /** type: game (ค่าเริ่มต้น) / mobile = เติมเงินมือถือ / card = บัตรเงินสด/บัตรเกม */
+    games: (type: "game" | "mobile" | "card" = "game") =>
+        api.get<R<typeof gameTopupService.games>>(`/game-topup/games?type=${type}`),
     game: (slug: string) => api.get<R<typeof gameTopupService.game>>(`/game-topup/games/${seg(slug)}`),
     order: (input: unknown) => api.post<R<typeof gameTopupService.order>>("/game-topup/orders", input),
     status: (id: string) => api.get<R<typeof gameTopupService.status>>(`/game-topup/orders/${seg(id)}`),
     /* หลังบ้าน */
     provider: () => api.get<R<typeof gameTopupService.provider>>("/admin/game-topup/provider"),
-    catalog: () => api.get<R<typeof gameTopupService.catalog>>("/admin/game-topup/catalog"),
+    catalog: (type: WepayTab = "gtopup") =>
+        api.get<R<typeof gameTopupService.catalog>>(`/admin/game-topup/catalog?type=${type}`),
+    /* กฎกำไร / ส่วนลด wePAY / ซิงก์ราคา → game-topup/topup-pricing.ts, wepay-sync.ts */
+    pricing: () => api.get<R<typeof gameTopupService.pricing>>("/admin/game-topup/pricing"),
+    savePricing: (input: unknown) => api.put<R<typeof gameTopupService.savePricing>>("/admin/game-topup/pricing", input),
+    saveRate: (input: { type: WepayTab; company_id: string; discount_percent: number | null }) =>
+        api.put<R<typeof gameTopupService.saveRate>>("/admin/game-topup/rates", input),
+    sync: () => api.post<R<typeof gameTopupService.sync>>("/admin/game-topup/sync", {}),
+    syncLog: () => api.get<R<typeof gameTopupService.syncLog>>("/admin/game-topup/sync-log"),
     importGame: (input: unknown) => api.post<R<typeof gameTopupService.importGame>>("/admin/game-topup/import", input),
     jobAction: (item: string, input: { action: "retry" | "succeed" | "refund"; note?: string }) =>
         api.post<R<typeof gameTopupService.jobAction>>(`/admin/game-topup/jobs/${seg(item)}`, input),
@@ -168,11 +181,13 @@ export const gameTopupApi = {
  */
 export const mailCodeApi = {
     config: () => api.get<R<typeof mailCodeService.config>>("/mail-codes"),
-    lookup: (input: { service: string; email: string }) => api.post<R<typeof mailCodeService.lookup>>("/mail-codes/lookup", input),
+    lookup: (input: { service: string; email: string }) =>
+        api.post<R<typeof mailCodeService.lookup>>("/mail-codes/lookup", input),
     /* หลังบ้าน */
     inbox: () => api.get<R<typeof mailCodeService.inboxStatus>>("/admin/mail-codes/inbox"),
     saveInbox: (input: unknown) => api.put<R<typeof mailCodeService.saveInbox>>("/admin/mail-codes/inbox", input),
-    unlockInbox: (confirm: string) => api.post<R<typeof mailCodeService.unlockInbox>>("/admin/mail-codes/inbox/unlock", { confirm }),
+    unlockInbox: (confirm: string) =>
+        api.post<R<typeof mailCodeService.unlockInbox>>("/admin/mail-codes/inbox/unlock", { confirm }),
     testInbox: () => api.post<R<typeof mailCodeService.testInbox>>("/admin/mail-codes/inbox/test", {}),
     lookups: () => api.get<R<typeof mailCodeService.lookups>>("/admin/mail-codes/lookups"),
 };

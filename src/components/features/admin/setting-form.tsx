@@ -11,15 +11,18 @@ import { FieldError, Label } from "@/components/ui/label";
 import { IMAGE_PRESETS } from "@/lib/image-compress";
 
 import { ImageUploader } from "./image-uploader";
+import SettingPreview, { type HomePreviewContext } from "./setting-preview";
 
 /** ฟอร์มตั้งค่าที่สร้างจากชนิดค่าปัจจุบัน (boolean/number/string) — ตรวจความถูกต้องซ้ำด้วย Zod ที่ server */
 export default function SettingForm({
     settingKey,
     value,
     meta,
+    home,
 }: {
     settingKey: string;
     value: Record<string, unknown>;
+    home?: HomePreviewContext;
     meta: {
         fields: Record<string, string>;
         options?: Record<string, string[]>;
@@ -31,9 +34,8 @@ export default function SettingForm({
     const [pending, start] = useTransition();
     const [errs, setErrs] = useState<Record<string, string[] | undefined>>({});
     const names = Object.keys(meta.fields);
-    const [images, setImages] = useState<Record<string, string | null>>(() =>
-        Object.fromEntries(Object.keys(meta.images ?? {}).map((k) => [k, (value[k] as string | null) ?? null])),
-    );
+    const [draft, setDraft] = useState(value);
+    const change = (key: string, next: unknown) => setDraft((current) => ({ ...current, [key]: next }));
     const kind = (n: string) =>
         typeof value[n] === "boolean" ? "boolean" : typeof value[n] === "number" ? "number" : "string";
 
@@ -45,7 +47,7 @@ export default function SettingForm({
                     const out: Record<string, unknown> = { ...value };
                     for (const n of names) {
                         if (meta.images?.[n]) {
-                            out[n] = images[n] ?? null;
+                            out[n] = draft[n] ?? null;
                             continue;
                         }
                         const raw = String(fd.get(n) ?? "").trim();
@@ -71,15 +73,21 @@ export default function SettingForm({
                         <>
                             <span className="text-sm font-medium">{meta.fields[n]}</span>
                             <ImageUploader
-                                value={images[n] ?? null}
-                                onChange={(p) => setImages((cur) => ({ ...cur, [n]: p }))}
+                                value={(draft[n] as string | null) ?? null}
+                                onChange={(p) => change(n, p)}
                                 preset={IMAGE_PRESETS[meta.images[n]]}
                                 requestUpload={assetUpload.bind(null, "branding")}
                             />
                         </>
                     ) : kind(n) === "boolean" ? (
                         <label className="flex items-center gap-3 text-sm font-medium">
-                            <input type="checkbox" name={n} defaultChecked={value[n] === true} className="size-4" />
+                            <input
+                                type="checkbox"
+                                name={n}
+                                checked={draft[n] === true}
+                                onChange={(e) => change(n, e.target.checked)}
+                                className="size-4"
+                            />
                             {meta.fields[n]}
                         </label>
                     ) : (
@@ -89,7 +97,8 @@ export default function SettingForm({
                                 <select
                                     id={`s-${n}`}
                                     name={n}
-                                    defaultValue={String(value[n] ?? "")}
+                                    value={String(draft[n] ?? meta.options[n]?.[0] ?? "")}
+                                    onChange={(e) => change(n, e.target.value)}
                                     className="h-12 rounded-md border border-input bg-card px-4"
                                 >
                                     {meta.options[n]!.map((o) => (
@@ -102,14 +111,16 @@ export default function SettingForm({
                                 <Textarea
                                     id={`s-${n}`}
                                     name={n}
-                                    defaultValue={String(value[n] ?? "")}
+                                    value={String(draft[n] ?? "")}
+                                    onChange={(e) => change(n, e.target.value)}
                                     rows={n.endsWith("_md") ? 14 : 4}
                                 />
                             ) : (
                                 <Input
                                     id={`s-${n}`}
                                     name={n}
-                                    defaultValue={value[n] == null ? "" : String(value[n])}
+                                    value={draft[n] == null ? "" : String(draft[n])}
+                                    onChange={(e) => change(n, e.target.value)}
                                     type={kind(n) === "number" ? "number" : "text"}
                                     step="any"
                                 />
@@ -119,6 +130,7 @@ export default function SettingForm({
                     <FieldError>{errs[n]?.[0]}</FieldError>
                 </div>
             ))}
+            <SettingPreview settingKey={settingKey} values={draft} labels={meta.fields} home={home} />
             <div className="flex items-center gap-3">
                 <Button type="submit" loading={pending}>
                     บันทึก

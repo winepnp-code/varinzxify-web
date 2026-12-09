@@ -1,8 +1,13 @@
 import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV !== "production";
-/** Supabase จำลองใน varinzxify-api (เฉพาะตอนพัฒนา) */
-const localApi = isDev ? " http://localhost:3001" : "";
+const supabaseUrl = URL.parse(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
+const localSupabaseOrigin =
+    supabaseUrl && ["http:", "https:"].includes(supabaseUrl.protocol) &&
+    supabaseUrl.pathname.replace(/\/$/, "") === "/local-supabase"
+        ? supabaseUrl.origin
+        : "";
+const localApi = localSupabaseOrigin ? ` ${localSupabaseOrigin}` : isDev ? " http://localhost:3001" : "";
 
 const csp = [
     "default-src 'self'",

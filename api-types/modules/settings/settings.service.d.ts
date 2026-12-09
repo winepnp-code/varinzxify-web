@@ -28,6 +28,14 @@ export declare const settingsService: {
     /** อ่านค่าตั้งค่าหนึ่งคีย์ (รวมคีย์ที่ไม่สาธารณะ) — หลังบ้านเท่านั้น */
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
+        enabled: boolean;
+        min_units: number;
+        discount_percent: number;
+        title: string;
+        subtitle: string;
+        badge: string;
+        max_items: number;
+    } | {
         loader: string;
         toast_position: "bottom" | "bottom-right" | "top" | "top-right";
         toast_duration: number;
@@ -39,19 +47,13 @@ export declare const settingsService: {
         route_progress: boolean;
         overlay_blur: boolean;
     } | {
-        enabled: boolean;
-        min_units: number;
-        discount_percent: number;
-        title: string;
-        subtitle: string;
-        badge: string;
-        max_items: number;
-    } | {
-        home: "fonts" | "games" | "shop" | "topup";
+        home: "cards" | "fonts" | "games" | "mobile" | "shop" | "topup";
         shop: boolean;
         topup: boolean;
         games: boolean;
         fonts: boolean;
+        mobile: boolean;
+        cards: boolean;
     } | {
         name: string;
         tagline: string;
@@ -83,9 +85,32 @@ export declare const settingsService: {
     } | {
         enabled: boolean;
         allow_customer: boolean;
-        manual_effect?: "confetti" | "fireworks" | "halloween" | "hearts" | "krathong" | "lanterns" | "sakura" | "snow" | "stars" | "water" | null | undefined;
+        manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
+        floating?: {
+            enabled: boolean;
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
+        } | undefined;
+        style?: {
+            palette: "custom" | "pastel" | "theme";
+            color: string;
+            size: number;
+            speed: number;
+            count: number;
+            opacity: number;
+            direction: "diagonal" | "down" | "left" | "natural" | "random" | "right" | "up";
+            area: "edges" | "everywhere" | "top";
+        } | undefined;
+        click?: {
+            enabled: boolean;
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
+        } | undefined;
+        trail?: {
+            enabled: boolean;
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
+        } | undefined;
+        scope?: "home" | "store" | undefined;
         schedule: {
-            effect: "confetti" | "fireworks" | "halloween" | "hearts" | "krathong" | "lanterns" | "sakura" | "snow" | "stars" | "water";
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
             from: string;
             to: string;
             label: string;

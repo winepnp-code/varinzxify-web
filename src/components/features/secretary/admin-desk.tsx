@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type Provider, PROVIDER_LABEL, type SecretaryAdmin, type SecretaryFinancial } from "@/lib/secretary";
 import { formatTHB } from "@/lib/validators";
+import { AdminPreview } from "@/components/features/admin/admin-preview";
 
 import SecretaryChat from "./chat";
 
@@ -24,9 +25,11 @@ const queues = [
 export default function SecretaryDesk({
     initial,
     groups,
+    ownerId,
 }: {
     initial: SecretaryAdmin;
     groups: { group: string; items: { href: string; label: string }[] }[];
+    ownerId: string;
 }) {
     const [saved, setSaved] = useState(initial.config);
     const [draft, setDraft] = useState(initial.config);
@@ -78,6 +81,7 @@ export default function SecretaryDesk({
                     canAskAi={saved.provider !== "guide" && initial.available[saved.provider]}
                     external={saved.provider === "gemini"}
                     admin
+                    avatarOwnerId={ownerId}
                 />
                 <div className="space-y-4">
                     <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
@@ -212,6 +216,22 @@ export default function SecretaryDesk({
                                     />{" "}
                                     ให้ลูกค้าเลือกเปิดใช้โมเดล AI
                                 </label>
+                                <AdminPreview caption="หัวข้อและตัวเลือกที่ลูกค้าจะเห็นในหน้าแจ้งปัญหาและคำถามที่พบบ่อย">
+                                    {draft.customer_enabled ? (
+                                        <>
+                                            <p className="break-words font-display text-lg">
+                                                คุยกับ{draft.name.trim() || "ชื่อเลขา"}
+                                            </p>
+                                            <p className="text-sm text-muted-foreground">
+                                                {draft.customer_ai && draft.provider !== "guide"
+                                                    ? `ผู้ใช้เลือกใช้ ${PROVIDER_LABEL[draft.provider]} ได้`
+                                                    : "ตอบจากคู่มือร้าน"}
+                                            </p>
+                                        </>
+                                    ) : (
+                                        <p className="text-sm text-muted-foreground">ซ่อนผู้ช่วยในหน้าลูกค้า</p>
+                                    )}
+                                </AdminPreview>
                                 <Button type="submit">บันทึกการตั้งค่า</Button>
                             </fieldset>
                         </form>

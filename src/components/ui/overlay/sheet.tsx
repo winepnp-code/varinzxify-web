@@ -64,11 +64,7 @@ export function Sheet({
             {trigger ? <Dialog.Trigger asChild>{trigger}</Dialog.Trigger> : null}
             <Dialog.Portal>
                 <Dialog.Overlay className="vz-backdrop" />
-                <Dialog.Content
-                    asChild
-                    data-side={side}
-                    {...(description ? {} : { "aria-describedby": undefined })}
-                >
+                <Dialog.Content asChild data-side={side} {...(description ? {} : { "aria-describedby": undefined })}>
                     {/* motion.div: ให้ Bottom Sheet ลากลงได้ (ลากเฉพาะที่ขีดจับ ไม่ชนกับการเลื่อนเนื้อหา) */}
                     <motion.div
                         drag={bottom ? "y" : false}
@@ -97,7 +93,10 @@ export function Sheet({
                         ) : null}
 
                         <header
-                            className={cn("flex items-start gap-3 px-5 pt-4 pb-2", hideTitle && "justify-end pt-3 pb-0")}
+                            className={cn(
+                                "flex items-start gap-3 px-5 pt-4 pb-2",
+                                hideTitle && "justify-end pt-3 pb-0",
+                            )}
                             // ลากจากหัวของ Bottom Sheet ได้ด้วย
                             onPointerDown={bottom ? (e) => drag.start(e) : undefined}
                         >

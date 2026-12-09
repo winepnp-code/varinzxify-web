@@ -3,7 +3,7 @@
 import { useOptimistic, useTransition } from "react";
 
 import type { ActionResult } from "@/app/actions/result";
-import { toast } from "@/components/ui/overlay";
+import { confirm, toast } from "@/components/ui/overlay";
 
 export default function PermissionToggle({
     label,
@@ -25,8 +25,16 @@ export default function PermissionToggle({
             checked={value}
             disabled={pending}
             className="size-5 accent-[var(--primary)]"
-            onChange={(e) => {
+            onChange={async (e) => {
                 const next = e.target.checked;
+                if (
+                    !(await confirm({
+                        title: next ? "พรีวิวการให้สิทธิ์" : "พรีวิวการถอนสิทธิ์",
+                        description: `${label} · มีผลกับบัญชีที่อยู่ในบทบาทนี้เมื่อระบบตรวจสิทธิ์ครั้งถัดไป`,
+                        confirmText: next ? "ให้สิทธิ์" : "ถอนสิทธิ์",
+                    }))
+                )
+                    return;
                 start(async () => {
                     setValue(next);
                     const r = await (next ? grant() : revoke());

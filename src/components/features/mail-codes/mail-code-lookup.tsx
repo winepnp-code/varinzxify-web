@@ -13,7 +13,14 @@ import { cn } from "@/lib/utils";
 
 type Service = { key: string; label: string; hint: string };
 type Result =
-    | { found: true; service: string; code: string | null; link: string | null; received_at: string; expires_at: string }
+    | {
+          found: true;
+          service: string;
+          code: string | null;
+          link: string | null;
+          received_at: string;
+          expires_at: string;
+      }
     | { found: false; service: string; message: string };
 
 /** นับถอยหลังถึงเวลาหมดอายุของรหัส (mm:ss) */
@@ -49,7 +56,9 @@ export default function MailCodeLookup({
     initialService?: string;
     initialEmail?: string;
 }) {
-    const [service, setService] = useState(services.some((s) => s.key === initialService) ? initialService! : (services[0]?.key ?? ""));
+    const [service, setService] = useState(
+        services.some((s) => s.key === initialService) ? initialService! : (services[0]?.key ?? ""),
+    );
     const [email, setEmail] = useState(initialEmail ?? "");
     const [result, setResult] = useState<Result | null>(null);
     const [copied, setCopied] = useState(false);
@@ -172,15 +181,29 @@ export default function MailCodeLookup({
                         <>
                             <p className="text-sm text-muted-foreground">
                                 อีเมลล่าสุดจาก {current?.label} · ได้รับเมื่อ{" "}
-                                {new Date(result.received_at).toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" })} น.
+                                {new Date(result.received_at).toLocaleTimeString("th-TH", {
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                })}{" "}
+                                น.
                             </p>
                             {result.code && (
                                 <div className="flex flex-wrap items-center gap-3">
-                                    <span className={cn("font-mono text-4xl font-semibold tracking-[0.3em]", expired && "text-muted-foreground line-through")}>
+                                    <span
+                                        className={cn(
+                                            "font-mono text-4xl font-semibold tracking-[0.3em]",
+                                            expired && "text-muted-foreground line-through",
+                                        )}
+                                    >
                                         {result.code}
                                     </span>
                                     <Button size="sm" variant="soft" onClick={() => copy(result.code!)}>
-                                        {copied ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />} คัดลอก
+                                        {copied ? (
+                                            <Check className="size-4" aria-hidden />
+                                        ) : (
+                                            <Copy className="size-4" aria-hidden />
+                                        )}{" "}
+                                        คัดลอก
                                     </Button>
                                 </div>
                             )}
@@ -193,7 +216,9 @@ export default function MailCodeLookup({
                             )}
                             {countdown && (
                                 <p className={cn("text-sm", expired ? "text-destructive" : "text-success")}>
-                                    {expired ? "รหัสนี้หมดอายุแล้ว — กดส่งรหัสใหม่ในแอป แล้วค้นหาอีกครั้ง" : `ใช้ได้อีก ${countdown.text} นาที`}
+                                    {expired
+                                        ? "รหัสนี้หมดอายุแล้ว — กดส่งรหัสใหม่ในแอป แล้วค้นหาอีกครั้ง"
+                                        : `ใช้ได้อีก ${countdown.text} นาที`}
                                 </p>
                             )}
                         </>

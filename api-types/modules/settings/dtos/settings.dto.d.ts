@@ -1,4 +1,5 @@
 import { z } from 'zod';
+export type EffectsSettings = z.infer<typeof settingSchemas.effects>;
 /** ช่องทางติดต่อที่รองรับ (ไอคอนแบรนด์ฝั่งเว็บ) */
 export declare const CONTACT_TYPES: readonly ['line', 'facebook', 'messenger', 'instagram', 'tiktok', 'discord', 'telegram', 'x', 'youtube', 'phone', 'email', 'website', 'custom'];
 /**
@@ -7,7 +8,7 @@ export declare const CONTACT_TYPES: readonly ['line', 'facebook', 'messenger', '
  */
 export declare const BANK_CODES: readonly ['kbank', 'scb', 'bbl', 'ktb', 'bay', 'ttb', 'gsb', 'baac', 'ghb', 'uob', 'cimb', 'kkp', 'lhb', 'tisco', 'icbc', 'ibank', 'tcrb', 'promptpay', 'truemoney', 'other'];
 /** เอฟเฟคเทศกาลที่หน้าเว็บวาดได้ */
-export declare const EFFECTS: readonly ['snow', 'sakura', 'hearts', 'fireworks', 'lanterns', 'water', 'krathong', 'halloween', 'confetti', 'stars'];
+export declare const EFFECTS: readonly ['snow', 'christmas_tree', 'sakura', 'hearts', 'fireworks', 'lanterns', 'water', 'krathong', 'halloween', 'confetti', 'stars', 'bows', 'butterflies', 'bubbles', 'flowers', 'pets', 'moon', 'clouds', 'royal', 'mix', 'heart_pulse', 'cats', 'rabbits', 'bears', 'paws', 'bubble_burst'];
 /** ตำแหน่ง toast และระดับการเคลื่อนไหว (ใช้ใน setting key "ui") */
 export declare const TOAST_POSITIONS: readonly ['top', 'bottom', 'top-right', 'bottom-right'];
 export declare const MOTION_LEVELS: readonly ['full', 'calm', 'off'];
@@ -72,8 +73,10 @@ export declare const settingSchemas: {
     }, z.core.$strip>;
     readonly channels: z.ZodObject<{
         home: z.ZodDefault<z.ZodEnum<{
+            cards: "cards";
             fonts: "fonts";
             games: "games";
+            mobile: "mobile";
             shop: "shop";
             topup: "topup";
         }>>;
@@ -81,6 +84,8 @@ export declare const settingSchemas: {
         topup: z.ZodDefault<z.ZodBoolean>;
         games: z.ZodDefault<z.ZodBoolean>;
         fonts: z.ZodDefault<z.ZodBoolean>;
+        mobile: z.ZodDefault<z.ZodBoolean>;
+        cards: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly store: z.ZodObject<{
         name: z.ZodString;
@@ -134,25 +139,180 @@ export declare const settingSchemas: {
         enabled: z.ZodBoolean;
         allow_customer: z.ZodBoolean;
         manual_effect: z.ZodOptional<z.ZodNullable<z.ZodEnum<{
+            bears: "bears";
+            bows: "bows";
+            bubble_burst: "bubble_burst";
+            bubbles: "bubbles";
+            butterflies: "butterflies";
+            cats: "cats";
+            christmas_tree: "christmas_tree";
+            clouds: "clouds";
             confetti: "confetti";
             fireworks: "fireworks";
+            flowers: "flowers";
             halloween: "halloween";
+            heart_pulse: "heart_pulse";
             hearts: "hearts";
             krathong: "krathong";
             lanterns: "lanterns";
+            mix: "mix";
+            moon: "moon";
+            paws: "paws";
+            pets: "pets";
+            rabbits: "rabbits";
+            royal: "royal";
             sakura: "sakura";
             snow: "snow";
             stars: "stars";
             water: "water";
         }>>>;
-        schedule: z.ZodArray<z.ZodObject<{
+        floating: z.ZodOptional<z.ZodObject<{
+            enabled: z.ZodBoolean;
             effect: z.ZodEnum<{
+                bears: "bears";
+                bows: "bows";
+                bubble_burst: "bubble_burst";
+                bubbles: "bubbles";
+                butterflies: "butterflies";
+                cats: "cats";
+                christmas_tree: "christmas_tree";
+                clouds: "clouds";
                 confetti: "confetti";
                 fireworks: "fireworks";
+                flowers: "flowers";
                 halloween: "halloween";
+                heart_pulse: "heart_pulse";
                 hearts: "hearts";
                 krathong: "krathong";
                 lanterns: "lanterns";
+                mix: "mix";
+                moon: "moon";
+                paws: "paws";
+                pets: "pets";
+                rabbits: "rabbits";
+                royal: "royal";
+                sakura: "sakura";
+                snow: "snow";
+                stars: "stars";
+                water: "water";
+            }>;
+        }, z.core.$strip>>;
+        style: z.ZodOptional<z.ZodObject<{
+            palette: z.ZodEnum<{
+                custom: "custom";
+                pastel: "pastel";
+                theme: "theme";
+            }>;
+            color: z.ZodString;
+            size: z.ZodNumber;
+            speed: z.ZodNumber;
+            count: z.ZodNumber;
+            opacity: z.ZodNumber;
+            direction: z.ZodEnum<{
+                diagonal: "diagonal";
+                down: "down";
+                left: "left";
+                natural: "natural";
+                random: "random";
+                right: "right";
+                up: "up";
+            }>;
+            area: z.ZodEnum<{
+                edges: "edges";
+                everywhere: "everywhere";
+                top: "top";
+            }>;
+        }, z.core.$strip>>;
+        click: z.ZodOptional<z.ZodObject<{
+            enabled: z.ZodBoolean;
+            effect: z.ZodEnum<{
+                bears: "bears";
+                bows: "bows";
+                bubble_burst: "bubble_burst";
+                bubbles: "bubbles";
+                butterflies: "butterflies";
+                cats: "cats";
+                christmas_tree: "christmas_tree";
+                clouds: "clouds";
+                confetti: "confetti";
+                fireworks: "fireworks";
+                flowers: "flowers";
+                halloween: "halloween";
+                heart_pulse: "heart_pulse";
+                hearts: "hearts";
+                krathong: "krathong";
+                lanterns: "lanterns";
+                mix: "mix";
+                moon: "moon";
+                paws: "paws";
+                pets: "pets";
+                rabbits: "rabbits";
+                royal: "royal";
+                sakura: "sakura";
+                snow: "snow";
+                stars: "stars";
+                water: "water";
+            }>;
+        }, z.core.$strip>>;
+        trail: z.ZodOptional<z.ZodObject<{
+            enabled: z.ZodBoolean;
+            effect: z.ZodEnum<{
+                bears: "bears";
+                bows: "bows";
+                bubble_burst: "bubble_burst";
+                bubbles: "bubbles";
+                butterflies: "butterflies";
+                cats: "cats";
+                christmas_tree: "christmas_tree";
+                clouds: "clouds";
+                confetti: "confetti";
+                fireworks: "fireworks";
+                flowers: "flowers";
+                halloween: "halloween";
+                heart_pulse: "heart_pulse";
+                hearts: "hearts";
+                krathong: "krathong";
+                lanterns: "lanterns";
+                mix: "mix";
+                moon: "moon";
+                paws: "paws";
+                pets: "pets";
+                rabbits: "rabbits";
+                royal: "royal";
+                sakura: "sakura";
+                snow: "snow";
+                stars: "stars";
+                water: "water";
+            }>;
+        }, z.core.$strip>>;
+        scope: z.ZodOptional<z.ZodEnum<{
+            home: "home";
+            store: "store";
+        }>>;
+        schedule: z.ZodArray<z.ZodObject<{
+            effect: z.ZodEnum<{
+                bears: "bears";
+                bows: "bows";
+                bubble_burst: "bubble_burst";
+                bubbles: "bubbles";
+                butterflies: "butterflies";
+                cats: "cats";
+                christmas_tree: "christmas_tree";
+                clouds: "clouds";
+                confetti: "confetti";
+                fireworks: "fireworks";
+                flowers: "flowers";
+                halloween: "halloween";
+                heart_pulse: "heart_pulse";
+                hearts: "hearts";
+                krathong: "krathong";
+                lanterns: "lanterns";
+                mix: "mix";
+                moon: "moon";
+                paws: "paws";
+                pets: "pets";
+                rabbits: "rabbits";
+                royal: "royal";
                 sakura: "sakura";
                 snow: "snow";
                 stars: "stars";

@@ -14,22 +14,59 @@ import { formatTHB } from "@/lib/validators";
 
 type Pkg = { variant_id: string; name: string; price_satang: number; original_price_satang: number | null };
 
+/** ช่องที่ลูกค้าต้องกรอก (มาจาก API game().input): uid = เกม · phone = เติมเงินมือถือ · none = บัตร */
+export type TopupInput = "uid" | "phone" | "none";
+
+// ข้อความของแต่ละประเภท (หน้า /games, /mobile, /cards ใช้ฟอร์มเดียวกัน)
+const TEXT = {
+    uid: {
+        step2: "2. ข้อมูลผู้เล่น",
+        button: "เติมเกมเลย",
+        confirm: "ยืนยันเติมเกม",
+        warn: "ตรวจ UID ให้ถูกต้อง เติมเข้าบัญชีผิดแล้วเรียกคืนไม่ได้",
+        done: "ชำระเงินแล้ว กำลังเติมเกมให้",
+        footer: "ระบบส่งรายการให้ผู้ให้บริการทันที ปกติเข้าเกมภายใน 1–5 นาที · เติมไม่สำเร็จ คืนเงินเข้ากระเป๋าอัตโนมัติ",
+    },
+    phone: {
+        step2: "2. เบอร์ที่จะเติม",
+        button: "เติมเงินเลย",
+        confirm: "ยืนยันเติมเงิน",
+        warn: "ตรวจเบอร์ให้ถูกต้อง เติมผิดเบอร์แล้วเรียกคืนไม่ได้",
+        done: "ชำระเงินแล้ว กำลังเติมเงินให้",
+        footer: "ปกติเงินเข้าภายใน 1–5 นาที · เติมไม่สำเร็จ คืนเงินเข้ากระเป๋าอัตโนมัติ",
+    },
+    none: {
+        step2: "2. สรุปรายการ",
+        button: "ซื้อบัตรเลย",
+        confirm: "ยืนยันซื้อบัตร",
+        warn: "รับรหัสบัตรได้ที่หน้าคำสั่งซื้อหลังระบบออกบัตรสำเร็จ",
+        done: "ชำระเงินแล้ว กำลังออกบัตรให้",
+        footer: "ปกติได้รหัสบัตรภายใน 1–5 นาที ดูได้ที่ประวัติคำสั่งซื้อ · ออกบัตรไม่สำเร็จ คืนเงินเข้ากระเป๋าอัตโนมัติ",
+    },
+} as const;
+
+/** เบอร์มือถือไทย 10 หลัก (ตรงกับที่ API ตรวจใน game-topup.rules.ts assertPlayerRef) */
+const phoneDigits = (v: string) => v.replace(/[\s-]/g, "");
+const PHONE = /^0\d{9}$/;
+
 /**
- * ฟอร์มเติมเกม (หน้า /games/[slug])
- *   1) เลือกแพ็กเกจ  2) กรอก UID (+ เลือกเซิร์ฟเวอร์ / กรอก Zone)  3) ยืนยัน → จ่ายด้วยยอดเงินทันที
+ * ฟอร์มเติมเกม / เติมเงินมือถือ / ซื้อบัตร (หน้า /games/[slug], /mobile/[slug], /cards/[slug])
+ *   1) เลือกแพ็กเกจ  2) กรอก UID (+ เซิร์ฟเวอร์) หรือเบอร์ หรือไม่ต้องกรอก (บัตร)  3) ยืนยัน → จ่ายด้วยยอดเงินทันที
  * ส่ง → orderGameTopup (app/actions/account.ts) → API POST /game-topup/orders
- *   API ตรวจรูปแบบ UID ของเกม, ยอดเงิน, และกันกดซ้ำด้วย idempotency_key (เก็บไว้ใน ref จนกว่าสั่งสำเร็จ)
- * สำเร็จ → /games/orders/[id] (ติดตามสถานะเติม)
+ *   API ตรวจรูปแบบ UID/เบอร์, ยอดเงิน, และกันกดซ้ำด้วย idempotency_key (เก็บไว้ใน ref จนกว่าสั่งสำเร็จ)
+ * สำเร็จ → /games/orders/[id] (ติดตามสถานะ · บัตรมีลิงก์ไปดูรหัส)
  */
 export function GameTopupForm({
     game,
     signedIn,
     balanceSatang,
+    basePath = "/games",
 }: {
     game: {
         slug: string;
         name: string;
         live: boolean;
+        input?: TopupInput;
         servers: { value: string; name: string }[];
         needsServer: boolean;
         uidHint: string;
@@ -37,8 +74,11 @@ export function GameTopupForm({
     };
     signedIn: boolean;
     balanceSatang: number | null;
+    basePath?: string;
 }) {
     const router = useRouter();
+    const input = game.input ?? "uid";
+    const t = TEXT[input];
     const [pkg, setPkg] = useState<Pkg | null>(game.packages[0] ?? null);
     const [uid, setUid] = useState("");
     const [server, setServer] = useState("");
@@ -52,22 +92,32 @@ export function GameTopupForm({
         e.preventDefault();
         setError(null);
         if (!pkg) return;
-        if (!uid.trim()) return setError("กรุณากรอก UID ผู้เล่น");
-        if (game.needsServer && !server.trim())
+        if (input === "uid" && !uid.trim()) return setError("กรุณากรอก UID ผู้เล่น");
+        if (input === "phone" && !PHONE.test(phoneDigits(uid)))
+            return setError("กรุณากรอกเบอร์มือถือ 10 หลัก ขึ้นต้นด้วย 0");
+        if (input === "uid" && game.needsServer && !server.trim())
             return setError(freeServer ? "กรุณากรอก Zone ID" : "กรุณาเลือกเซิร์ฟเวอร์");
         start(async () => {
             const serverName = game.servers.find((s) => s.value === server)?.name ?? server;
+            const who =
+                input === "phone"
+                    ? `เบอร์ ${phoneDigits(uid)} · `
+                    : input === "uid"
+                      ? `UID ${uid.trim()}${server ? ` · ${serverName}` : ""} · `
+                      : "";
             const ok = await confirm({
-                title: `เติม ${pkg.name}?`,
-                description: `UID ${uid.trim()}${server ? ` · ${serverName}` : ""} · ${formatTHB(pkg.price_satang)} (หักจากยอดเงิน) — ตรวจ UID ให้ถูกต้อง เติมเข้าบัญชีผิดแล้วเรียกคืนไม่ได้`,
-                confirmText: "ยืนยันเติมเกม",
+                title: input === "none" ? `ซื้อ ${pkg.name}?` : `เติม ${pkg.name}?`,
+                description: `${who}${formatTHB(pkg.price_satang)} (หักจากยอดเงิน) — ${t.warn}`,
+                confirmText: t.confirm,
             });
             if (!ok) return;
             key.current ??= crypto.randomUUID();
             const r = await orderGameTopup({
                 variant_id: pkg.variant_id,
-                player_uid: uid.trim(),
-                ...(server.trim() ? { player_server: server.trim() } : {}),
+                // บัตรไม่ต้องส่ง (API ใส่ให้เอง) · มือถือส่งเลขล้วน
+                ...(input === "uid" ? { player_uid: uid.trim() } : {}),
+                ...(input === "phone" ? { player_uid: phoneDigits(uid) } : {}),
+                ...(input === "uid" && server.trim() ? { player_server: server.trim() } : {}),
                 idempotency_key: key.current,
             });
             if (!r.ok) {
@@ -78,13 +128,17 @@ export function GameTopupForm({
                 return;
             }
             key.current = null;
-            toast.success("ชำระเงินแล้ว กำลังเติมเกมให้");
+            toast.success(t.done);
             router.push(`/games/orders/${r.data.order_id}`);
         });
     }
 
     if (game.packages.length === 0)
-        return <p className="rounded-xl border border-dashed border-border bg-card p-6 text-center text-muted-foreground">เกมนี้ยังไม่มีแพ็กเกจที่เปิดขาย</p>;
+        return (
+            <p className="rounded-xl border border-dashed border-border bg-card p-6 text-center text-muted-foreground">
+                รายการนี้ยังไม่มีแพ็กเกจที่เปิดขาย
+            </p>
+        );
 
     return (
         <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -104,7 +158,9 @@ export function GameTopupForm({
                                 onClick={() => setPkg(p)}
                                 className={cn(
                                     "flex min-h-24 flex-col justify-between rounded-2xl border bg-card p-3 text-left text-sm transition",
-                                    on ? "border-primary ring-2 ring-primary/30" : "border-border hover:border-primary/50",
+                                    on
+                                        ? "border-primary ring-2 ring-primary/30"
+                                        : "border-border hover:border-primary/50",
                                 )}
                             >
                                 <span className="line-clamp-3">{p.name}</span>
@@ -116,27 +172,37 @@ export function GameTopupForm({
             </section>
 
             <aside className="space-y-4 rounded-2xl border border-border bg-card p-4 lg:sticky lg:top-24 lg:self-start">
-                <h2 className="text-lg font-medium">2. ข้อมูลผู้เล่น</h2>
-                <div className="space-y-1.5">
-                    <Label htmlFor="uid">UID ผู้เล่น</Label>
-                    <Input
-                        id="uid"
-                        inputMode="text"
-                        autoComplete="off"
-                        value={uid}
-                        onChange={(e) => setUid(e.target.value)}
-                        aria-describedby="uid-hint"
-                        maxLength={60}
-                    />
-                    <p id="uid-hint" className="text-xs text-muted-foreground">
-                        {game.uidHint}
-                    </p>
-                </div>
-                {game.needsServer &&
+                <h2 className="text-lg font-medium">{t.step2}</h2>
+                {input !== "none" && (
+                    <div className="space-y-1.5">
+                        <Label htmlFor="uid">{input === "phone" ? "เบอร์มือถือ" : "UID ผู้เล่น"}</Label>
+                        <Input
+                            id="uid"
+                            inputMode={input === "phone" ? "tel" : "text"}
+                            type={input === "phone" ? "tel" : "text"}
+                            autoComplete={input === "phone" ? "tel-national" : "off"}
+                            placeholder={input === "phone" ? "08x-xxx-xxxx" : undefined}
+                            value={uid}
+                            onChange={(e) => setUid(e.target.value)}
+                            aria-describedby="uid-hint"
+                            maxLength={input === "phone" ? 14 : 60}
+                        />
+                        <p id="uid-hint" className="text-xs text-muted-foreground">
+                            {game.uidHint}
+                        </p>
+                    </div>
+                )}
+                {input === "uid" &&
+                    game.needsServer &&
                     (freeServer ? (
                         <div className="space-y-1.5">
                             <Label htmlFor="server">Zone ID</Label>
-                            <Input id="server" value={server} onChange={(e) => setServer(e.target.value)} maxLength={60} />
+                            <Input
+                                id="server"
+                                value={server}
+                                onChange={(e) => setServer(e.target.value)}
+                                maxLength={60}
+                            />
                         </div>
                     ) : (
                         <div className="space-y-1.5">
@@ -176,10 +242,10 @@ export function GameTopupForm({
                 )}
 
                 {!game.live ? (
-                    <p className="rounded-xl bg-pastel-peach px-3 py-2 text-sm text-warning">ระบบเติมเกมอัตโนมัติปิดชั่วคราว</p>
+                    <p className="rounded-xl bg-pastel-peach px-3 py-2 text-sm text-warning">ระบบอัตโนมัติปิดชั่วคราว</p>
                 ) : !signedIn ? (
-                    <Link href={`/login?next=/games/${game.slug}`} className={cn(buttonVariants(), "w-full")}>
-                        เข้าสู่ระบบเพื่อเติมเกม
+                    <Link href={`/login?next=${basePath}/${game.slug}`} className={cn(buttonVariants(), "w-full")}>
+                        เข้าสู่ระบบเพื่อสั่งซื้อ
                     </Link>
                 ) : short ? (
                     <Link href="/topup" className={cn(buttonVariants(), "w-full")}>
@@ -187,12 +253,10 @@ export function GameTopupForm({
                     </Link>
                 ) : (
                     <Button type="submit" className="w-full" loading={pending} disabled={!pkg}>
-                        เติมเกมเลย
+                        {t.button}
                     </Button>
                 )}
-                <p className="text-xs text-muted-foreground">
-                    ระบบส่งรายการให้ผู้ให้บริการทันที ปกติเข้าเกมภายใน 1–5 นาที · เติมไม่สำเร็จ คืนเงินเข้ากระเป๋าอัตโนมัติ
-                </p>
+                <p className="text-xs text-muted-foreground">{t.footer}</p>
             </aside>
         </form>
     );

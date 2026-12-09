@@ -7,6 +7,14 @@ import { resendTaxInvoice, reviewTaxRequest } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm, toast } from "@/components/ui/overlay";
+import { ActionButton } from "./controls";
+import { PreviewRows } from "./admin-preview";
+
+const TAX_PREVIEWS = {
+    approve: { label: "อนุมัติและออกเอกสาร", result: "ระบบออกเลขที่ใบกำกับภาษีจริงและส่งอีเมลให้ลูกค้า" },
+    changes: { label: "ขอแก้ไขข้อมูล", result: "ลูกค้าเห็นเหตุผลและกลับมาแก้ไขข้อมูลในหน้าคำขอใบกำกับภาษีได้" },
+    reject: { label: "ปฏิเสธ", result: "คำขอจะขึ้นสถานะปฏิเสธพร้อมเหตุผลในหน้าคำขอใบกำกับภาษีของลูกค้า" },
+};
 
 /**
  * ตรวจคำขอใบกำกับภาษี (หลังบ้าน /admin/tax-requests)
@@ -36,11 +44,26 @@ export default function TaxReview({
                 toast.error("กรุณาใส่เหตุผลให้ลูกค้า");
                 return;
             }
+            const preview = TAX_PREVIEWS[decision];
             if (
-                decision === "approve" &&
                 !(await confirm({
-                    title: `ออกใบกำกับภาษี ${amountText}?`,
-                    description: "ออกเลขที่เอกสารจริงทันทีและส่งอีเมลให้ลูกค้า (ยกเลิกภายหลังต้องออกใบลดหนี้)",
+                    title: `พรีวิวก่อน${preview.label}`,
+                    description: preview.result,
+                    confirmText: preview.label,
+                    cancelText: "กลับไปแก้ไข",
+                    body: (
+                        <PreviewRows
+                            rows={[
+                                ...(decision === "approve"
+                                    ? [
+                                          { label: "ชื่อรายการในใบกำกับ", value: items.find((i) => i.code === item)?.th },
+                                          { label: "ยอดในใบกำกับ", value: amountText },
+                                      ]
+                                    : []),
+                                { label: "หมายเหตุถึงลูกค้า", value: note.trim() || "—" },
+                            ]}
+                        />
+                    ),
                 }))
             )
                 return;
@@ -99,22 +122,5 @@ export default function TaxReview({
 
 /** ส่งอีเมลเอกสารซ้ำ (คำขอที่อนุมัติแล้วแต่ยังไม่ได้ส่งอีเมล) */
 export function ResendTaxInvoice({ id }: { id: string }) {
-    const router = useRouter();
-    const [pending, start] = useTransition();
-    return (
-        <Button
-            size="sm"
-            variant="outline"
-            loading={pending}
-            onClick={() =>
-                start(async () => {
-                    const r = await resendTaxInvoice(id);
-                    toast.result(r, "ส่งอีเมลแล้ว");
-                    if (r.ok) router.refresh();
-                })
-            }
-        >
-            ส่งอีเมลอีกครั้ง
-        </Button>
-    );
+    return <ActionButton action={() => resendTaxInvoice(id)} label="ส่งอีเมลอีกครั้ง" done="ส่งอีเมลแล้ว" />;
 }

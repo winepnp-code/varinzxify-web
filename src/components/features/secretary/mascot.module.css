@@ -1,4 +1,5 @@
-.scene {
+.scene,
+.personalScene {
     position: relative;
     isolation: isolate;
     width: 8rem;
@@ -8,6 +9,77 @@
     border: 1px solid #dca8c3;
     border-radius: 2rem;
     background: radial-gradient(circle at 44% 38%, #fff3e5 0 30%, transparent 31%), #f3d7e4;
+}
+
+.scene[data-compact] {
+    position: absolute;
+    inset: 0 auto auto 0;
+    border-radius: 50%;
+    transform: scale(0.3125);
+    transform-origin: top left;
+    pointer-events: none;
+}
+
+.scene[data-compact] * {
+    animation: none;
+}
+
+.personalScene {
+    --avatar-tint: #f3d7e4;
+    --avatar-tempo: 3.4s;
+    border-color: transparent;
+    background: radial-gradient(circle at 50% 38%, #fff9f1, var(--avatar-tint) 72%);
+}
+
+.personalScene[data-avatar="02"] {
+    --avatar-tint: #f8dfc4;
+    --avatar-tempo: 3.8s;
+}
+
+.personalScene[data-avatar="03"] {
+    --avatar-tint: #dbe1fa;
+    --avatar-tempo: 4.2s;
+}
+
+.personalScene[data-avatar="04"] {
+    --avatar-tint: #f8efbf;
+    --avatar-tempo: 2.8s;
+}
+
+.personalScene[data-avatar="05"] {
+    --avatar-tint: #ead9f5;
+    --avatar-tempo: 3.6s;
+}
+
+.personalImage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform-origin: 50% 85%;
+    animation: breathe var(--avatar-tempo) ease-in-out infinite;
+}
+
+.number {
+    position: absolute;
+    top: 0.45rem;
+    left: 0.45rem;
+    border-radius: 1rem;
+    background: #fff9f5;
+    padding: 0.15rem 0.4rem;
+    color: #552a43;
+    font-size: 0.625rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.personalScene[data-mood="thinking"] .personalImage {
+    animation: ponder 1.8s ease-in-out infinite;
+}
+
+.personalScene[data-mood="happy"] .bounce,
+.personalScene:hover .bounce {
+    animation: hop 680ms ease-in-out;
 }
 
 .child,
@@ -293,7 +365,10 @@
 @media (prefers-reduced-motion: reduce) {
     .scene *,
     .scene[data-mood] *,
-    .scene:hover * {
+    .scene:hover *,
+    .personalScene *,
+    .personalScene[data-mood] *,
+    .personalScene:hover * {
         animation: none !important;
     }
 }

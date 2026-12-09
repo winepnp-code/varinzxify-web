@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
 import { FEATURES, type FeatureKey, isOn } from "@/lib/features";
 import { cn } from "@/lib/utils";
+import { AdminPreview } from "./admin-preview";
 
 /** ศูนย์รวมสวิตช์ เปิด/ปิด ทุกระบบหน้าเว็บ — ปิดแล้วเมนู หน้า Section และ API ของระบบนั้นถูกปิดทั้งหมด */
 export default function FeaturesEditor({ value }: { value: Partial<Record<FeatureKey, boolean>> }) {
@@ -79,6 +80,22 @@ export default function FeaturesEditor({ value }: { value: Partial<Record<Featur
                     );
                 })}
             </ul>
+            <AdminPreview title="พรีวิวเมนูและฟีเจอร์ของลูกค้า" caption="ป้ายด้านล่างแสดงระบบที่จะเปิดใช้งานหลังกดบันทึก">
+                <ul className="flex flex-wrap gap-2">
+                    {FEATURES.filter((feature) => state[feature.key]).map((feature) => (
+                        <li
+                            key={feature.key}
+                            className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs"
+                        >
+                            <AppIcon name={feature.icon} className="size-3.5 text-primary" />
+                            {feature.label}
+                        </li>
+                    ))}
+                </ul>
+                {!FEATURES.some((feature) => state[feature.key]) && (
+                    <p className="text-sm text-muted-foreground">ฟีเจอร์ในรายการนี้จะถูกปิดทั้งหมด</p>
+                )}
+            </AdminPreview>
 
             <div className="sticky bottom-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/95 p-4 shadow-md backdrop-blur">
                 <Button

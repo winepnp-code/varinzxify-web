@@ -8,7 +8,8 @@ import { saveSetting } from "@/app/actions/admin";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
-import { CHANNELS, type ChannelKey } from "@/lib/channels";
+import { CHANNELS, homeChannel, openChannels, type ChannelKey } from "@/lib/channels";
+import { AdminPreview } from "./admin-preview";
 import { cn } from "@/lib/utils";
 
 type Value = { home?: ChannelKey } & Partial<Record<ChannelKey, boolean>>;
@@ -33,6 +34,11 @@ export default function ChannelsEditor({ value, walletOn }: { value: Value; wall
     const [pending, start] = useTransition();
     const dirty = JSON.stringify(state) !== JSON.stringify(initial());
     const noneOn = CHANNELS.every((c) => !state[c.key]);
+    const home = state[state.home] ? state.home : "shop";
+    const preview = { channels: { ...state, home }, features: { wallet: walletOn } } as Parameters<
+        typeof openChannels
+    >[0];
+    const redirect = homeChannel(preview);
 
     return (
         <div className="flex flex-col gap-5">
@@ -117,15 +123,26 @@ export default function ChannelsEditor({ value, walletOn }: { value: Value; wall
                     );
                 })}
             </ul>
+            <AdminPreview title="พรีวิวเมนูช่องทางและหน้าแรก">
+                <p className="text-sm">
+                    เมื่อเข้าเว็บ · <strong>{redirect ? redirect.label : "หน้าแรกของร้าน"}</strong> {redirect?.href}
+                </p>
+                <ul className="flex flex-wrap gap-2">
+                    {openChannels(preview).map((channel) => (
+                        <li key={channel.key} className="rounded-full border border-border bg-card px-3 py-1.5 text-sm">
+                            {channel.label}
+                        </li>
+                    ))}
+                </ul>
+            </AdminPreview>
 
             <p className="text-sm text-muted-foreground">
                 หน้าแรกเป็น &quot;ร้านค้า&quot; = หน้าแรกแบบเดิม (จัด Section ได้ที่{" "}
                 <Link href="/admin/sections" className="text-primary hover:underline">
                     จัดหน้าแรก
                 </Link>
-                ) · เลือกช่องทางอื่น = คนเข้าหน้าแรกจะถูกพาไปหน้านั้นทันที · ถ้าช่องทางหน้าแรกถูกปิด
-                ระบบกลับไปใช้หน้าร้านเอง · ให้สินค้าโผล่ในเติมเกม/ฟอนต์ ให้ตั้ง &quot;ประเภท&quot; ของสินค้าเป็น เกม หรือ
-                ฟอนต์
+                ) · เลือกช่องทางอื่น = คนเข้าหน้าแรกจะถูกพาไปหน้านั้นทันที · ถ้าช่องทางหน้าแรกถูกปิด ระบบกลับไปใช้หน้าร้านเอง ·
+                ให้สินค้าโผล่ในเติมเกม/ฟอนต์ ให้ตั้ง &quot;ประเภท&quot; ของสินค้าเป็น เกม หรือ ฟอนต์
             </p>
 
             <div className="sticky bottom-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/95 p-4 shadow-md backdrop-blur">
@@ -136,7 +153,6 @@ export default function ChannelsEditor({ value, walletOn }: { value: Value; wall
                     onClick={() =>
                         start(async () => {
                             // หน้าแรกที่เลือกถูกปิดไปแล้ว → บันทึกเป็นร้านค้าแทน
-                            const home = state[state.home] ? state.home : "shop";
                             const r = await saveSetting("channels", { ...state, home });
                             toast.result(r, "บันทึกแล้ว — เมนูและหน้าแรกเปลี่ยนทันที");
                             if (r.ok) router.refresh();

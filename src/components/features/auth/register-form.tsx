@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
@@ -15,12 +15,7 @@ import { googleSignInEnabled } from "@/lib/env";
 import { getBrowserClient } from "@/lib/supabase/client";
 
 import GoogleButton from "./google-button";
-
-export const passwordRule = z
-    .string()
-    .min(10, "รหัสผ่านอย่างน้อย 10 ตัวอักษร")
-    .regex(/[A-Za-z]/, "ต้องมีตัวอักษร")
-    .regex(/\d/, "ต้องมีตัวเลข");
+import { PasswordStrength, passwordRule } from "./password-strength";
 
 const schema = z
     .object({
@@ -40,9 +35,11 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
     const [error, setError] = useState<string | null>(null);
     const {
         register,
+        control,
         handleSubmit,
         formState: { errors, isSubmitting },
     } = useForm<Form>({ resolver: zodResolver(schema) });
+    const password = useWatch({ control, name: "password", defaultValue: "" });
 
     if (sent) return <SuccessState title="ตรวจสอบอีเมลของคุณ" hint={`ส่งลิงก์ยืนยันไปที่ ${sent} แล้ว กดลิงก์เพื่อเปิดใช้งานบัญชี`} />;
 
@@ -100,7 +97,9 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
                             autoComplete={f.auto}
                             {...register(f.id as "email")}
                             aria-invalid={Boolean(errors[f.id as keyof Form])}
+                            aria-describedby={f.id === "password" ? "register-password-strength" : undefined}
                         />
+                        {f.id === "password" && <PasswordStrength id="register-password-strength" value={password} />}
                         <FieldError>{errors[f.id as keyof Form]?.message}</FieldError>
                     </div>
                 ))}

@@ -25,7 +25,10 @@ const RESULT = {
 export default async function AdminMailCodes() {
     const actor = await requireStaff("orders.manage");
     const canSettings = actor.permissions.has("settings.manage");
-    const [inbox, lookups] = await Promise.all([canSettings ? mailCodeApi.inbox() : Promise.resolve(null), mailCodeApi.lookups()]);
+    const [inbox, lookups] = await Promise.all([
+        canSettings ? mailCodeApi.inbox() : Promise.resolve(null),
+        mailCodeApi.lookups(),
+    ]);
 
     return (
         <>
@@ -54,7 +57,8 @@ export default async function AdminMailCodes() {
                 columns={[
                     {
                         label: "เวลา",
-                        cell: (r) => new Date(r.created_at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "medium" }),
+                        cell: (r) =>
+                            new Date(r.created_at).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "medium" }),
                     },
                     { label: "บริการ", cell: (r) => r.service },
                     { label: "อีเมล", cell: (r) => <span className="font-mono">{r.email}</span> },

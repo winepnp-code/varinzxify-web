@@ -1,6 +1,7 @@
 "use client";
 
 import { Send, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useId, useState } from "react";
 
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { SecretaryReply } from "@/lib/secretary";
 
 import SecretaryMascot from "./mascot";
+import { PersonalMascot, useSecretaryAvatar } from "./personal-mascot";
 
 type Turn = { question: string; reply: SecretaryReply };
 
@@ -18,12 +20,14 @@ export default function SecretaryChat({
     external = false,
     admin = false,
     supportHref,
+    avatarOwnerId,
 }: {
     name: string;
     canAskAi: boolean;
     external?: boolean;
     admin?: boolean;
     supportHref?: string;
+    avatarOwnerId?: string;
 }) {
     const id = useId();
     const [text, setText] = useState("");
@@ -31,6 +35,8 @@ export default function SecretaryChat({
     const [allowAi, setAllowAi] = useState(false);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
+    const { avatar, chooseAvatar } = useSecretaryAvatar(avatarOwnerId);
+    const mood = pending ? "thinking" : turns.length > 0 && !error ? "happy" : "idle";
     const prompt = admin ? "วันนี้มีอะไรที่ควรจัดการก่อน" : "ชำระเงินแล้ว แต่สถานะยังไม่เปลี่ยน ควรทำอย่างไร";
 
     async function send() {
@@ -62,8 +68,16 @@ export default function SecretaryChat({
     return (
         <section aria-labelledby={id} className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
             <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-pastel-pink p-4">
-                <SecretaryMascot mood={pending ? "thinking" : turns.length > 0 && !error ? "happy" : "idle"} />
-                <div className="min-w-0 flex-1 text-[#552a43]">
+                {avatarOwnerId ? (
+                    <PersonalMascot avatar={avatar} onChoose={chooseAvatar} mood={mood} />
+                ) : (
+                    <SecretaryMascot mood={mood} />
+                )}
+                <div
+                    className={
+                        avatarOwnerId ? "min-w-0 flex-[1_1_10rem] text-[#552a43]" : "min-w-0 flex-1 text-[#552a43]"
+                    }
+                >
                     <h2 id={id} className="break-words font-display text-2xl">
                         คุยกับ{name}
                     </h2>
@@ -80,18 +94,38 @@ export default function SecretaryChat({
                         <p className="ml-auto w-fit max-w-[90%] break-words rounded-2xl rounded-tr-sm bg-primary px-4 py-2 text-sm text-primary-foreground">
                             {question}
                         </p>
-                        <div className="mr-auto max-w-[96%] break-words rounded-2xl rounded-tl-sm bg-muted px-4 py-3 text-sm">
-                            <p className="whitespace-pre-wrap">{reply.answer}</p>
-                            <p className="mt-2 text-xs text-muted-foreground">
-                                {reply.unavailable
-                                    ? "ผู้ให้บริการยังตอบไม่ได้ จึงใช้คู่มือร้าน"
-                                    : reply.mode === "ai"
-                                      ? "คำตอบจาก AI"
-                                      : reply.mode === "work"
-                                        ? "ข้อมูลล่าสุด"
-                                        : "คำแนะนำจากคู่มือร้าน"}
-                                {reply.sources.length > 0 && ` · ${reply.sources.join(" / ")}`}
-                            </p>
+                        <div className="flex items-end gap-2.5">
+                            <div
+                                aria-hidden="true"
+                                className="relative size-10 shrink-0 overflow-hidden rounded-full bg-pastel-pink"
+                            >
+                                {avatarOwnerId ? (
+                                    <Image
+                                        src={`/secretary-avatars/${avatar.id}.webp`}
+                                        alt=""
+                                        width={40}
+                                        height={40}
+                                        unoptimized
+                                        className="size-full object-contain"
+                                    />
+                                ) : (
+                                    <SecretaryMascot compact />
+                                )}
+                            </div>
+                            <div className="min-w-0 max-w-[85%] rounded-2xl rounded-bl-sm bg-muted px-4 py-3 text-sm break-words">
+                                <span className="sr-only">{name}: </span>
+                                <p className="whitespace-pre-wrap">{reply.answer}</p>
+                                <p className="mt-2 text-xs text-muted-foreground">
+                                    {reply.unavailable
+                                        ? "ผู้ให้บริการยังตอบไม่ได้ จึงใช้คู่มือร้าน"
+                                        : reply.mode === "ai"
+                                          ? "คำตอบจาก AI"
+                                          : reply.mode === "work"
+                                            ? "ข้อมูลล่าสุด"
+                                            : "คำแนะนำจากคู่มือร้าน"}
+                                    {reply.sources.length > 0 && ` · ${reply.sources.join(" / ")}`}
+                                </p>
+                            </div>
                         </div>
                     </div>
                 ))}

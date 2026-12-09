@@ -2,6 +2,7 @@
 
 import { Ban, RotateCcw, Sparkles, X } from "lucide-react";
 import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
 import { Popover, PopoverClose } from "@/components/ui/overlay";
@@ -40,20 +41,27 @@ const subscribe = (l: () => void) => {
  * เอฟเฟคเทศกาล: เปิดเองตามปฏิทินที่แอดมินตั้ง (หลังบ้าน → ตั้งค่า → เอฟเฟคเทศกาล)
  * ลูกค้าเลือกเอฟเฟคอื่นหรือปิดได้จากเมนู (จำไว้ในเบราว์เซอร์)
  */
-export default function FestiveEffects({ config }: { config?: EffectsConfig | null }) {
+export default function FestiveEffects({ config, homePath }: { config?: EffectsConfig | null; homePath: string }) {
     const cfg = config ?? DEFAULT_EFFECTS;
+    const path = usePathname();
     const choice = useSyncExternalStore(subscribe, readChoice, () => "auto" as Choice);
     const [open, setOpen] = useState(false);
     const minute = useSyncExternalStore(subscribeClock, readMinute, () => null);
     const today = minute === null ? null : scheduledEffect(cfg, new Date(minute * 60_000));
 
-    if (!cfg.enabled) return null;
-    const storeEffect = cfg.manual_effect ?? today?.effect ?? null;
+    if (cfg.scope === "home" && path !== homePath) return null;
+    const hasEffects = cfg.enabled || cfg.floating?.enabled || cfg.click?.enabled || cfg.trail?.enabled;
+    if (!hasEffects) return null;
+    const fallback = cfg.floating?.enabled ? cfg.floating.effect : null;
+    const storeEffect = (cfg.enabled ? (cfg.manual_effect ?? today?.effect) : null) ?? fallback;
+    const off = cfg.allow_customer && choice === "off";
     const active = !cfg.allow_customer || choice === "auto" ? storeEffect : choice === "off" ? null : choice;
 
     return (
         <>
-            {active && <FestiveCanvas key={active} effect={active} />}
+            {!off && (active || cfg.click?.enabled || cfg.trail?.enabled) && (
+                <FestiveCanvas effect={active} style={cfg.style} click={cfg.click} trail={cfg.trail} />
+            )}
             {cfg.allow_customer && (
                 <div className="fixed bottom-24 left-4 z-50 lg:bottom-6">
                     {/* Popover กลาง (components/ui/overlay/popover.tsx): Esc/คลิกข้างนอกปิดได้ */}
@@ -83,7 +91,7 @@ export default function FestiveEffects({ config }: { config?: EffectsConfig | nu
                                 <X className="size-4" aria-hidden="true" />
                             </PopoverClose>
                         </div>
-                        <div className="grid grid-cols-2 gap-1.5 text-xs">
+                        <div className="grid max-h-[50dvh] grid-cols-2 gap-1.5 overflow-y-auto text-xs">
                             <Opt current={choice} value="auto" onPick={writeChoice}>
                                 <RotateCcw className="mr-1 inline size-3" aria-hidden="true" />
                                 คืนค่าตามร้าน

@@ -41,8 +41,14 @@ export const ADMIN_MENU: {
                 count: ["to_deliver"],
             },
             // เติมเกมผ่าน wePAY: เชื่อมต่อ/ยอดเงิน/นำเข้าเกม (app/admin/game-topup) + คิวงาน (app/admin/game-delivery)
-            { href: "/admin/game-topup", icon: "gamepad-2", label: "เติมเกม (wePAY)", permission: "orders.manage" },
-            { href: "/admin/game-delivery", icon: "gamepad-2", label: "คิวเติมเกม", permission: "orders.manage", count: ["game_review"] },
+            { href: "/admin/game-topup", icon: "gamepad-2", label: "เติมเกม · มือถือ · บัตร (wePAY)", permission: "orders.manage" },
+            {
+                href: "/admin/game-delivery",
+                icon: "gamepad-2",
+                label: "คิวเติมเกม",
+                permission: "orders.manage",
+                count: ["game_review"],
+            },
             // รับรหัสยืนยันจากอีเมล: กล่องอีเมล (ล็อก) + ประวัติค้น (app/admin/mail-codes) · หน้าร้าน /code
             { href: "/admin/mail-codes", icon: "mail", label: "รับรหัสยืนยัน (อีเมล)", permission: "orders.manage" },
             {
@@ -124,7 +130,12 @@ export const ADMIN_MENU: {
         items: [
             { href: "/admin/settings/features", icon: "eye", label: "เปิด/ปิดระบบหน้าเว็บ", permission: "settings.manage" },
             // ช่องทางขาย: ร้านค้า / เติมเงิน / เติมเกม / ฟอนต์ + เลือกหน้าแรก (lib/channels.ts)
-            { href: "/admin/settings/channels", icon: "store", label: "ช่องทางขาย / โหมดหน้าเว็บ", permission: "settings.manage" },
+            {
+                href: "/admin/settings/channels",
+                icon: "store",
+                label: "ช่องทางขาย / โหมดหน้าเว็บ",
+                permission: "settings.manage",
+            },
             {
                 href: "/admin/settings/maintenance",
                 icon: "wrench",
@@ -145,15 +156,7 @@ export const ADMIN_MENU: {
     },
     {
         group: "รายงาน",
-        items: [
-            { href: "/admin/reports", icon: "chart-bar", label: "รายงานยอดขาย", permission: "reports.read" },
-            {
-                href: "/admin/reports?view=financial",
-                icon: "coins",
-                label: "รายงานต้นทุนและกำไร",
-                permission: "reports.financial",
-            },
-        ],
+        items: [{ href: "/admin/reports", icon: "chart-bar", label: "รายงานยอดขาย", permission: "reports.read" }],
     },
     {
         group: "ระบบ",

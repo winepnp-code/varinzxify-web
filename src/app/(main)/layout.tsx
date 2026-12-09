@@ -12,6 +12,7 @@ import BackButton from "@/components/ui/back-button";
 import { accountApi, shopApi } from "@/lib/api/endpoints";
 import { canAccessBackOffice, getActor } from "@/lib/auth";
 import { hasCart } from "@/lib/cart-owner";
+import { homeChannel } from "@/lib/channels";
 import { contactChannels } from "@/lib/contact";
 import { demoMode, getActivity, getContent, getSections, getSettings } from "@/lib/data";
 import { isOn } from "@/lib/features";
@@ -78,7 +79,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             {on("contact_footer") && <SiteFooter />}
             {on("mobile_nav") && <MobileBottomNav cartCount={cartCount} rewards={isOn(settings.features, "rewards")} />}
             {settings.contact.floating !== false && <FloatingContact channels={contactChannels(settings.contact)} />}
-            <FestiveEffects config={settings.effects} />
+            <FestiveEffects config={settings.effects} homePath={homeChannel(settings)?.href ?? "/"} />
             {content.announcements[0] && <AnnouncementPopup announcement={content.announcements[0]} />}
         </>
     );

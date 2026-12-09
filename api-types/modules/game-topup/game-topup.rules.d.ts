@@ -4,11 +4,34 @@ export type WepaySku = {
     amount: string;
 };
 export declare function parseWepaySku(sku: string | null | undefined): WepaySku | null;
-export declare function wepaySku(company: string, price: number): string;
+export declare function wepaySku(company: string, price: number, type?: string): string;
+/** ชนิดสินค้า / คำนำหน้า slug ของแต่ละประเภท wePAY */
+export declare const TYPE_META: {
+    readonly gtopup: {
+        readonly kind: 'game';
+        readonly slug: 'topup';
+        readonly label: 'เติมเกม';
+        readonly code: 'wp';
+    };
+    readonly mtopup: {
+        readonly kind: 'mobile';
+        readonly slug: 'topup-mobile';
+        readonly label: 'เติมเงินมือถือ';
+        readonly code: 'wpm';
+    };
+    readonly cashcard: {
+        readonly kind: 'card';
+        readonly slug: 'card';
+        readonly label: 'บัตร';
+        readonly code: 'wpc';
+    };
+};
+/** ค่า pay_to_ref1 ตามประเภท: เกม = "UID เซิร์ฟเวอร์" · มือถือ = เบอร์ · บัตร = 0000000000 (เอกสาร wePAY) */
+export declare function payRef1(type: string, uid: string, server: string | null | undefined): string;
 /** 90 → "90" · 90.02 → "90.02" (ตรงกับที่ wePAY ใช้แยกแพ็กเกจ) */
 export declare function priceText(price: number): string;
-/** รหัส variant (a-z0-9_ ≤ 40) เช่น wp_rov_m_9000 */
-export declare function wepayVariantCode(company: string, price: number): string;
+/** รหัส variant (a-z0-9_ ≤ 40) เช่น wp_rov_m_9000 (เกม) · wpm_12call_1000 (มือถือ) · wpc_tmn_5000 (บัตร) */
+export declare function wepayVariantCode(company: string, price: number, type?: string): string;
 export type GameTopupSettings = {
     enabled: boolean;
     markup_percent: number;

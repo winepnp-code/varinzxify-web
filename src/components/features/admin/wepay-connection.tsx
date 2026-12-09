@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { confirm, Modal, toast } from "@/components/ui/overlay";
+import { PreviewRows } from "./admin-preview";
 
 /** ข้อมูลจาก API GET /admin/game-topup/connection (ไม่มีรหัสผ่าน) */
 export type WepayConnectionView = {
@@ -28,7 +29,8 @@ export type WepayConnectionView = {
     unlock_phrase: string;
 };
 
-const when = (s: string | null) => (s ? new Date(s).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "-");
+const when = (s: string | null) =>
+    s ? new Date(s).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "-";
 
 /**
  * การ์ด "เชื่อมต่อ wePAY" ในหน้า /admin/game-topup — เจ้าของร้านตั้ง ชื่อผู้ใช้ / รหัสผ่าน / IP เซิร์ฟเวอร์ เอง
@@ -52,9 +54,19 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
     function save() {
         start(async () => {
             const ok = await confirm({
-                title: "บันทึกและล็อกการเชื่อมต่อ?",
-                description: `หลังบันทึก ระบบจะล็อกทันที แก้ไม่ได้จนกว่าจะปลดล็อก · IP ที่ลงทะเบียน: ${ip.trim()} (ต้องตรงกับที่แจ้ง wePAY)`,
+                title: "พรีวิวก่อนบันทึกการเชื่อมต่อ wePAY",
+                description: "ระบบใช้ข้อมูลนี้สำหรับส่งงานเติมเกมและล็อกการตั้งค่าทันที ต้องใช้ IP ที่ลงทะเบียนกับ wePAY",
                 confirmText: "บันทึกและล็อก",
+                cancelText: "กลับไปแก้ไข",
+                body: (
+                    <PreviewRows
+                        rows={[
+                            { label: "ชื่อผู้ใช้", value: username.trim() || "—" },
+                            { label: "รหัสผ่าน", value: password ? "กรอกแล้ว · ซ่อนในพรีวิว" : "—" },
+                            { label: "IP ที่ลงทะเบียน", value: ip.trim() || "—" },
+                        ]}
+                    />
+                ),
             });
             if (!ok) return;
             const r = await saveWepayConnection({ username: username.trim(), password, server_ip: ip.trim() });
@@ -121,9 +133,13 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
                 </div>
             </div>
             {c.ip_match === false && (
-                <p role="alert" className="flex items-start gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                <p
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
+                >
                     <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                    IP ตอนนี้ไม่ตรงกับที่ลงทะเบียน — wePAY จะปฏิเสธการเติม (รหัส 20005) · ตรวจว่าเซิร์ฟเวอร์ใช้ IP คงที่ หรือแจ้ง IP ใหม่ให้ wePAY แล้วปลดล็อกมาแก้
+                    IP ตอนนี้ไม่ตรงกับที่ลงทะเบียน — wePAY จะปฏิเสธการเติม (รหัส 20005) · ตรวจว่าเซิร์ฟเวอร์ใช้ IP คงที่ หรือแจ้ง IP ใหม่ให้
+                    wePAY แล้วปลดล็อกมาแก้
                 </p>
             )}
             {c.ip_match === true && (
@@ -133,7 +149,8 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
             )}
             {!c.api_public && (
                 <p className="rounded-lg bg-pastel-peach p-3 text-sm text-warning">
-                    URL ของ API ตอนนี้คือ {c.api_url} — wePAY เรียกกลับมาแจ้งผลที่ localhost ไม่ได้ ต้องตั้ง API_URL เป็นโดเมนจริงก่อนเปิดขาย
+                    URL ของ API ตอนนี้คือ {c.api_url} — wePAY เรียกกลับมาแจ้งผลที่ localhost ไม่ได้ ต้องตั้ง API_URL
+                    เป็นโดเมนจริงก่อนเปิดขาย
                 </p>
             )}
 
@@ -151,7 +168,14 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
                 >
                     <div className="space-y-1">
                         <Label htmlFor="wp-user">ชื่อผู้ใช้ wePAY</Label>
-                        <Input id="wp-user" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="off" required maxLength={100} />
+                        <Input
+                            id="wp-user"
+                            value={username}
+                            onChange={(e) => setUsername(e.target.value)}
+                            autoComplete="off"
+                            required
+                            maxLength={100}
+                        />
                         <FieldError>{errs.username?.[0]}</FieldError>
                     </div>
                     <div className="space-y-1">
@@ -170,9 +194,23 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
                     <div className="space-y-1">
                         <Label htmlFor="wp-ip">IP เซิร์ฟเวอร์ที่แจ้ง wePAY</Label>
                         <div className="flex gap-2">
-                            <Input id="wp-ip" value={ip} onChange={(e) => setIp(e.target.value)} inputMode="decimal" required maxLength={45} className="font-mono" />
+                            <Input
+                                id="wp-ip"
+                                value={ip}
+                                onChange={(e) => setIp(e.target.value)}
+                                inputMode="decimal"
+                                required
+                                maxLength={45}
+                                className="font-mono"
+                            />
                             {c.current_ip && (
-                                <Button type="button" size="sm" variant="outline" className="h-11 shrink-0" onClick={() => setIp(c.current_ip ?? "")}>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="h-11 shrink-0"
+                                    onClick={() => setIp(c.current_ip ?? "")}
+                                >
                                     ใช้ IP ตอนนี้
                                 </Button>
                             )}
@@ -183,7 +221,9 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
                         <Button type="submit" loading={pending}>
                             <Lock className="size-4" aria-hidden /> บันทึกและล็อก
                         </Button>
-                        <p className="text-xs text-muted-foreground">รหัสผ่านเข้ารหัสก่อนเก็บ ไม่แสดงกลับมาอีก · บันทึกแล้วล็อกทันที</p>
+                        <p className="text-xs text-muted-foreground">
+                            รหัสผ่านเข้ารหัสก่อนเก็บ ไม่แสดงกลับมาอีก · บันทึกแล้วล็อกทันที
+                        </p>
                     </div>
                 </form>
             ) : c.source === "admin" ? (
@@ -218,7 +258,12 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
                         description="การปลดล็อกจะถูกบันทึกใน audit log และแจ้งเตือน super admin ทุกคน · ระหว่างปลดล็อก การเติมเกมยังใช้ค่าเดิมจนกว่าจะบันทึกใหม่"
                         size="sm"
                         footer={
-                            <Button variant="dark" loading={pending} disabled={phrase.trim() !== c.unlock_phrase} onClick={unlock}>
+                            <Button
+                                variant="dark"
+                                loading={pending}
+                                disabled={phrase.trim() !== c.unlock_phrase}
+                                onClick={unlock}
+                            >
                                 ปลดล็อก
                             </Button>
                         }
@@ -227,7 +272,12 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
                             <Label htmlFor="wp-unlock">
                                 พิมพ์คำว่า <b>{c.unlock_phrase}</b> เพื่อยืนยัน
                             </Label>
-                            <Input id="wp-unlock" value={phrase} onChange={(e) => setPhrase(e.target.value)} autoComplete="off" />
+                            <Input
+                                id="wp-unlock"
+                                value={phrase}
+                                onChange={(e) => setPhrase(e.target.value)}
+                                autoComplete="off"
+                            />
                         </div>
                     </Modal>
                 )}

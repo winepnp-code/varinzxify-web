@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { CONTACT_META, type ContactChannel, contactChannels, type ContactType } from "@/lib/contact";
 
 import IconPicker from "./icon-picker";
+import { AdminPreview } from "./admin-preview";
 
 type ContactValue = { hours?: string | null; floating?: boolean; channels?: ContactChannel[] } & Record<
     string,
@@ -28,6 +29,7 @@ export default function ContactEditor({ value }: { value: ContactValue }) {
         value.channels?.length ? value.channels : contactChannels(value as never),
     );
     const [pending, start] = useTransition();
+    const shown = rows.filter((row) => row.enabled && row.value.trim());
     const setRow = (i: number, patch: Partial<ContactChannel>) =>
         setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
     const move = (i: number, d: -1 | 1) =>
@@ -41,6 +43,36 @@ export default function ContactEditor({ value }: { value: ContactValue }) {
 
     return (
         <div className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6">
+            <AdminPreview
+                title="พรีวิวช่องทางติดต่อ"
+                caption={
+                    floating ? "ช่องทางที่เปิดใช้จะแสดงในหน้าติดต่อและปุ่มลอยขวาล่าง" : "ช่องทางที่เปิดใช้จะแสดงในหน้าติดต่อ ส่วนปุ่มลอยปิดอยู่"
+                }
+            >
+                {hours.trim() && (
+                    <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">เวลาทำการ {hours}</p>
+                )}
+                <div className="grid gap-2 sm:grid-cols-2">
+                    {shown.map((row, index) => (
+                        <div
+                            key={index}
+                            className="flex min-w-0 items-center gap-2 rounded-lg border border-border bg-card p-3 text-sm"
+                        >
+                            <AppIcon
+                                name={row.icon || CONTACT_META[row.type].icon}
+                                className="size-5 shrink-0 text-primary"
+                            />
+                            <div className="min-w-0 break-words">
+                                <p className="font-medium">{row.label || CONTACT_META[row.type].label}</p>
+                                <p className="break-all text-xs text-muted-foreground">{row.value}</p>
+                            </div>
+                        </div>
+                    ))}
+                    {shown.length === 0 && (
+                        <p className="text-sm text-muted-foreground">เปิดและกรอกช่องทางติดต่อเพื่อดูตัวอย่าง</p>
+                    )}
+                </div>
+            </AdminPreview>
             <label className="flex flex-col gap-1 text-sm">
                 เวลาทำการ
                 <Input value={hours} onChange={(e) => setHours(e.target.value)} placeholder="ทุกวัน 09:00–24:00" />

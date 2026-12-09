@@ -21,7 +21,11 @@ async function shrinkSlip(file: File): Promise<{ body: Blob; type: string; note:
     try {
         const out = await compressImage(file, IMAGE_PRESETS.slip);
         if (out.after < file.size && TYPES.includes(out.type))
-            return { body: out.blob, type: out.type, note: `ย่อไฟล์จาก ${fmtBytes(out.before)} เหลือ ${fmtBytes(out.after)}` };
+            return {
+                body: out.blob,
+                type: out.type,
+                note: `ย่อไฟล์จาก ${fmtBytes(out.before)} เหลือ ${fmtBytes(out.after)}`,
+            };
     } catch {
         // ย่อไม่สำเร็จ: ใช้ไฟล์เดิม
     }

@@ -1,173 +1,232 @@
 "use client";
 
+import { eases } from "animejs/easings";
 import { useEffect, useRef } from "react";
 
-import type { EffectKey } from "./effects-data";
-import { paintParticle } from "./particle-art";
+import { DEFAULT_STYLE, type EffectKey, type EffectStyle, type InteractionEffect } from "./effects-data";
+import { paintLine } from "./line-art";
 
-interface Particle {
+type Particle = {
+    effect: EffectKey;
     x: number;
     y: number;
     vx: number;
     vy: number;
-    radius: number;
-    angle: number;
-    spin: number;
+    size: number;
     age: number;
-    lifetime: number;
-}
-
-const random = (min: number, max: number) => min + Math.random() * (max - min);
-const motion: Record<EffectKey, { count: number; speed: number; size: number }> = {
-    snow: { count: 44, speed: 0.7, size: 6 },
-    sakura: { count: 28, speed: 1, size: 11 },
-    hearts: { count: 22, speed: -0.8, size: 10 },
-    lanterns: { count: 19, speed: -0.5, size: 14 },
-    water: { count: 35, speed: 4, size: 7 },
-    krathong: { count: 18, speed: -0.45, size: 13 },
-    halloween: { count: 18, speed: 0.75, size: 12 },
-    confetti: { count: 40, speed: 1.6, size: 7 },
-    stars: { count: 28, speed: 0, size: 7 },
-    fireworks: { count: 0, speed: 0, size: 4 },
+    life: number;
+    seed: number;
 };
 
-function draw(ctx: CanvasRenderingContext2D, effect: EffectKey, p: Particle, time: number) {
-    const progress = Math.min(1, p.age / p.lifetime);
-    ctx.save();
-    if (effect === "fireworks") {
-        ctx.translate(p.x, p.y);
-        ctx.rotate(Math.atan2(p.vy, p.vx) + Math.PI / 4);
-        ctx.globalAlpha = 1 - progress;
-    } else {
-        ctx.translate(p.x + Math.sin(time / 900 + p.x) * 8, p.y);
-        ctx.rotate(p.angle);
-        ctx.globalAlpha = effect === "stars" ? Math.sin(progress * Math.PI) : 0.85;
-    }
-    paintParticle(ctx, effect, p.radius);
-    ctx.restore();
-}
+const random = (min: number, max: number) => min + Math.random() * (max - min);
+const rises = new Set<EffectKey>(["hearts", "lanterns", "krathong", "bubbles", "clouds", "butterflies"]);
+const vectors = { up: [0, -1], down: [0, 1], right: [1, 0], left: [-1, 0], diagonal: [0.7, -0.7] } as const;
 
-export default function FestiveCanvas({ effect, preview = false }: { effect: EffectKey; preview?: boolean }) {
+export default function FestiveCanvas({
+    effect,
+    style = DEFAULT_STYLE,
+    click,
+    trail,
+    preview = false,
+}: {
+    effect?: EffectKey | null;
+    style?: EffectStyle;
+    click?: InteractionEffect;
+    trail?: InteractionEffect;
+    preview?: boolean;
+}) {
     const ref = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
         const canvas = ref.current;
         const ctx = canvas?.getContext("2d");
         if (!canvas || !ctx) return;
+        const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+        const page = document.documentElement;
+        const target = preview ? canvas.parentElement : window;
+        const speed = style.speed / 100;
+        let w = 0,
+            h = 0,
+            frame = 0,
+            last = 0,
+            nextBurst = 0,
+            lastTrail = 0;
+        let color: string | undefined;
+        let bursts: Particle[] = [];
 
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-        const mobile = window.matchMedia("(max-width: 640px)").matches;
-        const spec = motion[effect];
-        const count = Math.round(spec.count * (preview ? 0.45 : mobile ? 0.55 : 1));
-        let w = 0;
-        let h = 0;
-        let particles: Particle[] = [];
-        let frameId = 0;
-        let last = performance.now();
-        let nextBurst = 0;
-
-        const spawn = (initial: boolean): Particle => ({
-            x: random(0, w),
-            y: initial || spec.speed === 0 ? random(0, h) : spec.speed < 0 ? h + 20 : -20,
-            vx: spec.speed === 0 ? 0 : random(-0.38, 0.38),
-            vy: spec.speed * random(0.6, 1.4),
-            radius: spec.size * random(0.6, 1.3),
-            angle: random(-0.5, 0.5),
-            spin: random(-0.022, 0.022),
-            age: 0,
-            lifetime: effect === "stars" ? random(140, 300) : Infinity,
+        // ใช้พื้นที่ขอบหรือแถบบนเป็นค่าได้ เพื่อเหลือพื้นที่กลางให้สินค้าและข้อความ
+        const bounds = () => ({
+            left: style.area === "edges" ? w * 0.16 : w,
+            bottom: style.area === "top" ? h * 0.24 : h,
         });
-
-        const burst = () => {
-            const x = random(w * 0.15, w * 0.85);
-            const y = random(h * 0.2, h * 0.55);
-            const rays = mobile || preview ? 22 : 36;
-            for (let i = 0; i < rays; i++) {
-                const angle = (i / rays) * 2 * Math.PI;
-                const speed = random(1.3, 3.4) * (preview ? 0.55 : 1);
-                particles.push({
-                    ...spawn(false),
-                    x,
-                    y,
-                    vx: Math.cos(angle) * speed,
-                    vy: Math.sin(angle) * speed,
-                    lifetime: random(40, 70),
-                });
+        function particle(key: EffectKey, x: number, y: number, vx: number, vy: number, life: number): Particle {
+            return {
+                effect: key,
+                x,
+                y,
+                vx: vx * speed,
+                vy: vy * speed,
+                life,
+                age: 0,
+                size: style.size * random(0.72, 1.24),
+                seed: Math.floor(random(0, 1000)),
+            };
+        }
+        function createFloater(key: EffectKey) {
+            const { left, bottom } = bounds();
+            const band = style.area === "edges" && Math.random() < 0.5 ? w - left : 0;
+            const theta = random(0, Math.PI * 2);
+            const [vx, vy] =
+                style.direction === "natural"
+                    ? [0.2, rises.has(key) ? -1 : 1]
+                    : style.direction === "random"
+                      ? [Math.cos(theta), Math.sin(theta)]
+                      : vectors[style.direction];
+            const p = particle(key, band + random(0, left), random(0, bottom), vx * 25, vy * 25, Infinity);
+            // เก็บขอบเขตของอนุภาคแต่ละตัวไว้สำหรับวนกลับเข้าพื้นที่เดิม
+            return { ...p, band };
+        }
+        function themeColor() {
+            color =
+                style.palette === "pastel"
+                    ? undefined
+                    : style.palette === "custom"
+                      ? style.color
+                      : getComputedStyle(canvas!).getPropertyValue("--primary").trim() || "#dc80a7";
+        }
+        function draw(p: Particle) {
+            ctx!.save();
+            ctx!.translate(p.x, p.y);
+            ctx!.rotate(Math.sin(p.age * 1.8 + p.seed) * 0.24);
+            const fade = Number.isFinite(p.life) ? eases.inQuad(Math.max(0, 1 - p.age / p.life)) : 1;
+            ctx!.globalAlpha = (style.opacity / 100) * fade;
+            const pulse = ["stars", "heart_pulse", "bubble_burst"].includes(p.effect)
+                ? 0.82 + Math.sin(p.age * 5 + p.seed) * 0.16
+                : 1;
+            paintLine(ctx!, p.effect, p.size * pulse, p.seed, color);
+            ctx!.restore();
+        }
+        let flow: ReturnType<typeof createFloater>[] = [];
+        function resize() {
+            const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
+            w = canvas!.clientWidth;
+            h = canvas!.clientHeight;
+            canvas!.width = Math.round(w * ratio);
+            canvas!.height = Math.round(h * ratio);
+            ctx!.setTransform(ratio, 0, 0, ratio, 0, 0);
+            flow =
+                effect && effect !== "fireworks"
+                    ? Array.from({ length: Math.ceil(style.count * (w < 640 ? 0.6 : 1)) }, () => createFloater(effect))
+                    : [];
+            bursts = [];
+            if (preview && motion.matches)
+                draw(particle(effect ?? click?.effect ?? trail?.effect ?? "stars", w / 2, h / 2, 0, 0, Infinity));
+        }
+        function burst(key: EffectKey, x: number, y: number, count: number, mouseTrail = false) {
+            for (let i = 0; i < count; i++) {
+                const theta = (i / count) * Math.PI * 2 + random(-0.2, 0.2);
+                const velocity = mouseTrail ? 15 : random(34, 83);
+                bursts.push(
+                    particle(
+                        key,
+                        x,
+                        y,
+                        Math.cos(theta) * velocity,
+                        Math.sin(theta) * velocity,
+                        mouseTrail ? 0.45 : 0.85,
+                    ),
+                );
             }
-        };
-
-        const resize = () => {
-            const ratio = Math.min(window.devicePixelRatio || 1, 2);
-            w = canvas.clientWidth;
-            h = canvas.clientHeight;
-            canvas.width = w * ratio;
-            canvas.height = h * ratio;
-            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-            particles = Array.from({ length: count }, () => spawn(true));
-            if (reducedMotion.matches && preview) {
-                ctx.translate(w / 2, h / 2);
-                paintParticle(ctx, effect, 28);
-                ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-            }
-        };
-
-        const frame = (now: number) => {
-            const dt = Math.min(3, (now - last) / 16.67);
+            if (bursts.length > 64) bursts.splice(0, bursts.length - 64);
+        }
+        function animate(now: number) {
+            frame = 0;
+            const dt = Math.min(0.048, (now - last) / 1000);
             last = now;
-            ctx.clearRect(0, 0, w, h);
+            ctx!.clearRect(0, 0, w, h);
             if (effect === "fireworks" && now >= nextBurst) {
-                burst();
-                nextBurst = now + random(850, 1500);
+                const { left, bottom } = bounds();
+                const band = style.area === "edges" && Math.random() < 0.5 ? w - left : 0;
+                burst(
+                    "fireworks",
+                    band + random(left * 0.3, left * 0.7),
+                    random(bottom * 0.15, bottom * 0.65),
+                    Math.min(style.count, 20),
+                );
+                nextBurst = now + 1500 / speed;
             }
-            for (const p of particles) {
+            const { left, bottom } = bounds();
+            for (const p of flow) {
                 p.age += dt;
                 p.x += p.vx * dt;
                 p.y += p.vy * dt;
-                p.angle += p.spin * dt;
-                if (effect === "fireworks") p.vy += 0.025 * dt;
-                draw(ctx, effect, p, now);
+                if (p.x < p.band - p.size) p.x = p.band + left + p.size;
+                if (p.x > p.band + left + p.size) p.x = p.band - p.size;
+                if (p.y < -p.size) p.y = bottom + p.size;
+                if (p.y > bottom + p.size) p.y = -p.size;
+                draw(p);
             }
-            particles = particles.filter(
-                (p) => p.age < p.lifetime && p.y >= -65 && p.y <= h + 65 && p.x >= -65 && p.x <= w + 65,
-            );
-            while (particles.length < count) particles.push(spawn(false));
-            frameId = requestAnimationFrame(frame);
-        };
-
-        const syncAnimation = () => {
-            cancelAnimationFrame(frameId);
-            if (!document.hidden && !reducedMotion.matches) {
-                last = performance.now();
-                frameId = requestAnimationFrame(frame);
+            for (const p of bursts) {
+                p.age += dt;
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                if (p.age < p.life) draw(p);
             }
-        };
-        const onMotionChange = () => {
+            bursts = bursts.filter((p) => p.age < p.life);
+            if (effect || bursts.length) frame = requestAnimationFrame(animate);
+        }
+        function start() {
+            if (frame || motion.matches || document.hidden) return;
+            last = performance.now();
+            frame = requestAnimationFrame(animate);
+        }
+        function pointer(event: PointerEvent, settings: InteractionEffect | undefined, isTrail: boolean) {
+            if (!settings?.enabled || motion.matches || document.hidden || !event.isPrimary) return;
+            if (isTrail && (event.pointerType === "touch" || event.timeStamp - lastTrail < 68)) return;
+            if (!isTrail && event.button !== 0) return;
+            const rect = canvas!.getBoundingClientRect();
+            const x = event.clientX - rect.left,
+                y = event.clientY - rect.top;
+            if (x < 0 || y < 0 || x > w || y > h) return;
+            if (isTrail) lastTrail = event.timeStamp;
+            burst(settings.effect, x, y, isTrail ? 1 : Math.min(style.count, 12), isTrail);
+            start();
+        }
+        const onClick = (event: Event) => pointer(event as PointerEvent, click, false);
+        const onMove = (event: Event) => pointer(event as PointerEvent, trail, true);
+        function sync() {
+            cancelAnimationFrame(frame);
+            frame = 0;
             resize();
-            syncAnimation();
-        };
-        resize();
-        syncAnimation();
-        const resizeObserver = new ResizeObserver(resize);
-        resizeObserver.observe(canvas);
-        document.addEventListener("visibilitychange", syncAnimation);
-        reducedMotion.addEventListener("change", onMotionChange);
+            if (effect) start();
+        }
+        themeColor();
+        sync();
+        const observer = new ResizeObserver(sync);
+        observer.observe(canvas);
+        const themeObserver = new MutationObserver(themeColor);
+        themeObserver.observe(page, { attributes: true, attributeFilter: ["class", "style", "data-theme"] });
+        motion.addEventListener("change", sync);
+        document.addEventListener("visibilitychange", sync);
+        if (click?.enabled) target?.addEventListener("pointerdown", onClick, { passive: true });
+        if (trail?.enabled) target?.addEventListener("pointermove", onMove, { passive: true });
         return () => {
-            cancelAnimationFrame(frameId);
-            resizeObserver.disconnect();
-            document.removeEventListener("visibilitychange", syncAnimation);
-            reducedMotion.removeEventListener("change", onMotionChange);
+            cancelAnimationFrame(frame);
+            observer.disconnect();
+            themeObserver.disconnect();
+            motion.removeEventListener("change", sync);
+            document.removeEventListener("visibilitychange", sync);
+            target?.removeEventListener("pointerdown", onClick);
+            target?.removeEventListener("pointermove", onMove);
         };
-    }, [effect, preview]);
+    }, [effect, style, click, trail, preview]);
 
     return (
         <canvas
             ref={ref}
             aria-hidden="true"
-            className={
-                preview
-                    ? "pointer-events-none absolute inset-0 size-full"
-                    : "pointer-events-none fixed inset-0 z-[45] size-full"
-            }
+            data-festive-canvas
+            className={`pointer-events-none inset-0 size-full ${preview ? "absolute" : "fixed z-[25]"}`}
         />
     );
 }

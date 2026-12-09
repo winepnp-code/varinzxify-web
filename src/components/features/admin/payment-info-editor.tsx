@@ -303,10 +303,20 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
 
             <div className="flex flex-col gap-2 border-t border-border pt-4">
                 <p className="text-sm font-medium">ลูกค้าจะเห็นแบบนี้</p>
-                <BankAccounts
-                    accounts={rows.filter((r) => r.enabled && r.account_no)}
-                    slipNote={buildSlipNote(slipNote, withOrderNo, "[เลขคำสั่งซื้อ]")}
-                />
+                <ul className="flex flex-wrap gap-2 text-xs">
+                    {methods.promptpay && <li className="rounded-full bg-muted px-3 py-1">PromptPay QR</li>}
+                    {methods.truemoney && <li className="rounded-full bg-muted px-3 py-1">TrueMoney Wallet</li>}
+                    {methods.bank_transfer && <li className="rounded-full bg-muted px-3 py-1">โอนเงินแล้วแนบสลิป</li>}
+                </ul>
+                {!Object.values(methods).some(Boolean) && (
+                    <p className="text-sm text-muted-foreground">ยังไม่ได้เปิดช่องทางชำระเงินในรายการนี้</p>
+                )}
+                {methods.bank_transfer && (
+                    <BankAccounts
+                        accounts={rows.filter((r) => r.enabled && r.account_no)}
+                        slipNote={buildSlipNote(slipNote, withOrderNo, "[เลขคำสั่งซื้อ]")}
+                    />
+                )}
             </div>
 
             <div className="flex items-center gap-3 border-t border-border pt-4">

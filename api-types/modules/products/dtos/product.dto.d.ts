@@ -4,8 +4,10 @@ export declare const productListQuery: z.ZodObject<{
     category: z.ZodOptional<z.ZodString>;
     kind: z.ZodOptional<z.ZodEnum<{
         app: "app";
+        card: "card";
         font: "font";
         game: "game";
+        mobile: "mobile";
     }>>;
     sort: z.ZodDefault<z.ZodEnum<{
         newest: "newest";
@@ -68,8 +70,10 @@ export declare const productUpsert: z.ZodObject<{
     description: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     kind: z.ZodDefault<z.ZodEnum<{
         app: "app";
+        card: "card";
         font: "font";
         game: "game";
+        mobile: "mobile";
     }>>;
     requires_uid: z.ZodDefault<z.ZodBoolean>;
     status: z.ZodDefault<z.ZodEnum<{

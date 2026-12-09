@@ -29,7 +29,15 @@ export interface LoaderProps {
  * ตัวโหลดสไตล์ Varinz: หน้าตาอยู่ใน loaders.css, รายชื่ออยู่ใน registry.ts
  * ใช้ได้ทั้งใน Server/Client Component เช่น <Loader /> หรือ <Loader kind="liquid" value={60} />
  */
-export function Loader({ kind, size = "md", value, label = "กำลังโหลด", tone = "theme", inline, className }: LoaderProps) {
+export function Loader({
+    kind,
+    size = "md",
+    value,
+    label = "กำลังโหลด",
+    tone = "theme",
+    inline,
+    className,
+}: LoaderProps) {
     const ui = useUi();
     let def = findLoader(kind ?? ui.loader);
     if (inline && !def.inline) def = findLoader("arc");
@@ -55,9 +63,7 @@ export function Loader({ kind, size = "md", value, label = "กำลังโ�
             {Array.from({ length: def.parts }, (_, i) => (
                 <i key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties} />
             ))}
-            {def.shape === "text" ? (
-                <span aria-hidden="true">{label}…</span>
-            ) : null}
+            {def.shape === "text" ? <span aria-hidden="true">{label}…</span> : null}
             <span className="sr-only">
                 {label}
                 {hasValue ? ` ${Math.round(pct)}%` : ""}

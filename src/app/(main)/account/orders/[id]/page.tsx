@@ -50,9 +50,15 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                             </p>
                             <b>{formatTHB(i.unit_price_satang * i.quantity)}</b>
                         </div>
-                        {i.player_uid && <p className="text-sm text-muted-foreground">UID {i.player_uid}</p>}
+                        {/* บัตรเงินสด/บัตรเกม: player_uid = "CARD" (ไม่ต้องกรอก) → ไม่แสดง UID */}
+                        {i.player_uid && i.player_uid !== "CARD" && (
+                            <p className="text-sm text-muted-foreground">UID / เบอร์ {i.player_uid}</p>
+                        )}
                         {i.player_server && <p className="text-sm text-muted-foreground">เซิร์ฟเวอร์ {i.player_server}</p>}
-                        {i.delivery_mode_snapshot === "provider" ? (
+                        {i.delivery_mode_snapshot === "provider" && i.player_uid === "CARD" && i.delivered_at ? (
+                            // รหัสบัตรจาก wePAY ถูกเข้ารหัสเก็บใน inventory → เปิดดูผ่าน API /order-items/:id/delivery (เจ้าของเท่านั้น)
+                            <RevealDelivery orderItemId={i.id} />
+                        ) : i.delivery_mode_snapshot === "provider" ? (
                             <p className="rounded-lg bg-muted p-3 text-sm">
                                 {i.delivered_at
                                     ? "เติมเกมสำเร็จ"

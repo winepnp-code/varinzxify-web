@@ -94,12 +94,7 @@ export const toast = Object.assign((title: string, opts?: ToastOptions) => push(
         const id = push("loading", msg.loading);
         work.then(
             (v) => push("success", typeof msg.success === "function" ? msg.success(v) : msg.success, { id }),
-            (e) =>
-                push(
-                    "error",
-                    typeof msg.error === "function" ? msg.error(e) : (msg.error ?? errorText(e)),
-                    { id },
-                ),
+            (e) => push("error", typeof msg.error === "function" ? msg.error(e) : (msg.error ?? errorText(e)), { id }),
         );
         return work;
     },

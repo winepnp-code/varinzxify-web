@@ -17,6 +17,34 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Aura สำหรับครอบการ์ด */
+.aura {
+    --aura-fill: var(--primary);
+    position: relative;
+    isolation: isolate;
+    border-radius: var(--radius);
+}
+
+.aura::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--aura-fill);
+    filter: blur(12px);
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.aura-dual {
+    --aura-fill: linear-gradient(120deg, var(--primary), var(--accent-foreground));
+}
+
+.aura-rainbow {
+    --aura-fill: conic-gradient(#f36aa0, #f8a45d, #f9d76a, #6ad9a5, #68a9f9, #aa80f3, #f36aa0);
+}
+
 :root {
     --radius: 1.25rem;
 

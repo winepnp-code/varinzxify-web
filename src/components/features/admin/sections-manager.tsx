@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { saveSections } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
+import { AdminPreview } from "./admin-preview";
 
 const LABELS: Record<string, string> = {
     header: "01 Header / Logo / Navigation",
@@ -34,9 +35,22 @@ const LABELS: Record<string, string> = {
 type Row = { key: string; enabled: boolean; sort: number };
 
 /** ลากเพื่อจัดลำดับ หรือใช้ปุ่มขึ้น/ลง (รองรับคีย์บอร์ด) */
-export default function SectionsManager({ initial }: { initial: Row[] }) {
+export default function SectionsManager({
+    initial,
+    hidden = [],
+    redirectLabel,
+}: {
+    initial: Row[];
+    hidden?: string[];
+    redirectLabel?: string;
+}) {
     const [rows, setRows] = useState(() => [...initial].sort((a, b) => a.sort - b.sort));
     const [pending, start] = useTransition();
+    const enabled = (key: string) => rows.some((row) => row.key === key && row.enabled) && !hidden.includes(key);
+    const content = rows.filter(
+        (row) =>
+            row.enabled && !hidden.includes(row.key) && !["header", "contact_footer", "mobile_nav"].includes(row.key),
+    );
 
     const move = (i: number, d: -1 | 1) =>
         setRows((r) => {
@@ -92,6 +106,27 @@ export default function SectionsManager({ initial }: { initial: Row[] }) {
                     </Reorder.Item>
                 ))}
             </Reorder.Group>
+            <AdminPreview title="พรีวิวลำดับหน้าแรก" caption="แสดงตามลำดับจากบนลงล่าง ส่วนหัว ท้ายเว็บ และแถบมือถืออยู่ตำแหน่งประจำ">
+                {redirectLabel && <p className="text-sm text-muted-foreground">หน้าแรกตั้งให้พาไปที่ {redirectLabel}</p>}
+                <div className="space-y-2 rounded-xl border border-border bg-card p-3 text-sm">
+                    {enabled("header") && <p className="rounded-lg bg-secondary p-2">ส่วนหัว · โลโก้และเมนู</p>}
+                    {content.length > 0 ? (
+                        <ol className="list-decimal space-y-1 ps-6">
+                            {content.map(({ key }) => (
+                                <li key={key} className="rounded-lg bg-muted p-2">
+                                    {(LABELS[key] ?? key).replace(/^\d+\s+/, "")}
+                                </li>
+                            ))}
+                        </ol>
+                    ) : (
+                        <p className="p-2 text-muted-foreground">ยังไม่มี Section ที่เปิดแสดง</p>
+                    )}
+                    {enabled("contact_footer") && <p className="rounded-lg bg-secondary p-2">ท้ายเว็บ · ช่องทางติดต่อ</p>}
+                    {enabled("mobile_nav") && (
+                        <p className="rounded-lg border border-border p-2">เมนูล่าง · แสดงบนมือถือ</p>
+                    )}
+                </div>
+            </AdminPreview>
             <div className="flex items-center gap-3">
                 <Button
                     loading={pending}

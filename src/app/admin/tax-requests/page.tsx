@@ -50,10 +50,15 @@ export default async function AdminTaxRequests({ searchParams }: { searchParams:
                 {items.map((r) => (
                     <li key={r.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <Link href={`/admin/customers/${r.user.id}`} className="font-medium text-primary hover:underline">
+                            <Link
+                                href={`/admin/customers/${r.user.id}`}
+                                className="font-medium text-primary hover:underline"
+                            >
                                 {r.user.display_name ?? r.user.customer_code}
                             </Link>
-                            <Badge tone={TAX_STATUS[r.status]?.tone ?? "neutral"}>{TAX_STATUS[r.status]?.label ?? r.status}</Badge>
+                            <Badge tone={TAX_STATUS[r.status]?.tone ?? "neutral"}>
+                                {TAX_STATUS[r.status]?.label ?? r.status}
+                            </Badge>
                         </div>
                         <dl className="grid grid-cols-[9rem_1fr] gap-1 text-sm">
                             <dt className="text-muted-foreground">ยอดเติมเงิน</dt>

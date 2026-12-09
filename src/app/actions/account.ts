@@ -67,11 +67,11 @@ export async function deleteTaxProfile(id: string) {
     });
 }
 
-/* ---------- เติมเกม (หน้า /games/[slug]) ---------- */
-/** สั่งเติมเกม + จ่ายด้วยยอดเงินทันที → API POST /game-topup/orders (ตรวจ UID/ยอดเงิน/กันกดซ้ำที่ API) */
+/* ---------- เติมเกม / เติมเงินมือถือ / บัตร (หน้า /games, /mobile, /cards) ---------- */
+/** สั่ง + จ่ายด้วยยอดเงินทันที → API POST /game-topup/orders (ตรวจ UID/เบอร์/ยอดเงิน/กันกดซ้ำที่ API) · บัตรไม่ต้องส่ง player_uid */
 export async function orderGameTopup(input: {
     variant_id: string;
-    player_uid: string;
+    player_uid?: string;
     player_server?: string;
     idempotency_key: string;
 }) {

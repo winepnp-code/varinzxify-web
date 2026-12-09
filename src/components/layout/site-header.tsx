@@ -107,7 +107,10 @@ export async function SiteHeader({ cartCount, balance = null }: { cartCount: num
                                     .filter((n) => n.more)
                                     .map((n) => (
                                         <PopoverClose asChild key={n.href}>
-                                            <Link href={n.href} className="rounded-lg px-3 py-2.5 text-sm hover:bg-muted">
+                                            <Link
+                                                href={n.href}
+                                                className="rounded-lg px-3 py-2.5 text-sm hover:bg-muted"
+                                            >
                                                 {n.label}
                                             </Link>
                                         </PopoverClose>

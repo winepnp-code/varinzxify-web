@@ -1,13 +1,12 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { SocialButton } from "@/components/ui/social-button";
 import { getBrowserClient } from "@/lib/supabase/client";
 
 export default function GoogleButton({ next = "/account" }: { next?: string }) {
     return (
-        <Button
-            type="button"
-            variant="outline"
+        <SocialButton
+            brand="google"
             size="lg"
             onClick={() =>
                 getBrowserClient().auth.signInWithOAuth({
@@ -17,6 +16,6 @@ export default function GoogleButton({ next = "/account" }: { next?: string }) {
             }
         >
             ดำเนินการต่อด้วย Google
-        </Button>
+        </SocialButton>
     );
 }

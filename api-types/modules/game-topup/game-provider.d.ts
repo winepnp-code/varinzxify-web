@@ -15,7 +15,14 @@ export type DeliveryOutcome = {
     reference: string | null;
     reason?: string;
     retrySeconds?: number;
+    /** รหัสบัตร (cashcard) แบบข้อความ → คิวเข้ารหัสก่อนบันทึก (ห้ามใส่ใน reason) */
+    secret?: string;
 };
+/**
+ * ผลสำเร็จตามประเภท: บัตร = sms คือรหัสบัตร → แยกเป็น secret (เข้ารหัสเก็บใน inventory)
+ * และไม่ใส่รหัสลงหมายเหตุ/ล็อก · ประเภทอื่น sms เป็นแค่ข้อความยืนยัน เก็บเป็นหมายเหตุได้
+ */
+export declare function successOutcome(type: string, reference: string | null, sms: string): DeliveryOutcome;
 export interface GameProvider {
     run(job: DeliveryJob, opts: {
         reviewAfterMinutes: number;

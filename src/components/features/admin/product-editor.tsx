@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
+import { formatTHB } from "@/lib/validators";
+import { AdminPreview } from "./admin-preview";
 
 import { StatusToggle } from "./status-toggle";
 
@@ -82,6 +84,13 @@ export default function ProductEditor({
 }) {
     const router = useRouter();
     const [pending, start] = useTransition();
+    const [preview, setPreview] = useState(() => ({
+        name: String(initial?.name ?? ""),
+        slug: String(initial?.slug ?? ""),
+        short_description: String(initial?.short_description ?? ""),
+        description: String(initial?.description ?? ""),
+        status: String(initial?.status ?? "draft"),
+    }));
     const [variants, setVariants] = useState<Variant[]>(
         initial?.variants.length ? initial.variants.map(fromRow) : [blank()],
     );
@@ -92,7 +101,21 @@ export default function ProductEditor({
     return (
         <form
             className="flex flex-col gap-6"
-            action={(fd) =>
+            onChange={(event) => {
+                const input = event.nativeEvent.target;
+                if (!(
+                    input instanceof HTMLInputElement ||
+                    input instanceof HTMLSelectElement ||
+                    input instanceof HTMLTextAreaElement
+                ))
+                    return;
+                if (Object.hasOwn(preview, input.name))
+                    setPreview((current) => ({ ...current, [input.name]: input.value }));
+            }}
+            onSubmit={(event) => {
+                event.preventDefault();
+                if (pending) return;
+                const fd = new FormData(event.currentTarget);
                 start(async () => {
                     const g = (k: string) => String(fd.get(k) ?? "").trim();
                     const res = await saveProduct(
@@ -151,8 +174,8 @@ export default function ProductEditor({
                     toast.success("บันทึกสินค้าแล้ว", { description: "หน้าร้านอัปเดตแล้ว" });
                     if (!id) router.replace(`/admin/products/${res.data.id}`);
                     router.refresh();
-                })
-            }
+                });
+            }}
         >
             <section className="grid gap-4 rounded-xl border border-border bg-card p-6 sm:grid-cols-2">
                 <Field label="ชื่อสินค้า *">
@@ -189,6 +212,9 @@ export default function ProductEditor({
                             <option value="game">เกม</option>
                             {/* ประเภทกำหนดว่าสินค้าโผล่ช่องทางไหน: เกม → /games, ฟอนต์ → /fonts (lib/channels.ts) */}
                             <option value="font">ฟอนต์</option>
+                            {/* มือถือ/บัตร: ปกตินำเข้าจาก wePAY ที่ /admin/game-topup → /mobile, /cards */}
+                            <option value="mobile">เติมเงินมือถือ</option>
+                            <option value="card">บัตรเงินสด/บัตรเกม</option>
                         </select>
                     </Field>
                     <Field label="สถานะ">
@@ -605,6 +631,51 @@ export default function ProductEditor({
                 </div>
             </section>
 
+            <AdminPreview
+                title="พรีวิวหน้าสินค้า"
+                caption={
+                    preview.status === "active"
+                        ? "สถานะร่างนี้จะเปิดขายหลังบันทึก"
+                        : preview.status === "out_of_stock"
+                          ? "สถานะร่างนี้จะแสดงเป็นสินค้าหมด"
+                          : "สินค้าสถานะนี้จะซ่อนจากหน้าร้าน"
+                }
+            >
+                <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+                    <p className="break-all text-xs text-muted-foreground">
+                        /products/{preview.slug.trim() || "ชื่อ-url"}
+                    </p>
+                    <h3 className="break-words font-display text-2xl">{preview.name.trim() || "ชื่อสินค้า"}</h3>
+                    {preview.short_description && (
+                        <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
+                            {preview.short_description}
+                        </p>
+                    )}
+                    {preview.description && (
+                        <p className="max-h-56 overflow-auto whitespace-pre-wrap break-words text-sm">
+                            {preview.description}
+                        </p>
+                    )}
+                    <h4 className="text-sm font-medium">เลือกแพ็กเกจ</h4>
+                    <ul className="grid gap-2 sm:grid-cols-2">
+                        {variants
+                            .filter((variant) => variant.active)
+                            .map((variant, i) => (
+                                <li
+                                    key={i}
+                                    className="flex flex-wrap justify-between gap-2 rounded-lg bg-muted p-3 text-sm"
+                                >
+                                    <span className="break-words">{variant.name.trim() || `แพ็กเกจ ${i + 1}`}</span>
+                                    <strong>
+                                        {variant.sale_price.trim() && Number.isFinite(Number(variant.sale_price))
+                                            ? formatTHB(Math.round(Number(variant.sale_price) * 100))
+                                            : "ราคาขาย"}
+                                    </strong>
+                                </li>
+                            ))}
+                    </ul>
+                </div>
+            </AdminPreview>
             <div className="sticky bottom-0 flex items-center gap-3 border-t border-border bg-background/90 py-4 backdrop-blur">
                 <Button type="submit" loading={pending}>
                     บันทึกสินค้า

@@ -3,8 +3,9 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { ADMIN_MENU } from "@/components/features/admin/admin-menu";
+import { AdminNavigation, AdminNavLinks } from "@/components/features/admin/admin-navigation";
+import AdminPageGuide from "@/components/features/admin/admin-page-guide";
 import { MobileNav } from "@/components/layout/mobile-nav";
-import { AppIcon } from "@/components/ui/app-icon";
 import BackButton from "@/components/ui/back-button";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
@@ -21,61 +22,38 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     const badge = (keys?: (keyof NonNullable<typeof counts>)[]) =>
         counts && keys ? keys.reduce((n, k) => n + (counts[k] ?? 0), 0) : 0;
 
-    // รายการเมนูหลังบ้าน (กรองตามสิทธิ์) → ใช้ 2 ที่: sidebar จอใหญ่ และ Drawer บนมือถือ
-    const menu = (label: string) => (
-        <nav aria-label={label} className="flex flex-col gap-4 text-sm">
-            <Link href="/admin/secretary" className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-muted">
-                <AppIcon name="message-circle" className="size-4 text-muted-foreground" />
-                เลขาส่วนตัว
-            </Link>
-            {ADMIN_MENU.map((g) => {
-                const items = g.items.filter((i) => actor.permissions.has(i.permission));
-                if (!items.length) return null;
-                return (
-                    <div key={g.group}>
-                        <p className="px-3 pb-1 text-xs text-muted-foreground">{g.group}</p>
-                        <ul>
-                            {items.map((i) => (
-                                <li key={i.href}>
-                                    <Link
-                                        href={i.href}
-                                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-muted"
-                                    >
-                                        <AppIcon name={i.icon} className="size-4 shrink-0 text-muted-foreground" />
-                                        <span className="flex-1">{i.label}</span>
-                                        {badge(i.count) > 0 && (
-                                            <span
-                                                className="min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-semibold leading-5 text-white tabular-nums"
-                                                aria-label={`งานค้าง ${badge(i.count)} รายการ`}
-                                            >
-                                                {badge(i.count) > 99 ? "99+" : badge(i.count)}
-                                            </span>
-                                        )}
-                                    </Link>
-                                </li>
-                            ))}
-                        </ul>
-                    </div>
-                );
-            })}
-        </nav>
-    );
+    const secretary = { href: "/admin/secretary", icon: "message-circle", label: "เลขาส่วนตัว", badge: 0 };
+    const groups = ADMIN_MENU.flatMap(({ group, items }) => {
+        const visible = items
+            .filter(({ permission }) => actor.permissions.has(permission))
+            .map(({ href, icon, label, count }) => ({ href, icon, label, badge: badge(count) }));
+        return visible.length ? [{ label: group, icon: items[0]?.icon ?? "layout-grid", items: visible }] : [];
+    });
 
     return (
         <div className="flex min-h-dvh flex-col bg-muted/40 lg:flex-row">
             {/* แถบบนสุดบนมือถือ: ปุ่มเปิดเมนู (Drawer → components/layout/mobile-nav.tsx) */}
             <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-card/90 px-2 py-1 backdrop-blur lg:hidden">
-                <MobileNav title="เมนูหลังบ้าน">{menu("เมนูหลังบ้าน (มือถือ)")}</MobileNav>
+                <MobileNav title="เมนูหลังบ้าน">
+                    <nav aria-label="เมนูหลังบ้าน (มือถือ)" className="flex flex-col gap-4 text-sm">
+                        <AdminNavLinks items={[secretary]} />
+                        {groups.map(({ label, items }) => (
+                            <div key={label}>
+                                <p className="px-3 pb-1 text-xs text-muted-foreground">{label}</p>
+                                <AdminNavLinks items={items} />
+                            </div>
+                        ))}
+                    </nav>
+                </MobileNav>
                 <Link href="/admin" className="font-display text-lg font-semibold">
                     varinzxify Admin
                 </Link>
             </div>
             {/* sidebar จอใหญ่ */}
-            <aside className="hidden w-64 shrink-0 border-r border-border bg-card p-4 lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto">
-                <Link href="/admin" className="mb-4 block px-3 font-display text-xl font-semibold">
-                    varinzxify Admin
-                </Link>
-                {menu("เมนูหลังบ้าน")}
+            <aside className="hidden w-72 shrink-0 border-r border-border bg-card lg:sticky lg:top-0 lg:block lg:h-dvh">
+                <AdminNavigation
+                    groups={[...groups, { label: secretary.label, icon: secretary.icon, items: [secretary] }]}
+                />
             </aside>
             <main id="main" className="min-w-0 flex-1 p-4 sm:p-8">
                 {settings.maintenance?.enabled && (
@@ -95,6 +73,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                     </Link>
                 )}
                 <BackButton root="/admin" wrap="mb-4" />
+                <AdminPageGuide />
                 {children}
             </main>
         </div>

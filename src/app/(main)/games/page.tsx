@@ -14,7 +14,11 @@ export const metadata: Metadata = { title: "เติมเกม", alternates: 
  *   ยังไม่มี หรือกด "ดูสินค้าเกมทั้งหมด" (?all=1) → แคตตาล็อกสินค้าชนิด game แบบเดิม
  * ข้อมูล: gameTopupApi.games() → API GET /game-topup/games (varinzxify-api/src/modules/game-topup)
  */
-export default async function GamesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+export default async function GamesPage({
+    searchParams,
+}: {
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
     await requireChannel("games");
     const sp = await searchParams;
     const games = await gameTopupApi.games().catch(() => ({ live: false, items: [] }));

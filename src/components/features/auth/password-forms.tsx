@@ -9,7 +9,7 @@ import { FieldError, Label } from "@/components/ui/label";
 import { SuccessState } from "@/components/ui/states";
 import { getBrowserClient } from "@/lib/supabase/client";
 
-import { passwordRule } from "./register-form";
+import { PasswordStrength, passwordRule } from "./password-strength";
 
 export function ForgotPasswordForm() {
     const [email, setEmail] = useState("");
@@ -67,9 +67,11 @@ export function ResetPasswordForm() {
                 id="password"
                 type="password"
                 autoComplete="new-password"
+                aria-describedby="reset-password-strength"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
             />
+            <PasswordStrength id="reset-password-strength" value={password} />
             <FieldError>{error}</FieldError>
             <Button type="submit" size="lg">
                 บันทึกรหัสผ่าน

@@ -1,5 +1,5 @@
 /** ชนิดข้อมูลฝั่งแอป (ตรงกับ varinzxify-api/supabase/migrations) — ใช้แคสต์ผลลัพธ์จาก query */
-export type ProductKind = 'app' | 'game' | 'font';
+export type ProductKind = 'app' | 'game' | 'font' | 'mobile' | 'card';
 export type ProductStatus = 'draft' | 'active' | 'out_of_stock' | 'archived';
 export type MembershipCode = 'regular' | 'vip_monthly' | 'vip_yearly';
 export type OrderStatus = 'pending' | 'paid' | 'processing' | 'delivered' | 'failed' | 'expired' | 'refunded';

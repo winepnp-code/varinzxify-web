@@ -9,7 +9,7 @@ import { productImageAttach, productImageUpload } from "@/app/actions/admin";
 import type { ActionResult } from "@/app/actions/result";
 import { ActionButton } from "@/components/features/admin/controls";
 import { Loader } from "@/components/ui/loaders/loader";
-import { toast } from "@/components/ui/overlay";
+import { confirm, toast } from "@/components/ui/overlay";
 import { checkImageFile, compressImage, fmtBytes, IMAGE_INPUT_TYPES, IMAGE_PRESETS } from "@/lib/image-compress";
 import { getBrowserClient } from "@/lib/supabase/client";
 
@@ -31,6 +31,27 @@ export default function ProductImages({
         start(async () => {
             const img = await compressImage(file, IMAGE_PRESETS.product).catch((e: Error) => e);
             if (img instanceof Error) return void toast.error(img.message);
+            const url = URL.createObjectURL(img.blob);
+            const accepted = await confirm({
+                title: "พรีวิวก่อนเพิ่มรูปสินค้า",
+                description: images.length
+                    ? "รูปนี้จะแสดงในแกลเลอรีหน้ารายละเอียดสินค้า"
+                    : "รูปแรกจะแสดงเป็นรูปปกในรายการสินค้าและในหน้ารายละเอียด",
+                confirmText: "เพิ่มรูปสินค้า",
+                cancelText: "ยกเลิก",
+                body: (
+                    <Image
+                        src={url}
+                        alt="รูปสินค้าตัวอย่างก่อนอัปโหลด"
+                        width={img.width}
+                        height={img.height}
+                        unoptimized
+                        className="mx-auto max-h-64 w-full rounded-lg object-contain"
+                    />
+                ),
+            });
+            URL.revokeObjectURL(url);
+            if (!accepted) return;
             const signed = await productImageUpload(productId, img.type);
             if (!signed.ok) return void toast.error(signed.message);
             const up = await getBrowserClient()
