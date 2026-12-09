@@ -1,0 +1,182 @@
+import { type Actor } from '../../common/guards/actor.guard';
+import type { SiteSection } from '../../database';
+import type { StoreSettings } from './types/settings.type';
+export declare const settingsService: {
+    /** ค่าตั้งค่าหน้าร้าน (เฉพาะที่เป็นสาธารณะ) */
+    getPublic: () => Promise<StoreSettings>;
+    /** ไทม์ไลน์ร้าน: ซื้อ (ชื่อปิดบางส่วน) สินค้าใหม่ ปรับราคา เติมสต๊อก — แคชสั้น ใกล้เคียงเรียลไทม์ */
+    activity: (limit?: number) => Promise<{
+        id: string;
+        kind: 'purchase' | 'product_new' | 'product_update' | 'restock';
+        actor_masked: string | null;
+        title: string;
+        detail: string | null;
+        created_at: string;
+        product: {
+            slug: string;
+        } | null;
+    }[]>;
+    /** ตัวเลขสถิติร้าน (สมาชิก สินค้า สต๊อก ขายแล้ว) */
+    stats: () => Promise<{
+        members: number;
+        products: number;
+        in_stock: number;
+        sold: number;
+    }>;
+    /** ลำดับและสถานะเปิด/ปิด Section หน้าแรก */
+    getSections: () => Promise<SiteSection[]>;
+    /** อ่านค่าตั้งค่าหนึ่งคีย์ (รวมคีย์ที่ไม่สาธารณะ) — หลังบ้านเท่านั้น */
+    getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
+    updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
+        loader: string;
+        toast_position: "bottom" | "bottom-right" | "top" | "top-right";
+        toast_duration: number;
+        motion: "calm" | "full" | "off";
+        route_progress: boolean;
+        overlay_blur: boolean;
+    } | {
+        enabled: boolean;
+        min_units: number;
+        discount_percent: number;
+        title: string;
+        subtitle: string;
+        badge: string;
+        max_items: number;
+    } | {
+        name: string;
+        tagline: string;
+        logo_path: string | null;
+        favicon_path: string | null;
+    } | {
+        preset: string;
+        primary: string;
+        accent?: string | undefined;
+        background: string;
+        mode: "dark" | "light";
+        radius: number;
+    } | {
+        hours: string | null;
+        channels: {
+            type: "custom" | "discord" | "email" | "facebook" | "instagram" | "line" | "messenger" | "phone" | "telegram" | "tiktok" | "website" | "x" | "youtube";
+            label: string;
+            value: string;
+            icon?: string | undefined;
+            enabled: boolean;
+        }[];
+        floating: boolean;
+        line_oa?: string | null | undefined;
+        line_url?: string | null | undefined;
+        email?: string | null | undefined;
+        facebook?: string | null | undefined;
+        instagram?: string | null | undefined;
+        tiktok?: string | null | undefined;
+    } | {
+        enabled: boolean;
+        allow_customer: boolean;
+        schedule: {
+            effect: "confetti" | "fireworks" | "halloween" | "hearts" | "krathong" | "lanterns" | "sakura" | "snow" | "stars" | "water";
+            from: string;
+            to: string;
+            label: string;
+        }[];
+    } | {
+        bank_name: string;
+        account_name: string;
+        account_no: string;
+        promptpay_id?: string | undefined;
+        promptpay: boolean;
+        truemoney: boolean;
+        bank_transfer: boolean;
+    } | {
+        satang_per_star: number;
+        expire_days: number;
+        review_stars: number;
+        referral_stars: number;
+        card_slots: number;
+    } | {
+        reviews: boolean;
+        rewards: boolean;
+        membership: boolean;
+        referrals: boolean;
+        coupons: boolean;
+        flash_sale: boolean;
+        wallet: boolean;
+        promotions: boolean;
+        support: boolean;
+        faq: boolean;
+        order_lookup: boolean;
+        favorites: boolean;
+    } | {
+        enabled: boolean;
+        message: string;
+        orders_paused: boolean;
+        orders_message: string;
+    } | {
+        page_size: number;
+        show_stock: boolean;
+        show_sold: boolean;
+        default_sort: "newest" | "popular" | "price_asc" | "price_desc" | "rating";
+    } | {
+        terms_md: string;
+        privacy_md: string;
+    } | {
+        hero_title: string;
+        hero_subtitle: string;
+    } | {
+        provider: "none" | "rdcw" | "slipok";
+        auto_approve: boolean;
+        max_age_minutes: number;
+    } | {
+        vat_registered: boolean;
+        vat_rate: number;
+        request_days: number;
+        prefix: string;
+        seller_name: string;
+        seller_tax_id: string;
+        seller_branch: string;
+        seller_address: string;
+    }>;
+    updateSections(actor: Actor | null, input: unknown): Promise<{
+        key: "activity_timeline" | "announcement" | "best_sellers" | "clearance" | "contact_footer" | "faq" | "featured" | "header" | "hero" | "live_ticker" | "mobile_nav" | "new_arrivals" | "popular_categories" | "promo_banner" | "quick_actions" | "reviews" | "shop_stats" | "special_offers" | "star_rewards" | "vip_membership";
+        enabled: boolean;
+        sort: number;
+    }[]>;
+    /** ประกาศ แบนเนอร์ FAQ — ข้อมูลเนื้อหาหน้าร้าน */
+    getContent: () => Promise<{
+        announcements: {
+            id: string;
+            message: string;
+            link: string | null;
+        }[];
+        banners: {
+            id: string;
+            placement: 'hero' | 'promo';
+            title: string;
+            subtitle: string | null;
+            image_path: string | null;
+            link: string | null;
+        }[];
+        faqs: {
+            id: string;
+            question: string;
+            answer: string;
+        }[];
+        plans: {
+            code: string;
+            name: string;
+            price_satang: number;
+            duration_days: number | null;
+            discount_percent: number;
+            star_multiplier: number;
+            perks: string[];
+        }[];
+        rewards: {
+            id: string;
+            name: string;
+            description: string | null;
+            stars_cost: number;
+            reward_type: string;
+            stock: number | null;
+        }[];
+    }>;
+};

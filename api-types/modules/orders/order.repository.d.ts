@@ -1,0 +1,50 @@
+import type { OrderView } from './types/order.type';
+export declare const ORDER_VIEW = "id, order_no, kind, email, status, subtotal_satang, discount_satang, amount_satang, payment_method,\n  reserved_until, paid_at, delivered_at, created_at, user_id,\n  items:order_items(id, quantity, unit_price_satang, player_uid, delivered_at, delivery_note,\n    variant:product_variants(name, duration_days, lead_days_min, lead_days_max, product:products(slug, name))),\n  payments(id, method, status, qr_url, authorize_uri, expires_at)";
+type Row = OrderView & {
+    user_id: string | null;
+};
+export declare const orderRepository: {
+    placeOrder(args: {
+        userId: string | null;
+        email: string;
+        items: {
+            variant_id: string;
+            quantity: number;
+            player_uid?: string;
+            renewal_of?: string;
+        }[];
+        paymentMethod: string;
+        couponCode?: string;
+        idempotencyKey: string;
+        holdMinutes: number;
+    }): Promise<string>;
+    byId(id: string): Promise<Row | null>;
+    byNoAndEmail(orderNo: string, email: string): Promise<Row | null>;
+    listForUser(userId: string, page: {
+        page: number;
+        pageSize: number;
+    }): Promise<{
+        items: Row[];
+        total: number;
+    }>;
+    listAdmin(q: {
+        status?: string;
+        q?: string;
+        page: number;
+        pageSize: number;
+    }): Promise<{
+        items: {
+            amount_satang: any;
+            cost_satang: any;
+            created_at: any;
+            email: any;
+            id: any;
+            order_no: any;
+            paid_at: any;
+            payment_method: any;
+            status: any;
+        }[];
+        total: number;
+    }>;
+};
+export {};

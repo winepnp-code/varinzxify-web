@@ -1,0 +1,26 @@
+import type { Actor } from '../../common/guards/actor.guard';
+import { type ProductListQuery } from './dtos/product.dto';
+export declare const productService: {
+    list(input: Partial<Record<keyof ProductListQuery, unknown>>): Promise<{
+        items: import(".").ProductListItem[];
+        meta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+        };
+    }>;
+    getBySlug(slug: string): Promise<import(".").ProductDetail>;
+    /** สินค้าสำหรับ Section หน้าแรก */
+    homeShelves(): Promise<{
+        featured: import(".").ProductListItem[];
+        bestSellers: import(".").ProductListItem[];
+        newArrivals: import(".").ProductListItem[];
+        specialOffers: import(".").ProductListItem[];
+        clearance: import(".").ProductListItem[];
+    }>;
+    upsert(actor: Actor | null, input: unknown, id?: string): Promise<{
+        id: string;
+    }>;
+    archive(actor: Actor | null, id: string): Promise<void>;
+};

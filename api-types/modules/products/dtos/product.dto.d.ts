@@ -1,0 +1,99 @@
+import { z } from 'zod';
+export declare const productListQuery: z.ZodObject<{
+    q: z.ZodOptional<z.ZodString>;
+    category: z.ZodOptional<z.ZodString>;
+    sort: z.ZodDefault<z.ZodEnum<{
+        newest: "newest";
+        popular: "popular";
+        price_asc: "price_asc";
+        price_desc: "price_desc";
+        rating: "rating";
+    }>>;
+    featured: z.ZodOptional<z.ZodCoercedBoolean<unknown>>;
+    onSale: z.ZodOptional<z.ZodCoercedBoolean<unknown>>;
+    page: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    pageSize: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+}, z.core.$strip>;
+export type ProductListQuery = z.infer<typeof productListQuery>;
+export declare const variantInput: z.ZodObject<{
+    id: z.ZodOptional<z.ZodUUID>;
+    code: z.ZodString;
+    name: z.ZodString;
+    account_type: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    duration_days: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    original_price_satang: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    sale_price_satang: z.ZodNumber;
+    cost_price_satang: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    delivery_mode: z.ZodDefault<z.ZodEnum<{
+        inventory: "inventory";
+        manual: "manual";
+        provider: "provider";
+    }>>;
+    stock_counter: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    low_stock_threshold: z.ZodDefault<z.ZodNumber>;
+    devices: z.ZodDefault<z.ZodArray<z.ZodString>>;
+    warranty: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    warranty_days: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    renewable: z.ZodDefault<z.ZodBoolean>;
+    active: z.ZodDefault<z.ZodBoolean>;
+    sort: z.ZodDefault<z.ZodNumber>;
+    sale_type: z.ZodDefault<z.ZodEnum<{
+        instant: "instant";
+        made_to_order: "made_to_order";
+        preorder: "preorder";
+    }>>;
+    lead_days_min: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    lead_days_max: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+}, z.core.$strip>;
+export declare const productUpsert: z.ZodObject<{
+    category_id: z.ZodUUID;
+    slug: z.ZodString;
+    name: z.ZodString;
+    short_description: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    description: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    kind: z.ZodDefault<z.ZodEnum<{
+        app: "app";
+        game: "game";
+    }>>;
+    requires_uid: z.ZodDefault<z.ZodBoolean>;
+    status: z.ZodDefault<z.ZodEnum<{
+        active: "active";
+        archived: "archived";
+        draft: "draft";
+        out_of_stock: "out_of_stock";
+    }>>;
+    is_featured: z.ZodDefault<z.ZodBoolean>;
+    api_enabled: z.ZodDefault<z.ZodBoolean>;
+    sort: z.ZodDefault<z.ZodNumber>;
+    variants: z.ZodArray<z.ZodObject<{
+        id: z.ZodOptional<z.ZodUUID>;
+        code: z.ZodString;
+        name: z.ZodString;
+        account_type: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+        duration_days: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        original_price_satang: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        sale_price_satang: z.ZodNumber;
+        cost_price_satang: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        delivery_mode: z.ZodDefault<z.ZodEnum<{
+            inventory: "inventory";
+            manual: "manual";
+            provider: "provider";
+        }>>;
+        stock_counter: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        low_stock_threshold: z.ZodDefault<z.ZodNumber>;
+        devices: z.ZodDefault<z.ZodArray<z.ZodString>>;
+        warranty: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+        warranty_days: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        renewable: z.ZodDefault<z.ZodBoolean>;
+        active: z.ZodDefault<z.ZodBoolean>;
+        sort: z.ZodDefault<z.ZodNumber>;
+        sale_type: z.ZodDefault<z.ZodEnum<{
+            instant: "instant";
+            made_to_order: "made_to_order";
+            preorder: "preorder";
+        }>>;
+        lead_days_min: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        lead_days_max: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
+export type ProductUpsert = z.infer<typeof productUpsert>;

@@ -1,0 +1,17 @@
+import type { Permission, RoleCode } from '../../shared/validators/access';
+export type { Permission, RoleCode };
+/** ผู้เรียกใช้งานที่ยืนยันตัวตนแล้ว — ทุก service รับค่านี้แทนการเชื่อข้อมูลจากหน้าเว็บ */
+export interface Actor {
+    userId: string;
+    email: string | null;
+    roles: RoleCode[];
+    permissions: ReadonlySet<Permission>;
+    /** พนักงานที่ยังไม่ยืนยัน 2FA ในเซสชันนี้: สิทธิ์หลังบ้านถูกระงับจนกว่าจะยืนยัน */
+    mfaRequired: boolean;
+}
+export declare function loadActor(userId: string, email: string | null, aal?: 'aal1' | 'aal2' | null): Promise<Actor>;
+/** ยืนยัน JWT ของ Supabase จาก header Authorization: Bearer <access_token> */
+export declare function actorFromRequest(request: Request): Promise<Actor | null>;
+export declare function requireActor(actor: Actor | null): Actor;
+/** ตรวจสิทธิ์ที่ backend ทุกครั้ง — ไม่พึ่งการซ่อนเมนูหน้าเว็บ */
+export declare function requirePermission(actor: Actor | null, permission: Permission): Actor;

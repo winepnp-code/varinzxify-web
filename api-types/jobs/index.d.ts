@@ -1,0 +1,39 @@
+/**
+ * Background jobs — เรียกผ่าน Vercel Cron (varinzxify-api/vercel.json) ที่ /api/cron/<job>
+ * ทุก job ทำซ้ำได้อย่างปลอดภัย (idempotent) และมี timeout ของ function กำกับ
+ */
+export declare const jobs: {
+    /** คืนสต๊อกของคำสั่งซื้อที่หมดเวลาจ่าย — ทุก 1 นาที */
+    readonly 'release-expired': () => Promise<{
+        released: number;
+    }>;
+    /** ตัดดาวหมดอายุ — วันละครั้ง */
+    readonly 'expire-stars': () => Promise<{
+        expired: number;
+    }>;
+    /** แจ้งเตือนแพ็กเกจใกล้หมดอายุ (3 วันก่อน) และปิดแพ็กเกจที่หมดแล้ว — วันละครั้ง */
+    readonly 'subscription-reminders': () => Promise<{
+        reminded: number;
+        expired: number;
+    }>;
+    /** ตรวจสลิปซ้ำสำหรับธนาคารที่ส่งผลล่าช้า — ทุก 5 นาที */
+    readonly 'recheck-slips': () => Promise<{
+        checked: number;
+        approved: number;
+    }>;
+    /** สรุปสินค้าใกล้หมดให้แอดมิน — ทุกชั่วโมง */
+    readonly 'low-stock-alert': () => Promise<{
+        low: number;
+    }>;
+};
+export type JobName = keyof typeof jobs;
+export declare function runJob(name: string): Promise<{
+    released: number;
+} | {
+    expired: number;
+} | {
+    checked: number;
+    approved: number;
+} | {
+    low: number;
+} | null>;

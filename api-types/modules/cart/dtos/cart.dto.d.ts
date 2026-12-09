@@ -1,0 +1,10 @@
+import { z } from 'zod';
+export declare const addCartItem: z.ZodObject<{
+    variant_id: z.ZodUUID;
+    quantity: z.ZodDefault<z.ZodNumber>;
+    player_uid: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export declare const updateCartItem: z.ZodObject<{
+    item_id: z.ZodUUID;
+    quantity: z.ZodNumber;
+}, z.core.$strip>;

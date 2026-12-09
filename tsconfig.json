@@ -35,7 +35,8 @@
         "./src/*"
       ],
       "@api/*": [
-        "../varinzxify-api/src/*"
+        "../varinzxify-api/src/*",
+        "./api-types/*"
       ]
     },
     "noUnusedLocals": true,

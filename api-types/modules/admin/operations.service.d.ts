@@ -1,0 +1,254 @@
+import { type Actor } from '../../common/guards/actor.guard';
+/**
+ * งานหลังบ้านเฉพาะทาง (นอกเหนือ CRUD ทั่วไป) — ทุกฟังก์ชันตรวจสิทธิ์ก่อน
+ */
+export declare const opsService: {
+    productsList(actor: Actor | null, params: Record<string, unknown>): Promise<{
+        items: {
+            category: {
+                name: any;
+            }[];
+            id: any;
+            is_featured: any;
+            name: any;
+            rating_avg: any;
+            slug: any;
+            sold_count: any;
+            sort: any;
+            status: any;
+            variants: {
+                id: any;
+            }[];
+        }[];
+        meta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+        };
+    }>;
+    productDetail(actor: Actor | null, id: string): Promise<Record<string, unknown> & {
+        variants: Record<string, unknown>[];
+        images: {
+            id: string;
+            storage_path: string;
+            alt: string | null;
+            sort: number;
+        }[];
+    }>;
+    productImageUpload(actor: Actor | null, productId: string, contentType: string): Promise<{
+        path: string;
+        token: string;
+    }>;
+    productImageAttach(actor: Actor | null, productId: string, path: string, alt?: string): Promise<void>;
+    productImageRemove(actor: Actor | null, imageId: string): Promise<void>;
+    /** เปิดขาย / ซ่อนสินค้า (ซ่อน = draft: ลูกค้าไม่เห็นและสั่งซื้อไม่ได้) */
+    setProductStatus(actor: Actor | null, id: string, status: unknown): Promise<{
+        id: string;
+        status: string;
+    }>;
+    /** เปิดขาย / ซ่อนแพ็กเกจเดียว */
+    setVariantActive(actor: Actor | null, id: string, active: unknown): Promise<{
+        id: string;
+        active: boolean;
+    }>;
+    /** URL อัปโหลดรูปโลโก้/favicon/แบนเนอร์ (ฝั่งเว็บย่อเป็น WebP ก่อนอัปโหลด) */
+    assetUpload(actor: Actor | null, kind: unknown, contentType: string): Promise<{
+        path: string;
+        token: string;
+    }>;
+    inventoryOverview(actor: Actor | null): Promise<{
+        variant_id: string;
+        product_name: string;
+        variant_name: string;
+        delivery_mode: string;
+        available: number | null;
+        reserved: number;
+        delivered: number;
+        low_stock_threshold: number;
+        active: boolean;
+    }[]>;
+    setStockCounter(actor: Actor | null, variantId: string, value: number | null): Promise<void>;
+    voidAvailableStock(actor: Actor | null, variantId: string, count: number): Promise<{
+        voided: number;
+    }>;
+    orderDetail(actor: Actor | null, id: string): Promise<Record<string, unknown>>;
+    cancelOrder(actor: Actor | null, id: string): Promise<void>;
+    resendReceipt(actor: Actor | null, id: string): Promise<void>;
+    exportOrders(actor: Actor | null, params: Record<string, unknown>): Promise<string>;
+    slipQueue(actor: Actor | null, status?: 'pending' | 'approved' | 'rejected'): Promise<{
+        id: string;
+        status: string;
+        storage_path: string;
+        declared_amount_satang: number;
+        verified_amount_satang: number | null;
+        auto_verified: boolean;
+        review_reason: string | null;
+        verify_provider: string | null;
+        created_at: string;
+        payment: {
+            id: string;
+            amount_satang: number;
+            order: {
+                id: string;
+                order_no: string;
+                email: string;
+                status: string;
+            };
+        };
+    }[]>;
+    customerDetail(actor: Actor | null, id: string): Promise<{
+        profile: Record<string, unknown>;
+        spent: {
+            total: number;
+            count: number;
+        };
+        orders: {
+            id: string;
+            order_no: string;
+            status: string;
+            amount_satang: number;
+            created_at: string;
+        }[];
+        roles: string[];
+        membership: {
+            expires_at: string | null;
+            plan: {
+                name: string;
+            };
+        } | null;
+    }>;
+    adjustStars(actor: Actor | null, userId: string, delta: number, note: string): Promise<void>;
+    reviewsQueue: (actor: Actor | null, status?: string) => Promise<{
+        body: any;
+        created_at: any;
+        customer: {
+            customer_code: any;
+        }[];
+        id: any;
+        images: {
+            storage_path: any;
+        }[];
+        pinned: any;
+        product: {
+            name: any;
+        }[];
+        rating: any;
+        replied_at: any;
+        reply: any;
+        status: any;
+    }[]>;
+    ticketsList: (actor: Actor | null, params: Record<string, unknown>) => Promise<{
+        items: {
+            claim: {
+                id: any;
+                status: any;
+            }[];
+            created_at: any;
+            email: any;
+            id: any;
+            status: any;
+            subject: any;
+            ticket_no: any;
+            updated_at: any;
+        }[];
+        meta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+        };
+    }>;
+    ticketDetail: (actor: Actor | null, id: string) => Promise<Record<string, unknown>>;
+    setTicketStatus: (actor: Actor | null, id: string, status: string) => Promise<void>;
+    redemptionsList: (actor: Actor | null, status?: string) => Promise<{
+        created_at: any;
+        customer: {
+            customer_code: any;
+            display_name: any;
+        }[];
+        id: any;
+        reward: {
+            name: any;
+        }[];
+        stars_spent: any;
+        status: any;
+    }[]>;
+    setRedemptionStatus: (actor: Actor | null, id: string, status: 'fulfilled' | 'cancelled') => Promise<void>;
+    referralsList: (actor: Actor | null) => Promise<{
+        created_at: any;
+        id: any;
+        referee: {
+            customer_code: any;
+        }[];
+        referrer: {
+            customer_code: any;
+        }[];
+        rewarded_at: any;
+    }[]>;
+    subscriptionsList: (actor: Actor | null, params: Record<string, unknown>) => Promise<{
+        items: {
+            customer: {
+                customer_code: any;
+            }[];
+            expires_at: any;
+            id: any;
+            starts_at: any;
+            status: any;
+            variant: {
+                name: any;
+                product: {
+                    name: any;
+                }[];
+            }[];
+        }[];
+        meta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+        };
+    }>;
+    broadcast(actor: Actor | null, input: unknown): Promise<{
+        sent: number;
+    }>;
+    salesReport(actor: Actor | null, params: Record<string, unknown>): Promise<{
+        daily: {
+            day: string;
+            orders: number;
+            items: number;
+            sales_satang: number;
+            discount_satang: number;
+            cost_satang: number;
+        }[];
+        products: {
+            product_name: string;
+            variant_name: string;
+            quantity: number;
+            sales_satang: number;
+            cost_satang: number;
+        }[];
+        showCost: boolean;
+    }>;
+    staffList(actor: Actor | null): Promise<{
+        user_id: string;
+        role_code: string;
+        granted_at: string;
+        profile: {
+            customer_code: string;
+            display_name: string | null;
+        };
+    }[]>;
+    grantRoleByCode(actor: Actor | null, customerCode: string, role: 'admin' | 'staff', grant: boolean): Promise<void>;
+    permissionMatrix(actor: Actor | null): Promise<{
+        permissions: {
+            code: string;
+            description: string;
+        }[];
+        grants: {
+            role_code: string;
+            permission_code: string;
+        }[];
+    }>;
+    setRolePermission(actor: Actor | null, role: string, permission: string, grant: boolean): Promise<void>;
+};

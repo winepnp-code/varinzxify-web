@@ -1,0 +1,57 @@
+import { type Actor } from '../../common/guards/actor.guard';
+import type { CartOwner } from '../cart/types/cart.type';
+import type { CheckoutResult, OrderView } from './types/order.type';
+export declare const orderService: {
+    /** ตะกร้า → คำสั่งซื้อ (ราคา/ส่วนลด/จองสต๊อกในฐานข้อมูล transaction เดียว) → เริ่มชำระเงิน */
+    checkout(actor: Actor | null, owner: CartOwner, input: unknown, ip: string): Promise<CheckoutResult>;
+    /** หน้า /payment ใช้ order id (UUID สุ่ม เดาไม่ได้) เป็นสิทธิ์เข้าถึงชั่วคราว — คืนเฉพาะข้อมูลที่จำเป็นต่อการจ่าย */
+    paymentStatus(orderId: string): Promise<{
+        order_no: string;
+        status: import("../../database").OrderStatus;
+        amount_satang: number;
+        reserved_until: string | null;
+        payment: {
+            id: string;
+            method: string;
+            status: string;
+            qr_url: string | null;
+            authorize_uri: string | null;
+            expires_at: string | null;
+        } | null;
+    }>;
+    getForActor(actor: Actor | null, orderId: string): Promise<OrderView>;
+    /** ผู้ซื้อแบบไม่สมัครสมาชิกตรวจสถานะด้วยเลขคำสั่งซื้อ + อีเมล */
+    lookup(input: unknown, ip: string): Promise<Omit<OrderView & {
+        user_id: string | null;
+    }, "user_id">>;
+    listMine(actor: Actor | null, params: Record<string, unknown>): Promise<{
+        items: Omit<OrderView & {
+            user_id: string | null;
+        }, "user_id">[];
+        meta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+        };
+    }>;
+    listAdmin(actor: Actor | null, params: Record<string, unknown>): Promise<{
+        items: {
+            amount_satang: any;
+            cost_satang: any;
+            created_at: any;
+            email: any;
+            id: any;
+            order_no: any;
+            paid_at: any;
+            payment_method: any;
+            status: any;
+        }[];
+        meta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+        };
+    }>;
+};
