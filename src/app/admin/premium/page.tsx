@@ -4,7 +4,6 @@ import { AdminHeader } from "@/components/features/admin/ui";
 import StockIntake from "@/components/features/admin/premium/stock-intake";
 import TemplateEditor, { type Template } from "@/components/features/admin/premium/template-editor";
 import UnitsList, { type SetRow } from "@/components/features/admin/premium/units-list";
-import VariantSetup from "@/components/features/admin/premium/variant-setup";
 import { Badge } from "@/components/ui/badge";
 import { premiumApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
@@ -16,7 +15,6 @@ export const metadata = { title: "แอปพรีเมียม" };
 const TABS = [
     { key: "stock", label: "เพิ่มสต๊อก" },
     { key: "units", label: "รายการสต๊อก" },
-    { key: "setup", label: "ตั้งค่าแพ็กเกจ" },
     { key: "templates", label: "แม่แบบฟอร์ม" },
 ] as const;
 
@@ -24,7 +22,8 @@ type Search = Promise<Record<string, string | undefined>>;
 
 /**
  * หลังบ้านแอปพรีเมียม → API /admin/premium/* (varinzxify-api/src/modules/premium/README.md)
- *   ?tab=stock|units|setup|templates  &variant=<แพ็กเกจ>  (+ ตัวกรอง status, receipt, expires_before ของแท็บรายการสต๊อก)
+ *   ตั้งแม่แบบ/กฎของตัวเลือกสินค้าที่หน้าสินค้า /admin/products/[id] (product-editor.tsx)
+ *   ?tab=stock|units|templates  &variant=<แพ็กเกจ>  (+ ตัวกรอง status, receipt, expires_before ของแท็บรายการสต๊อก)
  */
 export default async function AdminPremium({ searchParams }: { searchParams: Search }) {
     await requireStaff("inventory.manage");
@@ -114,23 +113,11 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                         <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">
                             เลือกแพ็กเกจก่อน (★ = ตั้งเป็นแอปพรีเมียมแล้ว)
                         </p>
-                    ) : tab === "setup" && setup ? (
-                        <VariantSetup
-                            key={variant.id}
-                            variantId={variant.id}
-                            productId={variant.product_id}
-                            productName={variant.product_name}
-                            variantName={variant.name}
-                            setup={setup.variant}
-                            templates={setup.templates as Template[]}
-                            rules={setup.rules}
-                            selectedRules={setup.selected_rules}
-                        />
                     ) : !fields ? (
                         <p className="rounded-xl bg-pastel-peach p-4 text-sm">
-                            แพ็กเกจนี้ยังไม่ได้เลือกแม่แบบฟอร์ม →{" "}
-                            <Link href={href({ tab: "setup" })} className="text-primary underline">
-                                ตั้งค่าแพ็กเกจ
+                            ตัวเลือกนี้ยังไม่ได้ตั้งวิธีส่งเป็น "สต๊อกรายจอ" →{" "}
+                            <Link href={`/admin/products/${variant.product_id}`} className="text-primary underline">
+                                ตั้งที่หน้าสินค้า
                             </Link>
                         </p>
                     ) : tab === "stock" ? (

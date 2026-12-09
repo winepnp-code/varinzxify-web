@@ -61,6 +61,14 @@ export declare const variantInput: z.ZodObject<{
     }>>;
     lead_days_min: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     lead_days_max: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    form_template_id: z.ZodOptional<z.ZodNullable<z.ZodUUID>>;
+    rule_set_ids: z.ZodOptional<z.ZodArray<z.ZodUUID>>;
+    expiry_mode: z.ZodOptional<z.ZodEnum<{
+        fixed: "fixed";
+        from_paid: "from_paid";
+        none: "none";
+    }>>;
+    claim_days: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
 }, z.core.$strip>;
 export declare const productUpsert: z.ZodObject<{
     category_id: z.ZodUUID;
@@ -124,6 +132,14 @@ export declare const productUpsert: z.ZodObject<{
         }>>;
         lead_days_min: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
         lead_days_max: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        form_template_id: z.ZodOptional<z.ZodNullable<z.ZodUUID>>;
+        rule_set_ids: z.ZodOptional<z.ZodArray<z.ZodUUID>>;
+        expiry_mode: z.ZodOptional<z.ZodEnum<{
+            fixed: "fixed";
+            from_paid: "from_paid";
+            none: "none";
+        }>>;
+        claim_days: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     }, z.core.$strip>>;
 }, z.core.$strip>;
 export type ProductUpsert = z.infer<typeof productUpsert>;

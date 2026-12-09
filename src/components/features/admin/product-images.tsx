@@ -68,13 +68,13 @@ export default function ProductImages({
     }
 
     return (
-        <section className="mt-8 rounded-xl border border-border bg-card p-6">
-            <h2 className="mb-1 text-xl">รูปสินค้า</h2>
+        // ใช้ในการ์ด "รูปภาพสินค้า" ของหน้าสินค้า (product-editor.tsx) → ไม่มีกรอบ/หัวข้อของตัวเอง
+        <div>
             <p className="mb-4 text-sm text-muted-foreground">
                 แนะนำ <b className="text-foreground">{IMAGE_PRESETS.product.label}</b> · ไฟล์ JPG/PNG/WebP/AVIF ไม่เกิน
                 10MB · ระบบย่อและแปลงเป็น WebP ให้อัตโนมัติ (ประหยัดพื้นที่) · รูปแรกเป็นรูปปก
             </p>
-            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {images.map((im) => (
                     <li key={im.id} className="flex flex-col gap-2">
                         <Image
@@ -105,6 +105,6 @@ export default function ProductImages({
                     </label>
                 </li>
             </ul>
-        </section>
+        </div>
     );
 }
