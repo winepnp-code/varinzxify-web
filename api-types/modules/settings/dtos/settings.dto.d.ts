@@ -279,6 +279,7 @@ export declare const settingSchemas: {
         seller_tax_id: z.ZodString;
         seller_branch: z.ZodString;
         seller_address: z.ZodString;
+        min_topup_satang: z.ZodDefault<z.ZodNumber>;
     }, z.core.$strip>;
 };
 export declare const sectionsUpdate: z.ZodArray<z.ZodObject<{

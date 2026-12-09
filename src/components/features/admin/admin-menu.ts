@@ -55,6 +55,14 @@ export const ADMIN_MENU: {
                 permission: "payments.manage",
                 count: ["topups"],
             },
+            {
+                // คำขอใบกำกับภาษีจากยอดเติมเงิน ≥ 1,000 บาท (app/admin/tax-requests)
+                href: "/admin/tax-requests",
+                icon: "receipt",
+                label: "คำขอใบกำกับภาษี",
+                permission: "payments.manage",
+                count: ["tax_requests"],
+            },
         ],
     },
     {

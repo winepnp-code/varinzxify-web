@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-import { accountApi, shopApi } from "@/lib/api/endpoints";
+import { accountApi, shopApi, taxApi } from "@/lib/api/endpoints";
 import { clearCartToken } from "@/lib/cart-owner";
 import { createClient } from "@/lib/supabase/server";
 
@@ -42,8 +42,29 @@ export async function signOut() {
     redirect("/");
 }
 
-export async function requestTaxInvoice(input: unknown) {
-    return run(() => accountApi.requestTaxInvoice(input)); // API จำกัดความถี่ต่อผู้ใช้แล้ว
+/* ---------- ใบกำกับภาษี (หน้า /account/tax-invoices → API /tax/... ใน modules/invoices/tax.service.ts) ---------- */
+const taxDone = () => {
+    revalidatePath("/account/tax-invoices");
+    return undefined;
+};
+/** ส่งคำขอใหม่ (ถ้ามี id = แก้คำขอที่แอดมินขอให้แก้ แล้วส่งตรวจใหม่) — API ตรวจสิทธิ์/ยอดขั้นต่ำ/ขอซ้ำเอง */
+export async function submitTaxRequest(input: unknown, id?: string) {
+    return run(async () => {
+        await (id ? taxApi.update(id, input) : taxApi.create(input));
+        return taxDone();
+    });
+}
+export async function cancelTaxRequest(id: string) {
+    return run(async () => {
+        await taxApi.cancel(id);
+        return taxDone();
+    });
+}
+export async function deleteTaxProfile(id: string) {
+    return run(async () => {
+        await taxApi.deleteProfile(id);
+        return taxDone();
+    });
 }
 
 /* ---------- กระเป๋าเงิน ---------- */

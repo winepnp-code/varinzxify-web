@@ -32,12 +32,41 @@ export declare const ticketInput: z.ZodObject<{
 }, z.core.$strip>;
 /** ตรวจเลขประจำตัวผู้เสียภาษี/เลขบัตรประชาชน 13 หลักด้วย checksum (ตรงกับฟังก์ชันในฐานข้อมูล) */
 export declare function isValidThaiTaxId(id: string): boolean;
-export declare const taxInvoiceRequest: z.ZodObject<{
-    order_id: z.ZodUUID;
+/** ข้อมูลภาษีที่บันทึกไว้ใช้ครั้งถัดไป (ตาราง tax_profiles) */
+export declare const taxProfileInput: z.ZodObject<{
+    buyer_type: z.ZodEnum<{
+        company: "company";
+        person: "person";
+    }>;
     buyer_name: z.ZodString;
     buyer_tax_id: z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>;
-    buyer_branch: z.ZodDefault<z.ZodString>;
+    branch_type: z.ZodDefault<z.ZodEnum<{
+        branch: "branch";
+        head: "head";
+    }>>;
+    branch_no: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodTransform<string | null, string | null | undefined>>;
     buyer_address: z.ZodString;
     email: z.ZodEmail;
+    phone: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodTransform<string | null, string | null | undefined>>;
 }, z.core.$strip>;
-export type TaxInvoiceRequest = z.input<typeof taxInvoiceRequest>;
+/** ส่งคำขอใบกำกับภาษีจากรายการเติมเงิน (ตาราง tax_requests) */
+export declare const taxRequestInput: z.ZodObject<{
+    buyer_type: z.ZodEnum<{
+        company: "company";
+        person: "person";
+    }>;
+    buyer_name: z.ZodString;
+    buyer_tax_id: z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>;
+    branch_type: z.ZodDefault<z.ZodEnum<{
+        branch: "branch";
+        head: "head";
+    }>>;
+    branch_no: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodTransform<string | null, string | null | undefined>>;
+    buyer_address: z.ZodString;
+    email: z.ZodEmail;
+    phone: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodTransform<string | null, string | null | undefined>>;
+    topup_id: z.ZodUUID;
+    note: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodTransform<string | null, string | null | undefined>>;
+    save_profile: z.ZodDefault<z.ZodBoolean>;
+}, z.core.$strip>;
+export type TaxRequestInput = z.input<typeof taxRequestInput>;

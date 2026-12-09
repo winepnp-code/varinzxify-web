@@ -23,3 +23,6 @@ repo นี้ = หน้าบ้าน (หน้าร้าน + หน้�
 - **สี** ใช้ token ธีมเท่านั้น (`primary`, `accent`, `success`, `warning`, `destructive`, `pastel-*`, `card`, `muted`) ห้ามใส่สีตายตัว เช่น `emerald-700` เพื่อให้เปลี่ยนตามธีม/โหมดมืดที่แอดมินตั้ง
 - **ค่าตั้ง** อยู่ใน setting key `ui` (หลังบ้าน → ตั้งค่า → หน้าตา & การเคลื่อนไหว) อ่านด้วย `useUi()` ถ้าจะเพิ่มช่องใหม่ ให้ใส่ `.default()` ใน `settings.dto.ts` ฝั่ง API และ `DEFAULT_UI` ใน `lib/ui-settings.ts`
 - CSS ของ overlay/loader ต้องอยู่ใน `@layer components` (ไม่งั้นทับคลาส Tailwind อย่าง `fixed`)
+
+## แผนระบบในอนาคต
+- แผนและสัญญา API ทุกระบบอยู่ที่ repo API: `../varinzxify-api/docs/ROADMAP.md` (https://github.com/winepnp-code/varinzxify-api/blob/main/docs/ROADMAP.md) อ่านก่อนทำหน้าเว็บของระบบใหม่

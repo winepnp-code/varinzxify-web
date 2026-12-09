@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { ORDER_STATUS } from "@/components/features/account/order-list";
 import RevealDelivery from "@/components/features/account/reveal-delivery";
 import ReviewForm from "@/components/features/account/review-form";
-import TaxInvoiceForm from "@/components/features/account/tax-invoice-form";
 import AutoRefresh from "@/components/features/admin/auto-refresh";
 import { Badge } from "@/components/ui/badge";
 import { accountApi } from "@/lib/api/endpoints";
@@ -91,7 +90,15 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 <dt className="font-medium">ยอดชำระ</dt>
                 <dd className="text-right font-semibold">{formatTHB(order.amount_satang)}</dd>
             </dl>
-            {order.paid_at && <TaxInvoiceForm orderId={order.id} defaultEmail={order.email} />}
+            {/* ใบกำกับภาษีออกจากยอดเติมเงิน (ไม่ใช่ต่อคำสั่งซื้อ) → หน้า /account/tax-invoices */}
+            {order.paid_at && (
+                <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+                    ต้องการใบกำกับภาษี? ขอได้จากยอดเติมเงินเข้ากระเป๋าครั้งละ 1,000 บาทขึ้นไป ที่หน้า{" "}
+                    <Link href="/account/tax-invoices" className="text-primary hover:underline">
+                        ขอใบกำกับภาษี
+                    </Link>
+                </p>
+            )}
         </div>
     );
 }

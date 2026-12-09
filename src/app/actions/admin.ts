@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { adminApi } from "@/lib/api/endpoints";
+import { adminApi, taxApi } from "@/lib/api/endpoints";
 
 import { run } from "./result";
 
@@ -261,6 +261,20 @@ export async function adjustBalanceForm(id: string, v: V) {
 }
 export async function reviewTopup(topupId: string, decision: "approve" | "reject", note?: string) {
     return run(async () => done((await adminApi.reviewTopup({ topup_id: topupId, decision, note }), "/admin/wallet")));
+}
+/** ตรวจคำขอใบกำกับภาษี: อนุมัติ (ออกเลขที่+ส่งอีเมล) / ขอแก้ไข / ปฏิเสธ → API /admin/tax/requests/:id/review */
+export async function reviewTaxRequest(
+    id: string,
+    input: { decision: "approve" | "changes" | "reject"; item?: string; note?: string },
+) {
+    return run(async () => {
+        const r = await taxApi.review(id, input);
+        revalidatePath("/admin/tax-requests");
+        return r;
+    });
+}
+export async function resendTaxInvoice(id: string) {
+    return run(async () => done((await taxApi.resend(id), "/admin/tax-requests")));
 }
 export async function rejectTopupForm(topupId: string, v: V) {
     return reviewTopup(topupId, "reject", v.note || undefined);

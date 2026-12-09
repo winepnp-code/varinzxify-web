@@ -5,6 +5,8 @@ export const ACCOUNT_SECTIONS = [
     { slug: "orders", label: "ประวัติคำสั่งซื้อ" },
     { slug: "payments", label: "ประวัติชำระเงิน" },
     { slug: "receipts", label: "ใบเสร็จ" },
+    // หน้าแยก app/(main)/account/tax-invoices (ขอใบกำกับภาษีจากยอดเติมเงิน)
+    { slug: "tax-invoices", label: "ใบกำกับภาษี" },
     { slug: "packages", label: "แพ็กเกจของฉัน" },
     { slug: "favorites", label: "รายการโปรด" },
     { slug: "coupons", label: "คูปองของฉัน" },

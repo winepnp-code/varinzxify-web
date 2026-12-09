@@ -158,6 +158,8 @@ export interface PrivateSettings {
         seller_tax_id: string;
         seller_branch: string;
         seller_address: string;
+        /** ยอดเติมขั้นต่ำต่อรายการที่ขอใบกำกับได้ (ไม่มี = 100000 สตางค์) */
+        min_topup_satang?: number;
     };
 }
 export type SettingKey = keyof StoreSettings | keyof PrivateSettings;

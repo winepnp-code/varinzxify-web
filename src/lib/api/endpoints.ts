@@ -20,7 +20,7 @@ import type { categoryService } from "@api/modules/categories";
 import type { couponService } from "@api/modules/coupons";
 import type { inventoryService } from "@api/modules/inventory";
 import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
-import type { invoiceService } from "@api/modules/invoices";
+import type { taxService } from "@api/modules/invoices";
 import type { membershipService } from "@api/modules/memberships";
 import type { notificationService } from "@api/modules/notifications";
 import type { orderService } from "@api/modules/orders";
@@ -107,7 +107,6 @@ export const accountApi = {
     redemptions: () => api.get<R<typeof rewardService.redemptions>>("/rewards/redemptions"),
     membership: () => api.get<R<typeof membershipService.current>>("/memberships/current"),
     tickets: () => api.get<R<typeof supportService.listMine>>("/support/tickets"),
-    requestTaxInvoice: (input: unknown) => api.post<R<typeof invoiceService.request>>("/invoices", input),
     wallet: () => api.get<R<typeof walletService.mine>>("/wallet"),
     topupMethods: () => api.get<R<typeof walletGatewayService.methods>>("/wallet/topups/methods"),
     startOnlineTopup: (input: { method: "promptpay" | "truemoney"; amount_satang: number }) =>
@@ -118,6 +117,23 @@ export const accountApi = {
         api.post<R<typeof walletService.createTopupUpload>>("/wallet/topups/upload", { content_type: contentType }),
     submitTopup: (input: { amount_satang: number; storage_path: string }) =>
         api.post<R<typeof walletService.submitTopup>>("/wallet/topups", input),
+};
+
+/* ---------- ใบกำกับภาษีจากการเติมเงิน (API: varinzxify-api/src/modules/invoices/tax.service.ts · README.md) ---------- */
+export const taxApi = {
+    eligible: () => api.get<R<typeof taxService.eligible>>("/tax/eligible"),
+    requests: () => api.get<R<typeof taxService.mine>>("/tax/requests"),
+    create: (input: unknown) => api.post<R<typeof taxService.create>>("/tax/requests", input),
+    update: (id: string, input: unknown) => api.patch<R<typeof taxService.update>>(`/tax/requests/${seg(id)}`, input),
+    cancel: (id: string) => api.post<R<typeof taxService.cancel>>(`/tax/requests/${seg(id)}/cancel`, {}),
+    profiles: () => api.get<R<typeof taxService.profiles>>("/tax/profiles"),
+    deleteProfile: (id: string) => api.delete(`/tax/profiles/${seg(id)}`),
+    invoice: (id: string) => api.get<R<typeof taxService.invoice>>(`/tax/invoices/${seg(id)}`),
+    /* หลังบ้าน (payments.manage) */
+    queue: (status: string) => api.get<R<typeof taxService.queue>>("/admin/tax/requests", { status }),
+    review: (id: string, input: { decision: "approve" | "changes" | "reject"; item?: string; note?: string }) =>
+        api.post<R<typeof taxService.review>>(`/admin/tax/requests/${seg(id)}/review`, input),
+    resend: (id: string) => api.post<R<typeof taxService.resend>>(`/admin/tax/requests/${seg(id)}/resend`, {}),
 };
 
 /* ---------- back office ---------- */

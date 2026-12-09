@@ -36,6 +36,8 @@ export interface WorkCounts {
     low_stock: number;
     /** แพ็กเกจที่ค้างสต๊อก (เติมแล้วขายไม่หมดภายในเที่ยงคืน ← clearance_list ในฐานข้อมูล) */
     stuck_stock: number;
+    /** คำขอใบกำกับภาษีรอตรวจ (tax_requests.status = pending ← modules/invoices/tax.service.ts) */
+    tax_requests: number;
 }
 export declare const worklistService: {
     /** จำนวนงานค้าง (ป้ายตัวเลขบนเมนู) — คิวที่ไม่มีสิทธิ์เป็น 0 */

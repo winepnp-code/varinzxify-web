@@ -1,1 +1,1 @@
-export { taxInvoiceRequest } from '../../../shared/validators/forms';
+export { taxProfileInput, taxRequestInput, } from '../../../shared/validators/forms';

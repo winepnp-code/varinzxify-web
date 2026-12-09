@@ -144,11 +144,12 @@ export const SETTING_META: Record<
     },
     tax: {
         title: "ใบกำกับภาษี",
-        hint: "ข้อมูลผู้ขายที่พิมพ์บนใบกำกับภาษี · ไม่แสดงหน้าร้าน",
+        hint: "ข้อมูลผู้ขายที่พิมพ์บนใบกำกับภาษี · ลูกค้าขอใบจากยอดเติมเงินที่ /account/tax-invoices แล้วตรวจที่ /admin/tax-requests · ไม่แสดงหน้าร้าน",
         fields: {
             vat_registered: "จดทะเบียน VAT",
             vat_rate: "อัตรา VAT (%)",
-            request_days: "ขอได้ภายใน (วัน)",
+            request_days: "ขอได้ภายใน (วัน หลังเติมเงิน)",
+            min_topup_satang: "ยอดเติมขั้นต่ำต่อรายการที่ขอได้ (สตางค์ · 100000 = 1,000 บาท)",
             prefix: "คำนำหน้าเลขที่",
             seller_name: "ชื่อผู้ขาย",
             seller_tax_id: "เลขผู้เสียภาษี",

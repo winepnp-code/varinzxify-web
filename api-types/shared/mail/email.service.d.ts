@@ -33,4 +33,4 @@ export declare function sendTaxInvoiceEmail(inv: {
     vat_satang: number;
     total_satang: number;
     issued_at: string;
-}): Promise<void>;
+}): Promise<boolean>;
