@@ -19,6 +19,13 @@ type Rule = {
     version: number;
     active: boolean;
 };
+type Duplicate = {
+    form_no: number;
+    slot: number | null;
+    label: string;
+    value: string;
+    where: 'batch' | 'stock';
+};
 export declare const premiumService: {
     templates(actor: Actor | null): Promise<{
         fields: any;
@@ -78,6 +85,7 @@ export declare const premiumService: {
                 form_no: number;
                 message: string;
             }[];
+            duplicates: Duplicate[];
         };
         saved?: undefined;
     } | {
@@ -91,6 +99,7 @@ export declare const premiumService: {
                 form_no: number;
                 message: string;
             }[];
+            duplicates: Duplicate[];
         };
         saved: Record<string, unknown>;
     }>;
@@ -175,12 +184,12 @@ export declare const premiumService: {
         claim_days: number | null;
         buyer_fields: {
             key: string;
-            kind: "code" | "email" | "expires_at" | "invite_link" | "note" | "password" | "pin" | "slot" | "text";
+            kind: "code" | "email" | "expires_at" | "invite_link" | "link_expires_at" | "note" | "password" | "pin" | "slot" | "text";
             label: string;
             required: boolean;
         }[];
         delivers: {
-            kind: "code" | "email" | "expires_at" | "invite_link" | "note" | "password" | "pin" | "slot" | "text";
+            kind: "code" | "email" | "expires_at" | "invite_link" | "link_expires_at" | "note" | "password" | "pin" | "slot" | "text";
             label: string;
         }[];
         rules: {
@@ -196,7 +205,100 @@ export declare const premiumService: {
         amount_satang: number;
         existing: boolean;
     }>;
-    /** POST /premium/units/:id/claim — แจ้งเคลม: หน่วยเดิมรอตรวจ + ส่งหน่วยทดแทนอัตโนมัติถ้ามีของ (DB premium_claim_unit) */
+    /** GET /admin/premium/claims?status= — รายการเคลม + สิทธิ์เดิม/ใหม่ (ไม่มีค่าความลับ) */
+    claims(actor: Actor | null, status?: string): Promise<{
+        id: string;
+        status: string;
+        reason: string;
+        admin_note: string | null;
+        created_at: string;
+        decided_at: string | null;
+        order_id: string;
+        order_no: string;
+        email: string;
+        product_name: string;
+        variant_name: string;
+        variant_id: string | null;
+        old_slot: number | null;
+        new_slot: number | null;
+    }[]>;
+    /** POST /admin/premium/claims/:id/replace — เปลี่ยนเฉพาะหน่วยที่แจ้ง (DB premium_replace_claim) */
+    replaceClaim(actor: Actor | null, claimId: string, input: unknown): Promise<{
+        replacement_id: string;
+        slot: number | null;
+        order_id: string;
+    }>;
+    /** POST /admin/premium/claims/:id/reject — ไม่อนุมัติ หน่วยเดิมกลับมาใช้ได้ (DB premium_reject_claim) */
+    rejectClaim(actor: Actor | null, claimId: string, input: unknown): Promise<{
+        order_id: string;
+    }>;
+    /** POST /admin/premium/units/bulk — อัปเดตหลายจอ: เปลี่ยนเฉพาะจอที่สถานะเข้าเงื่อนไข ที่เหลือข้าม */
+    bulkUnits(actor: Actor | null, input: unknown): Promise<{
+        changed: number;
+        skipped: number;
+    }>;
+    /** POST /admin/premium/outbox/:id/retry — ส่งแจ้งเตือนของออเดอร์เดิมใหม่ (ไม่หักเงิน/ไม่ตัดสต๊อกซ้ำ) */
+    retryOutbox(actor: Actor | null, id: string): Promise<{
+        status: string;
+        attempts: number;
+    }>;
+    /**
+     * GET /admin/premium/worklist — หน้ารวมงานค้าง 4 หมวด (คำนวณสดทุกครั้ง จัดการเสร็จแล้วหายเอง)
+     *   problems = ส่งแจ้งเตือนไม่สำเร็จ / ลองใหม่อยู่ · claims = เคลมรอตรวจ + จอเดิมรอตรวจ
+     *   low_stock = จอว่าง ≤ เกณฑ์ · expiring = ชุดหมดอายุใน 7 วัน
+     */
+    worklist(actor: Actor | null): Promise<{
+        problems: {
+            id: string;
+            order_id: string;
+            order_no: string;
+            status: string;
+            attempts: number;
+            error: string | null;
+            next_at: string | null;
+            created_at: string;
+        }[];
+        claims: {
+            id: string;
+            status: string;
+            reason: string;
+            admin_note: string | null;
+            created_at: string;
+            decided_at: string | null;
+            order_id: string;
+            order_no: string;
+            email: string;
+            product_name: string;
+            variant_name: string;
+            variant_id: string | null;
+            old_slot: number | null;
+            new_slot: number | null;
+        }[];
+        review_units: {
+            id: string;
+            slot: number | null;
+            set_id: string;
+            variant_id: string;
+            name: string;
+        }[];
+        low_stock: {
+            variant_id: string;
+            product_id: string;
+            name: string;
+            available: number;
+            threshold: number;
+        }[];
+        expiring: {
+            set_id: string;
+            form_no: number;
+            expires_at: string;
+            variant_id: string;
+            name: string;
+            available: number;
+            sold: number;
+        }[];
+    }>;
+    /** POST /premium/units/:id/claim — แจ้งเคลม: หน่วยเดิมรอตรวจ + เปิดเรื่องให้แอดมินเปลี่ยน (DB premium_claim_unit) */
     claim(actor: Actor | null, unitId: string, input: unknown, ip: string): Promise<{
         ticket_no: string;
         replaced: boolean;
@@ -225,12 +327,22 @@ export declare const premiumService: {
                 phase: string;
                 version: number;
             }[];
+            claims: {
+                status: string;
+                reason: string;
+                admin_note: string | null;
+                created_at: string;
+                decided_at: string | null;
+                old_slot: number | null;
+                new_slot: number | null;
+            }[];
             can_claim: boolean;
             units: {
                 unit_id: string;
                 no: number;
                 slot: number | null;
                 under_review: boolean;
+                replacement: boolean;
                 account_expires_at: string | null;
                 fields: {
                     key: string;
@@ -272,6 +384,11 @@ export declare const premiumKinds: () => ({
 } | {
     label: 'ลิงก์เชิญ';
     secret: true;
+    buyer: false;
+    kind: string;
+} | {
+    label: 'วันหมดอายุลิงก์';
+    secret: false;
     buyer: false;
     kind: string;
 } | {

@@ -34,6 +34,11 @@ export declare const FIELD_KINDS: {
         readonly secret: true;
         readonly buyer: false;
     };
+    readonly link_expires_at: {
+        readonly label: 'วันหมดอายุลิงก์';
+        readonly secret: false;
+        readonly buyer: false;
+    };
     readonly code: {
         readonly label: 'โค้ดเปิดใช้งาน';
         readonly secret: true;
@@ -66,6 +71,7 @@ export declare const templateField: z.ZodObject<{
         email: "email";
         expires_at: "expires_at";
         invite_link: "invite_link";
+        link_expires_at: "link_expires_at";
         note: "note";
         password: "password";
         pin: "pin";
@@ -91,6 +97,7 @@ export declare const formTemplateInput: z.ZodObject<{
             email: "email";
             expires_at: "expires_at";
             invite_link: "invite_link";
+            link_expires_at: "link_expires_at";
             note: "note";
             password: "password";
             pin: "pin";
@@ -144,6 +151,7 @@ export declare const stockSaveInput: z.ZodObject<{
         slots: z.ZodDefault<z.ZodArray<z.ZodNumber>>;
         pins: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
     }, z.core.$strip>>;
+    allow_duplicates: z.ZodDefault<z.ZodBoolean>;
 }, z.core.$strip>;
 export type StockSaveInput = z.input<typeof stockSaveInput>;
 /** PUT /admin/premium/sets/:id — แก้ข้อมูลชุด (หน่วยที่ยังไม่ขาย) */
@@ -164,6 +172,32 @@ export declare const setNotifyInput: z.ZodObject<{
 /** POST /premium/units/:id/claim — ลูกค้าแจ้งว่าหน่วยที่ได้รับใช้งานไม่ได้ */
 export declare const unitClaimInput: z.ZodObject<{
     reason: z.ZodString;
+}, z.core.$strip>;
+/** POST /admin/premium/claims/:id/replace — แอดมินส่งหน่วยใหม่แทนหน่วยที่แจ้งเคลม (unit_id ว่าง = ระบบเลือกจอว่างให้) */
+export declare const claimReplaceInput: z.ZodObject<{
+    unit_id: z.ZodOptional<z.ZodNullable<z.ZodUUID>>;
+    note: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+/** POST /admin/premium/claims/:id/reject — ไม่อนุมัติ (หน่วยเดิมกลับมาให้ลูกค้าใช้) */
+export declare const claimRejectInput: z.ZodObject<{
+    note: z.ZodString;
+}, z.core.$strip>;
+/**
+ * POST /admin/premium/units/bulk — อัปเดตสต๊อกหลายรายการ
+ *   pause = ว่าง/ร่าง → พักขาย · resume = พักขาย → ว่าง (ข้อมูลไม่ครบ = ร่าง)
+ *   reviewed = จอเดิมที่รอตรวจ (ไม่มีเคลมค้าง) → ว่าง ขายต่อได้ · void = ยกเลิกจอ (ไม่ขายอีก)
+ *   (วันหมดอายุเป็นของทั้งชุด → แก้ที่ "แก้ข้อมูลชุด")
+ */
+export declare const BULK_ACTIONS: readonly ['pause', 'resume', 'reviewed', 'void'];
+export declare const unitsBulkInput: z.ZodObject<{
+    ids: z.ZodArray<z.ZodUUID>;
+    action: z.ZodEnum<{
+        pause: "pause";
+        resume: "resume";
+        reviewed: "reviewed";
+        void: "void";
+    }>;
+    note: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 /** POST /premium/buy — ซื้อทันทีด้วยยอดเงิน (idempotency_key ใหม่ต่อการตั้งใจซื้อ 1 ครั้ง) */
 export declare const buyNowInput: z.ZodObject<{

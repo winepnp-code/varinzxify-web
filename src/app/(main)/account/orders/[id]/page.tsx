@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { DeliveryBadge, WaitingNote } from "@/components/features/account/delivery-status";
 import { ORDER_STATUS } from "@/components/features/account/order-list";
 import PremiumDelivery from "@/components/features/account/premium-delivery";
 import RevealDelivery from "@/components/features/account/reveal-delivery";
@@ -59,6 +60,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                             </p>
                             <b>{formatTHB(i.unit_price_satang * i.quantity)}</b>
                         </div>
+                        {/* «รับทันที» หรือ «รอส่ง · ภายใน …» (delivery-status.tsx) */}
+                        <div>
+                            <DeliveryBadge item={i} paidAt={order.paid_at} />
+                        </div>
                         {/* บัตรเงินสด/บัตรเกม: player_uid = "CARD" (ไม่ต้องกรอก) → ไม่แสดง UID */}
                         {i.player_uid && i.player_uid !== "CARD" && (
                             <p className="text-sm text-muted-foreground">UID / เบอร์ {i.player_uid}</p>
@@ -84,12 +89,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                         ) : i.delivered_at ? (
                             <RevealDelivery orderItemId={i.id} />
                         ) : order.paid_at ? (
-                            <WaitingNote
-                                note={i.delivery_note}
-                                paidAt={order.paid_at}
-                                leadMin={i.variant.lead_days_min}
-                                leadMax={i.variant.lead_days_max}
-                            />
+                            <WaitingNote item={i} paidAt={order.paid_at} />
                         ) : null}
                         {order.status === "delivered" && <ReviewForm orderItemId={i.id} />}
                     </li>
@@ -118,33 +118,4 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             )}
         </div>
     );
-}
-
-/** สถานะรายการที่ชำระแล้วแต่ยังไม่ได้รับ: พรีออเดอร์ / สั่งทำ (พร้อมวันที่คาดว่าได้รับ) / รอสต๊อก */
-function WaitingNote({
-    note,
-    paidAt,
-    leadMin,
-    leadMax,
-}: {
-    note: string | null;
-    paidAt: string;
-    leadMin: number | null;
-    leadMax: number | null;
-}) {
-    const days = leadMax ?? leadMin;
-    const eta =
-        days != null
-            ? new Date(new Date(paidAt).getTime() + days * 86_400_000).toLocaleDateString("th-TH", {
-                  day: "numeric",
-                  month: "short",
-              })
-            : null;
-    const text =
-        note === "preorder"
-            ? `พรีออเดอร์ · รอของเข้า ระบบส่งให้อัตโนมัติตามลำดับคิว${eta ? ` · คาดว่าได้รับภายใน ${eta}` : ""}`
-            : note === "made_to_order"
-              ? `กำลังทำสินค้า${eta ? ` · คาดว่าได้รับภายใน ${eta}` : ""}`
-              : "กำลังเตรียมสินค้า ทีมงานจะส่งมอบโดยเร็ว";
-    return <p className="rounded-lg bg-pastel-sky px-3 py-2 text-sm text-secondary-foreground">{text}</p>;
 }

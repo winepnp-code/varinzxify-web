@@ -234,6 +234,16 @@ export const premiumApi = {
         api.post<R<typeof premiumService.notifySet>>(`/admin/premium/sets/${seg(id)}/notify`, input),
     copyProduct: (productId: string) =>
         api.post<R<typeof premiumService.copyProduct>>(`/admin/premium/products/${seg(productId)}/copy`, {}),
+    /* ระยะ 2: งานค้าง · เคลมรายจอ · อัปเดตหลายรายการ · ส่งแจ้งเตือนใหม่ */
+    worklist: () => api.get<R<typeof premiumService.worklist>>("/admin/premium/worklist"),
+    replaceClaim: (id: string, input: { unit_id?: string | null; note?: string }) =>
+        api.post<R<typeof premiumService.replaceClaim>>(`/admin/premium/claims/${seg(id)}/replace`, input),
+    rejectClaim: (id: string, note: string) =>
+        api.post<R<typeof premiumService.rejectClaim>>(`/admin/premium/claims/${seg(id)}/reject`, { note }),
+    bulkUnits: (input: { ids: string[]; action: string; note?: string }) =>
+        api.post<R<typeof premiumService.bulkUnits>>("/admin/premium/units/bulk", input),
+    retryOutbox: (id: string) =>
+        api.post<R<typeof premiumService.retryOutbox>>(`/admin/premium/outbox/${seg(id)}/retry`, {}),
 };
 
 /* ---------- back office ---------- */

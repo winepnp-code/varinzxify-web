@@ -1,16 +1,23 @@
 "use client";
 
-import { BellRing, Pause, Pencil, Play } from "lucide-react";
+import { Ban, BellRing, CheckCheck, Pause, Pencil, Play, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { loadPremiumSet, notifyPremiumSet, pausePremiumSet, updatePremiumSet } from "@/app/actions/premium";
+import {
+    bulkPremiumUnits,
+    loadPremiumSet,
+    notifyPremiumSet,
+    pausePremiumSet,
+    updatePremiumSet,
+} from "@/app/actions/premium";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { confirm, Modal, Sheet, toast } from "@/components/ui/overlay";
-import { FIELD_KINDS, type TemplateField, UNIT_STATUS } from "@/lib/premium";
+import { confirm, Modal, Sheet, Tip, toast } from "@/components/ui/overlay";
+import { FIELD_KINDS, isDateKind, type TemplateField, UNIT_STATUS } from "@/lib/premium";
+import { cn } from "@/lib/utils";
 
 interface UnitRow {
     id: string;
@@ -36,8 +43,17 @@ const fmt = (iso: string) =>
 /**
  * รายการชุด/หน่วยรายจอของแพ็กเกจ (กรองที่หน้า page.tsx ผ่าน query string)
  * พักขายทั้งชุด → แสดงออเดอร์ที่เคยได้หน่วยจากชุดนี้ (ไว้ตามแจ้งลูกค้า) · แก้ชุดร่างให้ครบ → พร้อมขาย
- * → API /admin/premium/sets/:id (premium.service.ts)
+ * อัปเดตหลายรายการ: ติ๊กจอ (หรือ «เลือกทั้งชุด») → แถบล่าง พักขาย / เปิดขาย / ตรวจแล้ว ขายต่อได้ / ยกเลิกจอ
+ * → API /admin/premium/sets/:id และ /admin/premium/units/bulk (premium.service.ts)
  */
+
+/** ปุ่มอัปเดตหลายรายการ → action ของ API bulkUnits */
+const BULK = [
+    { action: "pause", label: "พักขาย", icon: Pause, hint: "จอว่าง/ร่าง → พักขาย" },
+    { action: "resume", label: "เปิดขาย", icon: Play, hint: "พักขาย → ว่าง" },
+    { action: "reviewed", label: "ตรวจแล้ว ขายต่อได้", icon: CheckCheck, hint: "จอเดิมที่รอตรวจ → ว่าง" },
+    { action: "void", label: "ยกเลิกจอ", icon: Ban, hint: "ไม่ขายอีก" },
+] as const;
 export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: TemplateField[] }) {
     const router = useRouter();
     const [pending, start] = useTransition();
@@ -45,6 +61,38 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
     // แจ้งลูกค้าทุกคนในชุด (แจ้งเตือนในเว็บ) → API POST /admin/premium/sets/:id/notify
     const [notify, setNotify] = useState<{ setId: string; title: string; message: string } | null>(null);
     const [affectedSet, setAffectedSet] = useState<string | null>(null);
+    // จอที่ติ๊กไว้ (อัปเดตหลายรายการ)
+    const [picked, setPicked] = useState<Set<string>>(new Set());
+    const toggle = (ids: string[], on: boolean) =>
+        setPicked((p) => {
+            const n = new Set(p);
+            for (const id of ids) {
+                if (on) n.add(id);
+                else n.delete(id);
+            }
+            return n;
+        });
+
+    async function runBulk(action: (typeof BULK)[number]["action"], label: string) {
+        if (
+            action === "void" &&
+            !(await confirm({
+                title: `ยกเลิก ${picked.size} จอ?`,
+                description: "จอที่ยกเลิกจะไม่ถูกขายอีก (จอที่ขายแล้วระบบข้ามให้)",
+                danger: true,
+            }))
+        )
+            return;
+        start(async () => {
+            const res = await bulkPremiumUnits({ ids: [...picked], action });
+            if (!res.ok) return void toast.error(res.message);
+            toast.success(`${label} ${res.data.changed} จอ`, {
+                description: res.data.skipped ? `ข้าม ${res.data.skipped} จอ (สถานะไม่ตรงเงื่อนไข)` : undefined,
+            });
+            setPicked(new Set());
+            router.refresh();
+        });
+    }
 
     function sendNotify() {
         if (!notify) return;
@@ -78,7 +126,7 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
         start(async () => {
             const res = await pausePremiumSet(s.id, paused);
             if (!res.ok) return void toast.error(res.message);
-            toast.success(`${paused ? "พักขาย" : "เปิดขาย"} ${res.data.units} หน่วย`);
+            toast.success(`${paused ? "พักขาย" : "เปิดขาย"} ${res.data.units} จอ`);
             if (res.data.affected_orders.length) {
                 setAffectedSet(s.id);
                 setAffected(res.data.affected_orders as Affected);
@@ -135,6 +183,15 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
                             )}
                             {s.status === "paused" && <Badge tone="peach">ชุดนี้พักขาย</Badge>}
                             <span className="ms-auto" />
+                            {(() => {
+                                const ids = s.units.map((u) => u.id);
+                                const all = ids.every((id) => picked.has(id));
+                                return (
+                                    <Button size="sm" variant="ghost" onClick={() => toggle(ids, !all)}>
+                                        {all ? "ยกเลิกเลือกชุดนี้" : "เลือกทั้งชุด"}
+                                    </Button>
+                                );
+                            })()}
                             <Button size="sm" variant="ghost" onClick={() => openEdit(s.id)} disabled={pending}>
                                 <Pencil aria-hidden="true" /> แก้ข้อมูล
                             </Button>
@@ -169,9 +226,20 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
                                 return (
                                     <li
                                         key={u.id}
-                                        className="flex flex-col gap-1 rounded-lg border border-border px-3 py-2 text-xs"
+                                        className={cn(
+                                            "flex flex-col gap-1 rounded-lg border px-3 py-2 text-xs transition-colors",
+                                            picked.has(u.id) ? "border-primary bg-primary/5" : "border-border",
+                                        )}
                                     >
-                                        <span className="font-medium">{u.slot ? `จอ ${u.slot}` : "ไม่มีหมายเลขจอ"}</span>
+                                        <label className="flex items-center gap-1.5 font-medium">
+                                            <input
+                                                type="checkbox"
+                                                className="size-3.5 accent-primary"
+                                                checked={picked.has(u.id)}
+                                                onChange={(e) => toggle([u.id], e.target.checked)}
+                                            />
+                                            {u.slot ? `จอ ${u.slot}` : "ไม่มีหมายเลขจอ"}
+                                        </label>
                                         <Badge tone={st.tone}>{st.label}</Badge>
                                         {u.missing_fields?.length ? (
                                             <span className="text-warning">ขาด {u.missing_fields.join(", ")}</span>
@@ -183,6 +251,29 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
                     </li>
                 ))}
             </ul>
+
+            {/* แถบอัปเดตหลายรายการ (ขึ้นเมื่อติ๊กอย่างน้อย 1 จอ) */}
+            {picked.size > 0 && (
+                <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur">
+                    <b className="px-2 text-sm">เลือก {picked.size} จอ</b>
+                    {BULK.map((b) => (
+                        <Tip key={b.action} content={b.hint}>
+                            <Button
+                                size="sm"
+                                variant={b.action === "void" ? "ghost" : "soft"}
+                                className={b.action === "void" ? "text-destructive" : undefined}
+                                disabled={pending}
+                                onClick={() => void runBulk(b.action, b.label)}
+                            >
+                                <b.icon aria-hidden="true" /> {b.label}
+                            </Button>
+                        </Tip>
+                    ))}
+                    <Button size="sm" variant="ghost" className="ms-auto" onClick={() => setPicked(new Set())}>
+                        <X aria-hidden="true" /> ล้างที่เลือก
+                    </Button>
+                </div>
+            )}
 
             <Modal
                 open={affected !== null}
@@ -263,7 +354,7 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
                 onOpenChange={(o) => !o && setEdit(null)}
                 side="right"
                 title="แก้ข้อมูลชุด"
-                description="แก้ได้เฉพาะหน่วยที่ยังไม่ขาย · กรอกครบ = พร้อมขายอัตโนมัติ"
+                description="แก้ได้เฉพาะจอที่ยังไม่ขาย · กรอกครบ = ว่าง พร้อมขายอัตโนมัติ"
                 footer={
                     <Button loading={pending} onClick={saveEdit}>
                         บันทึก
@@ -282,7 +373,7 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
                                         {FIELD_KINDS[x.kind].secret && " 🔒"}
                                     </span>
                                     <Input
-                                        type={x.kind === "expires_at" ? "datetime-local" : "text"}
+                                        type={isDateKind(x.kind) ? "datetime-local" : "text"}
                                         autoComplete="off"
                                         value={edit.values[x.key] ?? ""}
                                         onChange={(e) =>

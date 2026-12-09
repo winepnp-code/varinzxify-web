@@ -1,12 +1,13 @@
 "use client";
 
-import { Copy, Eye, EyeOff, LifeBuoy } from "lucide-react";
+import { CalendarClock, Copy, Eye, EyeOff, History, LifeBuoy } from "lucide-react";
 import { useState, useTransition } from "react";
 
 import { premiumClaim, premiumDelivery } from "@/app/actions/premium";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Modal, toast } from "@/components/ui/overlay";
+import { isDateKind } from "@/lib/premium";
 import { cn } from "@/lib/utils";
 
 /** ข้อมูลรับสินค้าของออเดอร์ ← API GET /premium/orders/:id/delivery (premium.service.ts delivery) */
@@ -23,8 +24,20 @@ interface Unit {
     slot: number | null;
     /** แจ้งเคลมแล้ว รอทีมงานตรวจ (ไม่แสดงค่าเดิม) */
     under_review: boolean;
+    /** ชิ้นที่ทีมงานส่งแทนชิ้นที่แจ้งเคลม */
+    replacement?: boolean;
     account_expires_at: string | null;
     fields: Field[];
+}
+/** ประวัติเคลม: สิทธิ์เดิม (จอ) → สิทธิ์ใหม่ (จอ) */
+interface Claim {
+    status: string;
+    reason: string;
+    admin_note: string | null;
+    created_at: string;
+    decided_at: string | null;
+    old_slot: number | null;
+    new_slot: number | null;
 }
 interface Item {
     order_item_id: string;
@@ -35,6 +48,7 @@ interface Item {
     claim_until: string | null;
     can_claim: boolean;
     rules: { title: string; body: string }[];
+    claims?: Claim[];
     units: Unit[];
 }
 interface Delivery {
@@ -54,34 +68,34 @@ export const thaiTime = (iso: string) =>
         minute: "2-digit",
     }) + " น.";
 
-/** ค่าที่แสดง: วันหมดอายุเก็บเป็น ISO → แสดงเวลาไทย */
+/** ค่าที่แสดง: ช่องวันเวลาเก็บเป็น ISO → เวลาไทย · ช่องจอเก็บ "จอ 3" → "3" */
 const shown = (f: Field) =>
-    f.kind === "expires_at" && f.value
-        ? thaiTime(f.value)
-        : f.kind === "slot"
-          ? f.value.replace(/^จอ\s*/, "") // เก็บเป็น "จอ 3" → แสดง "จอ: 3"
-          : f.value;
-/** วันใช้ได้ถึงของลูกค้า ซ้ำกับช่องหมดอายุของบัญชีหรือไม่ (ซ้ำ = ไม่ต้องแสดงอีกบรรทัด) */
-const sameExpiry = (u: Unit) =>
-    u.fields.some(
-        (f) =>
-            f.kind === "expires_at" && u.account_expires_at && Date.parse(f.value) === Date.parse(u.account_expires_at),
-    );
+    isDateKind(f.kind) && f.value ? thaiTime(f.value) : f.kind === "slot" ? f.value.replace(/^จอ\s*/, "") : f.value;
 
-/** ข้อความของ 1 หน่วย: แบบย่อ = เฉพาะข้อมูลใช้งาน · แบบเต็ม = + ชื่อสินค้า จอ วันหมดอายุ */
+/** วันสำคัญของ 1 ชิ้น (แยกกัน): สิทธิ์ใช้ได้ถึง · ลิงก์หมดอายุ */
+function datesOf(u: Unit) {
+    const account = u.fields.find((f) => f.kind === "expires_at")?.value || null;
+    const link = u.fields.find((f) => f.kind === "link_expires_at")?.value || null;
+    return { access: u.account_expires_at ?? account, link };
+}
+
+const slotText = (s: number | null) => (s ? `จอ ${s}` : "ไม่มีหมายเลขจอ");
+
+/** ข้อความของ 1 ชิ้น: แบบย่อ = ข้อมูลใช้งาน · แบบเต็ม = + ชื่อสินค้า + ช่วงเคลม */
 function unitText(item: Item, u: Unit, full: boolean) {
     const lines: string[] = [];
     if (full) lines.push(`${item.product_name} · ${item.variant_name} (ชิ้นที่ ${u.no})`);
     // ไม่มีช่องจอในแม่แบบที่ส่งให้ลูกค้า → ใส่หมายเลขจอให้เอง
     if (u.slot && !u.fields.some((f) => f.kind === "slot")) lines.push(`จอ: ${u.slot}`);
-    for (const f of u.fields) if (f.value) lines.push(`${f.label}: ${shown(f)}`);
-    if (full && u.account_expires_at && !sameExpiry(u)) lines.push(`ใช้ได้ถึง: ${thaiTime(u.account_expires_at)}`);
+    for (const f of u.fields) if (f.value && !isDateKind(f.kind)) lines.push(`${f.label}: ${shown(f)}`);
+    const d = datesOf(u);
+    if (d.access) lines.push(`ใช้ได้ถึง: ${thaiTime(d.access)}`);
+    if (d.link) lines.push(`ลิงก์หมดอายุ: ${thaiTime(d.link)}`);
+    if (full && item.claim_until) lines.push(`แจ้งเคลมได้ถึง: ${thaiTime(item.claim_until)}`);
     return lines.join("\n");
 }
 
-function rulesText(item: Item) {
-    return item.rules.map((r) => `【${r.title}】\n${r.body}`).join("\n\n");
-}
+const rulesText = (item: Item) => item.rules.map((r) => `【${r.title}】\n${r.body}`).join("\n\n");
 
 async function copy(text: string, what = "คัดลอกแล้ว") {
     try {
@@ -92,17 +106,36 @@ async function copy(text: string, what = "คัดลอกแล้ว") {
     }
 }
 
+/** ประวัติเคลม 1 รายการ → ป้าย + ข้อความอ่านง่าย */
+function claimLine(c: Claim) {
+    const when = thaiTime(c.decided_at ?? c.created_at);
+    if (c.status === "replaced")
+        return {
+            tone: "mint" as const,
+            badge: "เปลี่ยนแล้ว",
+            text: `${slotText(c.old_slot)} → เปลี่ยนเป็น${slotText(c.new_slot)} · ${when}`,
+        };
+    if (c.status === "rejected")
+        return {
+            tone: "neutral" as const,
+            badge: "ไม่อนุมัติ",
+            text: `${slotText(c.old_slot)}${c.admin_note ? ` · ${c.admin_note}` : ""} · ${when}`,
+        };
+    return { tone: "peach" as const, badge: "รอตรวจ", text: `${slotText(c.old_slot)} · แจ้งเมื่อ ${when}` };
+}
+
 /**
  * การ์ดรับสินค้าแอปพรีเมียม: ถอดรหัสเมื่อกดดูเท่านั้น (ไม่เก็บในแคช/localStorage)
- * ปุ่มคัดลอก: รายช่อง · ทั้งชิ้น · เฉพาะที่เลือก · ทั้งรอบการซื้อ · สลับแบบย่อ/แบบเต็ม
- * ใช้ในหน้า /account/orders/[id]
+ * ปุ่มคัดลอก: «คัดลอกช่องนี้» · «คัดลอกรายการนี้» · «คัดลอกที่เลือก» · «คัดลอกทั้งรอบซื้อ» · สลับแบบย่อ/แบบเต็ม
+ * แยกวัน: สิทธิ์ใช้ได้ถึง · ลิงก์หมดอายุ · แจ้งเคลมได้ถึง · ประวัติเคลม (สิทธิ์เดิม → ใหม่)
+ * ใช้ใน /account/orders/[id], ประวัติการสั่งซื้อ (order-list.tsx) และสินค้าของฉัน (/account/packages)
  */
 export default function PremiumDelivery({ orderId }: { orderId: string }) {
     const [data, setData] = useState<Delivery | null>(null);
     const [full, setFull] = useState(false);
     const [picked, setPicked] = useState<Set<string>>(new Set());
     const [pending, start] = useTransition();
-    // แจ้งเคลม: หน่วยที่เลือก + อาการ → API ส่งหน่วยทดแทนอัตโนมัติถ้ามีของ
+    // แจ้งเคลม: ชิ้นที่เลือก + อาการ → ทีมงานตรวจแล้วส่งชุดใหม่ให้ (API POST /premium/units/:id/claim)
     const [claiming, setClaiming] = useState<Unit | null>(null);
     const [reason, setReason] = useState("");
 
@@ -118,7 +151,7 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
         start(async () => {
             const res = await premiumClaim(claiming.unit_id, reason);
             if (!res.ok) return void toast.error(res.message);
-            toast.success(res.data.replaced ? "ส่งข้อมูลชุดใหม่ให้แล้ว" : "รับเรื่องแล้ว ทีมงานจะติดต่อกลับ", {
+            toast.success("รับเรื่องแล้ว ทีมงานจะตรวจและส่งข้อมูลชุดใหม่ให้", {
                 description: `เลขที่แจ้ง ${res.data.ticket_no}`,
             });
             setClaiming(null);
@@ -137,12 +170,12 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
             </Button>
         );
 
-    // คัดลอกทั้งหมด = เฉพาะหน่วยที่ใช้งานได้ (หน่วยที่แจ้งเคลมแล้วไม่รวม)
+    // ทั้งรอบซื้อ = เฉพาะชิ้นที่ใช้งานได้ของออเดอร์นี้ (ชิ้นที่แจ้งเคลมแล้วไม่รวม)
     const all = data.items.flatMap((it) => it.units.filter((u) => !u.under_review).map((u) => ({ it, u })));
     const textOf = (list: typeof all) => {
         const body = list.map(({ it, u }) => unitText(it, u, full)).join("\n\n");
         if (!full) return body;
-        // แบบเต็ม: ต่อท้ายวิธีใช้งาน/กฎของสินค้า (ตามฉบับที่บันทึกไว้ตอนซื้อ)
+        // แบบเต็ม: ต่อท้ายวิธีใช้งาน/กฎ (ฉบับที่บันทึกไว้ตอนซื้อ)
         const rules = [...new Set(list.map(({ it }) => it))].map(rulesText).filter(Boolean).join("\n\n");
         return [`คำสั่งซื้อ ${data.order_no}`, body, rules].filter(Boolean).join("\n\n");
     };
@@ -155,12 +188,24 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
         });
 
     return (
-        <div className="flex flex-col gap-3 rounded-xl bg-pastel-mint/60 p-4">
-            <div className="flex flex-wrap items-center gap-2">
-                <div role="group" aria-label="รูปแบบข้อความ" className="flex rounded-full bg-card p-1 text-sm">
+        <div className="flex flex-col gap-4 rounded-2xl border border-border bg-pastel-mint/40 p-4">
+            {/* หัวการ์ด: เลขออเดอร์ · วันเวลาซื้อ */}
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <div>
+                    <p className="font-medium">คำสั่งซื้อ {data.order_no}</p>
+                    {data.paid_at && <p className="text-sm text-muted-foreground">ซื้อเมื่อ {thaiTime(data.paid_at)}</p>}
+                </div>
+                <Button size="sm" variant="ghost" onClick={() => setData(null)}>
+                    <EyeOff aria-hidden="true" /> ซ่อนข้อมูล
+                </Button>
+            </div>
+
+            {/* แถบคัดลอก */}
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-card p-2">
+                <div role="group" aria-label="รูปแบบข้อความ" className="flex rounded-full bg-muted p-1 text-sm">
                     {[
                         { v: false, label: "แบบย่อ" },
-                        { v: true, label: "แบบเต็ม" },
+                        { v: true, label: "แบบเต็ม (มีกฎ)" },
                     ].map((o) => (
                         <button
                             key={o.label}
@@ -176,9 +221,7 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
                         </button>
                     ))}
                 </div>
-                <Button size="sm" variant="soft" onClick={() => void copy(textOf(all), "คัดลอกทั้งรอบการซื้อแล้ว")}>
-                    <Copy aria-hidden="true" /> คัดลอกทั้งหมด ({all.length})
-                </Button>
+                <span className="ms-auto" />
                 <Button
                     size="sm"
                     variant="ghost"
@@ -192,105 +235,86 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
                 >
                     <Copy aria-hidden="true" /> คัดลอกที่เลือก ({picked.size})
                 </Button>
-                <Button size="sm" variant="ghost" className="ms-auto" onClick={() => setData(null)}>
-                    <EyeOff aria-hidden="true" /> ซ่อน
+                <Button size="sm" disabled={!all.length} onClick={() => void copy(textOf(all), "คัดลอกทั้งรอบซื้อแล้ว")}>
+                    <Copy aria-hidden="true" /> คัดลอกทั้งรอบซื้อ ({all.length})
                 </Button>
             </div>
 
             {data.items.map((it) => (
-                <section key={it.order_item_id} className="flex flex-col gap-2">
-                    <p className="text-sm text-muted-foreground">
-                        {it.product_name} · {it.variant_name} × {it.quantity}
-                        {data.paid_at && ` · ซื้อเมื่อ ${thaiTime(data.paid_at)}`}
-                        {it.claim_until && ` · แจ้งเคลมได้ถึง ${thaiTime(it.claim_until)}`}
-                    </p>
+                <section key={it.order_item_id} className="flex flex-col gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="font-medium">
+                            {it.product_name} · {it.variant_name}
+                        </h3>
+                        <Badge tone="lavender">× {it.quantity}</Badge>
+                        <Badge tone="mint">รับทันที</Badge>
+                    </div>
                     {it.buyer_inputs.length > 0 && (
-                        <p className="text-sm">
+                        <p className="text-sm text-muted-foreground">
                             ข้อมูลที่คุณกรอก: {it.buyer_inputs.map((b) => `${b.label} ${b.value}`).join(" · ")}
                         </p>
                     )}
-                    <ul className="grid gap-2 sm:grid-cols-2">
+                    {it.claim_until && (
+                        <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                            <CalendarClock aria-hidden="true" className="size-4" />
+                            แจ้งเคลมได้ถึง {thaiTime(it.claim_until)}
+                        </p>
+                    )}
+
+                    <ul className="grid gap-3 sm:grid-cols-2">
                         {it.units.map((u) =>
                             u.under_review ? (
                                 <li
                                     key={u.unit_id}
-                                    className="flex flex-col gap-1 rounded-xl border border-dashed border-border bg-card/60 p-3 text-sm"
+                                    className="flex flex-col gap-2 rounded-xl border border-dashed border-border bg-card/60 p-4 text-sm"
                                 >
                                     <span className="font-medium">
-                                        ชิ้นที่ {u.no}
-                                        {u.slot ? ` · จอ ${u.slot}` : ""}
+                                        ชิ้นที่ {u.no} · {slotText(u.slot)}
                                     </span>
                                     <Badge tone="peach" className="w-fit">
                                         แจ้งเคลมแล้ว · รอทีมงานตรวจสอบ
                                     </Badge>
-                                    <span className="text-xs text-muted-foreground">ติดตามได้ที่เมนู แจ้งเคลมสินค้า</span>
+                                    <span className="text-xs text-muted-foreground">
+                                        ทีมงานจะส่งข้อมูลชุดใหม่ให้ในการ์ดนี้ ติดตามได้ที่เมนู แจ้งเคลมสินค้า
+                                    </span>
                                 </li>
                             ) : (
-                                <li
+                                <UnitCard
                                     key={u.unit_id}
-                                    className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3"
-                                >
-                                    <label className="flex items-center gap-2 text-sm font-medium">
-                                        <input
-                                            type="checkbox"
-                                            className="size-4 accent-primary"
-                                            checked={picked.has(u.unit_id)}
-                                            onChange={() => toggle(u.unit_id)}
-                                        />
-                                        ชิ้นที่ {u.no}
-                                        {u.slot ? ` · จอ ${u.slot}` : ""}
-                                    </label>
-                                    <dl className="divide-y divide-border">
-                                        {u.fields
-                                            .filter((f) => f.value)
-                                            .map((f) => (
-                                                <div
-                                                    key={f.key + f.label}
-                                                    className="flex items-center justify-between gap-2 py-1.5 text-sm"
-                                                >
-                                                    <div className="min-w-0">
-                                                        <dt className="text-muted-foreground">{f.label}</dt>
-                                                        <dd className="select-all break-all whitespace-pre-wrap">
-                                                            {shown(f)}
-                                                        </dd>
-                                                    </div>
-                                                    <Button
-                                                        size="sm"
-                                                        variant="ghost"
-                                                        aria-label={`คัดลอก${f.label}`}
-                                                        onClick={() => void copy(shown(f), `คัดลอก${f.label}แล้ว`)}
-                                                    >
-                                                        <Copy aria-hidden="true" />
-                                                    </Button>
-                                                </div>
-                                            ))}
-                                    </dl>
-                                    {u.account_expires_at && !sameExpiry(u) && (
-                                        <p className="text-xs text-muted-foreground">
-                                            ใช้ได้ถึง {thaiTime(u.account_expires_at)}
-                                        </p>
-                                    )}
-                                    <Button
-                                        size="sm"
-                                        variant="soft"
-                                        onClick={() =>
-                                            void copy(
-                                                full ? textOf([{ it, u }]) : unitText(it, u, false),
-                                                `คัดลอกชิ้นที่ ${u.no} แล้ว`,
-                                            )
-                                        }
-                                    >
-                                        <Copy aria-hidden="true" /> คัดลอกชิ้นนี้
-                                    </Button>
-                                    {it.can_claim && (
-                                        <Button size="sm" variant="ghost" onClick={() => setClaiming(u)}>
-                                            <LifeBuoy aria-hidden="true" /> ใช้งานไม่ได้? แจ้งเคลม
-                                        </Button>
-                                    )}
-                                </li>
+                                    u={u}
+                                    picked={picked.has(u.unit_id)}
+                                    onPick={() => toggle(u.unit_id)}
+                                    onCopy={() =>
+                                        void copy(
+                                            full ? textOf([{ it, u }]) : unitText(it, u, false),
+                                            `คัดลอกรายการชิ้นที่ ${u.no} แล้ว`,
+                                        )
+                                    }
+                                    onClaim={it.can_claim ? () => setClaiming(u) : undefined}
+                                />
                             ),
                         )}
                     </ul>
+
+                    {(it.claims?.length ?? 0) > 0 && (
+                        <div className="rounded-xl bg-card p-3 text-sm">
+                            <p className="mb-2 flex items-center gap-1.5 font-medium">
+                                <History aria-hidden="true" className="size-4" /> ประวัติการเคลม
+                            </p>
+                            <ul className="flex flex-col gap-1.5">
+                                {it.claims!.map((c, n) => {
+                                    const l = claimLine(c);
+                                    return (
+                                        <li key={n} className="flex flex-wrap items-center gap-2">
+                                            <Badge tone={l.tone}>{l.badge}</Badge>
+                                            <span className="text-muted-foreground">{l.text}</span>
+                                        </li>
+                                    );
+                                })}
+                            </ul>
+                        </div>
+                    )}
+
                     {it.rules.length > 0 && (
                         <details className="rounded-xl bg-card p-3 text-sm">
                             <summary className="cursor-pointer font-medium">วิธีใช้งานและกฎ</summary>
@@ -310,8 +334,8 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
             <Modal
                 open={claiming !== null}
                 onOpenChange={(o) => !o && setClaiming(null)}
-                title={`แจ้งเคลมชิ้นที่ ${claiming?.no ?? ""}`}
-                description="ถ้ามีของพร้อม ระบบส่งข้อมูลชุดใหม่ให้ทันที ไม่มีของ ทีมงานจะติดต่อกลับ"
+                title={`แจ้งเคลมชิ้นที่ ${claiming?.no ?? ""}${claiming?.slot ? ` (จอ ${claiming.slot})` : ""}`}
+                description="ทีมงานจะตรวจและส่งข้อมูลชุดใหม่ให้เฉพาะชิ้นนี้ ชิ้นอื่นใช้งานได้ตามปกติ"
                 footer={
                     <>
                         <Button variant="ghost" onClick={() => setClaiming(null)}>
@@ -336,5 +360,85 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
                 </label>
             </Modal>
         </div>
+    );
+}
+
+/** การ์ด 1 ชิ้น: ช่องข้อมูล («คัดลอกช่องนี้») · วันสำคัญแยกกัน · «คัดลอกรายการนี้» · แจ้งเคลม */
+function UnitCard({
+    u,
+    picked,
+    onPick,
+    onCopy,
+    onClaim,
+}: {
+    u: Unit;
+    picked: boolean;
+    onPick: () => void;
+    onCopy: () => void;
+    onClaim?: () => void;
+}) {
+    const d = datesOf(u);
+    return (
+        <li
+            className={cn(
+                "flex flex-col gap-3 rounded-xl border bg-card p-4 transition-colors",
+                picked ? "border-primary" : "border-border",
+            )}
+        >
+            <div className="flex flex-wrap items-center gap-2">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                    <input type="checkbox" className="size-4 accent-primary" checked={picked} onChange={onPick} />
+                    ชิ้นที่ {u.no} · {slotText(u.slot)}
+                </label>
+                {u.replacement && <Badge tone="lavender">ชิ้นทดแทน</Badge>}
+            </div>
+            <dl className="divide-y divide-border">
+                {u.fields
+                    .filter((f) => f.value && !isDateKind(f.kind))
+                    .map((f) => (
+                        <div key={f.key + f.label} className="flex items-center justify-between gap-2 py-2 text-sm">
+                            <div className="min-w-0">
+                                <dt className="text-xs text-muted-foreground">{f.label}</dt>
+                                <dd className="select-all break-all whitespace-pre-wrap font-medium">{shown(f)}</dd>
+                            </div>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                className="shrink-0"
+                                aria-label={`คัดลอกช่องนี้: ${f.label}`}
+                                onClick={() => void copy(shown(f), `คัดลอก${f.label}แล้ว`)}
+                            >
+                                <Copy aria-hidden="true" /> คัดลอกช่องนี้
+                            </Button>
+                        </div>
+                    ))}
+            </dl>
+            {(d.access || d.link) && (
+                <dl className="grid gap-1 rounded-lg bg-muted/60 p-2.5 text-xs">
+                    {d.access && (
+                        <div className="flex justify-between gap-2">
+                            <dt className="text-muted-foreground">สิทธิ์ใช้ได้ถึง</dt>
+                            <dd className="font-medium">{thaiTime(d.access)}</dd>
+                        </div>
+                    )}
+                    {d.link && (
+                        <div className="flex justify-between gap-2">
+                            <dt className="text-muted-foreground">ลิงก์หมดอายุ</dt>
+                            <dd className="font-medium">{thaiTime(d.link)}</dd>
+                        </div>
+                    )}
+                </dl>
+            )}
+            <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="soft" onClick={onCopy}>
+                    <Copy aria-hidden="true" /> คัดลอกรายการนี้
+                </Button>
+                {onClaim && (
+                    <Button size="sm" variant="ghost" onClick={onClaim}>
+                        <LifeBuoy aria-hidden="true" /> ใช้งานไม่ได้? แจ้งเคลม
+                    </Button>
+                )}
+            </div>
+        </li>
     );
 }

@@ -31,7 +31,7 @@ export async function premiumDelivery(orderId: string) {
     return run(() => premiumApi.delivery(orderId));
 }
 
-/** แจ้งเคลมหน่วยที่ใช้งานไม่ได้ → ระบบส่งหน่วยทดแทนอัตโนมัติถ้ามีของ (API POST /premium/units/:id/claim) */
+/** แจ้งเคลมหน่วยที่ใช้งานไม่ได้ → หน่วยเดิมรอตรวจ แล้วทีมงานส่งชุดใหม่ให้ (API POST /premium/units/:id/claim) */
 export async function premiumClaim(unitId: string, reason: string) {
     return run(async () => {
         const r = await premiumApi.claim(unitId, reason);
@@ -100,6 +100,44 @@ export async function copyPremiumProduct(productId: string) {
     return run(async () => {
         const r = await premiumApi.copyProduct(productId);
         revalidatePath("/admin/products");
+        return r;
+    });
+}
+
+/* ---------- หลังบ้าน ระยะ 2 (งานค้าง /admin/premium?tab=work) ---------- */
+
+/** แอดมินส่งจอใหม่แทนจอที่ลูกค้าแจ้งเคลม (unit_id ว่าง = ระบบเลือกจอว่างให้) */
+export async function replacePremiumClaim(id: string, input: { unit_id?: string | null; note?: string }) {
+    return run(async () => {
+        const r = await premiumApi.replaceClaim(id, input);
+        revalidatePath("/admin/premium");
+        return r;
+    });
+}
+
+/** ไม่อนุมัติเคลม (จอเดิมกลับมาให้ลูกค้าใช้ + แจ้งเหตุผล) */
+export async function rejectPremiumClaim(id: string, note: string) {
+    return run(async () => {
+        const r = await premiumApi.rejectClaim(id, note);
+        revalidatePath("/admin/premium");
+        return r;
+    });
+}
+
+/** อัปเดตหลายจอพร้อมกัน: pause | resume | reviewed | void */
+export async function bulkPremiumUnits(input: { ids: string[]; action: string; note?: string }) {
+    return run(async () => {
+        const r = await premiumApi.bulkUnits(input);
+        revalidatePath("/admin/premium");
+        return r;
+    });
+}
+
+/** ส่งแจ้งเตือน/อีเมลของออเดอร์เดิมใหม่ (ไม่หักเงิน ไม่ตัดสต๊อกซ้ำ) */
+export async function retryPremiumOutbox(id: string) {
+    return run(async () => {
+        const r = await premiumApi.retryOutbox(id);
+        revalidatePath("/admin/premium");
         return r;
     });
 }

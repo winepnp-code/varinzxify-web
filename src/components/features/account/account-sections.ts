@@ -7,7 +7,8 @@ export const ACCOUNT_SECTIONS = [
     { slug: "receipts", label: "ใบเสร็จ" },
     // หน้าแยก app/(main)/account/tax-invoices (ขอใบกำกับภาษีจากยอดเติมเงิน)
     { slug: "tax-invoices", label: "ใบกำกับภาษี" },
-    { slug: "packages", label: "แพ็กเกจของฉัน" },
+    // สินค้าที่ซื้อ (การ์ดรับสินค้า/คัดลอก + สถานะรอส่ง) + แพ็กเกจที่ใช้งานอยู่ → [section]/page.tsx case "packages"
+    { slug: "packages", label: "สินค้าของฉัน" },
     { slug: "favorites", label: "รายการโปรด" },
     { slug: "coupons", label: "คูปองของฉัน" },
     { slug: "stars", label: "ดาวสะสม" },

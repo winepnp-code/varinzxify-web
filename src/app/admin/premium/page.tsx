@@ -4,6 +4,7 @@ import { AdminHeader } from "@/components/features/admin/ui";
 import StockIntake from "@/components/features/admin/premium/stock-intake";
 import TemplateEditor, { type Template } from "@/components/features/admin/premium/template-editor";
 import UnitsList, { type SetRow } from "@/components/features/admin/premium/units-list";
+import PremiumWorklist, { type WorkData } from "@/components/features/admin/premium/worklist";
 import { Badge } from "@/components/ui/badge";
 import { premiumApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 export const metadata = { title: "แอปพรีเมียม" };
 
 const TABS = [
+    { key: "work", label: "งานค้าง" },
     { key: "stock", label: "เพิ่มสต๊อก" },
     { key: "units", label: "รายการสต๊อก" },
     { key: "templates", label: "แม่แบบฟอร์ม" },
@@ -23,12 +25,12 @@ type Search = Promise<Record<string, string | undefined>>;
 /**
  * หลังบ้านแอปพรีเมียม → API /admin/premium/* (varinzxify-api/src/modules/premium/README.md)
  *   ตั้งแม่แบบ/กฎของตัวเลือกสินค้าที่หน้าสินค้า /admin/products/[id] (product-editor.tsx)
- *   ?tab=stock|units|templates  &variant=<แพ็กเกจ>  (+ ตัวกรอง status, receipt, expires_before ของแท็บรายการสต๊อก)
+ *   ?tab=work|stock|units|templates (work = งานค้าง: เคลมรอตรวจ · ส่งมีปัญหา · สต๊อกใกล้หมด · ชุดใกล้หมดอายุ)  &variant=<แพ็กเกจ>  (+ ตัวกรอง status, receipt, expires_before ของแท็บรายการสต๊อก)
  */
 export default async function AdminPremium({ searchParams }: { searchParams: Search }) {
     await requireStaff("inventory.manage");
     const q = await searchParams;
-    const tab = TABS.some((t) => t.key === q.tab) ? q.tab! : "stock";
+    const tab = TABS.some((t) => t.key === q.tab) ? q.tab! : "work";
     const [variants, templates] = await Promise.all([
         premiumApi.variants(),
         premiumApi.templates().catch(() => [] as Template[]),
@@ -40,8 +42,13 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
         return `/admin/premium?${s}`;
     };
 
-    // ข้อมูลตามแท็บ (ต้องเลือกแพ็กเกจก่อน ยกเว้นแท็บแม่แบบ)
-    const setup = variant && tab !== "templates" ? await premiumApi.variantSetup(variant.id).catch(() => null) : null;
+    // งานค้าง: ไม่ต้องเลือกแพ็กเกจ
+    const work = tab === "work" ? ((await premiumApi.worklist()) as unknown as WorkData) : null;
+    // ข้อมูลตามแท็บ (ต้องเลือกแพ็กเกจก่อน ยกเว้นแท็บแม่แบบ/งานค้าง)
+    const setup =
+        variant && tab !== "templates" && tab !== "work"
+            ? await premiumApi.variantSetup(variant.id).catch(() => null)
+            : null;
     const fields = ((setup?.templates ?? templates) as Template[]).find((t) => t.id === setup?.variant.form_template_id)
         ?.fields as TemplateField[] | undefined;
     const units =
@@ -81,7 +88,9 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                 ))}
             </nav>
 
-            {tab === "templates" ? (
+            {work ? (
+                <PremiumWorklist data={work} />
+            ) : tab === "templates" ? (
                 <TemplateEditor templates={templates as Template[]} />
             ) : (
                 <>
@@ -100,7 +109,7 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                                     <option key={v.id} value={v.id}>
                                         {v.premium ? "★ " : ""}
                                         {v.product_name} · {v.name}
-                                        {v.premium ? ` (พร้อมขาย ${v.available})` : ""}
+                                        {v.premium ? ` (ว่าง ${v.available} จอ)` : ""}
                                     </option>
                                 ))}
                             </select>

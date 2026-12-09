@@ -34,5 +34,16 @@ export declare function buildUnits(fields: TemplateField[], form: StockForm, cus
     }[];
     problems: string[];
 };
+/** ช่องวันเวลา (เก็บ ISO แสดงเวลาไทย) */
+export declare const isDateKind: (k?: string) => k is "expires_at" | "link_expires_at";
+/**
+ * กุญแจตรวจรายการซ้ำของ 1 ฟอร์ม = ค่าช่องตัวตนตัวแรก (อีเมล → โค้ด → ลิงก์เชิญ) ตัวพิมพ์เล็ก
+ * ไม่มีช่องตัวตน = null (ตรวจซ้ำไม่ได้) · ใช้ใน saveStock (นำเข้า CSV + ฟอร์มปกติ)
+ */
+export declare function identityOf(fields: TemplateField[], values: Record<string, string>): {
+    label: string;
+    kind: "code" | "email" | "expires_at" | "invite_link" | "link_expires_at" | "note" | "password" | "pin" | "slot" | "text";
+    value: string;
+} | null;
 /** ชื่อชนิดช่อง (ใช้ในข้อความแจ้ง) */
-export declare const kindLabel: (k: string) => "PIN" | "ข้อความ" | "จอ/ที่" | "รหัสผ่าน" | "ลิงก์เชิญ" | "วันและเวลาหมดอายุ" | "หมายเหตุสำหรับลูกค้า" | "อีเมล" | "โค้ดเปิดใช้งาน";
+export declare const kindLabel: (k: string) => "PIN" | "ข้อความ" | "จอ/ที่" | "รหัสผ่าน" | "ลิงก์เชิญ" | "วันหมดอายุลิงก์" | "วันและเวลาหมดอายุ" | "หมายเหตุสำหรับลูกค้า" | "อีเมล" | "โค้ดเปิดใช้งาน";

@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, History, Plus, Trash2 } from "lucide-react";
+import { Copy, History, Plus, Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -8,8 +8,11 @@ import { loadPremiumReceipts, savePremiumStock } from "@/app/actions/premium";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm, Modal, toast } from "@/components/ui/overlay";
-import { FIELD_KINDS, SLOT_NUMBERS, type TemplateField } from "@/lib/premium";
+import { FIELD_KINDS, isDateKind, SLOT_NUMBERS, type TemplateField } from "@/lib/premium";
+import type { CsvForm } from "@/lib/premium-csv";
 import { cn } from "@/lib/utils";
+
+import CsvImport, { type Duplicate } from "./csv-import";
 
 /** 1 ฟอร์ม = 1 ชุด (เช่น 1 บัญชี) · client_key สร้างครั้งเดียว → กดบันทึกซ้ำไม่สร้างหน่วยซ้ำ */
 interface Form {
@@ -24,6 +27,8 @@ interface Summary {
     ready: number;
     draft: number;
     problems: { form_no: number; message: string }[];
+    /** รายการซ้ำ: ในชุดที่ส่ง (batch) หรือกับสต๊อกเดิม (stock) ← API findDuplicates */
+    duplicates?: Duplicate[];
 }
 
 const newKey = () => crypto.randomUUID();
@@ -58,6 +63,8 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
         | null
     >(null);
     const [pending, start] = useTransition();
+    // ยืนยันบันทึกแม้พบรายการซ้ำ (ค่าเริ่มต้น = ไม่ให้บันทึก)
+    const [allowDup, setAllowDup] = useState(false);
 
     const stock = fields.filter((f) => f.audience === "stock");
     const hasSlot = stock.some((f) => f.kind === "slot");
@@ -74,9 +81,10 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
             slots: f.slots.includes(slot) ? f.slots.filter((s) => s !== slot) : [...f.slots, slot],
         }));
 
-    const payload = (dry: boolean) => ({
+    const payload = (dry: boolean, list: Form[] = forms) => ({
         variant_id: variantId,
         dry_run: dry,
+        allow_duplicates: allowDup,
         receipt: {
             client_key: receipt.client_key,
             received_at: receipt.received_at || undefined,
@@ -85,7 +93,7 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
             note: receipt.note || undefined,
             customer_note: receipt.customer_note || undefined,
         },
-        forms: forms.map((f) => ({
+        forms: list.map((f) => ({
             client_key: f.client_key,
             values: Object.fromEntries(Object.entries(f.values).filter(([, v]) => v.trim())),
             slots: hasSlot ? f.slots : [],
@@ -93,11 +101,28 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
         })),
     });
 
+    /** «บันทึกทั้งหมด» → ดูสรุปก่อน (dry_run) แล้วกด «ยืนยันบันทึก» ในหน้าสรุป */
     function preview() {
         start(async () => {
             const res = await savePremiumStock(payload(true));
             if (!res.ok) return void toast.error(res.message);
+            setAllowDup(false);
             setSummary((res.data as unknown as { summary: Summary }).summary);
+        });
+    }
+
+    /** ตรวจซ้ำของฟอร์มจาก CSV ก่อนใส่ลงหน้า (ใช้ dry_run เดียวกัน) */
+    async function checkCsv(list: CsvForm[]) {
+        const res = await savePremiumStock(payload(true, list));
+        return res.ok ? ((res.data as unknown as { summary: Summary }).summary.duplicates ?? []) : null;
+    }
+
+    /** ใส่ฟอร์มจาก CSV: หน้ายังว่าง = แทนที่ · มีข้อมูลแล้ว = ต่อท้าย */
+    function applyCsv(list: CsvForm[]) {
+        setSummary(null);
+        setForms((fs) => {
+            const blank = fs.every((f) => !f.slots.length && !Object.values(f.values).some((v) => v.trim()));
+            return blank ? list : [...fs, ...list];
         });
     }
 
@@ -112,7 +137,7 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
             ).saved;
             toast.success(
                 saved.units_created
-                    ? `บันทึกแล้ว ${saved.units_created} หน่วย (พร้อมขาย ${saved.ready} · ร่าง ${saved.draft})`
+                    ? `บันทึกแล้ว ${saved.units_created} จอ (ว่าง พร้อมขาย ${saved.ready} · ร่าง ${saved.draft})`
                     : "ข้อมูลนี้บันทึกไว้แล้ว ไม่ได้สร้างซ้ำ",
             );
             setSummary(null);
@@ -224,10 +249,11 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                         <Button
                             size="sm"
                             variant="ghost"
+                            className="text-destructive"
                             aria-label={`ลบฟอร์ม ${i + 1}`}
                             onClick={() => void removeForm(i)}
                         >
-                            <Trash2 aria-hidden="true" />
+                            <Trash2 aria-hidden="true" /> ลบฟอร์ม
                         </Button>
                     </div>
                     <div className="grid gap-3 sm:grid-cols-2">
@@ -243,7 +269,7 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                                     </span>
                                     <Input
                                         type={
-                                            x.kind === "expires_at"
+                                            isDateKind(x.kind)
                                                 ? "datetime-local"
                                                 : x.kind === "email"
                                                   ? "email"
@@ -333,9 +359,11 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                 >
                     <Plus aria-hidden="true" /> เพิ่มฟอร์ม
                 </Button>
+                <CsvImport fields={fields} onApply={applyCsv} check={checkCsv} />
                 <span className="ms-auto" />
                 <Button size="sm" loading={pending} onClick={preview}>
-                    ดูสรุปก่อนบันทึก ({forms.length} ฟอร์ม)
+                    {pending ? null : <Save aria-hidden="true" />}
+                    บันทึกทั้งหมด ({forms.length} ฟอร์ม)
                 </Button>
             </div>
 
@@ -348,8 +376,12 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                         <Button variant="ghost" onClick={() => setSummary(null)}>
                             กลับไปแก้
                         </Button>
-                        <Button loading={pending} onClick={saveAll}>
-                            บันทึกทั้งหมด
+                        <Button
+                            loading={pending}
+                            disabled={Boolean(summary?.duplicates?.length) && !allowDup}
+                            onClick={saveAll}
+                        >
+                            ยืนยันบันทึก
                         </Button>
                     </>
                 }
@@ -357,7 +389,7 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                 {summary && (
                     <div className="flex flex-col gap-3 text-sm">
                         <p>
-                            {summary.forms} ฟอร์ม → <b>{summary.units} หน่วย</b> · พร้อมขาย{" "}
+                            {summary.forms} ฟอร์ม → <b>{summary.units} จอ</b> · ว่าง พร้อมขาย{" "}
                             <b className="text-success">{summary.ready}</b> · ร่าง{" "}
                             <b className="text-warning">{summary.draft}</b>
                         </p>
@@ -369,6 +401,30 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                                     </li>
                                 ))}
                             </ul>
+                        )}
+                        {(summary.duplicates?.length ?? 0) > 0 && (
+                            <div className="flex flex-col gap-2 rounded-lg border border-destructive/40 p-3">
+                                <p className="font-medium text-destructive">
+                                    พบรายการซ้ำ {summary.duplicates!.length} รายการ
+                                </p>
+                                <ul className="flex flex-col gap-1">
+                                    {summary.duplicates!.map((d, n) => (
+                                        <li key={n}>
+                                            ฟอร์ม {d.form_no} · {d.slot ? `จอ ${d.slot}` : "ไม่มีหมายเลขจอ"} · {d.label}{" "}
+                                            {d.value} — {d.where === "stock" ? "มีอยู่ในสต๊อกแล้ว" : "ซ้ำกับฟอร์มอื่นในรอบนี้"}
+                                        </li>
+                                    ))}
+                                </ul>
+                                <label className="flex items-center gap-2">
+                                    <input
+                                        type="checkbox"
+                                        className="size-4 accent-primary"
+                                        checked={allowDup}
+                                        onChange={(e) => setAllowDup(e.target.checked)}
+                                    />
+                                    ฉันตรวจแล้ว ยืนยันบันทึกแม้ซ้ำ
+                                </label>
+                            </div>
                         )}
                         <p className="text-muted-foreground">
                             หน่วยที่ข้อมูลไม่ครบจะบันทึกเป็น "ร่าง" ยังไม่ขาย แก้ภายหลังได้ที่แท็บรายการสต๊อก

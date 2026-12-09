@@ -25,8 +25,15 @@ export const ADMIN_MENU: {
                 permission: "inventory.manage",
                 count: ["low_stock"],
             },
-            // แอปพรีเมียม: แม่แบบฟอร์ม · ตั้งค่าแพ็กเกจ · เพิ่มสต๊อกหลายฟอร์ม · รายการจอ (app/admin/premium)
-            { href: "/admin/premium", icon: "tv", label: "แอปพรีเมียม (สต๊อกรายจอ)", permission: "inventory.manage" },
+            // แอปพรีเมียม: งานค้าง · เพิ่มสต๊อกหลายฟอร์ม/CSV · รายการจอ · แม่แบบ (app/admin/premium)
+            // ป้ายตัวเลข = เคลมรอตรวจ + ส่งแจ้งเตือนล้มเหลว (worklist.service.ts counts.premium)
+            {
+                href: "/admin/premium",
+                icon: "tv",
+                label: "แอปพรีเมียม (สต๊อกรายจอ)",
+                permission: "inventory.manage",
+                count: ["premium"],
+            },
             { href: "/admin/r/rule_sets", icon: "book-open", label: "คลังกฎและวิธีใช้งาน", permission: "products.manage" },
             // ของค้างสต๊อก (เติมแล้วขายไม่หมดภายในเที่ยงคืน) → ตั้งค่าดันขาย/ลดราคาอัตโนมัติ
             {

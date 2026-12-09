@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { ACCOUNT_SECTIONS } from "@/components/features/account/account-sections";
 import MarkReadButton from "@/components/features/account/mark-read";
 import MfaSettings from "@/components/features/account/mfa-settings";
+import { MyProducts } from "@/components/features/account/my-products";
 import { OrderList } from "@/components/features/account/order-list";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -99,17 +100,29 @@ export default async function AccountSectionPage({
             );
         }
         case "packages": {
-            const subs = await accountApi.subscriptions();
-            if (!subs.length)
+            // สินค้าของฉัน: สินค้าที่ซื้อ (การ์ดรับสินค้า) + แพ็กเกจที่ใช้งานอยู่ (ต่ออายุได้)
+            const [subs, { items: orders }] = await Promise.all([
+                accountApi.subscriptions(),
+                accountApi.orders({ pageSize: 20 }),
+            ]);
+            const bought = orders.filter((o) => o.paid_at);
+            if (!subs.length && !bought.length)
                 return (
                     <>
                         {title}
-                        <EmptyState title="ยังไม่มีแพ็กเกจ" action={{ href: "/products", label: "เลือกซื้อแพ็กเกจ" }} />
+                        <EmptyState title="ยังไม่มีสินค้า" action={{ href: "/products", label: "เลือกซื้อสินค้า" }} />
                     </>
                 );
             return (
                 <>
                     {title}
+                    {bought.length > 0 && (
+                        <section className="flex flex-col gap-3">
+                            <h2 className="text-lg">สินค้าที่ซื้อ</h2>
+                            <MyProducts orders={bought} />
+                        </section>
+                    )}
+                    {subs.length > 0 && <h2 className="text-lg">แพ็กเกจที่ใช้งานอยู่</h2>}
                     <ul className="grid gap-3 sm:grid-cols-2">
                         {subs.map((s) => {
                             const days = Math.ceil((new Date(s.expires_at).getTime() - Date.now()) / 86_400_000);

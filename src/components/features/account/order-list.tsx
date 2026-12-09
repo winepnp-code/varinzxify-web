@@ -3,6 +3,9 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/ui/states";
 import { formatTHB } from "@/lib/validators";
+
+import { DeliveryBadge } from "./delivery-status";
+import PremiumDelivery from "./premium-delivery";
 import type { OrderView } from "@api/modules/orders";
 
 export const ORDER_STATUS: Record<string, { label: string; tone: "pink" | "lavender" | "mint" | "peach" | "neutral" }> =
@@ -29,23 +32,34 @@ export function OrderList({ orders }: { orders: OrderView[] }) {
                             <p className="font-medium">{o.order_no}</p>
                             <Badge tone={s.tone}>{s.label}</Badge>
                         </div>
-                        <ul className="text-sm text-muted-foreground">
+                        <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
                             {o.items.map((i) => (
-                                <li key={i.id}>
-                                    {i.variant.product.name} · {i.variant.name} × {i.quantity}
-                                    {i.delivered_at
-                                        ? i.delivery_mode_snapshot === "provider"
-                                            ? " · เติมสำเร็จ"
-                                            : " · ส่งมอบแล้ว"
-                                        : i.game_delivery?.status === "review"
-                                          ? " · ทีมงานกำลังตรวจสอบ"
-                                          : ""}
+                                <li key={i.id} className="flex flex-wrap items-center gap-2">
+                                    <span>
+                                        {i.variant.product.name} · {i.variant.name} × {i.quantity}
+                                    </span>
+                                    {i.delivery_mode_snapshot === "provider" ? (
+                                        i.delivered_at ? (
+                                            <span>· เติมสำเร็จ</span>
+                                        ) : i.game_delivery?.status === "review" ? (
+                                            <span>· ทีมงานกำลังตรวจสอบ</span>
+                                        ) : null
+                                    ) : (
+                                        // «รับทันที» / «รอส่ง · ภายใน …» / «ส่งแล้ว» (delivery-status.tsx)
+                                        <DeliveryBadge item={i} paidAt={o.paid_at} />
+                                    )}
                                 </li>
                             ))}
                         </ul>
+                        {/* แพ็กเกจแอปพรีเมียมที่ส่งแล้ว: เปิดดู/คัดลอกได้จากประวัติเลย (premium-delivery.tsx) */}
+                        {o.items.some((i) => i.variant.form_template_id && i.delivered_at) && (
+                            <PremiumDelivery orderId={o.id} />
+                        )}
                         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                             <span className="text-muted-foreground">
+                                {/* เวลาไทยเสมอ (เซิร์ฟเวอร์กับเครื่องลูกค้าได้ข้อความตรงกัน) */}
                                 {new Date(o.created_at).toLocaleString("th-TH", {
+                                    timeZone: "Asia/Bangkok",
                                     dateStyle: "medium",
                                     timeStyle: "short",
                                 })}
