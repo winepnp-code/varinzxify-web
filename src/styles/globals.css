@@ -5,10 +5,12 @@
  */
 @import "tailwindcss";
 @import "tw-animate-css";
-/* ตัวโหลด 20 แบบ + Skeleton (สีตามธีม) */
+/* ตัวโหลดและ Skeleton (สีตามธีม) */
 @import "../components/ui/loaders/loaders.css";
+@import "../components/ui/science-loaders.css";
 /* Overlay: Toast / Modal / Drawer / Bottom Sheet / Popover / Tooltip */
 @import "../components/ui/overlay/overlay.css";
+@import "../components/ui/component-motion.css";
 
 /* สแกนคลาสทั้งแอป (src/) */
 @source "../";

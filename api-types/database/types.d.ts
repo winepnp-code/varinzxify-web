@@ -1,5 +1,5 @@
 /** ชนิดข้อมูลฝั่งแอป (ตรงกับ varinzxify-api/supabase/migrations) — ใช้แคสต์ผลลัพธ์จาก query */
-export type ProductKind = 'app' | 'game';
+export type ProductKind = 'app' | 'game' | 'font';
 export type ProductStatus = 'draft' | 'active' | 'out_of_stock' | 'archived';
 export type MembershipCode = 'regular' | 'vip_monthly' | 'vip_yearly';
 export type OrderStatus = 'pending' | 'paid' | 'processing' | 'delivered' | 'failed' | 'expired' | 'refunded';
@@ -22,6 +22,7 @@ export interface Category {
 /** พร้อมส่ง / พรีออเดอร์ (สั่งได้แม้ของหมด รอคิว) / สั่งทำ (ไม่ใช้สต๊อก มีระยะเวลาทำ) */
 export type SaleType = 'instant' | 'preorder' | 'made_to_order';
 export interface ProductVariant {
+    delivery_mode?: 'inventory' | 'manual' | 'provider';
     id: string;
     product_id: string;
     code: string;

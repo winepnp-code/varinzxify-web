@@ -14,7 +14,7 @@ export interface MeView {
     mfaRequired: boolean;
 }
 /** Store setting keys editable in the back office */
-export declare const SETTING_KEYS: readonly ['store', 'theme', 'contact', 'payment_info', 'star_rules', 'features', 'product_display', 'legal', 'home_text', 'effects', 'ui', 'stock_push', 'maintenance', 'slip_verify', 'tax'];
+export declare const SETTING_KEYS: readonly ['store', 'theme', 'contact', 'payment_info', 'star_rules', 'features', 'product_display', 'legal', 'home_text', 'effects', 'ui', 'stock_push', 'channels', 'maintenance', 'slip_verify', 'tax'];
 export type SettingKey = (typeof SETTING_KEYS)[number];
 export declare function isSettingKey(key: string): key is SettingKey;
 /** สิทธิ์ที่ใช้แก้แต่ละคีย์: กติกาดาวให้ผู้ดูแลรางวัล, เนื้อหาให้ผู้ดูแล CMS, ที่เหลือต้องมีสิทธิ์ตั้งค่าร้าน */

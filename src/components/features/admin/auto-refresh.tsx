@@ -7,7 +7,13 @@ import { useEffect, useState, useTransition } from "react";
 import { Loader } from "@/components/ui/loaders/loader";
 
 /** โหลดข้อมูลใหม่ทุก N วินาที (เฉพาะตอนเปิดแท็บอยู่) + ปุ่มรีเฟรชเอง */
-export default function AutoRefresh({ seconds = 60 }: { seconds?: number }) {
+export default function AutoRefresh({
+    seconds = 60,
+    label = "รีเฟรชรายการงานค้าง",
+}: {
+    seconds?: number;
+    label?: string;
+}) {
     const router = useRouter();
     const [pending, start] = useTransition();
     const [at, setAt] = useState<string | null>(null);
@@ -39,7 +45,7 @@ export default function AutoRefresh({ seconds = 60 }: { seconds?: number }) {
                 setAt(new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" }));
             }}
             className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground"
-            aria-label="รีเฟรชรายการงานค้าง"
+            aria-label={label}
         >
             {pending ? (
                 <Loader size="sm" inline tone="current" label="กำลังรีเฟรช" />

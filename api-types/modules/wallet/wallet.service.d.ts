@@ -21,6 +21,13 @@ export declare const walletService: {
             note: any;
             status: any;
         }[];
+        gateway_topups: {
+            id: string;
+            amount_satang: number;
+            method: 'promptpay' | 'truemoney';
+            status: string;
+            created_at: string;
+        }[];
     }>;
     createTopupUpload(actor: Actor | null, contentType: string): Promise<{
         path: string;

@@ -1,5 +1,6 @@
 import { stockCounterForm, stockImportForm, voidStockForm } from "@/app/actions/admin";
 import { ActionForm } from "@/components/features/admin/controls";
+import StructuredStockForm from "@/components/features/admin/structured-stock-form";
 import { AdminHeader, StatusBadge } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
@@ -55,30 +56,74 @@ export default async function AdminInventory() {
                             <div className="mt-4 grid gap-6 lg:grid-cols-2">
                                 {r.delivery_mode === "inventory" ? (
                                     <>
-                                        <ActionForm
-                                            action={stockImportForm.bind(null, r.variant_id)}
-                                            submit="นำเข้า"
-                                            done="นำเข้าแล้ว"
-                                            fields={[
-                                                {
-                                                    name: "mode",
-                                                    label: "รูปแบบ",
-                                                    type: "select",
-                                                    options: [
-                                                        { value: "lines", label: "ทีละบรรทัด (1 บรรทัด = 1 ชิ้น)" },
-                                                        { value: "csv", label: "CSV (คอลัมน์ secret, note, expires_at)" },
-                                                    ],
-                                                },
-                                                {
-                                                    name: "lines",
-                                                    label: "ข้อมูล",
-                                                    type: "textarea",
-                                                    placeholder: "email@x.com | password | PIN 1234",
-                                                    required: true,
-                                                },
-                                                { name: "batch", label: "ชื่อล็อต (ไม่บังคับ)", placeholder: "ล็อต ธ.ค. 69" },
-                                            ]}
-                                        />
+                                        {r.delivery_template ? (
+                                            <div className="space-y-4">
+                                                <StructuredStockForm
+                                                    variantId={r.variant_id}
+                                                    template={r.delivery_template}
+                                                />
+                                                <details>
+                                                    <summary className="cursor-pointer text-sm text-primary">
+                                                        นำเข้าหลายชุดด้วย CSV
+                                                    </summary>
+                                                    <ActionForm
+                                                        action={stockImportForm.bind(null, r.variant_id)}
+                                                        submit="นำเข้า CSV"
+                                                        fields={[
+                                                            {
+                                                                name: "mode",
+                                                                label: "รูปแบบ",
+                                                                type: "select",
+                                                                options: [{ value: "csv", label: "CSV" }],
+                                                            },
+                                                            {
+                                                                name: "lines",
+                                                                label: "ข้อมูล CSV",
+                                                                type: "textarea",
+                                                                required: true,
+                                                                placeholder: [
+                                                                    ...r.delivery_template.fields.map(({ key }) => key),
+                                                                    "account_expires_at",
+                                                                ].join(","),
+                                                            },
+                                                            { name: "batch", label: "ชื่อล็อต" },
+                                                        ]}
+                                                    />
+                                                </details>
+                                            </div>
+                                        ) : (
+                                            <ActionForm
+                                                action={stockImportForm.bind(null, r.variant_id)}
+                                                submit="นำเข้า"
+                                                done="นำเข้าแล้ว"
+                                                fields={[
+                                                    {
+                                                        name: "mode",
+                                                        label: "รูปแบบ",
+                                                        type: "select",
+                                                        options: [
+                                                            { value: "lines", label: "ทีละบรรทัด (1 บรรทัด = 1 ชิ้น)" },
+                                                            {
+                                                                value: "csv",
+                                                                label: "CSV (คอลัมน์ secret, note, expires_at)",
+                                                            },
+                                                        ],
+                                                    },
+                                                    {
+                                                        name: "lines",
+                                                        label: "ข้อมูล",
+                                                        type: "textarea",
+                                                        placeholder: "email@x.com | password | PIN 1234",
+                                                        required: true,
+                                                    },
+                                                    {
+                                                        name: "batch",
+                                                        label: "ชื่อล็อต (ไม่บังคับ)",
+                                                        placeholder: "ล็อต ธ.ค. 69",
+                                                    },
+                                                ]}
+                                            />
+                                        )}
                                         <ActionForm
                                             action={voidStockForm.bind(null, r.variant_id)}
                                             submit="ยกเลิกชิ้นที่ยังไม่ขาย"

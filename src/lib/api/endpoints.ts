@@ -1,14 +1,25 @@
 import "server-only";
 
+import type {
+    SecretaryAdmin,
+    SecretaryCustomer,
+    SecretaryFinancial,
+    SecretaryMessage,
+    SecretaryReply,
+    SecretarySettings,
+} from "@/lib/secretary";
+
 // Types only: erased at build time, so no backend code is bundled into the storefront.
 // `npm run check:boundaries` fails the build if anything here becomes a runtime import.
 import type { MeView, Permission } from "@/lib/validators/access";
 import type { adminService, crudService, opsService, ResourceField } from "@api/modules/admin";
 import type { worklistService } from "@api/modules/admin/worklist.service";
+import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/game-delivery";
 import type { cartService } from "@api/modules/cart";
 import type { categoryService } from "@api/modules/categories";
 import type { couponService } from "@api/modules/coupons";
 import type { inventoryService } from "@api/modules/inventory";
+import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
 import type { invoiceService } from "@api/modules/invoices";
 import type { membershipService } from "@api/modules/memberships";
 import type { notificationService } from "@api/modules/notifications";
@@ -22,6 +33,7 @@ import type { subscriptionService } from "@api/modules/subscriptions";
 import type { supportService } from "@api/modules/support";
 import type { memberService, userService } from "@api/modules/users";
 import type { walletService } from "@api/modules/wallet";
+import type { walletGatewayService } from "@api/modules/wallet/wallet-gateway.service";
 
 import { api, apiFetch, type Query, seg } from "./client";
 
@@ -51,7 +63,7 @@ export const storefrontApi = {
 /* ---------- cart / checkout / payments ---------- */
 export const shopApi = {
     cart: () => api.get<R<typeof cartService.get>>("/cart"),
-    addToCart: (input: { variant_id: string; quantity: number; player_uid?: string }) =>
+    addToCart: (input: { variant_id: string; quantity: number; player_uid?: string; player_server?: string }) =>
         api.post<R<typeof cartService.add>>("/cart", input),
     updateCart: (input: { item_id: string; quantity: number }) =>
         api.patch<R<typeof cartService.update>>("/cart", input),
@@ -97,6 +109,11 @@ export const accountApi = {
     tickets: () => api.get<R<typeof supportService.listMine>>("/support/tickets"),
     requestTaxInvoice: (input: unknown) => api.post<R<typeof invoiceService.request>>("/invoices", input),
     wallet: () => api.get<R<typeof walletService.mine>>("/wallet"),
+    topupMethods: () => api.get<R<typeof walletGatewayService.methods>>("/wallet/topups/methods"),
+    startOnlineTopup: (input: { method: "promptpay" | "truemoney"; amount_satang: number }) =>
+        api.post<R<typeof walletGatewayService.start>>("/wallet/topups/online", input),
+    onlineTopupStatus: (id: string) =>
+        api.post<R<typeof walletGatewayService.status>>(`/wallet/topups/online/${seg(id)}/status`),
     topupUpload: (contentType: string) =>
         api.post<R<typeof walletService.createTopupUpload>>("/wallet/topups/upload", { content_type: contentType }),
     submitTopup: (input: { amount_satang: number; storage_path: string }) =>
@@ -114,6 +131,8 @@ export interface ResourceMeta {
 }
 
 export const adminApi = {
+    gameDeliveryQueue: () => api.get<R<typeof gameDeliveryQueue>>("/admin/game-delivery"),
+    runGameDelivery: () => api.post<R<typeof runGameDelivery>>("/admin/game-delivery/run"),
     dashboard: () => api.get<R<typeof adminService.dashboard>>("/admin/dashboard"),
     salesSeries: (days = 14) => api.get<R<typeof adminService.salesSeries>>("/admin/sales-series", { days }),
     salesReport: (query: Query) => api.get<R<typeof opsService.salesReport>>("/admin/reports", query),
@@ -186,7 +205,7 @@ export const adminApi = {
     inventory: () => api.get<R<typeof opsService.inventoryOverview>>("/admin/inventory"),
     worklist: () => api.get<R<typeof worklistService.list>>("/admin/worklist"),
     worklistCounts: () => api.get<R<typeof worklistService.counts>>("/admin/worklist/counts"),
-    importStock: (input: { variant_id: string; batch_label?: string; rows: { secret: string }[] }) =>
+    importStock: (input: InventoryImportInput) =>
         api.post<R<typeof inventoryService.import>>("/admin/inventory", input),
     importStockCsv: (variantId: string, csv: string, batch?: string) =>
         api.postCsv<R<typeof inventoryService.importCsv>>("/admin/inventory", csv, { variant_id: variantId, batch }),
@@ -246,4 +265,13 @@ export const adminApi = {
     toggleResource: (resource: string, id: string, field: string, value: boolean) =>
         api.patch<R<typeof crudService.toggle>>(`/admin/r/${seg(resource)}/${seg(id)}/toggle`, { field, value }),
     deleteResource: (resource: string, id: string) => api.delete(`/admin/r/${seg(resource)}/${seg(id)}`),
+};
+export const secretaryApi = {
+    customer: () => api.get<SecretaryCustomer>("/secretary"),
+    customerChat: (input: SecretaryMessage) => api.post<SecretaryReply>("/secretary/chat", input),
+    admin: () => api.get<SecretaryAdmin>("/admin/secretary"),
+    adminChat: (input: SecretaryMessage) => api.post<SecretaryReply>("/admin/secretary/chat", input),
+    update: (input: SecretarySettings) => api.put<SecretarySettings>("/admin/secretary", input),
+    work: () => api.get<R<typeof worklistService.counts>>("/admin/secretary/work"),
+    financial: () => api.post<SecretaryFinancial>("/admin/secretary/financial", { confirmed: true }),
 };

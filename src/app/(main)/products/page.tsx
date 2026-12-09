@@ -5,12 +5,15 @@ import { ProductGrid } from "@/components/features/products/product-card";
 import ProductFilters from "@/components/features/products/product-filters";
 import { EmptyState, PageTitle } from "@/components/ui/states";
 import { getCategories, getProducts } from "@/lib/data";
+import { requireChannel } from "@/lib/feature-guard";
 
 export const metadata: Metadata = { title: "สินค้าทั้งหมด", alternates: { canonical: "/products" } };
 
 type SP = Promise<Record<string, string | string[] | undefined>>;
 
 export default async function ProductsPage({ searchParams }: { searchParams: SP }) {
+    // ช่องทาง "ร้านค้า" ถูกปิด (หลังบ้าน /admin/settings/channels) → 404 · หน้าสินค้าเดี่ยว /products/[slug] ยังเปิดได้ (ช่องทางอื่นใช้)
+    await requireChannel("shop");
     const sp = await searchParams;
     const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
     const params = {

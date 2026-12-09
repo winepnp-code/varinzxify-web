@@ -1,0 +1,102 @@
+import type { ChannelKey } from "@api/modules/channels/channel.registry";
+import type { StoreSettings } from "@api/modules/settings/types/settings.type";
+
+import { isOn } from "@/lib/features";
+
+export type { ChannelKey };
+
+/**
+ * ช่องทางขาย / โหมดหน้าเว็บ (ฝั่งหน้าเว็บ) — คู่กับทะเบียนฝั่ง API
+ *   varinzxify-api/src/modules/channels/channel.registry.ts  (อ่าน README.md ในโฟลเดอร์นั้นก่อนแก้)
+ *
+ * ใช้โดย:
+ *   - site-header.tsx            เมนูบนสุด (แสดงเฉพาะช่องทางที่เปิด)
+ *   - app/(main)/page.tsx        หน้าแรก: ถ้าแอดมินเลือกโหมดอื่นเป็นหน้าแรก → พาไปหน้านั้น
+ *   - requireChannel()           หน้าของช่องทางที่ปิด → 404 (lib/feature-guard.ts)
+ *   - channels-editor.tsx        หน้าตั้งค่าหลังบ้าน /admin/settings/channels
+ *
+ * เพิ่มช่องทางใหม่: เพิ่ม 1 รายการด้านล่าง (key ต้องมีในทะเบียน API ก่อน) แล้วสร้างหน้า app/(main)/<href>
+ */
+export const CHANNELS: {
+    key: ChannelKey;
+    label: string;
+    /** คำอธิบายในหน้าตั้งค่าหลังบ้าน */
+    hint: string;
+    href: string;
+    /** ไอคอน (ชื่อ lucide ใช้ในหลังบ้าน) */
+    icon: string;
+    /** ช่องทางแบบแคตตาล็อก: กรองสินค้าตามชนิดนี้ */
+    kind?: "app" | "game" | "font";
+    /** ร้านที่ยังไม่เคยตั้งค่า ถือว่าเปิดไหม (ต้องตรงกับ defaultOn ฝั่ง API) */
+    defaultOn: boolean;
+    /** หัวข้อ/คำโปรยบนหน้าแคตตาล็อก */
+    title?: string;
+    subtitle?: string;
+}[] = [
+    {
+        key: "shop",
+        label: "ร้านค้า",
+        hint: "สินค้าทั้งหมด หมวดหมู่ และหน้าแรกแบบเดิม (ปิดแล้วหน้ารายการสินค้าจะซ่อน แต่หน้าสินค้าของช่องทางอื่นยังเปิดได้)",
+        href: "/products",
+        icon: "store",
+        defaultOn: true,
+    },
+    {
+        key: "topup",
+        label: "เติมเงิน",
+        hint: "หน้าเติมเงินเข้ากระเป๋าแยก /topup (โอนแนบสลิป / PromptPay / TrueMoney) · ต้องเปิดระบบกระเป๋าเงินด้วย",
+        href: "/topup",
+        icon: "wallet",
+        defaultOn: true,
+    },
+    {
+        key: "games",
+        label: "เติมเกม",
+        hint: "แสดงเฉพาะสินค้าประเภท \"เกม\" (กรอก UID ผู้เล่น) ที่หน้า /games",
+        href: "/games",
+        icon: "gamepad-2",
+        kind: "game",
+        defaultOn: true,
+        title: "เติมเกม",
+        subtitle: "เลือกเกม ใส่ UID แล้วรับของได้ทันที",
+    },
+    {
+        key: "fonts",
+        label: "ขายฟอนต์",
+        hint: "แสดงเฉพาะสินค้าประเภท \"ฟอนต์\" ที่หน้า /fonts (ส่งลิงก์ดาวน์โหลด/ไลเซนส์ผ่านระบบส่งของเดิม)",
+        href: "/fonts",
+        icon: "type",
+        kind: "font",
+        defaultOn: false,
+        title: "ฟอนต์",
+        subtitle: "ฟอนต์ไทยและอังกฤษ พร้อมไลเซนส์ ดาวน์โหลดได้ทันทีหลังชำระเงิน",
+    },
+];
+
+type Settings = Pick<StoreSettings, "channels" | "features">;
+
+/** ช่องทางนี้เปิดอยู่ไหม (ไม่เคยตั้ง = defaultOn · เติมเงินต้องเปิดระบบกระเป๋าเงินด้วย) — ตรรกะเดียวกับ channel.service.ts */
+export function channelOn(settings: Settings, key: ChannelKey) {
+    const def = CHANNELS.find((c) => c.key === key)!;
+    if (key === "topup" && !isOn(settings.features, "wallet")) return false;
+    const v = settings.channels?.[key];
+    return typeof v === "boolean" ? v : def.defaultOn;
+}
+
+/** ช่องทางที่เปิดอยู่ (ตามลำดับในทะเบียน) → ใช้ทำเมนู */
+export const openChannels = (settings: Settings) => CHANNELS.filter((c) => channelOn(settings, c.key));
+
+/**
+ * โหมดหน้าแรก: คืนช่องทางที่ต้องพาไป หรือ null = ใช้หน้าแรกแบบเดิม (Section ต่างๆ)
+ *   - เลือกช่องทางที่เปิดอยู่ → ไปหน้านั้น
+ *   - เลือกไว้แต่ถูกปิด → กลับหน้าร้านปกติ
+ *   - ร้านค้า (shop) ถูกปิดด้วย → ไปช่องทางแรกที่ยังเปิด
+ */
+export function homeChannel(settings: Settings) {
+    const home = settings.channels?.home;
+    if (home && home !== "shop" && channelOn(settings, home)) return channelDef(home);
+    if (channelOn(settings, "shop")) return null;
+    return openChannels(settings)[0] ?? null;
+}
+
+export const channelDef = (key: ChannelKey) => CHANNELS.find((c) => c.key === key)!;

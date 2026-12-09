@@ -3,6 +3,7 @@ export const SETTING_GROUPS = {
     store: [
         "store",
         "features",
+        "channels",
         "maintenance",
         "theme",
         "ui",
@@ -51,7 +52,7 @@ export const SETTING_META: Record<
     },
     effects: {
         title: "เอฟเฟคเทศกาล",
-        hint: "หิมะ ซากุระ พลุ ฯลฯ เปิดเองตามปฏิทินทุกปี ลูกค้าเลือกเปลี่ยนหรือปิดได้",
+        hint: "เลือกเอฟเฟคประจำร้าน หรือกำหนดให้เปลี่ยนตามปฏิทินเทศกาลทุกปี",
         fields: {},
     },
     contact: {
@@ -61,7 +62,7 @@ export const SETTING_META: Record<
     },
     payment_info: {
         title: "ข้อมูลรับชำระเงิน",
-        hint: "ใช้แสดงในหน้าชำระเงินและใช้ตรวจชื่อ/เลขบัญชีผู้รับในสลิป",
+        hint: "บัญชีรับโอนหลายบัญชีพร้อมไอคอนธนาคาร ลูกค้ากดคัดลอกเลขได้ · โน้ตกำกับสลิป (ไม่บังคับ) · ใช้ตรวจเลขบัญชีผู้รับในสลิปด้วย",
         fields: {
             bank_name: "ธนาคาร",
             account_name: "ชื่อบัญชี",
@@ -83,6 +84,12 @@ export const SETTING_META: Record<
         options: { default_sort: ["popular", "newest", "price_asc", "price_desc", "rating"] },
     },
     // ดันสินค้าค้างสต๊อก → ฐานข้อมูล clearance_list() (varinzxify-api/supabase/migrations/20261213000100_clearance.sql)
+    // ช่องทางขาย: หน้านี้ใช้ ChannelsEditor (ไม่ใช้ฟอร์มทั่วไป) → lib/channels.ts
+    channels: {
+        title: "ช่องทางขาย / โหมดหน้าเว็บ",
+        hint: "เลือกว่าหน้าเว็บมีโหมดไหนบ้าง (ร้านค้า · เติมเงิน · เติมเกม · ขายฟอนต์) และโหมดไหนเป็นหน้าแรก",
+        fields: { home: "หน้าแรก", shop: "ร้านค้า", topup: "เติมเงิน", games: "เติมเกม", fonts: "ขายฟอนต์" },
+    },
     stock_push: {
         title: "ดันขายสินค้าค้างสต๊อก",
         hint: "ของที่เติมแล้วขายไม่หมดภายในเที่ยงคืนวันนั้น = ค้างสต๊อก → แจ้งใน Dashboard + ขึ้นแนะนำหน้าแรก ติดป้าย และลดราคาให้อัตโนมัติ (ไม่ต่ำกว่าต้นทุน) · ขายหมดหรือเหลือน้อยกว่าขั้นต่ำ = กลับราคาปกติเอง",

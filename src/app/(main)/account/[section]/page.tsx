@@ -6,7 +6,6 @@ import { ACCOUNT_SECTIONS } from "@/components/features/account/account-sections
 import MarkReadButton from "@/components/features/account/mark-read";
 import MfaSettings from "@/components/features/account/mfa-settings";
 import { OrderList } from "@/components/features/account/order-list";
-import WalletTopup, { type Bank } from "@/components/features/account/wallet-topup";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
@@ -208,7 +207,7 @@ export default async function AccountSectionPage({
             );
         }
         case "wallet": {
-            const [w, settings] = await Promise.all([accountApi.wallet(), getSettings()]);
+            const w = await accountApi.wallet();
             const REASON: Record<string, string> = {
                 topup: "เติมเงิน",
                 purchase: "ซื้อสินค้า",
@@ -223,9 +222,14 @@ export default async function AccountSectionPage({
                         <p className="text-sm opacity-90">ยอดเงินคงเหลือ</p>
                         <p className="mt-1 text-4xl font-semibold tabular-nums">{formatTHB(w.balance_satang)}</p>
                         <p className="mt-2 text-xs opacity-80">ใช้ชำระค่าสินค้าได้ทันทีที่หน้าชำระเงิน</p>
+                        <Link
+                            href="/account/wallet/topup"
+                            className={buttonVariants({ variant: "soft", className: "mt-4" })}
+                        >
+                            เติมเงินเข้ากระเป๋า
+                        </Link>
                     </div>
-                    <div className="grid gap-6 lg:grid-cols-2">
-                        <WalletTopup bank={settings.payment_info as unknown as Bank} />
+                    <div className="grid gap-6">
                         <section className="flex flex-col gap-4">
                             {w.topups.length > 0 && (
                                 <div className="rounded-2xl border border-border bg-card p-5">

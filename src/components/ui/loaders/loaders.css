@@ -1,5 +1,5 @@
 /*
- * ตัวโหลด 20 แบบ สไตล์ Varinz (CSS ล้วน ไม่ใช้ JS)
+ * ตัวโหลดสไตล์ Varinz (CSS ล้วน ไม่ใช้ JS)
  * - ใช้โดย: <Loader> ใน loader.tsx (รายชื่ออยู่ใน registry.ts)
  * - import เข้าเว็บที่: src/styles/globals.css
  * - สีมาจากตัวแปรธีม (--primary, --accent-foreground) ที่ layout.tsx ฉีดจากหลังบ้าน

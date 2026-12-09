@@ -16,7 +16,14 @@ const SORTS = [
 ];
 
 /** ค้นหาแบบ debounce 350ms + กรองหมวด + เรียงลำดับ (สถานะอยู่ใน URL — แชร์ลิงก์ได้, กด back ได้) */
-export default function ProductFilters({ categories }: { categories: { slug: string; name: string }[] }) {
+export default function ProductFilters({
+    categories,
+    placeholder = "ค้นหา Netflix, Canva, Spotify…",
+}: {
+    categories: { slug: string; name: string }[];
+    /** ข้อความในช่องค้นหา (หน้าช่องทางขายส่งของตัวเอง → channels/channel-catalog.tsx) */
+    placeholder?: string;
+}) {
     const router = useRouter();
     const path = usePathname();
     const params = useSearchParams();
@@ -57,7 +64,7 @@ export default function ProductFilters({ categories }: { categories: { slug: str
                     type="search"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
-                    placeholder="ค้นหา Netflix, Canva, Spotify…"
+                    placeholder={placeholder}
                     className="rounded-full ps-12"
                 />
             </label>

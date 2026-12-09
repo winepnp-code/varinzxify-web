@@ -55,6 +55,15 @@ export async function submitTopup(input: { amount_satang: number; storage_path: 
     return run(async () => {
         const r = await accountApi.submitTopup(input);
         revalidatePath("/account/wallet");
+        revalidatePath("/account/wallet/topup");
         return r;
     });
+}
+
+export async function startOnlineTopup(input: { method: "promptpay" | "truemoney"; amount_satang: number }) {
+    return run(() => accountApi.startOnlineTopup(input));
+}
+
+export async function checkOnlineTopup(id: string) {
+    return run(() => accountApi.onlineTopupStatus(id));
 }

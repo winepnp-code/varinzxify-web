@@ -287,6 +287,29 @@ export async function stockImportForm(variantId: string, v: V) {
         ? importStockCsv(variantId, v.lines ?? "", v.batch)
         : importStock(variantId, v.lines ?? "", v.batch);
 }
+export async function runGameDeliveryQueue() {
+    return run(async () => {
+        await adminApi.runGameDelivery();
+        revalidatePath("/admin/game-delivery");
+    });
+}
+export async function importStructuredStock(
+    variantId: string,
+    fields: Record<string, string>,
+    expiresAt: string,
+    batch: string,
+) {
+    return run(async () => {
+        const result = await adminApi.importStock({
+            variant_id: variantId,
+            batch_label: batch.trim() || undefined,
+            rows: [{ fields, account_expires_at: expiresAt || undefined }],
+        });
+        revalidatePath("/admin/inventory");
+        revalidatePath("/admin");
+        return result;
+    });
+}
 export async function stockCounterForm(variantId: string, v: V) {
     return setStockCounter(variantId, v.value === "" ? null : Number(v.value));
 }
@@ -303,5 +326,5 @@ export async function broadcastForm(v: V) {
     });
 }
 export async function grantRoleForm(v: V) {
-    return grantRole(v.code ?? "", v.role as "admin" | "staff", v.action !== "revoke");
+    return grantRole(v.code ?? "", "admin", v.action !== "revoke");
 }

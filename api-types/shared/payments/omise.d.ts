@@ -39,20 +39,25 @@ export interface OmiseClientOptions {
     secretKey: string;
     fetch?: typeof fetch;
 }
+type ChargeTarget = {
+    orderId: string;
+    topupId?: never;
+} | {
+    topupId: string;
+    orderId?: never;
+};
 export declare function createOmiseClient({ secretKey, fetch: doFetch, }: OmiseClientOptions): {
     /** สร้างชาร์จ PromptPay แบบ source + charge ในคำขอเดียว คืน URL รูป QR */
-    createPromptPayCharge(input: {
+    createPromptPayCharge(input: ChargeTarget & {
         amountSatang: number;
-        orderId: string;
         expiresAt?: Date;
     }): Promise<{
         charge: OmiseCharge;
         qrUrl: string;
     }>;
     /** TrueMoney แบบเด้งไปแอป: ลูกค้าต้องถูกพาไปที่ authorize_uri */
-    createTrueMoneyCharge(input: {
+    createTrueMoneyCharge(input: ChargeTarget & {
         amountSatang: number;
-        orderId: string;
         returnUri: string;
     }): Promise<{
         charge: OmiseCharge;
@@ -68,3 +73,4 @@ export declare function createOmiseClient({ secretKey, fetch: doFetch, }: OmiseC
     retrieveCharge(chargeId: string): Promise<OmiseCharge>;
 };
 export type OmiseClient = ReturnType<typeof createOmiseClient>;
+export {};

@@ -53,7 +53,10 @@ export async function getProducts(params: Record<string, unknown>) {
     if (!demoMode) return storefrontApi.products(params);
     const q = String(params.q ?? "").toLowerCase();
     const items = demoProducts.filter(
-        (p) => (!q || p.name.toLowerCase().includes(q)) && (!params.category || p.category?.slug === params.category),
+        (p) =>
+            (!q || p.name.toLowerCase().includes(q)) &&
+            (!params.category || p.category?.slug === params.category) &&
+            (!params.kind || p.kind === params.kind), // ช่องทางขาย (lib/channels.ts)
     );
     return { items, meta: { page: 1, pageSize: 24, total: items.length, totalPages: 1 } };
 }

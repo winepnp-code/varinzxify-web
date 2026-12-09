@@ -28,6 +28,7 @@ export declare const inventoryRepository: {
         secrets: {
             secret_ciphertext: string;
             account_expires_at: string | null;
+            structured_delivery: boolean;
         }[];
     }>;
 };

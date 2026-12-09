@@ -14,6 +14,10 @@ export const DEFAULT_UI: UiSettings = {
     toast_position: "top",
     toast_duration: 4000,
     motion: "full",
+    button_effect: "classic",
+    check_effect: "native",
+    menu_icon: "classic",
+    menu_motion: "slide",
     route_progress: true,
     overlay_blur: true,
 };

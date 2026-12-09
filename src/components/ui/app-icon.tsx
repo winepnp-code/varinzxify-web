@@ -50,6 +50,7 @@ import {
     Ticket,
     Trophy,
     Tv,
+    Type,
     Users,
     Wallet,
     Wrench,
@@ -118,6 +119,7 @@ const LUCIDE: Record<string, LucideIcon> = {
     settings: Settings,
     wrench: Wrench,
     house: House,
+    type: Type, // ช่องทางขายฟอนต์ (lib/channels.ts)
 };
 
 type IconComponent = ComponentType<SVGProps<SVGSVGElement> & { strokeWidth?: number }>;

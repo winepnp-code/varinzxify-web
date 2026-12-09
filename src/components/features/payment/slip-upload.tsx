@@ -7,10 +7,26 @@ import { requestSlipUpload, submitSlip } from "@/app/actions/shop";
 import { Button } from "@/components/ui/button";
 import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
+import { compressImage, fmtBytes, IMAGE_PRESETS } from "@/lib/image-compress";
 import { getBrowserClient } from "@/lib/supabase/client";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX = 5 * 1024 * 1024;
+
+/**
+ * ย่อสลิปเป็น WebP ในเครื่องลูกค้าก่อนส่ง (ตัด EXIF ด้วย) → ประหยัดพื้นที่ storage และอัปโหลดเร็วขึ้น
+ * ย่อไม่ได้ (เบราว์เซอร์เก่า) → ส่งไฟล์เดิมตามเพดาน 5MB · ตัวย่อรูปอยู่ที่ lib/image-compress.ts
+ */
+async function shrinkSlip(file: File): Promise<{ body: Blob; type: string; note: string | null }> {
+    try {
+        const out = await compressImage(file, IMAGE_PRESETS.slip);
+        if (out.after < file.size && TYPES.includes(out.type))
+            return { body: out.blob, type: out.type, note: `ย่อไฟล์จาก ${fmtBytes(out.before)} เหลือ ${fmtBytes(out.after)}` };
+    } catch {
+        // ย่อไม่สำเร็จ: ใช้ไฟล์เดิม
+    }
+    return { body: file, type: file.type, note: null };
+}
 
 /** อัปโหลดสลิปไปที่ bucket ส่วนตัว → ระบบตรวจสลิปอัตโนมัติทันที (ผ่าน = ส่งของเลย) */
 export default function SlipUpload({
@@ -31,7 +47,8 @@ export default function SlipUpload({
     async function upload() {
         if (!file) return setError("กรุณาเลือกไฟล์สลิป");
         if (!TYPES.includes(file.type)) return setError("รองรับเฉพาะ PNG, JPG, WEBP");
-        if (file.size > MAX) return setError("ไฟล์ต้องไม่เกิน 5MB");
+        // ไฟล์ใหญ่ได้ถึง 10MB เพราะจะถูกย่อก่อนส่ง (ส่งจริงต้องไม่เกิน 5MB)
+        if (file.size > MAX * 2) return setError("ไฟล์ต้องไม่เกิน 10MB");
         setError(null);
         setState("uploading");
         // ปัญหาฝั่งระบบ → toast (ลองกดใหม่ได้เลย)
@@ -39,11 +56,17 @@ export default function SlipUpload({
             setState("idle");
             toast.error(text);
         };
-        const signed = await requestSlipUpload({ payment_id: paymentId, content_type: file.type });
+        const slip = await shrinkSlip(file);
+        if (slip.body.size > MAX) {
+            setState("idle");
+            return setError("ไฟล์ใหญ่เกิน 5MB และย่อไม่ได้ กรุณาแคปหน้าจอสลิปแล้วแนบใหม่");
+        }
+        if (slip.note) toast.info(slip.note);
+        const signed = await requestSlipUpload({ payment_id: paymentId, content_type: slip.type });
         if (!signed.ok) return fail(signed.message);
         const { error: upErr } = await getBrowserClient()
             .storage.from("payment-slips")
-            .uploadToSignedUrl(signed.data.path, signed.data.token, file, { contentType: file.type });
+            .uploadToSignedUrl(signed.data.path, signed.data.token, slip.body, { contentType: slip.type });
         if (upErr) return fail("อัปโหลดไม่สำเร็จ กรุณาลองใหม่");
         const res = await submitSlip({
             payment_id: paymentId,

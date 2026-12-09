@@ -2,6 +2,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import type { DeliveryTemplate } from "@api/modules/inventory/dtos/delivery-template";
 import { useState, useTransition } from "react";
 
 import { saveProduct, setVariantActive } from "@/app/actions/admin";
@@ -22,6 +23,9 @@ type Variant = {
     sale_price: string;
     cost_price: string;
     delivery_mode: "inventory" | "manual" | "provider";
+    delivery_template: DeliveryTemplate | null;
+    provider_sku: string;
+    provider_requires_server: boolean;
     stock_counter: string;
     low_stock_threshold: string;
     devices: string;
@@ -49,6 +53,9 @@ function fromRow(v: Record<string, unknown>): Variant {
         sale_price: fromSatang(v.sale_price_satang),
         cost_price: fromSatang(v.cost_price_satang),
         delivery_mode: (v.delivery_mode as Variant["delivery_mode"]) ?? "inventory",
+        delivery_template: (v.delivery_template as DeliveryTemplate | null) ?? null,
+        provider_sku: String(v.provider_sku ?? ""),
+        provider_requires_server: v.provider_requires_server === true,
         stock_counter: v.stock_counter == null ? "" : String(v.stock_counter),
         low_stock_threshold: String(v.low_stock_threshold ?? 3),
         devices: ((v.devices as string[] | null) ?? []).join(", "),
@@ -111,6 +118,9 @@ export default function ProductEditor({
                                 sale_price_satang: toSatang(v.sale_price),
                                 cost_price_satang: toSatang(v.cost_price),
                                 delivery_mode: v.delivery_mode,
+                                delivery_template: v.delivery_mode === "inventory" ? v.delivery_template : null,
+                                provider_sku: v.delivery_mode === "provider" ? v.provider_sku.trim() || null : null,
+                                provider_requires_server: v.delivery_mode === "provider" && v.provider_requires_server,
                                 stock_counter: v.delivery_mode === "inventory" ? null : toInt(v.stock_counter),
                                 low_stock_threshold: toInt(v.low_stock_threshold) ?? 3,
                                 devices: v.devices
@@ -177,6 +187,8 @@ export default function ProductEditor({
                         >
                             <option value="app">แอป</option>
                             <option value="game">เกม</option>
+                            {/* ประเภทกำหนดว่าสินค้าโผล่ช่องทางไหน: เกม → /games, ฟอนต์ → /fonts (lib/channels.ts) */}
+                            <option value="font">ฟอนต์</option>
                         </select>
                     </Field>
                     <Field label="สถานะ">
@@ -324,6 +336,177 @@ export default function ProductEditor({
                                 <option value="provider">ผ่าน API ผู้ให้บริการ</option>
                             </select>
                         </Field>
+                        {v.delivery_mode === "inventory" && (
+                            <fieldset className="space-y-3 rounded-xl border border-border p-4 sm:col-span-2">
+                                <legend className="px-1 text-sm font-medium">แบบฟอร์มส่งมอบ</legend>
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        checked={v.delivery_template !== null}
+                                        onChange={(e) =>
+                                            set(i, {
+                                                delivery_template: e.target.checked
+                                                    ? {
+                                                          fields: [
+                                                              { key: "email", label: "อีเมล", required: true },
+                                                              { key: "password", label: "รหัสผ่าน", required: true },
+                                                          ],
+                                                          text: "อีเมล {{email}}\nรหัสผ่าน {{password}}",
+                                                      }
+                                                    : null,
+                                            })
+                                        }
+                                    />{" "}
+                                    ใช้แบบฟอร์มสำหรับสต๊อกที่นำเข้าใหม่
+                                </label>
+                                {v.delivery_template && (
+                                    <>
+                                        {v.delivery_template.fields.map((field, index) => (
+                                            <div key={index} className="flex flex-wrap items-end gap-2">
+                                                <Field label="คีย์">
+                                                    <Input
+                                                        value={field.key}
+                                                        onChange={(e) =>
+                                                            set(i, {
+                                                                delivery_template: {
+                                                                    ...v.delivery_template!,
+                                                                    fields: v.delivery_template!.fields.map((f, n) =>
+                                                                        n === index ? { ...f, key: e.target.value } : f,
+                                                                    ),
+                                                                },
+                                                            })
+                                                        }
+                                                    />
+                                                </Field>
+                                                <Field label="ชื่อช่อง">
+                                                    <Input
+                                                        value={field.label}
+                                                        onChange={(e) =>
+                                                            set(i, {
+                                                                delivery_template: {
+                                                                    ...v.delivery_template!,
+                                                                    fields: v.delivery_template!.fields.map((f, n) =>
+                                                                        n === index
+                                                                            ? { ...f, label: e.target.value }
+                                                                            : f,
+                                                                    ),
+                                                                },
+                                                            })
+                                                        }
+                                                    />
+                                                </Field>
+                                                <label className="flex items-center gap-2 py-3 text-sm">
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={field.required}
+                                                        onChange={(e) =>
+                                                            set(i, {
+                                                                delivery_template: {
+                                                                    ...v.delivery_template!,
+                                                                    fields: v.delivery_template!.fields.map((f, n) =>
+                                                                        n === index
+                                                                            ? { ...f, required: e.target.checked }
+                                                                            : f,
+                                                                    ),
+                                                                },
+                                                            })
+                                                        }
+                                                    />{" "}
+                                                    บังคับกรอก
+                                                </label>
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    aria-label="ลบช่อง"
+                                                    onClick={() =>
+                                                        set(i, {
+                                                            delivery_template: {
+                                                                ...v.delivery_template!,
+                                                                fields: v.delivery_template!.fields.filter(
+                                                                    (_, n) => n !== index,
+                                                                ),
+                                                            },
+                                                        })
+                                                    }
+                                                >
+                                                    <Trash2 aria-hidden="true" />
+                                                </Button>
+                                            </div>
+                                        ))}
+                                        <Button
+                                            type="button"
+                                            variant="soft"
+                                            size="sm"
+                                            disabled={v.delivery_template.fields.length >= 16}
+                                            onClick={() =>
+                                                set(i, {
+                                                    delivery_template: {
+                                                        ...v.delivery_template!,
+                                                        fields: [
+                                                            ...v.delivery_template!.fields,
+                                                            { key: "", label: "", required: false },
+                                                        ],
+                                                    },
+                                                })
+                                            }
+                                        >
+                                            <Plus aria-hidden="true" /> เพิ่มช่อง
+                                        </Button>
+                                        <Field label="ข้อความคัดลอก">
+                                            <Textarea
+                                                value={v.delivery_template.text}
+                                                maxLength={2000}
+                                                onChange={(e) =>
+                                                    set(i, {
+                                                        delivery_template: {
+                                                            ...v.delivery_template!,
+                                                            text: e.target.value,
+                                                        },
+                                                    })
+                                                }
+                                            />
+                                        </Field>
+                                        <p className="text-xs text-muted-foreground">
+                                            ใส่คีย์ของทุกช่องในวงเล็บคู่ เช่น {"{{email}}"}
+                                        </p>
+                                        <div className="rounded-lg bg-muted p-3">
+                                            <p className="text-sm font-medium">ตัวอย่างที่ลูกค้าคัดลอก</p>
+                                            <pre className="whitespace-pre-wrap break-all font-sans text-sm">
+                                                {v.delivery_template.text.replace(
+                                                    /\{\{([a-z_][a-z0-9_]*)\}\}/g,
+                                                    (tag, key: string) => {
+                                                        const field = v.delivery_template!.fields.find(
+                                                            (f) => f.key === key,
+                                                        );
+                                                        return field ? `[ตัวอย่าง${field.label}]` : tag;
+                                                    },
+                                                )}
+                                            </pre>
+                                        </div>
+                                    </>
+                                )}
+                            </fieldset>
+                        )}
+                        {v.delivery_mode === "provider" && (
+                            <>
+                                <Field label="รหัสแพ็กเกจผู้ให้บริการ">
+                                    <Input
+                                        value={v.provider_sku}
+                                        maxLength={80}
+                                        onChange={(e) => set(i, { provider_sku: e.target.value })}
+                                        placeholder="mock_success"
+                                    />
+                                </Field>
+                                <label className="flex items-center gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        checked={v.provider_requires_server}
+                                        onChange={(e) => set(i, { provider_requires_server: e.target.checked })}
+                                    />{" "}
+                                    ต้องระบุเซิร์ฟเวอร์
+                                </label>
+                            </>
+                        )}
                         {v.delivery_mode !== "inventory" && (
                             <Field label="จำนวนที่ขายได้ (ว่าง = ไม่จำกัด)">
                                 <Input

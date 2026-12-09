@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import TicketForm from "@/components/features/account/ticket-form";
+import CustomerSecretary from "@/components/features/secretary/customer-helper";
 import { PageTitle } from "@/components/ui/states";
 import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
@@ -26,7 +27,10 @@ export default async function SupportPage() {
     return (
         <div className="container-page max-w-2xl pb-10">
             <PageTitle title="แจ้งปัญหา / แจ้งเคลม" subtitle="ทีมงานตอบกลับตามลำดับ ติดตามสถานะได้ที่บัญชีของฉัน" />
-            <TicketForm items={items} />
+            <CustomerSecretary page="/support" />
+            <div id="support-form" className="scroll-mt-24">
+                <TicketForm items={items} />
+            </div>
         </div>
     );
 }

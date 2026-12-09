@@ -67,12 +67,24 @@ export declare const opsService: {
         delivered: number;
         low_stock_threshold: number;
         active: boolean;
+        delivery_template: {
+            fields: {
+                key: string;
+                label: string;
+                required: boolean;
+            }[];
+            text: string;
+        } | null;
     }[]>;
     setStockCounter(actor: Actor | null, variantId: string, value: number | null): Promise<void>;
     voidAvailableStock(actor: Actor | null, variantId: string, count: number): Promise<{
         voided: number;
     }>;
-    orderDetail(actor: Actor | null, id: string): Promise<Record<string, unknown>>;
+    orderDetail(actor: Actor | null, id: string): Promise<{
+        items: {
+            game_delivery: unknown;
+        }[];
+    }>;
     cancelOrder(actor: Actor | null, id: string): Promise<void>;
     resendReceipt(actor: Actor | null, id: string): Promise<void>;
     exportOrders(actor: Actor | null, params: Record<string, unknown>): Promise<string>;

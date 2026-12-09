@@ -10,14 +10,14 @@ import { getPaymentStatus } from "@/app/actions/shop";
 import { Skeleton } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ErrorState, SuccessState } from "@/components/ui/states";
+import { type PaymentInfo, visibleAccounts } from "@/lib/banks";
 import { formatTHB } from "@/lib/validators";
 
+import BankAccounts, { buildSlipNote } from "./bank-accounts";
 import SlipUpload from "./slip-upload";
 
-type Bank = { bank_name: string; account_name: string; account_no: string; promptpay_id?: string };
-
 /** แสดง QR/ข้อมูลโอน และตรวจสถานะทุก 3 วินาทีระหว่างรอจ่าย (หยุดเมื่อจ่ายแล้วหรือหมดเวลา) */
-export default function PaymentStatus({ orderId, bank }: { orderId: string; bank: Bank }) {
+export default function PaymentStatus({ orderId, bank }: { orderId: string; bank: PaymentInfo }) {
     const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ["payment", orderId],
         queryFn: async () => {
@@ -102,22 +102,15 @@ export default function PaymentStatus({ orderId, bank }: { orderId: string; bank
             )}
             {p?.method === "bank_transfer" && (
                 <div className="flex w-full flex-col gap-4 text-left">
-                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl bg-muted/50 p-4 text-sm">
-                        <dt className="text-muted-foreground">ธนาคาร</dt>
-                        <dd>{bank.bank_name}</dd>
-                        <dt className="text-muted-foreground">ชื่อบัญชี</dt>
-                        <dd>{bank.account_name}</dd>
-                        <dt className="text-muted-foreground">เลขบัญชี</dt>
-                        <dd className="font-medium tabular-nums">{bank.account_no}</dd>
-                        {bank.promptpay_id && (
-                            <>
-                                <dt className="text-muted-foreground">พร้อมเพย์</dt>
-                                <dd className="font-medium tabular-nums">{bank.promptpay_id}</dd>
-                            </>
-                        )}
-                        <dt className="text-muted-foreground">ยอดที่ต้องโอน</dt>
-                        <dd className="font-semibold text-primary">{formatTHB(data.amount_satang)} (ตรงทุกสตางค์)</dd>
-                    </dl>
+                    <p className="flex items-baseline justify-between gap-3 rounded-xl bg-pastel-peach/60 px-4 py-3 text-sm">
+                        <span className="text-muted-foreground">ยอดที่ต้องโอน</span>
+                        <span className="font-semibold text-primary">{formatTHB(data.amount_satang)} (ตรงทุกสตางค์)</span>
+                    </p>
+                    {/* บัญชีรับโอน + ปุ่มคัดลอก + โน้ตสลิป → ตั้งค่าที่หลังบ้าน /admin/settings/payment_info */}
+                    <BankAccounts
+                        accounts={visibleAccounts(bank)}
+                        slipNote={buildSlipNote(bank.slip_note, bank.slip_note_order_no, data.order_no)}
+                    />
                     <SlipUpload paymentId={p.id} amountSatang={data.amount_satang} orderId={orderId} />
                 </div>
             )}

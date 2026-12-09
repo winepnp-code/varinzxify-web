@@ -3,246 +3,111 @@
 import { useEffect, useRef } from "react";
 
 import type { EffectKey } from "./effects-data";
+import { paintParticle } from "./particle-art";
 
-/**
- * วาดเอฟเฟคบน canvas เดียวทั้งหน้า (ไม่บังการคลิก) — เบา: จำกัดจำนวนอนุภาค หยุดเมื่อสลับแท็บ
- * ผู้ใช้ที่ตั้งค่าลดการเคลื่อนไหว (prefers-reduced-motion) จะไม่เห็นเอฟเฟค
- */
-interface P {
+interface Particle {
     x: number;
     y: number;
     vx: number;
     vy: number;
-    r: number;
-    rot: number;
-    vr: number;
-    life: number;
-    max: number;
-    glyph?: string;
-    color?: string;
-    phase: number;
+    radius: number;
+    angle: number;
+    spin: number;
+    age: number;
+    lifetime: number;
 }
 
-const rand = (a: number, b: number) => a + Math.random() * (b - a);
-const pick = <T,>(xs: readonly T[]) => xs[Math.floor(Math.random() * xs.length)]!;
-const CONFETTI = ["#f472b6", "#a78bfa", "#60a5fa", "#34d399", "#fbbf24", "#fb7185"];
-const FIREWORK = ["#fde047", "#f472b6", "#60a5fa", "#4ade80", "#f97316", "#c084fc"];
+const random = (min: number, max: number) => min + Math.random() * (max - min);
+const motion: Record<EffectKey, { count: number; speed: number; size: number }> = {
+    snow: { count: 44, speed: 0.7, size: 6 },
+    sakura: { count: 28, speed: 1, size: 11 },
+    hearts: { count: 22, speed: -0.8, size: 10 },
+    lanterns: { count: 19, speed: -0.5, size: 14 },
+    water: { count: 35, speed: 4, size: 7 },
+    krathong: { count: 18, speed: -0.45, size: 13 },
+    halloween: { count: 18, speed: 0.75, size: 12 },
+    confetti: { count: 40, speed: 1.6, size: 7 },
+    stars: { count: 28, speed: 0, size: 7 },
+    fireworks: { count: 0, speed: 0, size: 4 },
+};
 
-interface Spec {
-    count: number;
-    spawn: (w: number, h: number, initial: boolean) => P;
-    draw: (ctx: CanvasRenderingContext2D, p: P, t: number) => void;
-}
-
-const base = (o: Partial<P>): P => ({
-    x: 0,
-    y: 0,
-    vx: 0,
-    vy: 0,
-    r: 10,
-    rot: 0,
-    vr: 0,
-    life: 0,
-    max: Infinity,
-    phase: Math.random() * Math.PI * 2,
-    ...o,
-});
-
-const fall =
-    (glyphs: readonly string[], size: [number, number], speed: [number, number], sway = 0.6) =>
-    (w: number, h: number, initial: boolean): P =>
-        base({
-            x: rand(0, w),
-            y: initial ? rand(-h, h) : rand(-60, -20),
-            vx: rand(-sway, sway),
-            vy: rand(speed[0], speed[1]),
-            r: rand(size[0], size[1]),
-            vr: rand(-0.02, 0.02),
-            glyph: pick(glyphs),
-        });
-
-const rise =
-    (glyphs: readonly string[], size: [number, number], speed: [number, number]) =>
-    (w: number, h: number, initial: boolean): P =>
-        base({
-            x: rand(0, w),
-            y: initial ? rand(0, h * 1.5) : h + rand(20, 60),
-            vx: rand(-0.3, 0.3),
-            vy: -rand(speed[0], speed[1]),
-            r: rand(size[0], size[1]),
-            glyph: pick(glyphs),
-        });
-
-const drawGlyph = (ctx: CanvasRenderingContext2D, p: P, t: number, alpha = 0.9) => {
+function draw(ctx: CanvasRenderingContext2D, effect: EffectKey, p: Particle, time: number) {
+    const progress = Math.min(1, p.age / p.lifetime);
     ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(p.x + Math.sin(t / 900 + p.phase) * 12, p.y);
-    ctx.rotate(p.rot);
-    ctx.font = `${p.r * 2}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(p.glyph ?? "•", 0, 0);
+    if (effect === "fireworks") {
+        ctx.translate(p.x, p.y);
+        ctx.rotate(Math.atan2(p.vy, p.vx) + Math.PI / 4);
+        ctx.globalAlpha = 1 - progress;
+    } else {
+        ctx.translate(p.x + Math.sin(time / 900 + p.x) * 8, p.y);
+        ctx.rotate(p.angle);
+        ctx.globalAlpha = effect === "stars" ? Math.sin(progress * Math.PI) : 0.85;
+    }
+    paintParticle(ctx, effect, p.radius);
     ctx.restore();
-};
+}
 
-const SPECS: Record<EffectKey, Spec> = {
-    snow: {
-        count: 60,
-        spawn: (w, h, i) => ({ ...fall(["•"], [1.5, 4], [0.4, 1.4], 0.4)(w, h, i), color: "#ffffff" }),
-        draw: (ctx, p, t) => {
-            ctx.beginPath();
-            ctx.fillStyle = "rgba(255,255,255,0.9)";
-            ctx.shadowColor = "rgba(160,190,230,0.9)";
-            ctx.shadowBlur = 4;
-            ctx.arc(p.x + Math.sin(t / 1200 + p.phase) * 18, p.y, p.r, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.shadowBlur = 0;
-        },
-    },
-    sakura: {
-        count: 28,
-        spawn: (w, h, i) => ({ ...fall(["🌸"], [7, 12], [0.6, 1.4], 1)(w, h, i), vr: rand(-0.03, 0.03) }),
-        draw: (ctx, p, t) => drawGlyph(ctx, p, t, 0.85),
-    },
-    hearts: {
-        count: 22,
-        spawn: rise(["💖", "💗", "💕", "❤️"], [7, 13], [0.5, 1.3]),
-        draw: (ctx, p, t) => drawGlyph(ctx, p, t, 0.8),
-    },
-    lanterns: {
-        count: 22,
-        spawn: (w, h, i) =>
-            Math.random() < 0.5
-                ? fall(["🪙", "🧧"], [7, 11], [0.8, 1.8], 0.3)(w, h, i)
-                : rise(["🏮"], [10, 15], [0.3, 0.7])(w, h, i),
-        draw: (ctx, p, t) => drawGlyph(ctx, p, t, 0.9),
-    },
-    water: {
-        count: 45,
-        spawn: (w, h, i) => base({ ...fall(["💧"], [2, 4], [5, 9], 0)(w, h, i), vx: rand(-1.5, -0.5) }),
-        draw: (ctx, p) => {
-            ctx.strokeStyle = "rgba(96,165,250,0.6)";
-            ctx.lineWidth = p.r / 1.5;
-            ctx.lineCap = "round";
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(p.x - p.vx * 3, p.y - p.vy * 2.2);
-            ctx.stroke();
-        },
-    },
-    krathong: {
-        count: 18,
-        spawn: (w, h, i) => rise(["🏮", "✨", "🪷"], [8, 13], [0.25, 0.6])(w, h, i),
-        draw: (ctx, p, t) => drawGlyph(ctx, p, t, 0.85),
-    },
-    halloween: {
-        count: 16,
-        spawn: (w, h, i) =>
-            base({
-                ...fall(["🦇", "🎃", "👻", "🕸️"], [9, 14], [0.4, 1], 1.2)(w, h, i),
-                vx: rand(-1.2, 1.2),
-            }),
-        draw: (ctx, p, t) => drawGlyph(ctx, p, t, 0.85),
-    },
-    confetti: {
-        count: 55,
-        spawn: (w, h, i) => ({
-            ...fall(["▮"], [3, 6], [1.2, 2.6], 1)(w, h, i),
-            color: pick(CONFETTI),
-            vr: rand(-0.12, 0.12),
-        }),
-        draw: (ctx, p) => {
-            ctx.save();
-            ctx.translate(p.x, p.y);
-            ctx.rotate(p.rot);
-            ctx.fillStyle = p.color!;
-            ctx.globalAlpha = 0.85;
-            ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
-            ctx.restore();
-        },
-    },
-    stars: {
-        count: 35,
-        spawn: (w, h) => base({ x: rand(0, w), y: rand(0, h), r: rand(1, 2.6), vy: 0, max: rand(180, 420) }),
-        draw: (ctx, p) => {
-            const a = Math.sin((p.life / p.max) * Math.PI);
-            ctx.fillStyle = `rgba(250,220,120,${a * 0.9})`;
-            ctx.beginPath();
-            for (let k = 0; k < 4; k++) {
-                const ang = (k * Math.PI) / 2;
-                ctx.moveTo(p.x, p.y);
-                ctx.lineTo(p.x + Math.cos(ang) * p.r * 3, p.y + Math.sin(ang) * p.r * 3);
-            }
-            ctx.strokeStyle = ctx.fillStyle;
-            ctx.lineWidth = 1;
-            ctx.stroke();
-            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fill();
-        },
-    },
-    // พลุ: จุดระเบิดเป็นประกาย (สร้างเป็นชุดในลูปด้านล่าง)
-    fireworks: {
-        count: 0,
-        spawn: () => base({}),
-        draw: (ctx, p) => {
-            const a = 1 - p.life / p.max;
-            ctx.fillStyle = p.color!;
-            ctx.globalAlpha = Math.max(0, a);
-            ctx.beginPath();
-            ctx.arc(p.x, p.y, p.r * a + 0.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.globalAlpha = 1;
-        },
-    },
-};
-
-export default function FestiveCanvas({ effect }: { effect: EffectKey }) {
+export default function FestiveCanvas({ effect, preview = false }: { effect: EffectKey; preview?: boolean }) {
     const ref = useRef<HTMLCanvasElement>(null);
 
     useEffect(() => {
         const canvas = ref.current;
-        if (!canvas) return;
-        if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) return;
-        const spec = SPECS[effect];
+        const ctx = canvas?.getContext("2d");
+        if (!canvas || !ctx) return;
+
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
         const mobile = window.matchMedia("(max-width: 640px)").matches;
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const spec = motion[effect];
+        const count = Math.round(spec.count * (preview ? 0.45 : mobile ? 0.55 : 1));
         let w = 0;
         let h = 0;
-        const resize = () => {
-            w = window.innerWidth;
-            h = window.innerHeight;
-            canvas.width = w * dpr;
-            canvas.height = h * dpr;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        };
-        resize();
-        const count = Math.round(spec.count * (mobile ? 0.55 : 1));
-        let parts: P[] = Array.from({ length: count }, () => spec.spawn(w, h, true));
-        let raf = 0;
+        let particles: Particle[] = [];
+        let frameId = 0;
         let last = performance.now();
         let nextBurst = 0;
 
+        const spawn = (initial: boolean): Particle => ({
+            x: random(0, w),
+            y: initial || spec.speed === 0 ? random(0, h) : spec.speed < 0 ? h + 20 : -20,
+            vx: spec.speed === 0 ? 0 : random(-0.38, 0.38),
+            vy: spec.speed * random(0.6, 1.4),
+            radius: spec.size * random(0.6, 1.3),
+            angle: random(-0.5, 0.5),
+            spin: random(-0.022, 0.022),
+            age: 0,
+            lifetime: effect === "stars" ? random(140, 300) : Infinity,
+        });
+
         const burst = () => {
-            const cx = rand(w * 0.15, w * 0.85);
-            const cy = rand(h * 0.12, h * 0.45);
-            const color = pick(FIREWORK);
-            const n = mobile ? 26 : 42;
-            for (let k = 0; k < n; k++) {
-                const ang = (k / n) * Math.PI * 2;
-                const sp = rand(1.5, 3.6);
-                parts.push(
-                    base({
-                        x: cx,
-                        y: cy,
-                        vx: Math.cos(ang) * sp,
-                        vy: Math.sin(ang) * sp,
-                        r: 2.4,
-                        max: rand(55, 85),
-                        color,
-                    }),
-                );
+            const x = random(w * 0.15, w * 0.85);
+            const y = random(h * 0.2, h * 0.55);
+            const rays = mobile || preview ? 22 : 36;
+            for (let i = 0; i < rays; i++) {
+                const angle = (i / rays) * 2 * Math.PI;
+                const speed = random(1.3, 3.4) * (preview ? 0.55 : 1);
+                particles.push({
+                    ...spawn(false),
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    lifetime: random(40, 70),
+                });
+            }
+        };
+
+        const resize = () => {
+            const ratio = Math.min(window.devicePixelRatio || 1, 2);
+            w = canvas.clientWidth;
+            h = canvas.clientHeight;
+            canvas.width = w * ratio;
+            canvas.height = h * ratio;
+            ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+            particles = Array.from({ length: count }, () => spawn(true));
+            if (reducedMotion.matches && preview) {
+                ctx.translate(w / 2, h / 2);
+                paintParticle(ctx, effect, 28);
+                ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
             }
         };
 
@@ -250,47 +115,59 @@ export default function FestiveCanvas({ effect }: { effect: EffectKey }) {
             const dt = Math.min(3, (now - last) / 16.67);
             last = now;
             ctx.clearRect(0, 0, w, h);
-            if (effect === "fireworks" && now > nextBurst) {
+            if (effect === "fireworks" && now >= nextBurst) {
                 burst();
-                nextBurst = now + rand(700, 1600);
+                nextBurst = now + random(850, 1500);
             }
-            for (const p of parts) {
-                p.life += dt;
+            for (const p of particles) {
+                p.age += dt;
                 p.x += p.vx * dt;
                 p.y += p.vy * dt;
-                p.rot += p.vr * dt;
-                if (effect === "fireworks") {
-                    p.vy += 0.035 * dt;
-                    p.vx *= 0.985;
-                    p.vy *= 0.985;
-                }
-                spec.draw(ctx, p, now);
+                p.angle += p.spin * dt;
+                if (effect === "fireworks") p.vy += 0.025 * dt;
+                draw(ctx, effect, p, now);
             }
-            parts = parts.filter((p) => {
-                if (p.life > p.max) return false;
-                const out = p.y > h + 80 || p.y < -100 || p.x < -100 || p.x > w + 100;
-                return !out;
-            });
-            while (parts.length < count) parts.push(spec.spawn(w, h, false));
-            raf = requestAnimationFrame(frame);
+            particles = particles.filter(
+                (p) => p.age < p.lifetime && p.y >= -65 && p.y <= h + 65 && p.x >= -65 && p.x <= w + 65,
+            );
+            while (particles.length < count) particles.push(spawn(false));
+            frameId = requestAnimationFrame(frame);
         };
 
-        const onVisibility = () => {
-            cancelAnimationFrame(raf);
-            if (!document.hidden) {
+        const syncAnimation = () => {
+            cancelAnimationFrame(frameId);
+            if (!document.hidden && !reducedMotion.matches) {
                 last = performance.now();
-                raf = requestAnimationFrame(frame);
+                frameId = requestAnimationFrame(frame);
             }
         };
-        raf = requestAnimationFrame(frame);
-        window.addEventListener("resize", resize);
-        document.addEventListener("visibilitychange", onVisibility);
-        return () => {
-            cancelAnimationFrame(raf);
-            window.removeEventListener("resize", resize);
-            document.removeEventListener("visibilitychange", onVisibility);
+        const onMotionChange = () => {
+            resize();
+            syncAnimation();
         };
-    }, [effect]);
+        resize();
+        syncAnimation();
+        const resizeObserver = new ResizeObserver(resize);
+        resizeObserver.observe(canvas);
+        document.addEventListener("visibilitychange", syncAnimation);
+        reducedMotion.addEventListener("change", onMotionChange);
+        return () => {
+            cancelAnimationFrame(frameId);
+            resizeObserver.disconnect();
+            document.removeEventListener("visibilitychange", syncAnimation);
+            reducedMotion.removeEventListener("change", onMotionChange);
+        };
+    }, [effect, preview]);
 
-    return <canvas ref={ref} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[45] size-full" />;
+    return (
+        <canvas
+            ref={ref}
+            aria-hidden="true"
+            className={
+                preview
+                    ? "pointer-events-none absolute inset-0 size-full"
+                    : "pointer-events-none fixed inset-0 z-[45] size-full"
+            }
+        />
+    );
 }

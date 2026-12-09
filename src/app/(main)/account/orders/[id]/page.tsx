@@ -6,6 +6,7 @@ import { ORDER_STATUS } from "@/components/features/account/order-list";
 import RevealDelivery from "@/components/features/account/reveal-delivery";
 import ReviewForm from "@/components/features/account/review-form";
 import TaxInvoiceForm from "@/components/features/account/tax-invoice-form";
+import AutoRefresh from "@/components/features/admin/auto-refresh";
 import { Badge } from "@/components/ui/badge";
 import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
@@ -27,6 +28,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
             <header className="flex flex-wrap items-center gap-3">
                 <h1 className="text-3xl">{order.order_no}</h1>
                 <Badge tone={s.tone}>{s.label}</Badge>
+                {order.status === "processing" &&
+                    order.items.some(
+                        (item) =>
+                            item.game_delivery?.status === "queued" || item.game_delivery?.status === "processing",
+                    ) && <AutoRefresh seconds={10} label="รีเฟรชสถานะเติมเกม" />}
             </header>
             {order.status === "pending" && (
                 <Link
@@ -46,7 +52,20 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                             <b>{formatTHB(i.unit_price_satang * i.quantity)}</b>
                         </div>
                         {i.player_uid && <p className="text-sm text-muted-foreground">UID {i.player_uid}</p>}
-                        {i.delivered_at ? (
+                        {i.player_server && <p className="text-sm text-muted-foreground">เซิร์ฟเวอร์ {i.player_server}</p>}
+                        {i.delivery_mode_snapshot === "provider" ? (
+                            <p className="rounded-lg bg-muted p-3 text-sm">
+                                {i.delivered_at
+                                    ? "เติมเกมสำเร็จ"
+                                    : i.game_delivery?.status === "review"
+                                      ? "ทีมงานกำลังตรวจสอบรายการเติมเกม"
+                                      : !order.paid_at
+                                        ? "รอชำระเงิน"
+                                        : order.status === "processing" || order.status === "paid"
+                                          ? "กำลังเติมเกม"
+                                          : s.label}
+                            </p>
+                        ) : i.delivered_at ? (
                             <RevealDelivery orderItemId={i.id} />
                         ) : order.paid_at ? (
                             <WaitingNote

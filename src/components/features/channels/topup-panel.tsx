@@ -1,0 +1,73 @@
+import Link from "next/link";
+
+import WalletOnlineTopup from "@/components/features/account/wallet-online-topup";
+import WalletTopup from "@/components/features/account/wallet-topup";
+import { accountApi } from "@/lib/api/endpoints";
+import { visibleAccounts } from "@/lib/banks";
+import { getSettings } from "@/lib/data";
+import { formatTHB } from "@/lib/validators";
+
+/**
+ * เนื้อหาหน้าเติมเงิน (ใช้ร่วม 2 หน้า):
+ *   - /topup                   ช่องทางขาย "เติมเงิน" แยกหน้า (app/(main)/topup/page.tsx)
+ *   - /account/wallet/topup    ในหน้าบัญชี + หน้ากลับมาจากผู้ให้บริการชำระเงิน (?charge=)
+ * ข้อมูล: ยอดเงิน → API GET /wallet · ช่องทางอัตโนมัติ → GET /wallet/topups/methods (varinzxify-api/src/modules/wallet)
+ * บัญชีรับโอน: ค่าตั้ง payment_info (หลังบ้าน → ข้อมูลรับชำระเงิน)
+ * ผู้เรียกต้องเช็คการเข้าระบบ (requireActor) ก่อน
+ */
+export async function TopupPanel({ charge }: { charge?: string }) {
+    const [settings, wallet, methods] = await Promise.all([
+        getSettings(),
+        accountApi.wallet(),
+        accountApi.topupMethods(),
+    ]);
+    const pay = settings.payment_info;
+    const accounts = pay?.bank_transfer === false || !pay ? [] : visibleAccounts(pay);
+    const activeCharge = typeof charge === "string" && /^[0-9a-f-]{36}$/i.test(charge) ? charge : undefined;
+
+    return (
+        <div className="space-y-5">
+            <p className="text-sm text-muted-foreground">
+                ยอดคงเหลือ <strong className="text-foreground">{formatTHB(wallet.balance_satang)}</strong>
+            </p>
+            {/* เติมอัตโนมัติ PromptPay / TrueMoney → wallet-online-topup.tsx */}
+            {(methods.promptpay || methods.truemoney || activeCharge) && (
+                <WalletOnlineTopup key={activeCharge ?? "new"} enabled={methods} charge={activeCharge} />
+            )}
+            {/* โอนเข้าบัญชี + แนบสลิป (แอดมินตรวจ/ตรวจอัตโนมัติ) → wallet-topup.tsx */}
+            {accounts.length > 0 && !activeCharge && (
+                <WalletTopup accounts={accounts} slipNote={pay.slip_note?.trim()} />
+            )}
+            {!activeCharge && !methods.promptpay && !methods.truemoney && accounts.length === 0 && (
+                <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+                    ยังไม่มีช่องทางเติมเงินที่เปิดใช้งาน
+                </p>
+            )}
+            {wallet.gateway_topups.length > 0 && !activeCharge && (
+                <section className="rounded-2xl border border-border bg-card p-5">
+                    <h2 className="mb-3 text-lg">รายการเติมเงินอัตโนมัติล่าสุด</h2>
+                    <ul className="divide-y divide-border text-sm">
+                        {wallet.gateway_topups.map((item) => (
+                            <li key={item.id} className="flex flex-wrap justify-between gap-2 py-2">
+                                <span>
+                                    {item.method === "promptpay" ? "PromptPay" : "TrueMoney"} ·{" "}
+                                    {formatTHB(item.amount_satang)}
+                                </span>
+                                {item.status === "pending" ? (
+                                    <Link
+                                        className="text-primary hover:underline"
+                                        href={`/account/wallet/topup?charge=${item.id}`}
+                                    >
+                                        ตรวจสถานะ
+                                    </Link>
+                                ) : (
+                                    <span>{item.status === "approved" ? "สำเร็จ" : "ไม่สำเร็จ"}</span>
+                                )}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+        </div>
+    );
+}

@@ -1,5 +1,6 @@
 import type { HomeSectionKey, SiteSection } from '../../../database';
-import type { CONTACT_TYPES, EFFECTS, MOTION_LEVELS, TOAST_POSITIONS } from '../dtos/settings.dto';
+import type { ChannelKey } from '../../channels/channel.registry';
+import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, MOTION_LEVELS, MENU_ICONS, MENU_MOTIONS, TOAST_POSITIONS } from '../dtos/settings.dto';
 export type ToastPosition = (typeof TOAST_POSITIONS)[number];
 export type MotionLevel = (typeof MOTION_LEVELS)[number];
 /** หน้าตา & การเคลื่อนไหว (ดู settingSchemas.ui) */
@@ -8,9 +9,17 @@ export interface UiSettings {
     toast_position: ToastPosition;
     toast_duration: number;
     motion: MotionLevel;
+    button_effect: (typeof BUTTON_EFFECTS)[number];
+    check_effect: (typeof CHECK_EFFECTS)[number];
+    menu_icon: (typeof MENU_ICONS)[number];
+    menu_motion: (typeof MENU_MOTIONS)[number];
     route_progress: boolean;
     overlay_blur: boolean;
 }
+/** ช่องทางขาย / โหมดหน้าเว็บ (ดู settingSchemas.channels และ modules/channels/channel.registry.ts) */
+export type ChannelSettings = {
+    home: ChannelKey;
+} & Partial<Record<ChannelKey, boolean>>;
 /** ดันสินค้าค้างสต๊อก (ดู settingSchemas.stock_push) */
 export interface StockPushSettings {
     enabled: boolean;
@@ -22,6 +31,15 @@ export interface StockPushSettings {
     max_items: number;
 }
 export type ContactType = (typeof CONTACT_TYPES)[number];
+export type BankCode = (typeof BANK_CODES)[number];
+/** บัญชีรับโอนหนึ่งบัญชี (ดู settingSchemas.payment_info.accounts) */
+export interface PaymentAccount {
+    bank: BankCode;
+    account_name: string;
+    account_no: string;
+    note: string;
+    enabled: boolean;
+}
 export type EffectKey = (typeof EFFECTS)[number];
 export interface ContactChannel {
     type: ContactType;
@@ -59,6 +77,7 @@ export interface StoreSettings {
     effects?: {
         enabled: boolean;
         allow_customer: boolean;
+        manual_effect?: EffectKey | null;
         schedule: {
             effect: EffectKey;
             from: string;
@@ -68,6 +87,7 @@ export interface StoreSettings {
     };
     ui?: UiSettings;
     stock_push?: StockPushSettings;
+    channels?: ChannelSettings;
     payment_info: {
         bank_name: string;
         account_name: string;
@@ -76,6 +96,9 @@ export interface StoreSettings {
         promptpay: boolean;
         truemoney: boolean;
         bank_transfer: boolean;
+        accounts?: PaymentAccount[];
+        slip_note?: string;
+        slip_note_order_no?: boolean;
     };
     star_rules: {
         satang_per_star: number;

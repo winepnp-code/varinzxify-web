@@ -1,0 +1,146 @@
+@layer components {
+    .vz-ld-atom > i {
+        inset: 18% 7%;
+        border: max(1px, calc(var(--ld-s) / 25)) solid var(--ld-b);
+        border-radius: 50%;
+        rotate: calc(var(--i) * 60deg);
+        animation: vz-atomic calc(1.8s * var(--ld-t)) ease-in-out infinite;
+        animation-delay: calc(var(--i) * -240ms);
+    }
+    .vz-ld-atom > i::before {
+        content: "";
+        position: absolute;
+        inset: 40% auto auto -4%;
+        width: 17%;
+        aspect-ratio: 1;
+        background: var(--ld-a);
+        border-radius: 50%;
+    }
+    @keyframes vz-atomic {
+        50% {
+            transform: rotate(180deg) scale(0.75);
+        }
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .vz-ld-radar > i {
+        border-radius: 50%;
+    }
+    .vz-ld-radar > i:nth-child(1) {
+        inset: 8%;
+        border: 1px solid var(--ld-b);
+    }
+    .vz-ld-radar > i:nth-child(2) {
+        inset: 24%;
+        border: 1px solid var(--ld-b);
+    }
+    .vz-ld-radar > i:last-child {
+        inset: 9%;
+        background: conic-gradient(from 45deg, transparent 65%, var(--ld-a));
+        animation: vz-spin calc(1.6s * var(--ld-t)) linear infinite;
+    }
+
+    .vz-ld-helix > i {
+        inset: calc(9% + var(--i) * 14%) 18% auto;
+        height: 1px;
+        background: var(--ld-b);
+        animation: vz-helix calc(1.4s * var(--ld-t)) ease-in-out infinite;
+        animation-delay: calc(var(--i) * -140ms);
+    }
+    .vz-ld-helix > i::before,
+    .vz-ld-helix > i::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        translate: 0 -50%;
+        width: 18%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--ld-a);
+    }
+    .vz-ld-helix > i::after {
+        right: 0;
+        background: var(--ld-b);
+    }
+    @keyframes vz-helix {
+        50% {
+            transform: scaleX(-0.65);
+            opacity: 0.35;
+        }
+    }
+
+    .vz-ld-radial > i {
+        inset: 6% 47% 71%;
+        border-radius: 2rem;
+        background: var(--ld-a);
+        transform-origin: 50% 190%;
+        rotate: calc(var(--i) * 30deg);
+        animation: vz-radial-fade calc(1.2s * var(--ld-t)) linear infinite;
+        animation-delay: calc((var(--i) - 12) * 100ms * var(--ld-t));
+    }
+    @keyframes vz-radial-fade {
+        from {
+            opacity: 1;
+        }
+        to {
+            opacity: 0.2;
+        }
+    }
+
+    .vz-ld-nebula > i {
+        inset: calc(9% + var(--i) * 12%);
+        border: max(1px, calc(var(--ld-s) / 23)) solid transparent;
+        border-top-color: var(--ld-a);
+        border-right-color: var(--ld-b);
+        border-radius: 50%;
+        animation: vz-spin calc((1s + var(--i) * 330ms) * var(--ld-t)) linear infinite;
+    }
+    .vz-ld-nebula > i:nth-child(2) {
+        animation-direction: reverse;
+    }
+
+    .vz-ld-triangle > i {
+        width: 24%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: var(--ld-a);
+        animation: vz-breathe calc(1.2s * var(--ld-t)) ease-in-out infinite;
+        animation-delay: calc(var(--i) * -170ms);
+    }
+    .vz-ld-triangle > i:first-child {
+        top: 16%;
+        left: 38%;
+        background: var(--ld-b);
+    }
+    .vz-ld-triangle > i:nth-child(2) {
+        left: 16%;
+        bottom: 16%;
+    }
+    .vz-ld-triangle > i:last-child {
+        right: 16%;
+        bottom: 16%;
+    }
+
+    .vz-ld-signal > i {
+        left: calc(9% + var(--i) * 17%);
+        width: 12%;
+        bottom: 19%;
+        height: calc(19% + var(--i) * 10%);
+        border-radius: 1rem;
+        background: var(--ld-a);
+        transform-origin: bottom;
+        animation: vz-signal calc(0.85s * var(--ld-t)) ease-in-out alternate infinite;
+        animation-delay: calc(var(--i) * -110ms);
+    }
+    @keyframes vz-signal {
+        0% {
+            scale: 1 0.32;
+            opacity: 0.4;
+        }
+        to {
+            scale: 1 1;
+        }
+    }
+}

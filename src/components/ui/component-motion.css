@@ -1,0 +1,310 @@
+@layer components {
+    :where([data-button-effect]) {
+        --vz-button-rise: 0px;
+        --vz-button-press: 0.98;
+        --vz-button-icon-x: 0px;
+        --vz-button-hover-filter: none;
+        --vz-button-glare-size: 0%;
+        --vz-button-glare: none;
+        --vz-button-trace: transparent;
+    }
+    :where([data-button-effect="lift"]) {
+        --vz-button-rise: -3px;
+        --vz-button-hover-filter: drop-shadow(0 4px 5px color-mix(in srgb, var(--primary) 26%, transparent));
+    }
+    :where([data-button-effect="shine"]) {
+        --vz-button-glare-size: 42%;
+        --vz-button-glare: "";
+    }
+    :where([data-button-effect="press"]) {
+        --vz-button-press: 0.93;
+    }
+    :where([data-button-effect="trace"]) {
+        --vz-button-trace: var(--primary);
+    }
+    :where([data-button-effect="icon"]) {
+        --vz-button-icon-x: 4px;
+    }
+    :where([data-button-effect="tint"]) {
+        --vz-button-hover-filter: brightness(1.12) saturate(1.15);
+    }
+    :where([data-button-effect="pulse"]) {
+        --vz-button-rise: -2px;
+        --vz-button-hover-filter: drop-shadow(0 0 8px color-mix(in srgb, var(--primary) 42%, transparent));
+    }
+
+    .vz-action {
+        position: relative;
+    }
+    .vz-action > svg {
+        transition: translate 180ms ease;
+    }
+    .vz-action:enabled:active,
+    a.vz-action:not([aria-disabled="true"]):active {
+        scale: var(--vz-button-press, 0.98);
+    }
+
+    .vz-action:not(:disabled):not([aria-disabled="true"])::after {
+        content: var(--vz-button-glare, none);
+        pointer-events: none;
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        background: linear-gradient(115deg, transparent, #fff6, transparent) no-repeat;
+        background-size: var(--vz-button-glare-size, 0%) 100%;
+        background-position: -70% 0;
+        transition: background-position 440ms ease;
+    }
+
+    @media (hover: hover) {
+        .vz-action:not(:disabled):not([aria-disabled="true"]):hover {
+            translate: 0 var(--vz-button-rise, 0px);
+            filter: var(--vz-button-hover-filter, none);
+            outline: 1px solid var(--vz-button-trace, transparent);
+            outline-offset: 2px;
+        }
+        .vz-action:not(:disabled):not([aria-disabled="true"]):hover > svg {
+            translate: var(--vz-button-icon-x, 0px) 0;
+        }
+        .vz-action:not(:disabled):not([aria-disabled="true"]):hover::after {
+            background-position: 165% 0;
+        }
+    }
+    .vz-action:not(:disabled):not([aria-disabled="true"]):focus-visible > svg {
+        translate: var(--vz-button-icon-x, 0px) 0;
+    }
+    .vz-action:not(:disabled):not([aria-disabled="true"]):is(:active, :focus-visible)::after {
+        background-position: 165% 0;
+    }
+    .vz-action[data-button-demo][aria-pressed="true"] {
+        translate: 0 var(--vz-button-rise, 0px);
+        scale: var(--vz-button-press, 0.98);
+        filter: var(--vz-button-hover-filter, none);
+        outline: 1px solid var(--vz-button-trace, transparent);
+        outline-offset: 2px;
+    }
+    .vz-action[data-button-demo][aria-pressed="true"] > svg {
+        translate: var(--vz-button-icon-x, 0px) 0;
+    }
+    .vz-action[data-button-demo][aria-pressed="true"]::after {
+        background-position: 165% 0;
+    }
+
+    :is(
+        html[data-check-effect]:not([data-check-effect="native"])
+            :where(input[type="checkbox"]:not([role="switch"]):not(.sr-only):not([data-preview-check])),
+        input[data-preview-check]:not([data-preview-check="native"])
+    ) {
+        appearance: none;
+        display: inline-grid;
+        flex-shrink: 0;
+        place-content: center;
+        inline-size: 1rem;
+        block-size: 1rem;
+        vertical-align: middle;
+        border: 1.5px solid var(--muted-foreground);
+        border-radius: 0.23rem;
+        background: var(--background);
+        color: var(--primary-foreground);
+        transition:
+            background-color 150ms ease,
+            border-color 150ms ease;
+    }
+    :is(
+        html[data-check-effect="rounded"]
+            :where(input[type="checkbox"]:not([role="switch"]):not(.sr-only):not([data-preview-check])),
+        input[data-preview-check="rounded"]
+    ) {
+        border-radius: 50%;
+    }
+    :is(
+        html[data-check-effect]:not([data-check-effect="native"])
+            :where(input[type="checkbox"]:not([role="switch"]):not(.sr-only):not([data-preview-check])),
+        input[data-preview-check]:not([data-preview-check="native"])
+    ):checked {
+        background: var(--primary);
+        border-color: var(--primary);
+    }
+    :is(
+        html[data-check-effect="outline"]
+            :where(input[type="checkbox"]:not([role="switch"]):not(.sr-only):not([data-preview-check])),
+        input[data-preview-check="outline"]
+    ):checked {
+        background: var(--background);
+        color: var(--primary);
+    }
+    :is(
+            html[data-check-effect]:not([data-check-effect="native"])
+                :where(input[type="checkbox"]:not([role="switch"]):not(.sr-only):not([data-preview-check])),
+            input[data-preview-check]:not([data-preview-check="native"])
+        ):is(:checked, :indeterminate)::before {
+        content: "";
+        width: 0.67rem;
+        height: 0.67rem;
+        background: currentColor;
+        clip-path: polygon(13% 50%, 36% 70%, 85% 19%, 97% 32%, 38% 93%, 0% 63%);
+    }
+    :is(
+            html[data-check-effect]:not([data-check-effect="native"])
+                :where(input[type="checkbox"]:not([role="switch"]):not(.sr-only):not([data-preview-check])),
+            input[data-preview-check]:not([data-preview-check="native"])
+        ):indeterminate::before {
+        clip-path: inset(40% 9%);
+        background: var(--primary);
+    }
+    :is(
+        html[data-check-effect]:not([data-check-effect="native"])
+            :where(input[type="checkbox"]:not([role="switch"]):not(.sr-only):not([data-preview-check])),
+        input[data-preview-check]:not([data-preview-check="native"])
+    ):focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 3px;
+    }
+    :is(
+            html[data-check-effect="bounce"]
+                :where(input[type="checkbox"]:not([role="switch"]):not(.sr-only):not([data-preview-check])),
+            input[data-preview-check="bounce"]
+        ):checked::before {
+        animation: vz-check-pop 250ms ease-out;
+    }
+    :is(
+        html[data-check-effect]:not([data-check-effect="native"])
+            :where(input[type="checkbox"]:not([role="switch"]):not(.sr-only):not([data-preview-check])),
+        input[data-preview-check]:not([data-preview-check="native"])
+    ):disabled {
+        opacity: 0.55;
+    }
+    @keyframes vz-check-pop {
+        0% {
+            scale: 0.5;
+        }
+        60% {
+            scale: 1.22;
+        }
+    }
+
+    .vz-menu-icon {
+        position: relative;
+        width: 1.25rem;
+        height: 1.25rem;
+        display: grid;
+        grid-template-rows: repeat(3, 2px);
+        gap: 4px;
+        align-content: center;
+    }
+    .vz-menu-icon i {
+        display: block;
+        background: currentColor;
+        border-radius: 9px;
+        transition:
+            translate 220ms ease,
+            rotate 220ms ease,
+            scale 220ms ease,
+            opacity 190ms ease;
+    }
+    .vz-menu-icon[data-menu-icon="offset"] i:first-child {
+        scale: 0.65 1;
+        transform-origin: right;
+    }
+    .vz-menu-icon[data-menu-icon="offset"] i:last-child {
+        scale: 0.65 1;
+        transform-origin: left;
+    }
+    .vz-menu-icon[data-menu-icon="compact"] i:nth-child(2) {
+        scale: 0.66 1;
+    }
+    .vz-menu-icon[data-open="true"] i:first-child {
+        translate: 0 6px;
+        rotate: 45deg;
+    }
+    .vz-menu-icon[data-open="true"] i:nth-child(2) {
+        opacity: 0;
+        scale: 0 1;
+    }
+    .vz-menu-icon[data-open="true"] i:last-child {
+        translate: 0 -6px;
+        rotate: -45deg;
+    }
+    .vz-menu-icon[data-open="true"] i {
+        scale: 1;
+        transform-origin: center;
+    }
+
+    .vz-nav-sheet.vz-nav-fold[data-state="open"] {
+        transform-origin: left center;
+        animation-name: vz-nav-fold;
+    }
+    .vz-nav-sheet.vz-nav-pop[data-state="open"] {
+        animation-name: vz-nav-pop;
+    }
+    .vz-nav-sheet.vz-nav-stagger[data-state="open"] .vz-nav-items :where(li, [data-menu-row]) {
+        animation: vz-nav-row 340ms ease-out both;
+    }
+    .vz-nav-stagger .vz-nav-items :where(li, [data-menu-row]):nth-child(2) {
+        animation-delay: 35ms;
+    }
+    .vz-nav-stagger .vz-nav-items :where(li, [data-menu-row]):nth-child(3) {
+        animation-delay: 70ms;
+    }
+    .vz-nav-stagger .vz-nav-items :where(li, [data-menu-row]):nth-child(n + 4) {
+        animation-delay: 105ms;
+    }
+    @keyframes vz-nav-fold {
+        from {
+            opacity: 0.2;
+            transform: perspective(560px) rotateY(38deg) scaleX(0.82);
+        }
+    }
+    @keyframes vz-nav-pop {
+        from {
+            opacity: 0;
+            transform: translateX(-24px) scale(0.96);
+        }
+    }
+    @keyframes vz-nav-row {
+        from {
+            opacity: 0;
+            translate: -10px 0;
+        }
+    }
+
+    html[data-motion="off"] :is(.vz-action, .vz-action > svg, .vz-action::after, .vz-menu-icon i) {
+        transition-duration: 0s;
+    }
+    html[data-motion="off"] :is(.vz-action, .vz-action > svg) {
+        translate: none !important;
+        scale: none !important;
+    }
+    html[data-motion="off"] .vz-action::after {
+        display: none;
+    }
+    html[data-motion="off"] .vz-nav-items *,
+    html[data-motion="off"] input[type="checkbox"]::before {
+        animation: none !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .vz-action,
+        .vz-action > svg {
+            translate: none !important;
+            scale: none !important;
+        }
+        .vz-action::after {
+            display: none;
+        }
+        .vz-nav-items *,
+        input[type="checkbox"]::before {
+            animation: none !important;
+        }
+    }
+    @media (forced-colors: active) {
+        html[data-check-effect] input[type="checkbox"],
+        input[data-preview-check] {
+            appearance: auto;
+        }
+        html[data-check-effect] input[type="checkbox"]::before,
+        input[data-preview-check]::before {
+            content: none;
+        }
+    }
+}

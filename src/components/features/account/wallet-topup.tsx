@@ -2,24 +2,25 @@
 
 import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { requestTopupUpload, submitTopup } from "@/app/actions/account";
+import BankAccounts from "@/components/features/payment/bank-accounts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
+import type { PaymentAccount } from "@/lib/banks";
 import { getBrowserClient } from "@/lib/supabase/client";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX = 5 * 1024 * 1024;
 const QUICK = [100, 300, 500, 1000];
 
-export type Bank = { bank_name: string; account_name: string; account_no: string; promptpay_id?: string };
-
 /** เติมเงิน: โอนตามยอด → แนบสลิป → รอแอดมินอนุมัติ (ยอดเข้ากระเป๋าอัตโนมัติเมื่ออนุมัติ) */
-export default function WalletTopup({ bank }: { bank: Bank }) {
+export default function WalletTopup({ accounts, slipNote }: { accounts: PaymentAccount[]; slipNote?: string }) {
     const router = useRouter();
+    const fileInput = useRef<HTMLInputElement>(null);
     const [amount, setAmount] = useState("");
     const [file, setFile] = useState<File | null>(null);
     const [busy, setBusy] = useState(false);
@@ -49,6 +50,7 @@ export default function WalletTopup({ bank }: { bank: Bank }) {
             setDone(`ส่งรายการเติมเงิน ${baht.toLocaleString("th-TH")} บาทแล้ว รอแอดมินตรวจสอบสักครู่`);
             setAmount("");
             setFile(null);
+            if (fileInput.current) fileInput.current.value = "";
             router.refresh();
         } finally {
             setBusy(false);
@@ -57,21 +59,11 @@ export default function WalletTopup({ bank }: { bank: Bank }) {
 
     return (
         <section className="rounded-2xl border border-border bg-card p-5">
-            <h2 className="mb-4 text-lg">เติมเงินเข้ากระเป๋า</h2>
-            <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-xl bg-muted/50 p-4 text-sm">
-                <dt className="text-muted-foreground">ธนาคาร</dt>
-                <dd>{bank.bank_name}</dd>
-                <dt className="text-muted-foreground">ชื่อบัญชี</dt>
-                <dd>{bank.account_name}</dd>
-                <dt className="text-muted-foreground">เลขบัญชี</dt>
-                <dd className="font-medium tabular-nums">{bank.account_no}</dd>
-                {bank.promptpay_id && (
-                    <>
-                        <dt className="text-muted-foreground">พร้อมเพย์</dt>
-                        <dd className="font-medium tabular-nums">{bank.promptpay_id}</dd>
-                    </>
-                )}
-            </dl>
+            <h2 className="mb-1 text-lg">โอนเงินแล้วแนบสลิป</h2>
+            <p className="mb-4 text-sm text-muted-foreground">เลือกบัญชีรับเงินด้านล่าง แล้วส่งสลิปให้ทีมงานตรวจสอบ</p>
+            <div className="mb-4">
+                <BankAccounts accounts={accounts} slipNote={slipNote} />
+            </div>
             <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="topup-amount">จำนวนเงินที่โอน (บาท)</Label>
@@ -103,6 +95,7 @@ export default function WalletTopup({ bank }: { bank: Bank }) {
                     <Label htmlFor="topup-slip">สลิปการโอน</Label>
                     <input
                         id="topup-slip"
+                        ref={fileInput}
                         type="file"
                         accept={TYPES.join(",")}
                         onChange={(e) => setFile(e.target.files?.[0] ?? null)}

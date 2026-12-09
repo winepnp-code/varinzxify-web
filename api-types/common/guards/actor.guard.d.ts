@@ -8,6 +8,7 @@ export interface Actor {
     permissions: ReadonlySet<Permission>;
     /** พนักงานที่ยังไม่ยืนยัน 2FA ในเซสชันนี้: สิทธิ์หลังบ้านถูกระงับจนกว่าจะยืนยัน */
     mfaRequired: boolean;
+    aal?: 'aal1' | 'aal2' | null;
 }
 export declare function loadActor(userId: string, email: string | null, aal?: 'aal1' | 'aal2' | null): Promise<Actor>;
 /** ยืนยัน JWT ของ Supabase จาก header Authorization: Bearer <access_token> */

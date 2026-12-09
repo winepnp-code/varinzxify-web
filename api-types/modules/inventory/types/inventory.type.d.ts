@@ -9,5 +9,12 @@ export interface DeliveredSecret {
     product_name: string;
     variant_name: string;
     secrets: string[];
+    units: {
+        text: string;
+        fields: {
+            label: string;
+            value: string;
+        }[];
+    }[];
     account_expires_at: string | null;
 }

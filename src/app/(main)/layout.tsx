@@ -10,7 +10,7 @@ import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
 import BackButton from "@/components/ui/back-button";
 import { accountApi, shopApi } from "@/lib/api/endpoints";
-import { getActor } from "@/lib/auth";
+import { canAccessBackOffice, getActor } from "@/lib/auth";
 import { hasCart } from "@/lib/cart-owner";
 import { contactChannels } from "@/lib/contact";
 import { demoMode, getActivity, getContent, getSections, getSettings } from "@/lib/data";
@@ -43,7 +43,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
               );
 
     const maintenance = settings.maintenance;
-    const isStaff = Boolean(actor?.roles.some((r) => r !== "customer"));
+    const isStaff = canAccessBackOffice(actor);
     if (maintenance?.enabled && !isStaff)
         return (
             <MaintenanceScreen

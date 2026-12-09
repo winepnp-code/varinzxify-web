@@ -1,5 +1,6 @@
 "use client";
 
+import { Database } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -8,7 +9,7 @@ import { cn } from "@/lib/utils";
 
 import { ACCOUNT_SECTIONS } from "./account-sections";
 
-export function AccountNav({ hidden = [] }: { hidden?: string[] }) {
+export function AccountNav({ hidden = [], showBackOffice = false }: { hidden?: string[]; showBackOffice?: boolean }) {
     const path = usePathname();
     return (
         <nav aria-label="เมนูบัญชี" className="w-full flex-[1_1_220px] lg:max-w-60">
@@ -33,6 +34,17 @@ export function AccountNav({ hidden = [] }: { hidden?: string[] }) {
                         </li>
                     );
                 })}
+                {showBackOffice && (
+                    <li className="shrink-0">
+                        <Link
+                            href="/admin"
+                            className="flex items-center gap-2 rounded-full px-4 py-2 text-sm hover:bg-muted lg:rounded-xl"
+                        >
+                            <Database aria-hidden="true" className="size-4" />
+                            จัดการหลังบ้าน
+                        </Link>
+                    </li>
+                )}
                 <li className="shrink-0">
                     <form action={signOut}>
                         <button

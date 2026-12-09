@@ -20,6 +20,10 @@ export declare const LIMITS: {
         readonly limit: 5;
         readonly windowSeconds: 600;
     };
+    readonly secretary: {
+        readonly limit: 8;
+        readonly windowSeconds: 60;
+    };
     /** การเขียนทั่วไปจากหน้าเว็บ (ตะกร้า รีวิว แจ้งปัญหา แลกรางวัล) */
     readonly write: {
         readonly limit: 30;

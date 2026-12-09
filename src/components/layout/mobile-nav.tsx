@@ -4,6 +4,8 @@ import { Menu } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { Sheet } from "@/components/ui/overlay";
+import { useUi } from "@/components/ui/ui-provider";
+import type { UiSettings } from "@/lib/ui-settings";
 import { cn } from "@/lib/utils";
 
 /**
@@ -14,6 +16,7 @@ import { cn } from "@/lib/utils";
  */
 export function MobileNav({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
     const [open, setOpen] = useState(false);
+    const { menu_icon, menu_motion } = useUi();
 
     return (
         <Sheet
@@ -21,18 +24,20 @@ export function MobileNav({ title, children, className }: { title: string; child
             open={open}
             onOpenChange={setOpen}
             title={title}
+            className={`vz-nav-sheet vz-nav-${menu_motion}`}
             trigger={
                 <button
                     type="button"
                     aria-label={`เปิด${title}`}
                     className={cn("grid size-11 place-items-center rounded-full hover:bg-muted", className)}
                 >
-                    <Menu className="size-5" aria-hidden="true" />
+                    <MenuGlyph style={menu_icon} open={open} />
                 </button>
             }
         >
             {/* กดลิงก์ใดๆ ในเมนู → ปิด Drawer (หน้าใหม่จะโหลดตามปกติ) */}
             <div
+                className="vz-nav-items"
                 onClick={(e) => {
                     if ((e.target as HTMLElement).closest("a")) setOpen(false);
                 }}
@@ -40,5 +45,16 @@ export function MobileNav({ title, children, className }: { title: string; child
                 {children}
             </div>
         </Sheet>
+    );
+}
+
+export function MenuGlyph({ style, open }: { style: UiSettings["menu_icon"]; open: boolean }) {
+    if (style === "classic") return <Menu className="size-5" aria-hidden="true" />;
+    return (
+        <span className="vz-menu-icon" data-menu-icon={style} data-open={open} aria-hidden="true">
+            <i />
+            <i />
+            <i />
+        </span>
     );
 }

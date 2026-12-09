@@ -3,7 +3,7 @@ export declare const cartRepository: {
     find(owner: CartOwner): Promise<string | null>;
     findOrCreate(owner: CartOwner): Promise<string>;
     lines(cartId: string): Promise<CartLine[]>;
-    upsertLine(cartId: string, variantId: string, quantity: number, playerUid: string): Promise<void>;
+    upsertLine(cartId: string, variantId: string, quantity: number, playerUid: string, playerServer?: string, maximum?: number): Promise<void>;
     setQuantity(cartId: string, itemId: string, quantity: number): Promise<void>;
     clear(cartId: string): Promise<void>;
     /** ย้ายตะกร้าผู้เยี่ยมชมเข้าบัญชีหลังล็อกอิน */

@@ -19,7 +19,12 @@ function demoGuard<T>(): ActionResult<T> | null {
 const paymentRedirect = (r: { order_id: string; next: { type: string; url?: string } }) =>
     r.next.type === "redirect" && r.next.url ? r.next.url : `/payment?order=${r.order_id}`;
 
-export async function addToCart(input: { variant_id: string; quantity?: number; player_uid?: string }) {
+export async function addToCart(input: {
+    variant_id: string;
+    quantity?: number;
+    player_uid?: string;
+    player_server?: string;
+}) {
     return (
         demoGuard<number>() ??
         run(async () => {

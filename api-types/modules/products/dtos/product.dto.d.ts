@@ -2,6 +2,11 @@ import { z } from 'zod';
 export declare const productListQuery: z.ZodObject<{
     q: z.ZodOptional<z.ZodString>;
     category: z.ZodOptional<z.ZodString>;
+    kind: z.ZodOptional<z.ZodEnum<{
+        app: "app";
+        font: "font";
+        game: "game";
+    }>>;
     sort: z.ZodDefault<z.ZodEnum<{
         newest: "newest";
         popular: "popular";
@@ -29,6 +34,16 @@ export declare const variantInput: z.ZodObject<{
         manual: "manual";
         provider: "provider";
     }>>;
+    delivery_template: z.ZodOptional<z.ZodNullable<z.ZodObject<{
+        fields: z.ZodArray<z.ZodObject<{
+            key: z.ZodString;
+            label: z.ZodString;
+            required: z.ZodBoolean;
+        }, z.core.$strip>>;
+        text: z.ZodString;
+    }, z.core.$strip>>>;
+    provider_sku: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    provider_requires_server: z.ZodOptional<z.ZodBoolean>;
     stock_counter: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     low_stock_threshold: z.ZodDefault<z.ZodNumber>;
     devices: z.ZodDefault<z.ZodArray<z.ZodString>>;
@@ -53,6 +68,7 @@ export declare const productUpsert: z.ZodObject<{
     description: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     kind: z.ZodDefault<z.ZodEnum<{
         app: "app";
+        font: "font";
         game: "game";
     }>>;
     requires_uid: z.ZodDefault<z.ZodBoolean>;
@@ -79,6 +95,16 @@ export declare const productUpsert: z.ZodObject<{
             manual: "manual";
             provider: "provider";
         }>>;
+        delivery_template: z.ZodOptional<z.ZodNullable<z.ZodObject<{
+            fields: z.ZodArray<z.ZodObject<{
+                key: z.ZodString;
+                label: z.ZodString;
+                required: z.ZodBoolean;
+            }, z.core.$strip>>;
+            text: z.ZodString;
+        }, z.core.$strip>>>;
+        provider_sku: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+        provider_requires_server: z.ZodOptional<z.ZodBoolean>;
         stock_counter: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
         low_stock_threshold: z.ZodDefault<z.ZodNumber>;
         devices: z.ZodDefault<z.ZodArray<z.ZodString>>;

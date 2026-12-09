@@ -41,6 +41,13 @@ export const LOADERS: LoaderDef[] = [
     { key: "chase", label: "บล็อกไล่กัน", parts: 3, shape: "square", inline: true },
     { key: "skeleton", label: "โครงร่างประกาย", parts: 3, shape: "wide", inline: false },
     { key: "text", label: "ตัวอักษรประกาย", parts: 0, shape: "text", inline: false },
+    { key: "atom", label: "วงโคจรอะตอม", parts: 3, shape: "square", inline: true },
+    { key: "radar", label: "เรดาร์", parts: 3, shape: "square", inline: true },
+    { key: "helix", label: "เกลียวคู่", parts: 6, shape: "square", inline: false },
+    { key: "radial", label: "แฉกรัศมี", parts: 12, shape: "square", inline: true },
+    { key: "nebula", label: "เนบิวลา", parts: 3, shape: "square", inline: true },
+    { key: "triangle", label: "สามจุดสลับจังหวะ", parts: 3, shape: "square", inline: true },
+    { key: "signal", label: "คลื่นสัญญาณ", parts: 5, shape: "square", inline: true },
 ];
 
 export const DEFAULT_LOADER = "orbit";

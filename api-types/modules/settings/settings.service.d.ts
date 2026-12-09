@@ -32,6 +32,10 @@ export declare const settingsService: {
         toast_position: "bottom" | "bottom-right" | "top" | "top-right";
         toast_duration: number;
         motion: "calm" | "full" | "off";
+        button_effect: "classic" | "icon" | "lift" | "press" | "pulse" | "shine" | "tint" | "trace";
+        check_effect: "bounce" | "native" | "outline" | "rounded";
+        menu_icon: "classic" | "compact" | "cross" | "offset";
+        menu_motion: "fold" | "pop" | "slide" | "stagger";
         route_progress: boolean;
         overlay_blur: boolean;
     } | {
@@ -42,6 +46,12 @@ export declare const settingsService: {
         subtitle: string;
         badge: string;
         max_items: number;
+    } | {
+        home: "fonts" | "games" | "shop" | "topup";
+        shop: boolean;
+        topup: boolean;
+        games: boolean;
+        fonts: boolean;
     } | {
         name: string;
         tagline: string;
@@ -73,6 +83,7 @@ export declare const settingsService: {
     } | {
         enabled: boolean;
         allow_customer: boolean;
+        manual_effect?: "confetti" | "fireworks" | "halloween" | "hearts" | "krathong" | "lanterns" | "sakura" | "snow" | "stars" | "water" | null | undefined;
         schedule: {
             effect: "confetti" | "fireworks" | "halloween" | "hearts" | "krathong" | "lanterns" | "sakura" | "snow" | "stars" | "water";
             from: string;
@@ -87,6 +98,15 @@ export declare const settingsService: {
         promptpay: boolean;
         truemoney: boolean;
         bank_transfer: boolean;
+        accounts: {
+            bank: "baac" | "bay" | "bbl" | "cimb" | "ghb" | "gsb" | "ibank" | "icbc" | "kbank" | "kkp" | "ktb" | "lhb" | "other" | "promptpay" | "scb" | "tcrb" | "tisco" | "truemoney" | "ttb" | "uob";
+            account_name: string;
+            account_no: string;
+            note: string;
+            enabled: boolean;
+        }[];
+        slip_note: string;
+        slip_note_order_no: boolean;
     } | {
         satang_per_star: number;
         expire_days: number;

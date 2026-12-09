@@ -134,6 +134,8 @@ export function demoProduct(slug: string): ProductDetail | null {
 }
 
 export const demoSettings: StoreSettings = {
+    // ช่องทางขาย (lib/channels.ts) — โหมด demo เปิดทุกช่องทางให้ลองดู
+    channels: { home: "shop", shop: true, topup: true, games: true, fonts: true },
     store: { name: "varinzxify", tagline: "แอปพรีเมียมครบ จบในร้านเดียว", logo_path: null, favicon_path: null },
     theme: {
         preset: "sakura",

@@ -1,0 +1,319 @@
+"use client";
+
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+
+import { saveSetting } from "@/app/actions/admin";
+import BankAccounts, { buildSlipNote } from "@/components/features/payment/bank-accounts";
+import { BankBadge } from "@/components/ui/bank-badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/overlay";
+import { BANK_CODES, BANKS, type BankCode, type PaymentAccount, type PaymentInfo, visibleAccounts } from "@/lib/banks";
+
+type Value = PaymentInfo & { promptpay?: boolean; truemoney?: boolean; bank_transfer?: boolean } & Record<
+        string,
+        unknown
+    >;
+
+const MAX_ACCOUNTS = 10;
+
+function normalizeAccountNo(value: string, bank: BankCode) {
+    if (bank !== "truemoney") return value.trim();
+    return value
+        .normalize("NFKC")
+        .replace(/[๐-๙]/g, (digit) => String(digit.charCodeAt(0) - 0x0e50))
+        .replace(/[\s\p{Pd}]/gu, "");
+}
+
+/**
+ * ข้อมูลรับชำระเงิน: เปิด/ปิดช่องทาง · บัญชีรับโอนหลายบัญชี (เลือกธนาคารจากไอคอน) · โน้ตกำกับสลิป
+ * บันทึกเป็น setting key "payment_info" → API ตรวจด้วย settingSchemas.payment_info
+ * (varinzxify-api/src/modules/settings/dtos/settings.dto.ts) และใช้ตรวจบัญชีผู้รับในสลิป (payments/slip-check.ts)
+ */
+export default function PaymentInfoEditor({ value }: { value: Value }) {
+    const router = useRouter();
+    const [pending, start] = useTransition();
+    const [methods, setMethods] = useState({
+        promptpay: value.promptpay === true,
+        truemoney: value.truemoney === true,
+        bank_transfer: value.bank_transfer !== false,
+    });
+    // ข้อมูลเก่ามีแค่บัญชีเดียว → แปลงเป็นรายการให้แก้ต่อได้เลย
+    const [rows, setRows] = useState<PaymentAccount[]>(() =>
+        value.accounts?.length ? value.accounts : visibleAccounts(value),
+    );
+    const [picker, setPicker] = useState<number | null>(null);
+    const [slipNote, setSlipNote] = useState(value.slip_note ?? "");
+    const [withOrderNo, setWithOrderNo] = useState(value.slip_note_order_no !== false);
+    const [errors, setErrors] = useState<Record<number, string>>({});
+
+    const setRow = (i: number, patch: Partial<PaymentAccount>) => {
+        setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+        setErrors((current) => ({ ...current, [i]: "" }));
+    };
+    const move = (i: number, d: -1 | 1) =>
+        setRows((r) => {
+            const j = i + d;
+            if (j < 0 || j >= r.length) return r;
+            const next = [...r];
+            [next[i], next[j]] = [next[j]!, next[i]!];
+            return next;
+        });
+
+    function save() {
+        // ตรวจเบื้องต้นก่อนส่ง (API ตรวจซ้ำด้วย Zod)
+        const errs: Record<number, string> = {};
+        const accounts = rows.map((r) => ({
+            ...r,
+            account_no: normalizeAccountNo(r.account_no, r.bank),
+            account_name: r.account_name.trim(),
+            note: r.note.trim(),
+        }));
+        accounts.forEach((r, i) => {
+            if (!r.account_name.trim()) errs[i] = "กรอกชื่อบัญชี";
+            else if (r.bank === "truemoney") {
+                if (!/^\d+$/.test(r.account_no)) errs[i] = "กรอกเบอร์มือถือ เลขบัตรประชาชน หรือชุดตัวเลขสำหรับ TrueMoney";
+            } else if (!/^\d{6,20}$/.test(r.account_no)) errs[i] = "เลขบัญชีต้องเป็นตัวเลข 6–20 หลัก";
+        });
+        setErrors(errs);
+        if (Object.keys(errs).length) return toast.error("ข้อมูลบัญชียังไม่ครบ");
+
+        // ช่องเดิม (bank_name/account_no/promptpay_id) ยังมีที่อื่นอ่านอยู่ → เติมจากบัญชีแรกให้ตรงกัน
+        const bank = rows.find((r) => r.enabled && !BANKS[r.bank].wallet);
+        const pp = rows.find((r) => r.enabled && r.bank === "promptpay");
+        const out = {
+            ...value,
+            ...methods,
+            bank_name: bank ? BANKS[bank.bank].name : "",
+            account_name: bank?.account_name ?? pp?.account_name ?? "",
+            account_no: bank?.account_no ?? "",
+            promptpay_id: pp?.account_no ?? undefined,
+            accounts,
+            slip_note: slipNote.trim(),
+            slip_note_order_no: withOrderNo,
+        };
+        start(async () => {
+            const r = await saveSetting("payment_info", out);
+            toast.result(r, "บันทึกแล้ว");
+            if (r.ok) router.refresh();
+        });
+    }
+
+    return (
+        <div className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6">
+            <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 text-sm font-medium">ช่องทางที่เปิดให้ลูกค้าเลือก</legend>
+                {(
+                    [
+                        ["promptpay", "PromptPay (Omise) · ยืนยันอัตโนมัติ ไม่ต้องแนบสลิป"],
+                        ["truemoney", "TrueMoney (Omise) · ยืนยันอัตโนมัติ"],
+                        ["bank_transfer", "โอนเงิน + แนบสลิป · ใช้บัญชีด้านล่างทั้งหน้าชำระเงินและหน้าเติมเงิน"],
+                    ] as const
+                ).map(([k, label]) => (
+                    <label key={k} className="flex items-center gap-3 text-sm">
+                        <input
+                            type="checkbox"
+                            checked={methods[k]}
+                            onChange={(e) => setMethods((m) => ({ ...m, [k]: e.target.checked }))}
+                            className="size-4 accent-[var(--primary)]"
+                        />
+                        {label}
+                    </label>
+                ))}
+            </fieldset>
+            <p className="text-xs text-muted-foreground">
+                การเติมเงินอัตโนมัติใช้ Omise ส่วนเบอร์ TrueMoney ที่เพิ่มในรายการบัญชีรับโอนจะแสดงในช่องโอนเงินแล้วแนบสลิป
+            </p>
+
+            <div className="flex flex-col gap-3">
+                <p className="text-sm font-medium">
+                    บัญชีรับโอน ({rows.length}/{MAX_ACCOUNTS}) · บนสุดแสดงก่อน · ใช้ตรวจบัญชีผู้รับในสลิปด้วย
+                </p>
+                {rows.map((row, i) => {
+                    const meta = BANKS[row.bank];
+                    return (
+                        <div key={i} className="flex flex-col gap-3 rounded-lg border border-border p-3">
+                            <div className="flex items-center gap-3">
+                                <button
+                                    type="button"
+                                    onClick={() => setPicker(picker === i ? null : i)}
+                                    aria-expanded={picker === i}
+                                    aria-label={`เปลี่ยนธนาคาร (ตอนนี้: ${meta.name})`}
+                                    className="flex items-center gap-2 rounded-full border border-input py-1 pe-4 ps-1 text-sm hover:bg-muted"
+                                >
+                                    <BankBadge bank={row.bank} />
+                                    {meta.name}
+                                </button>
+                                <div className="ms-auto flex items-center gap-1">
+                                    <label className="me-2 flex items-center gap-2 text-sm">
+                                        <input
+                                            type="checkbox"
+                                            checked={row.enabled}
+                                            onChange={(e) => setRow(i, { enabled: e.target.checked })}
+                                            className="size-4 accent-[var(--primary)]"
+                                        />
+                                        แสดง
+                                    </label>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-label="เลื่อนขึ้น"
+                                        onClick={() => move(i, -1)}
+                                    >
+                                        <ArrowUp aria-hidden="true" />
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-label="เลื่อนลง"
+                                        onClick={() => move(i, 1)}
+                                    >
+                                        <ArrowDown aria-hidden="true" />
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-label={`ลบบัญชี ${meta.name}`}
+                                        onClick={() => {
+                                            setRows((r) => r.filter((_, j) => j !== i));
+                                            setPicker(null);
+                                        }}
+                                    >
+                                        <Trash2 aria-hidden="true" />
+                                    </Button>
+                                </div>
+                            </div>
+
+                            {picker === i && (
+                                <div
+                                    className="grid grid-cols-4 gap-2 sm:grid-cols-5"
+                                    role="group"
+                                    aria-label="เลือกธนาคาร"
+                                >
+                                    {BANK_CODES.map((code: BankCode) => (
+                                        <button
+                                            key={code}
+                                            type="button"
+                                            aria-pressed={row.bank === code}
+                                            onClick={() => {
+                                                setRow(i, { bank: code });
+                                                setPicker(null);
+                                            }}
+                                            className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] leading-tight hover:bg-muted ${
+                                                row.bank === code ? "border-primary bg-muted" : "border-transparent"
+                                            }`}
+                                        >
+                                            <BankBadge bank={code} />
+                                            <span className="text-center">{BANKS[code].short}</span>
+                                        </button>
+                                    ))}
+                                </div>
+                            )}
+
+                            <div className="grid gap-2 sm:grid-cols-2">
+                                <label className="flex flex-col gap-1 text-xs">
+                                    {row.bank === "truemoney"
+                                        ? "เบอร์มือถือ / เลขบัตรประชาชน / ชุดตัวเลข"
+                                        : meta.wallet
+                                          ? "เบอร์มือถือ / เลขบัตรประชาชน"
+                                          : "เลขบัญชี"}
+                                    <Input
+                                        inputMode="numeric"
+                                        value={row.account_no}
+                                        placeholder={meta.wallet ? "0812345678" : "เลขบัญชี 10–12 หลัก"}
+                                        onChange={(e) => {
+                                            const input = e.target.value;
+                                            setRow(i, {
+                                                account_no:
+                                                    row.bank === "truemoney"
+                                                        ? normalizeAccountNo(input, row.bank)
+                                                        : input.replace(/\D/g, ""),
+                                            });
+                                        }}
+                                    />
+                                </label>
+                                <label className="flex flex-col gap-1 text-xs">
+                                    ชื่อบัญชี
+                                    <Input
+                                        value={row.account_name}
+                                        placeholder="ชื่อ-นามสกุล ตามบัญชี"
+                                        onChange={(e) => setRow(i, { account_name: e.target.value })}
+                                    />
+                                </label>
+                                <label className="flex flex-col gap-1 text-xs sm:col-span-2">
+                                    หมายเหตุใต้บัญชี (ไม่ใส่ก็ได้)
+                                    <Input
+                                        value={row.note}
+                                        maxLength={120}
+                                        placeholder="เช่น บัญชีหลัก โอนได้ตลอด 24 ชม."
+                                        onChange={(e) => setRow(i, { note: e.target.value })}
+                                    />
+                                </label>
+                            </div>
+                            {errors[i] && <p className="text-xs text-destructive">{errors[i]}</p>}
+                        </div>
+                    );
+                })}
+                <Button
+                    type="button"
+                    variant="soft"
+                    size="sm"
+                    className="w-fit"
+                    disabled={rows.length >= MAX_ACCOUNTS}
+                    onClick={() => {
+                        setRows((r) => [
+                            ...r,
+                            { bank: "kbank", account_name: "", account_no: "", note: "", enabled: true },
+                        ]);
+                        setPicker(rows.length);
+                    }}
+                >
+                    <Plus aria-hidden="true" /> เพิ่มบัญชี
+                </Button>
+            </div>
+
+            <div className="flex flex-col gap-2 border-t border-border pt-4">
+                <label className="flex flex-col gap-1 text-sm font-medium">
+                    โน้ตกำกับสลิป (ไม่ใส่ก็ได้)
+                    <Input
+                        value={slipNote}
+                        maxLength={200}
+                        placeholder="เช่น ซื้อแอปพรีเมียม varinzxify"
+                        onChange={(e) => setSlipNote(e.target.value)}
+                    />
+                </label>
+                <p className="text-xs text-muted-foreground">
+                    ใส่แล้วลูกค้าเห็นปุ่ม &ldquo;คัดลอกโน้ต&rdquo; ไว้วางในช่องบันทึกตอนโอน · เว้นว่าง = ไม่แสดง
+                </p>
+                <label className="flex items-center gap-3 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={withOrderNo}
+                        onChange={(e) => setWithOrderNo(e.target.checked)}
+                        className="size-4 accent-[var(--primary)]"
+                    />
+                    ต่อท้ายโน้ตด้วยเลขคำสั่งซื้ออัตโนมัติ
+                </label>
+            </div>
+
+            <div className="flex flex-col gap-2 border-t border-border pt-4">
+                <p className="text-sm font-medium">ลูกค้าจะเห็นแบบนี้</p>
+                <BankAccounts
+                    accounts={rows.filter((r) => r.enabled && r.account_no)}
+                    slipNote={buildSlipNote(slipNote, withOrderNo, "[เลขคำสั่งซื้อ]")}
+                />
+            </div>
+
+            <div className="flex items-center gap-3 border-t border-border pt-4">
+                <Button type="button" loading={pending} onClick={save}>
+                    บันทึก
+                </Button>
+            </div>
+        </div>
+    );
+}

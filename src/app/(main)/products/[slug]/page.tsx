@@ -108,6 +108,7 @@ export default async function ProductPage({ params }: { params: Params }) {
 
                 <PackagePicker
                     requiresUid={product.requires_uid}
+                    productSlug={product.slug}
                     showStock={settings.product_display.show_stock}
                     variants={product.variants.map((v) => ({
                         id: v.id,
@@ -122,6 +123,10 @@ export default async function ProductPage({ params }: { params: Params }) {
                         lead_days_min: v.lead_days_min ?? null,
                         lead_days_max: v.lead_days_max ?? null,
                         available: v.available,
+                        delivery_mode: v.delivery_mode,
+                        delivery_login_required: v.delivery_login_required,
+                        provider_available: v.provider_available,
+                        provider_requires_server: v.provider_requires_server,
                         // ของค้างสต๊อกที่ระบบดันขาย (ราคาลดแล้วใน sale_price ← api products/clearance.ts)
                         clearance_badge: v.clearance ? (product.clearance_badge ?? null) : null,
                     }))}

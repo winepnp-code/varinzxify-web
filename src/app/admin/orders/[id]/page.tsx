@@ -27,6 +27,13 @@ type Order = {
         unit_price_satang: number;
         unit_cost_satang: number | null;
         player_uid: string | null;
+        player_server?: string | null;
+        game_delivery?: {
+            status: string;
+            attempts: number;
+            provider_reference: string | null;
+            review_reason: string | null;
+        } | null;
         delivered_at: string | null;
         delivery_note: string | null;
         variant: { name: string; delivery_mode: string; product: { name: string } };
@@ -97,6 +104,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                                 <span>
                                     {it.variant.product.name} · {it.variant.name} × {it.quantity}
                                     {it.player_uid && ` · UID ${it.player_uid}`}
+                                    {it.player_server && ` · เซิร์ฟเวอร์ ${it.player_server}`}
                                 </span>
                                 <span>
                                     {thb(it.unit_price_satang * it.quantity)}{" "}
@@ -119,21 +127,31 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                                     </span>
                                 )}
                             </p>
-                            {o.paid_at && !it.delivered_at && actor.permissions.has("inventory.manage") && (
-                                <ActionForm
-                                    action={deliverForm.bind(null, it.id, o.id)}
-                                    submit="ส่งมอบให้ลูกค้า"
-                                    done="ส่งมอบแล้ว ลูกค้าได้รับแจ้งเตือน"
-                                    fields={[
-                                        {
-                                            name: "secret",
-                                            label: "ข้อมูลบัญชี/โค้ด (เข้ารหัสก่อนบันทึก)",
-                                            type: "textarea",
-                                            required: true,
-                                        },
-                                    ]}
-                                />
+                            {it.game_delivery && (
+                                <p className="break-all text-xs text-muted-foreground">
+                                    {it.game_delivery.review_reason ??
+                                        (it.game_delivery.status === "succeeded" ? "เติมเกมสำเร็จ" : "อยู่ในคิวเติมเกม")}
+                                    {it.game_delivery.provider_reference && ` · ${it.game_delivery.provider_reference}`}
+                                </p>
                             )}
+                            {o.paid_at &&
+                                !it.delivered_at &&
+                                !it.game_delivery &&
+                                actor.permissions.has("inventory.manage") && (
+                                    <ActionForm
+                                        action={deliverForm.bind(null, it.id, o.id)}
+                                        submit="ส่งมอบให้ลูกค้า"
+                                        done="ส่งมอบแล้ว ลูกค้าได้รับแจ้งเตือน"
+                                        fields={[
+                                            {
+                                                name: "secret",
+                                                label: "ข้อมูลบัญชี/โค้ด (เข้ารหัสก่อนบันทึก)",
+                                                type: "textarea",
+                                                required: true,
+                                            },
+                                        ]}
+                                    />
+                                )}
                         </li>
                     ))}
                 </ul>

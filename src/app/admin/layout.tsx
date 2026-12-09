@@ -24,6 +24,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     // รายการเมนูหลังบ้าน (กรองตามสิทธิ์) → ใช้ 2 ที่: sidebar จอใหญ่ และ Drawer บนมือถือ
     const menu = (label: string) => (
         <nav aria-label={label} className="flex flex-col gap-4 text-sm">
+            <Link href="/admin/secretary" className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-muted">
+                <AppIcon name="message-circle" className="size-4 text-muted-foreground" />
+                เลขาส่วนตัว
+            </Link>
             {ADMIN_MENU.map((g) => {
                 const items = g.items.filter((i) => actor.permissions.has(i.permission));
                 if (!items.length) return null;

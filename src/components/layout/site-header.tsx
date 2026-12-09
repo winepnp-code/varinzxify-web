@@ -1,23 +1,43 @@
-import { Search, ShoppingBag, UserRound, Wallet } from "lucide-react";
+import { ChevronDown, Search, ShoppingBag, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { Popover, PopoverClose } from "@/components/ui/overlay";
+import { channelOn, openChannels } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
 import { publicImageUrl } from "@/lib/storage-url";
 import { formatTHB } from "@/lib/validators";
 
-const NAV = [
-    { href: "/products", label: "สินค้าทั้งหมด" },
-    { href: "/categories", label: "หมวดหมู่" },
+// เมนูทั่วไป (ซ่อนตามระบบที่ปิดใน lib/features.ts)
+//   shop: true = เป็นของช่องทาง "ร้านค้า" ปิดช่องทางแล้วซ่อน
+//   more: true = จอคอมย้ายไปอยู่ในปุ่ม "เพิ่มเติม" (เมนูยาวเกินเมื่อมีหลายช่องทางขาย) · มือถือแสดงครบใน Drawer
+type NavLink = { href: string; label: string; shop?: boolean; more?: boolean };
+const NAV: NavLink[] = [
+    { href: "/products", label: "สินค้าทั้งหมด", shop: true },
+    { href: "/categories", label: "หมวดหมู่", shop: true, more: true },
     { href: "/promotions", label: "โปรโมชั่น" },
-    { href: "/membership", label: "สมาชิก VIP" },
-    { href: "/rewards", label: "สะสมดาว" },
-    { href: "/orders", label: "ตรวจสอบคำสั่งซื้อ" },
+    { href: "/membership", label: "สมาชิก VIP", more: true },
+    { href: "/rewards", label: "สะสมดาว", more: true },
+    { href: "/orders", label: "ตรวจสอบคำสั่งซื้อ", more: true },
 ];
+
+/**
+ * เมนูบนสุด = ช่องทางขายที่เปิด (เติมเงิน / เติมเกม / ฟอนต์ → lib/channels.ts) ตามด้วยเมนูทั่วไป
+ * แอดมินเปิด/ปิดช่องทางที่ /admin/settings/channels
+ */
+function navLinks(settings: Awaited<ReturnType<typeof getSettings>>): NavLink[] {
+    const shopOn = channelOn(settings, "shop");
+    const channels = openChannels(settings)
+        .filter((c) => c.key !== "shop") // ร้านค้าใช้ลิงก์ "สินค้าทั้งหมด" ใน NAV อยู่แล้ว
+        .map((c) => ({ href: c.href, label: c.label }));
+    const rest = NAV.filter((n) => (shopOn || !n.shop) && !routeOff(settings.features, n.href));
+    return [...rest.slice(0, shopOn ? 1 : 0), ...channels, ...rest.slice(shopOn ? 1 : 0)];
+}
 
 export async function SiteHeader({ cartCount, balance = null }: { cartCount: number; balance?: number | null }) {
     const settings = await getSettings();
+    const links = navLinks(settings);
     const logo = publicImageUrl(settings.store.logo_path);
     return (
         <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
@@ -25,7 +45,7 @@ export async function SiteHeader({ cartCount, balance = null }: { cartCount: num
                 {/* เมนูมือถือ (Drawer) → mobile-nav.tsx · จอใหญ่ใช้ nav ด้านล่างแทน */}
                 <MobileNav title="เมนูหลัก" className="-me-2 lg:hidden">
                     <nav aria-label="เมนูหลัก (มือถือ)" className="flex flex-col gap-1 pb-4">
-                        {NAV.filter((n) => !routeOff(settings.features, n.href)).map((n) => (
+                        {links.map((n) => (
                             <Link key={n.href} href={n.href} className="rounded-lg px-3 py-3 text-base hover:bg-muted">
                                 {n.label}
                             </Link>
@@ -55,15 +75,46 @@ export async function SiteHeader({ cartCount, balance = null }: { cartCount: num
                 </Link>
 
                 <nav aria-label="เมนูหลัก" className="ms-4 hidden flex-1 items-center gap-1 lg:flex">
-                    {NAV.filter((n) => !routeOff(settings.features, n.href)).map((n) => (
-                        <Link
-                            key={n.href}
-                            href={n.href}
-                            className="rounded-full px-3.5 py-2 text-[15px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                    {links
+                        .filter((n) => !n.more)
+                        .map((n) => (
+                            <Link
+                                key={n.href}
+                                href={n.href}
+                                className="whitespace-nowrap rounded-full px-3.5 py-2 text-[15px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                            >
+                                {n.label}
+                            </Link>
+                        ))}
+                    {links.some((n) => n.more) && (
+                        // เมนูรอง → Popover ของชุด UI (components/ui/overlay/popover.tsx)
+                        <Popover
+                            label="เมนูเพิ่มเติม"
+                            align="start"
+                            className="w-56 p-2"
+                            trigger={
+                                <button
+                                    type="button"
+                                    className="flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-2 text-[15px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                >
+                                    เพิ่มเติม
+                                    <ChevronDown className="size-4" aria-hidden="true" />
+                                </button>
+                            }
                         >
-                            {n.label}
-                        </Link>
-                    ))}
+                            <div className="flex flex-col">
+                                {links
+                                    .filter((n) => n.more)
+                                    .map((n) => (
+                                        <PopoverClose asChild key={n.href}>
+                                            <Link href={n.href} className="rounded-lg px-3 py-2.5 text-sm hover:bg-muted">
+                                                {n.label}
+                                            </Link>
+                                        </PopoverClose>
+                                    ))}
+                            </div>
+                        </Popover>
+                    )}
                 </nav>
 
                 <div className="ms-auto flex items-center gap-1">

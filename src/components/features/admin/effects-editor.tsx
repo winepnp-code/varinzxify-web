@@ -1,11 +1,12 @@
 "use client";
 
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, RotateCcw, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { saveSetting } from "@/app/actions/admin";
 import { DEFAULT_EFFECTS, EFFECT_LIST, type EffectsConfig, scheduledEffect } from "@/components/effects/effects-data";
+import FestiveCanvas from "@/components/effects/festive-canvas";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
 import { Input } from "@/components/ui/input";
@@ -22,6 +23,7 @@ export default function EffectsEditor({ value }: { value: Partial<EffectsConfig>
     const [cfg, setCfg] = useState<EffectsConfig>({ ...DEFAULT_EFFECTS, ...value });
     const [pending, start] = useTransition();
     const today = scheduledEffect(cfg);
+    const active = cfg.enabled ? (cfg.manual_effect ?? today?.effect) : null;
     const setRow = (i: number, patch: Partial<Row>) =>
         setCfg((c) => ({ ...c, schedule: c.schedule.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
 
@@ -43,18 +45,53 @@ export default function EffectsEditor({ value }: { value: Partial<EffectsConfig>
                     onChange={(e) => setCfg({ ...cfg, allow_customer: e.target.checked })}
                     className="size-4 accent-[var(--primary)]"
                 />
-                ให้ลูกค้าเลือกเอฟเฟคอื่นหรือปิดเองได้ (ปุ่ม ✨ มุมซ้ายล่าง)
+                ให้ลูกค้าเลือกเอฟเฟคอื่น คืนค่าตามร้าน หรือปิดเองได้
             </label>
-            <p className="rounded-lg bg-muted/60 p-3 text-sm">
-                วันนี้:{" "}
-                {today ? (
-                    <b className="text-primary">
-                        {EFFECT_LIST.find((e) => e.key === today.effect)?.emoji} {today.label}
-                    </b>
-                ) : (
-                    "ไม่มีเทศกาล (ไม่แสดงเอฟเฟค เว้นแต่ลูกค้าเลือกเอง)"
-                )}
-            </p>
+            <div className="grid gap-3 md:grid-cols-2">
+                <div className="flex flex-col items-start gap-3">
+                    <label className="flex w-full flex-col gap-1 text-sm font-medium">
+                        เอฟเฟคเริ่มต้นของร้าน
+                        <select
+                            value={cfg.manual_effect ?? ""}
+                            onChange={(e) => {
+                                const manual_effect =
+                                    EFFECT_LIST.find(({ key }) => key === e.target.value)?.key ?? null;
+                                setCfg((c) => ({ ...c, manual_effect }));
+                            }}
+                            className="h-12 rounded-md border border-input bg-card px-3 text-sm"
+                        >
+                            <option value="">ตามปฏิทินเทศกาล</option>
+                            {EFFECT_LIST.map(({ key, label }) => (
+                                <option key={key} value={key}>
+                                    {label}
+                                </option>
+                            ))}
+                        </select>
+                    </label>
+                    <Button
+                        type="button"
+                        variant="soft"
+                        size="sm"
+                        disabled={!cfg.manual_effect}
+                        onClick={() => setCfg((c) => ({ ...c, manual_effect: null }))}
+                    >
+                        <RotateCcw aria-hidden="true" /> คืนค่าตามปฏิทิน
+                    </Button>
+                    <p className="text-sm text-muted-foreground">ปฏิทินวันนี้ {today?.label ?? "ไม่มีเทศกาล"}</p>
+                </div>
+                <div className="relative grid min-h-40 place-items-center overflow-hidden rounded-xl border border-border bg-pastel-pink text-sm text-muted-foreground">
+                    {active ? (
+                        <>
+                            <FestiveCanvas key={active} effect={active} preview />
+                            <span className="relative rounded-full bg-card/90 px-3 py-1">
+                                ตัวอย่าง {EFFECT_LIST.find(({ key }) => key === active)?.label}
+                            </span>
+                        </>
+                    ) : (
+                        "ตัวอย่างหน้าร้านปกติ"
+                    )}
+                </div>
+            </div>
 
             <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium">ปฏิทินเทศกาล (ซ้ำทุกปี · ปีที่เลือกไม่มีผล)</p>
@@ -76,7 +113,7 @@ export default function EffectsEditor({ value }: { value: Partial<EffectsConfig>
                             >
                                 {EFFECT_LIST.map((e) => (
                                     <option key={e.key} value={e.key}>
-                                        {e.emoji} {e.label}
+                                        {e.label}
                                     </option>
                                 ))}
                             </select>
@@ -113,6 +150,7 @@ export default function EffectsEditor({ value }: { value: Partial<EffectsConfig>
                     variant="soft"
                     size="sm"
                     className="w-fit"
+                    disabled={cfg.schedule.length >= 30}
                     onClick={() =>
                         setCfg((c) => ({
                             ...c,

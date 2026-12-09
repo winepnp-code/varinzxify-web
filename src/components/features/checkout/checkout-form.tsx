@@ -22,12 +22,14 @@ type Method = { value: "promptpay" | "truemoney" | "bank_transfer" | "wallet"; l
 export default function CheckoutForm({
     defaultEmail,
     methods,
+    gameTest = false,
     couponsEnabled,
     lines,
     subtotal,
 }: {
     defaultEmail: string;
     methods: Method[];
+    gameTest?: boolean;
     couponsEnabled: boolean;
     lines: { id: string; name: string; quantity: number; total: number }[];
     subtotal: number;
@@ -117,7 +119,7 @@ export default function CheckoutForm({
                             </span>
                         </label>
                     ))}
-                    {!methods.some((m) => m.value === "bank_transfer") && (
+                    {!gameTest && !methods.some((m) => m.value === "bank_transfer") && (
                         <p className="text-xs text-muted-foreground">โอนผ่านธนาคาร (แนบสลิป) ใช้ได้เมื่อเข้าสู่ระบบ</p>
                     )}
                 </fieldset>

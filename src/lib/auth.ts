@@ -38,11 +38,14 @@ export async function requireActor(next = "/account"): Promise<Actor> {
     return actor;
 }
 
-/** หลังบ้าน: ต้องเป็นพนักงานขึ้นไป (API ตรวจสิทธิ์รายเมนูซ้ำทุกครั้ง) */
+export function canAccessBackOffice(actor: Actor | null): boolean {
+    return actor?.roles.some((role) => role === "super_admin" || role === "admin") ?? false;
+}
+
+/** หลังบ้าน: ตรวจบทบาทและ 2FA ก่อนตรวจสิทธิ์รายเมนู */
 export async function requireStaff(permission?: Permission): Promise<Actor> {
     const actor = await requireActor("/admin");
-    const staff = actor.roles.some((r) => r !== "customer");
-    if (!staff) redirect("/");
+    if (!canAccessBackOffice(actor)) redirect("/account");
     // พนักงานต้องยืนยัน 2FA ก่อนเข้าหลังบ้าน (เปิดใช้ที่ ตั้งค่าบัญชี → ความปลอดภัย)
     if (actor.mfaRequired) redirect("/account/settings?mfa=required");
     if (permission && !actor.permissions.has(permission)) redirect("/admin?denied=1");

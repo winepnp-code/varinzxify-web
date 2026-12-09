@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, X } from "lucide-react";
+import { Ban, RotateCcw, Sparkles, X } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState, useSyncExternalStore } from "react";
 
@@ -16,13 +16,21 @@ const KEY = "vzx-effect";
 type Choice = "auto" | "off" | EffectKey;
 
 const listeners = new Set<() => void>();
-const readChoice = (): Choice =>
-    typeof window === "undefined" ? "auto" : ((localStorage.getItem(KEY) as Choice) ?? "auto");
+const readChoice = (): Choice => {
+    const stored = window.localStorage.getItem(KEY);
+    if (stored === "off") return stored;
+    return EFFECT_LIST.find(({ key }) => key === stored)?.key ?? "auto";
+};
 function writeChoice(c: Choice) {
-    localStorage.setItem(KEY, c);
+    if (c === "auto") localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, c);
     listeners.forEach((l) => l());
 }
-const noop = () => () => {};
+const subscribeClock = (onChange: () => void) => {
+    const timer = window.setInterval(onChange, 30_000);
+    return () => window.clearInterval(timer);
+};
+const readMinute = () => Math.floor(Date.now() / 60_000);
 const subscribe = (l: () => void) => {
     listeners.add(l);
     return () => listeners.delete(l);
@@ -30,22 +38,18 @@ const subscribe = (l: () => void) => {
 
 /**
  * เอฟเฟคเทศกาล: เปิดเองตามปฏิทินที่แอดมินตั้ง (หลังบ้าน → ตั้งค่า → เอฟเฟคเทศกาล)
- * ลูกค้าเลือกเอฟเฟคอื่นหรือปิดได้จากปุ่ม ✨ (จำไว้ในเบราว์เซอร์)
+ * ลูกค้าเลือกเอฟเฟคอื่นหรือปิดได้จากเมนู (จำไว้ในเบราว์เซอร์)
  */
 export default function FestiveEffects({ config }: { config?: EffectsConfig | null }) {
     const cfg = config ?? DEFAULT_EFFECTS;
     const choice = useSyncExternalStore(subscribe, readChoice, () => "auto" as Choice);
     const [open, setOpen] = useState(false);
-    // วันที่ของเครื่องลูกค้า (ฝั่งเซิร์ฟเวอร์ไม่แสดง เพื่อไม่ให้ HTML ไม่ตรงกัน)
-    const today = useSyncExternalStore(
-        noop,
-        () => scheduledEffect(cfg),
-        () => null,
-    );
+    const minute = useSyncExternalStore(subscribeClock, readMinute, () => null);
+    const today = minute === null ? null : scheduledEffect(cfg, new Date(minute * 60_000));
 
     if (!cfg.enabled) return null;
-    const active: EffectKey | null =
-        choice === "off" ? null : choice === "auto" || !cfg.allow_customer ? (today?.effect ?? null) : choice;
+    const storeEffect = cfg.manual_effect ?? today?.effect ?? null;
+    const active = !cfg.allow_customer || choice === "auto" ? storeEffect : choice === "off" ? null : choice;
 
     return (
         <>
@@ -81,14 +85,16 @@ export default function FestiveEffects({ config }: { config?: EffectsConfig | nu
                         </div>
                         <div className="grid grid-cols-2 gap-1.5 text-xs">
                             <Opt current={choice} value="auto" onPick={writeChoice}>
-                                🗓️ ตามเทศกาล{today ? ` (${today.label})` : ""}
+                                <RotateCcw className="mr-1 inline size-3" aria-hidden="true" />
+                                คืนค่าตามร้าน
                             </Opt>
                             <Opt current={choice} value="off" onPick={writeChoice}>
-                                🚫 ปิดเอฟเฟค
+                                <Ban className="mr-1 inline size-3" aria-hidden="true" />
+                                ปิดเอฟเฟค
                             </Opt>
                             {EFFECT_LIST.map((e) => (
                                 <Opt key={e.key} current={choice} value={e.key} onPick={writeChoice}>
-                                    {e.emoji} {e.label}
+                                    {e.label}
                                 </Opt>
                             ))}
                         </div>

@@ -5,7 +5,7 @@ import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 
 export const metadata = { title: "กำหนดสิทธิ์" };
-const ROLES = ["admin", "staff"] as const;
+const ROLES = ["admin"] as const;
 
 export default async function AdminPermissions() {
     await requireStaff("staff.manage");
@@ -29,24 +29,26 @@ export default async function AdminPermissions() {
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
-                        {permissions.map((p) => (
-                            <tr key={p.code}>
-                                <td className="px-4 py-3">
-                                    <p className="font-medium">{p.description}</p>
-                                    <p className="text-xs text-muted-foreground">{p.code}</p>
-                                </td>
-                                {ROLES.map((r) => (
-                                    <td key={r} className="px-4 py-3 text-center">
-                                        <PermissionToggle
-                                            label={`${r} ${p.code}`}
-                                            checked={has.has(`${r}:${p.code}`)}
-                                            grant={setRolePermission.bind(null, r, p.code, true)}
-                                            revoke={setRolePermission.bind(null, r, p.code, false)}
-                                        />
+                        {permissions
+                            .filter((p) => p.code !== "staff.manage")
+                            .map((p) => (
+                                <tr key={p.code}>
+                                    <td className="px-4 py-3">
+                                        <p className="font-medium">{p.description}</p>
+                                        <p className="text-xs text-muted-foreground">{p.code}</p>
                                     </td>
-                                ))}
-                            </tr>
-                        ))}
+                                    {ROLES.map((r) => (
+                                        <td key={r} className="px-4 py-3 text-center">
+                                            <PermissionToggle
+                                                label={`${r} ${p.code}`}
+                                                checked={has.has(`${r}:${p.code}`)}
+                                                grant={setRolePermission.bind(null, r, p.code, true)}
+                                                revoke={setRolePermission.bind(null, r, p.code, false)}
+                                            />
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))}
                     </tbody>
                 </table>
             </div>

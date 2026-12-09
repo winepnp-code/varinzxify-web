@@ -39,7 +39,12 @@ export async function proxy(request: NextRequest) {
 function toLogin(request: NextRequest, path: string) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
-    login.search = `?next=${encodeURIComponent(path)}`;
+    const charge = request.nextUrl.searchParams.get("charge");
+    const next =
+        path === "/account/wallet/topup" && charge && /^[0-9a-f-]{36}$/i.test(charge)
+            ? `${path}?charge=${charge}`
+            : path;
+    login.search = `?next=${encodeURIComponent(next)}`;
     return NextResponse.redirect(login);
 }
 

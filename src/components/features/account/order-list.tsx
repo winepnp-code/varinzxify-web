@@ -33,6 +33,13 @@ export function OrderList({ orders }: { orders: OrderView[] }) {
                             {o.items.map((i) => (
                                 <li key={i.id}>
                                     {i.variant.product.name} · {i.variant.name} × {i.quantity}
+                                    {i.delivered_at
+                                        ? i.delivery_mode_snapshot === "provider"
+                                            ? " · เติมสำเร็จ"
+                                            : " · ส่งมอบแล้ว"
+                                        : i.game_delivery?.status === "review"
+                                          ? " · ทีมงานกำลังตรวจสอบ"
+                                          : ""}
                                 </li>
                             ))}
                         </ul>

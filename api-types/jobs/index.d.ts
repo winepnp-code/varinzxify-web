@@ -1,8 +1,10 @@
+import { runGameDelivery } from '../modules/orders/game-delivery';
 /**
  * Background jobs — เรียกผ่าน Vercel Cron (varinzxify-api/vercel.json) ที่ /api/cron/<job>
  * ทุก job ทำซ้ำได้อย่างปลอดภัย (idempotent) และมี timeout ของ function กำกับ
  */
 export declare const jobs: {
+    readonly 'deliver-game': typeof runGameDelivery;
     /** คืนสต๊อกของคำสั่งซื้อที่หมดเวลาจ่าย — ทุก 1 นาที */
     readonly 'release-expired': () => Promise<{
         released: number;
@@ -28,6 +30,8 @@ export declare const jobs: {
 };
 export type JobName = keyof typeof jobs;
 export declare function runJob(name: string): Promise<{
+    processed: number;
+} | {
     released: number;
 } | {
     expired: number;

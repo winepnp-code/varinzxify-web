@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import CustomerSecretary from "@/components/features/secretary/customer-helper";
 import { PageTitle } from "@/components/ui/states";
 import { getContent } from "@/lib/data";
 import { requireFeature } from "@/lib/feature-guard";
@@ -25,6 +26,7 @@ export default async function FaqPage() {
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
             />
             <PageTitle title="คำถามที่พบบ่อย" />
+            <CustomerSecretary page="/faq" />
             <div className="flex flex-col gap-2">
                 {faqs.map((f) => (
                     <details

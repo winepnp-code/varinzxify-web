@@ -25,6 +25,10 @@ interface VariantOption {
     sale_type: "instant" | "preorder" | "made_to_order";
     lead_days_min: number | null;
     lead_days_max: number | null;
+    delivery_mode?: "inventory" | "manual" | "provider";
+    delivery_login_required?: boolean;
+    provider_available?: boolean;
+    provider_requires_server?: boolean;
     /** ป้ายของค้างสต๊อกที่ระบบดันขาย (ข้อความจากแอดมิน) / null = ไม่ใช่ */
     clearance_badge?: string | null;
 }
@@ -36,15 +40,18 @@ export function leadDays(min: number | null, max: number | null) {
     return d != null ? `${d} วัน` : null;
 }
 /** พรีออเดอร์/สั่งทำ สั่งได้แม้ของหมด */
-const orderable = (v: VariantOption) => v.sale_type !== "instant" || v.available === null || v.available > 0;
+const orderable = (v: VariantOption) =>
+    v.provider_available !== false && (v.sale_type !== "instant" || v.available === null || v.available > 0);
 
 export default function PackagePicker({
     variants,
     requiresUid,
+    productSlug,
     showStock,
 }: {
     variants: VariantOption[];
     requiresUid: boolean;
+    productSlug: string;
     showStock: boolean;
 }) {
     const router = useRouter();
@@ -52,22 +59,41 @@ export default function PackagePicker({
     const firstAvailable = variants.find(orderable);
     const [selected, setSelected] = useState(firstAvailable?.id ?? null);
     const [uid, setUid] = useState("");
+    const [server, setServer] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [added, setAdded] = useState(false);
     const [pending, start] = useTransition();
     const chosen = variants.find((v) => v.id === selected);
+    const needsUid = requiresUid || chosen?.delivery_mode === "provider";
 
     function submit(goCheckout: boolean) {
         setError(null);
         if (!chosen) return setError("กรุณาเลือกแพ็กเกจ");
-        if (requiresUid) {
+        if (needsUid) {
             const r = playerUidSchema.safeParse(uid);
             if (!r.success) return setError(r.error.issues[0]?.message ?? "UID ไม่ถูกต้อง");
         }
+        if (chosen.provider_requires_server && !server.trim()) return setError("กรุณากรอกเซิร์ฟเวอร์ผู้เล่น");
         start(async () => {
-            const res = await addToCart({ variant_id: chosen.id, ...(requiresUid ? { player_uid: uid.trim() } : {}) });
+            const res = await addToCart({
+                variant_id: chosen.id,
+                ...(needsUid ? { player_uid: uid.trim() } : {}),
+                ...(chosen.provider_requires_server ? { player_server: server.trim() } : {}),
+            });
             // ใส่ตะกร้าไม่สำเร็จ (ของหมด/โหมดตัวอย่าง ฯลฯ) → toast
-            if (!res.ok) return void toast.error(res.message);
+            if (!res.ok)
+                return void toast.error(
+                    res.message,
+                    chosen.delivery_login_required && res.code === "unauthorized"
+                        ? {
+                              action: {
+                                  label: "เข้าสู่ระบบ",
+                                  onClick: () =>
+                                      router.push(`/login?next=${encodeURIComponent(`/products/${productSlug}`)}`),
+                              },
+                          }
+                        : undefined,
+                );
             if (goCheckout) router.push("/checkout");
             else {
                 setAdded(true);
@@ -137,7 +163,11 @@ export default function PackagePicker({
                                         สั่งทำ{lead ? ` · พร้อมส่งใน ${lead}` : ""}
                                     </span>
                                 )}
+                                {v.provider_available === false && (
+                                    <span className="text-xs text-muted-foreground">ช่องทางเติมเกมยังไม่เปิด</span>
+                                )}
                                 {showStock &&
+                                    v.provider_available !== false &&
                                     v.available !== null &&
                                     v.sale_type !== "made_to_order" &&
                                     !(v.sale_type === "preorder" && v.available <= 0) && (
@@ -186,7 +216,16 @@ export default function PackagePicker({
                 </dl>
             )}
 
-            {requiresUid && (
+            {chosen?.delivery_login_required && (
+                <p className="text-sm text-muted-foreground">เข้าสู่ระบบก่อนสั่งซื้อเพื่อรับสินค้าในประวัติคำสั่งซื้อ</p>
+            )}
+            {chosen?.provider_requires_server && (
+                <label className="flex flex-col gap-1 text-sm">
+                    เซิร์ฟเวอร์ผู้เล่น
+                    <Input value={server} maxLength={60} onChange={(e) => setServer(e.target.value)} />
+                </label>
+            )}
+            {needsUid && (
                 <div className="flex flex-col gap-2">
                     <Label htmlFor={uidId}>UID ผู้เล่น</Label>
                     <Input
@@ -235,7 +274,7 @@ export default function PackagePicker({
                         : "สินค้าสั่งทำ: ร้านเริ่มทำหลังชำระเงิน และส่งมอบผ่านหน้าคำสั่งซื้อเมื่อเสร็จ"}
                 </p>
             )}
-            {!firstAvailable && <p className="text-sm text-muted-foreground">ทุกแพ็กเกจหมดชั่วคราว กรุณากลับมาใหม่ภายหลัง</p>}
+            {!firstAvailable && <p className="text-sm text-muted-foreground">ยังไม่มีแพ็กเกจพร้อมสั่งซื้อ</p>}
         </div>
     );
 }

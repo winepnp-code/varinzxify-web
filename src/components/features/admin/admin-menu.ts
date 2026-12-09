@@ -40,6 +40,7 @@ export const ADMIN_MENU: {
                 permission: "orders.manage",
                 count: ["to_deliver"],
             },
+            { href: "/admin/game-delivery", icon: "gamepad-2", label: "คิวเติมเกม", permission: "orders.manage" },
             {
                 href: "/admin/payments",
                 icon: "credit-card",
@@ -110,6 +111,8 @@ export const ADMIN_MENU: {
         group: "เนื้อหา (CMS)",
         items: [
             { href: "/admin/settings/features", icon: "eye", label: "เปิด/ปิดระบบหน้าเว็บ", permission: "settings.manage" },
+            // ช่องทางขาย: ร้านค้า / เติมเงิน / เติมเกม / ฟอนต์ + เลือกหน้าแรก (lib/channels.ts)
+            { href: "/admin/settings/channels", icon: "store", label: "ช่องทางขาย / โหมดหน้าเว็บ", permission: "settings.manage" },
             {
                 href: "/admin/settings/maintenance",
                 icon: "wrench",
@@ -143,7 +146,7 @@ export const ADMIN_MENU: {
     {
         group: "ระบบ",
         items: [
-            { href: "/admin/staff", icon: "users", label: "พนักงาน", permission: "staff.manage" },
+            { href: "/admin/staff", icon: "users", label: "ผู้ดูแลหลังบ้าน", permission: "staff.manage" },
             { href: "/admin/permissions", icon: "key-round", label: "กำหนดสิทธิ์", permission: "staff.manage" },
             { href: "/admin/audit-logs", icon: "history", label: "ประวัติการดำเนินการ", permission: "audit.read" },
             { href: "/admin/settings", icon: "store", label: "ตั้งค่าหน้าร้าน", permission: "settings.manage" },

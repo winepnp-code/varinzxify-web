@@ -4,12 +4,15 @@ import Link from "next/link";
 import { CategoryIcon } from "@/components/ui/icon";
 import { PageTitle } from "@/components/ui/states";
 import { getCategories } from "@/lib/data";
+import { requireChannel } from "@/lib/feature-guard";
 
 export const metadata: Metadata = { title: "หมวดหมู่สินค้า", alternates: { canonical: "/categories" } };
 
 const TINTS = ["bg-pastel-pink", "bg-pastel-lavender", "bg-pastel-mint", "bg-pastel-peach", "bg-pastel-sky"];
 
 export default async function CategoriesPage() {
+    // ช่องทาง "ร้านค้า" ถูกปิด (หลังบ้าน /admin/settings/channels) → 404 · หน้าสินค้าเดี่ยว /products/[slug] ยังเปิดได้ (ช่องทางอื่นใช้)
+    await requireChannel("shop");
     const categories = await getCategories();
     return (
         <div className="container-page pb-10">

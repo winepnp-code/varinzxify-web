@@ -13,6 +13,7 @@ import { toasterPreview } from "@/components/ui/overlay/toast-store";
 import { UiProvider } from "@/components/ui/ui-provider";
 import { DEFAULT_UI, normalizeUi, type UiSettings } from "@/lib/ui-settings";
 import { cn } from "@/lib/utils";
+import ComponentMotionPreview from "./component-motion-preview";
 
 /**
  * หน้าตั้งค่า "หน้าตา & การเคลื่อนไหว" ในหลังบ้าน (/admin/settings/ui)
@@ -37,9 +38,11 @@ const POSITIONS = [
 export default function UiEditor({ value }: { value: Partial<UiSettings> }) {
     const router = useRouter();
     const [ui, setUi] = useState<UiSettings>(() => normalizeUi(value));
+    const [published, setPublished] = useState(ui);
     const [pending, start] = useTransition();
     const [modalOpen, setModalOpen] = useState(false);
     const set = <K extends keyof UiSettings>(k: K, v: UiSettings[K]) => setUi((u) => ({ ...u, [k]: v }));
+    const dirty = JSON.stringify(ui) !== JSON.stringify(published);
 
     // พรีวิวสด: ตั้งค่าชั่วคราวบน <html> และ Toaster ระหว่างอยู่หน้านี้ ออกจากหน้า = คืนค่าเดิม
     useEffect(() => {
@@ -57,22 +60,30 @@ export default function UiEditor({ value }: { value: Partial<UiSettings> }) {
 
     const save = () =>
         start(async () => {
-            if (toast.result(await saveSetting("ui", ui), "บันทึกหน้าตา & การเคลื่อนไหวแล้ว")) router.refresh();
+            if (toast.result(await saveSetting("ui", ui), "บันทึกหน้าตา & การเคลื่อนไหวแล้ว")) {
+                setPublished(ui);
+                router.refresh();
+            }
         });
 
     return (
         // ครอบด้วยค่าที่กำลังแก้ → <Loader /> ในหน้านี้ใช้แบบที่เลือกอยู่ทันที
         <UiProvider value={ui}>
             <div className="flex flex-col gap-6">
+                <ComponentMotionPreview ui={ui} onChange={set} />
                 {/* ---------- 1. ตัวโหลด ---------- */}
                 <section className="rounded-xl border bg-card p-5 sm:p-6">
                     <h2 className="text-base">ตัวโหลดหลักของเว็บ</h2>
                     <p className="mt-1 text-sm text-muted-foreground">
-                        ใช้ทั้งหน้าร้านและหลังบ้าน (ปุ่ม, หน้ารอโหลด) · สีเปลี่ยนตามธีมอัตโนมัติ · แบบที่ใส่ในปุ่มไม่ได้
-                        ปุ่มจะใช้ &quot;ส่วนโค้งคู่หมุน&quot; แทน
+                        ใช้ทั้งหน้าร้านและหลังบ้าน (ปุ่ม, หน้ารอโหลด) · สีเปลี่ยนตามธีมอัตโนมัติ · แบบที่ใส่ในปุ่มไม่ได้ ปุ่มจะใช้
+                        &quot;ส่วนโค้งคู่หมุน&quot; แทน
                     </p>
-                    <div role="radiogroup" aria-label="เลือกตัวโหลด" className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5">
-                        {LOADERS.map((l, i) => {
+                    <div
+                        role="radiogroup"
+                        aria-label="เลือกตัวโหลด"
+                        className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-5"
+                    >
+                        {LOADERS.map((l) => {
                             const active = ui.loader === l.key;
                             return (
                                 <button
@@ -86,7 +97,6 @@ export default function UiEditor({ value }: { value: Partial<UiSettings> }) {
                                         active && "border-primary bg-secondary/40 ring-2 ring-primary/30",
                                     )}
                                 >
-                                    <span className="absolute top-2 left-2.5 text-[11px] text-muted-foreground">{i + 1}</span>
                                     {active ? (
                                         <span className="absolute top-2 right-2 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground [&_svg]:size-3">
                                             <Check aria-hidden="true" />
@@ -129,7 +139,11 @@ export default function UiEditor({ value }: { value: Partial<UiSettings> }) {
                     <h2 className="text-base">การแจ้งเตือนเด้ง (Toast)</h2>
                     <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_auto]">
                         <div className="flex flex-col gap-5">
-                            <div role="radiogroup" aria-label="ตำแหน่งการแจ้งเตือน" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                            <div
+                                role="radiogroup"
+                                aria-label="ตำแหน่งการแจ้งเตือน"
+                                className="grid grid-cols-2 gap-3 sm:grid-cols-4"
+                            >
                                 {POSITIONS.map((p) => (
                                     <button
                                         key={p.key}
@@ -139,7 +153,8 @@ export default function UiEditor({ value }: { value: Partial<UiSettings> }) {
                                         onClick={() => set("toast_position", p.key)}
                                         className={cn(
                                             "flex flex-col items-center gap-2 rounded-lg border bg-background p-3 text-xs font-medium transition outline-none hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/60",
-                                            ui.toast_position === p.key && "border-primary bg-secondary/40 ring-2 ring-primary/30",
+                                            ui.toast_position === p.key &&
+                                                "border-primary bg-secondary/40 ring-2 ring-primary/30",
                                         )}
                                     >
                                         <PositionIcon pos={p.key} />
@@ -164,10 +179,18 @@ export default function UiEditor({ value }: { value: Partial<UiSettings> }) {
                             </label>
                         </div>
                         <div className="flex flex-wrap content-start gap-2 lg:w-56 lg:flex-col">
-                            <Button variant="soft" size="sm" onClick={() => toast.success("บันทึกสำเร็จ", { description: "ตัวอย่างการแจ้งเตือน" })}>
+                            <Button
+                                variant="soft"
+                                size="sm"
+                                onClick={() => toast.success("บันทึกสำเร็จ", { description: "ตัวอย่างการแจ้งเตือน" })}
+                            >
                                 ลอง: สำเร็จ
                             </Button>
-                            <Button variant="soft" size="sm" onClick={() => toast.error("ชำระเงินไม่สำเร็จ", { description: "ตัวอย่างข้อผิดพลาด" })}>
+                            <Button
+                                variant="soft"
+                                size="sm"
+                                onClick={() => toast.error("ชำระเงินไม่สำเร็จ", { description: "ตัวอย่างข้อผิดพลาด" })}
+                            >
                                 ลอง: ผิดพลาด
                             </Button>
                             <Button
@@ -297,13 +320,20 @@ export default function UiEditor({ value }: { value: Partial<UiSettings> }) {
 
                 {/* ---------- บันทึก ---------- */}
                 <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-xl border bg-card/90 p-3 backdrop-blur">
-                    <Button loading={pending} onClick={save}>
-                        บันทึก
+                    <Button loading={pending} disabled={!dirty} onClick={save}>
+                        บันทึกและใช้จริง
                     </Button>
-                    <Button variant="ghost" onClick={() => setUi(DEFAULT_UI)}>
+                    <Button variant="ghost" disabled={pending} onClick={() => setUi(DEFAULT_UI)}>
                         <RotateCcw aria-hidden="true" /> ค่าเริ่มต้น
                     </Button>
-                    <span className="text-xs text-muted-foreground">ที่เห็นบนหน้านี้คือตัวอย่าง · ลูกค้าเห็นหลังกดบันทึก</span>
+                    {dirty && (
+                        <Button variant="ghost" disabled={pending} onClick={() => setUi(published)}>
+                            ยกเลิกการแก้ไข
+                        </Button>
+                    )}
+                    <span role="status" className="text-xs text-muted-foreground">
+                        {dirty ? "กำลังดูตัวอย่าง · ยังไม่ได้บันทึก" : "แสดงค่าที่ใช้งานอยู่"}
+                    </span>
                 </div>
             </div>
         </UiProvider>
@@ -311,7 +341,17 @@ export default function UiEditor({ value }: { value: Partial<UiSettings> }) {
 }
 
 /** การ์ดตัวเลือกแบบเลือกได้อันเดียว */
-function OptionCard({ active, onClick, title, hint }: { active: boolean; onClick: () => void; title: string; hint: string }) {
+function OptionCard({
+    active,
+    onClick,
+    title,
+    hint,
+}: {
+    active: boolean;
+    onClick: () => void;
+    title: string;
+    hint: string;
+}) {
     return (
         <button
             type="button"
@@ -347,7 +387,13 @@ function Switch({
                 <span className="block text-sm font-medium">{title}</span>
                 <span className="block text-xs text-muted-foreground">{hint}</span>
             </span>
-            <input type="checkbox" role="switch" checked={checked} onChange={(e) => onChange(e.target.checked)} className="peer sr-only" />
+            <input
+                type="checkbox"
+                role="switch"
+                checked={checked}
+                onChange={(e) => onChange(e.target.checked)}
+                className="peer sr-only"
+            />
             <span
                 aria-hidden="true"
                 className="relative h-6 w-11 shrink-0 rounded-full bg-muted-foreground/30 transition-colors peer-checked:bg-primary peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/60 after:absolute after:top-0.5 after:left-0.5 after:size-5 after:rounded-full after:bg-white after:shadow after:transition-transform peer-checked:after:translate-x-5"

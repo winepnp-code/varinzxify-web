@@ -33,6 +33,7 @@ export default async function CheckoutPage() {
                   () => null,
               )
             : null;
+    const hasProviderItem = cart?.lines.some((line) => line.variant.delivery_mode === "provider");
 
     const methods = [
         balance !== null && {
@@ -43,17 +44,20 @@ export default async function CheckoutPage() {
                     ? `คงเหลือ ${formatTHB(balance)} · ตัดเงินทันที ไม่ต้องรอ`
                     : `คงเหลือ ${formatTHB(balance)} · ไม่พอ กรุณาเติมเงินก่อน`,
         },
-        settings.payment_info.promptpay && {
-            value: "promptpay" as const,
-            label: "PromptPay QR",
-            hint: "สแกนจ่ายผ่านแอปธนาคาร",
-        },
-        settings.payment_info.truemoney && {
-            value: "truemoney" as const,
-            label: "TrueMoney Wallet",
-            hint: "ไปยังแอป TrueMoney",
-        },
-        settings.payment_info.bank_transfer &&
+        !hasProviderItem &&
+            settings.payment_info.promptpay && {
+                value: "promptpay" as const,
+                label: "PromptPay QR",
+                hint: "สแกนจ่ายผ่านแอปธนาคาร",
+            },
+        !hasProviderItem &&
+            settings.payment_info.truemoney && {
+                value: "truemoney" as const,
+                label: "TrueMoney Wallet",
+                hint: "ไปยังแอป TrueMoney",
+            },
+        !hasProviderItem &&
+            settings.payment_info.bank_transfer &&
             actor && { value: "bank_transfer" as const, label: "โอนผ่านธนาคาร", hint: "แนบสลิป รอตรวจสอบ" },
     ].filter((m): m is { value: "promptpay" | "truemoney" | "bank_transfer" | "wallet"; label: string; hint: string } =>
         Boolean(m),
@@ -62,13 +66,26 @@ export default async function CheckoutPage() {
     return (
         <div className="container-page max-w-4xl pb-10">
             <PageTitle title="สั่งซื้อสินค้า" subtitle="ตรวจสอบรายการและเลือกช่องทางชำระเงิน" />
+            {hasProviderItem && (
+                <p className="mb-4 rounded-lg bg-muted p-3 text-sm">
+                    ตรวจ UID และเซิร์ฟเวอร์ก่อนยืนยัน รายการเติมเกมจำลองใช้ยอดกระเป๋าในเครื่อง
+                </p>
+            )}
             <CheckoutForm
                 defaultEmail={actor?.email ?? ""}
                 methods={methods}
+                gameTest={hasProviderItem}
                 couponsEnabled={isOn(settings.features, "coupons")}
                 lines={(cart?.lines ?? []).map((l) => ({
                     id: l.id,
-                    name: `${l.variant.product.name} · ${l.variant.name}`,
+                    name: [
+                        l.variant.product.name,
+                        l.variant.name,
+                        l.player_uid && `UID ${l.player_uid}`,
+                        l.player_server && `เซิร์ฟเวอร์ ${l.player_server}`,
+                    ]
+                        .filter(Boolean)
+                        .join(" · "),
                     quantity: l.quantity,
                     total: l.variant.sale_price_satang * l.quantity,
                 }))}

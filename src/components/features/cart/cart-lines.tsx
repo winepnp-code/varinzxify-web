@@ -11,6 +11,8 @@ interface Line {
     id: string;
     quantity: number;
     player_uid: string;
+    player_server: string;
+    quantityLimit: number;
     name: string;
     slug: string;
     variant: string;
@@ -44,6 +46,7 @@ export default function CartLines({ lines }: { lines: Line[] }) {
                         <p className="text-sm text-muted-foreground">
                             {l.variant}
                             {l.player_uid && ` · UID ${l.player_uid}`}
+                            {l.player_server && ` · เซิร์ฟเวอร์ ${l.player_server}`}
                         </p>
                         {l.unavailable && <p className="text-sm text-destructive">แพ็กเกจนี้ปิดขายแล้ว กรุณาลบออก</p>}
                     </div>
@@ -63,7 +66,7 @@ export default function CartLines({ lines }: { lines: Line[] }) {
                             type="button"
                             className="grid size-10 place-items-center rounded-full hover:bg-muted disabled:opacity-40"
                             aria-label={`เพิ่มจำนวน ${l.name}`}
-                            disabled={l.quantity >= 10}
+                            disabled={l.quantity >= l.quantityLimit}
                             onClick={() => change(l.id, l.quantity + 1)}
                         >
                             <Plus className="size-4" aria-hidden="true" />

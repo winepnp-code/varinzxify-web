@@ -30,6 +30,8 @@ export default async function CartPage() {
                             id: l.id,
                             quantity: l.quantity,
                             player_uid: l.player_uid,
+                            player_server: l.player_server,
+                            quantityLimit: l.variant.delivery_mode === "provider" ? 1 : 10,
                             name: l.variant.product.name,
                             slug: l.variant.product.slug,
                             variant: l.variant.name,

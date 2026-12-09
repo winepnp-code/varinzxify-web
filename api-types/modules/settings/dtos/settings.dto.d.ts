@@ -1,11 +1,20 @@
 import { z } from 'zod';
 /** ช่องทางติดต่อที่รองรับ (ไอคอนแบรนด์ฝั่งเว็บ) */
 export declare const CONTACT_TYPES: readonly ['line', 'facebook', 'messenger', 'instagram', 'tiktok', 'discord', 'telegram', 'x', 'youtube', 'phone', 'email', 'website', 'custom'];
+/**
+ * ธนาคาร/วอลเล็ตที่แอดมินเลือกได้ในบัญชีรับเงิน → ไอคอนและชื่อไทยอยู่ฝั่งเว็บ
+ * (varinzxify-client/src/lib/banks.ts) ต้องมีรหัสครบเท่ากัน
+ */
+export declare const BANK_CODES: readonly ['kbank', 'scb', 'bbl', 'ktb', 'bay', 'ttb', 'gsb', 'baac', 'ghb', 'uob', 'cimb', 'kkp', 'lhb', 'tisco', 'icbc', 'ibank', 'tcrb', 'promptpay', 'truemoney', 'other'];
 /** เอฟเฟคเทศกาลที่หน้าเว็บวาดได้ */
 export declare const EFFECTS: readonly ['snow', 'sakura', 'hearts', 'fireworks', 'lanterns', 'water', 'krathong', 'halloween', 'confetti', 'stars'];
 /** ตำแหน่ง toast และระดับการเคลื่อนไหว (ใช้ใน setting key "ui") */
 export declare const TOAST_POSITIONS: readonly ['top', 'bottom', 'top-right', 'bottom-right'];
 export declare const MOTION_LEVELS: readonly ['full', 'calm', 'off'];
+export declare const BUTTON_EFFECTS: readonly ['classic', 'lift', 'shine', 'press', 'trace', 'icon', 'tint', 'pulse'];
+export declare const CHECK_EFFECTS: readonly ['native', 'rounded', 'outline', 'bounce'];
+export declare const MENU_ICONS: readonly ['classic', 'cross', 'offset', 'compact'];
+export declare const MENU_MOTIONS: readonly ['slide', 'fold', 'pop', 'stagger'];
 export declare const settingSchemas: {
     readonly ui: z.ZodObject<{
         loader: z.ZodDefault<z.ZodString>;
@@ -21,6 +30,34 @@ export declare const settingSchemas: {
             full: "full";
             off: "off";
         }>>;
+        button_effect: z.ZodDefault<z.ZodEnum<{
+            classic: "classic";
+            icon: "icon";
+            lift: "lift";
+            press: "press";
+            pulse: "pulse";
+            shine: "shine";
+            tint: "tint";
+            trace: "trace";
+        }>>;
+        check_effect: z.ZodDefault<z.ZodEnum<{
+            bounce: "bounce";
+            native: "native";
+            outline: "outline";
+            rounded: "rounded";
+        }>>;
+        menu_icon: z.ZodDefault<z.ZodEnum<{
+            classic: "classic";
+            compact: "compact";
+            cross: "cross";
+            offset: "offset";
+        }>>;
+        menu_motion: z.ZodDefault<z.ZodEnum<{
+            fold: "fold";
+            pop: "pop";
+            slide: "slide";
+            stagger: "stagger";
+        }>>;
         route_progress: z.ZodDefault<z.ZodBoolean>;
         overlay_blur: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
@@ -32,6 +69,18 @@ export declare const settingSchemas: {
         subtitle: z.ZodDefault<z.ZodString>;
         badge: z.ZodDefault<z.ZodString>;
         max_items: z.ZodDefault<z.ZodNumber>;
+    }, z.core.$strip>;
+    readonly channels: z.ZodObject<{
+        home: z.ZodDefault<z.ZodEnum<{
+            fonts: "fonts";
+            games: "games";
+            shop: "shop";
+            topup: "topup";
+        }>>;
+        shop: z.ZodDefault<z.ZodBoolean>;
+        topup: z.ZodDefault<z.ZodBoolean>;
+        games: z.ZodDefault<z.ZodBoolean>;
+        fonts: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly store: z.ZodObject<{
         name: z.ZodString;
@@ -84,6 +133,18 @@ export declare const settingSchemas: {
     readonly effects: z.ZodObject<{
         enabled: z.ZodBoolean;
         allow_customer: z.ZodBoolean;
+        manual_effect: z.ZodOptional<z.ZodNullable<z.ZodEnum<{
+            confetti: "confetti";
+            fireworks: "fireworks";
+            halloween: "halloween";
+            hearts: "hearts";
+            krathong: "krathong";
+            lanterns: "lanterns";
+            sakura: "sakura";
+            snow: "snow";
+            stars: "stars";
+            water: "water";
+        }>>>;
         schedule: z.ZodArray<z.ZodObject<{
             effect: z.ZodEnum<{
                 confetti: "confetti";
@@ -110,6 +171,48 @@ export declare const settingSchemas: {
         promptpay: z.ZodBoolean;
         truemoney: z.ZodBoolean;
         bank_transfer: z.ZodBoolean;
+        accounts: z.ZodDefault<z.ZodArray<z.ZodPipe<z.ZodObject<{
+            bank: z.ZodEnum<{
+                baac: "baac";
+                bay: "bay";
+                bbl: "bbl";
+                cimb: "cimb";
+                ghb: "ghb";
+                gsb: "gsb";
+                ibank: "ibank";
+                icbc: "icbc";
+                kbank: "kbank";
+                kkp: "kkp";
+                ktb: "ktb";
+                lhb: "lhb";
+                other: "other";
+                promptpay: "promptpay";
+                scb: "scb";
+                tcrb: "tcrb";
+                tisco: "tisco";
+                truemoney: "truemoney";
+                ttb: "ttb";
+                uob: "uob";
+            }>;
+            account_name: z.ZodString;
+            account_no: z.ZodString;
+            note: z.ZodDefault<z.ZodString>;
+            enabled: z.ZodDefault<z.ZodBoolean>;
+        }, z.core.$strip>, z.ZodTransform<{
+            bank: "baac" | "bay" | "bbl" | "cimb" | "ghb" | "gsb" | "ibank" | "icbc" | "kbank" | "kkp" | "ktb" | "lhb" | "other" | "promptpay" | "scb" | "tcrb" | "tisco" | "truemoney" | "ttb" | "uob";
+            account_name: string;
+            account_no: string;
+            note: string;
+            enabled: boolean;
+        }, {
+            bank: "baac" | "bay" | "bbl" | "cimb" | "ghb" | "gsb" | "ibank" | "icbc" | "kbank" | "kkp" | "ktb" | "lhb" | "other" | "promptpay" | "scb" | "tcrb" | "tisco" | "truemoney" | "ttb" | "uob";
+            account_name: string;
+            account_no: string;
+            note: string;
+            enabled: boolean;
+        }>>>>;
+        slip_note: z.ZodDefault<z.ZodString>;
+        slip_note_order_no: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly star_rules: z.ZodObject<{
         satang_per_star: z.ZodNumber;
