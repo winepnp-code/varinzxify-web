@@ -8,6 +8,7 @@ import { getSettings } from "@/lib/data";
 import { publicEnv } from "@/lib/env";
 import { publicImageUrl } from "@/lib/storage-url";
 import { normalizeTheme, themeCss } from "@/lib/theme";
+import { normalizeUi } from "@/lib/ui-settings";
 
 import { Providers } from "./providers";
 
@@ -56,16 +57,24 @@ export async function generateViewport(): Promise<Viewport> {
 
 /** ธีมสีจากหลังบ้าน: ฝังตัวแปร CSS ตั้งแต่ HTML แรก (ไม่มีจอกระพริบสีเดิม) */
 export default async function RootLayout({ children }: { children: ReactNode }) {
-    const theme = (await getSettings()).theme;
+    const settings = await getSettings();
+    const theme = settings.theme;
     const dark = normalizeTheme(theme).mode === "dark";
+    // ค่าหน้าตา & การเคลื่อนไหวจากหลังบ้าน (/admin/settings/ui) → ส่งให้ Providers → UiProvider
+    const ui = normalizeUi(settings.ui);
     return (
-        <html lang="th" className={`${prompt.variable} ${kanit.variable}${dark ? " dark" : ""}`}>
+        <html
+            lang="th"
+            className={`${prompt.variable} ${kanit.variable}${dark ? " dark" : ""}`}
+            // data-motion: CSS ใช้ปรับความเร็ว/ปิดแอนิเมชัน (loaders.css, overlay)
+            data-motion={ui.motion}
+        >
             <head>
                 {/* ค่าสีผ่านการตรวจรูปแบบ #RRGGBB แล้ว (lib/theme.ts) */}
                 <style id="theme-vars" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
             </head>
             <body className="min-h-dvh">
-                <Providers>{children}</Providers>
+                <Providers ui={ui}>{children}</Providers>
             </body>
         </html>
     );

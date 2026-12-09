@@ -27,6 +27,5 @@ export function Badge({
     return <span data-slot="badge" className={cn(badgeVariants({ tone }), className)} {...props} />;
 }
 
-export function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
-    return <div data-slot="skeleton" className={cn("animate-pulse rounded-md bg-muted", className)} {...props} />;
-}
+// Skeleton ย้ายไปอยู่ที่ ui/skeleton.tsx แล้ว (ส่งต่อไว้ให้ไฟล์เก่าที่ import จากที่นี่ยังใช้ได้)
+export { Skeleton } from "./skeleton";

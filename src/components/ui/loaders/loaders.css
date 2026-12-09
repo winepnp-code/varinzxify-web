@@ -1,0 +1,807 @@
+/*
+ * ตัวโหลด 20 แบบ สไตล์ Varinz (CSS ล้วน ไม่ใช้ JS)
+ * - ใช้โดย: <Loader> ใน loader.tsx (รายชื่ออยู่ใน registry.ts)
+ * - import เข้าเว็บที่: src/styles/globals.css
+ * - สีมาจากตัวแปรธีม (--primary, --accent-foreground) ที่ layout.tsx ฉีดจากหลังบ้าน
+ *   → แอดมินเปลี่ยนธีม/โหมดมืด ตัวโหลดเปลี่ยนสีตามเองทันที
+ *
+ * ตัวแปรที่ใช้ร่วมกัน:
+ *   --ld-s    ขนาดตัวโหลด (ตั้งจาก prop size)
+ *   --ld-a    สีหลัก   --ld-b สีรอง   --ld-soft สีจางสำหรับราง/พื้น
+ *   --ld-t    ตัวคูณความเร็ว (1 = ปกติ, มากขึ้น = ช้าลง) ← html[data-motion="calm"]
+ *   --i       ลำดับชิ้นส่วน (0,1,2…) ใส่ให้โดย loader.tsx
+ *   --ld-value  เปอร์เซ็นต์ (เฉพาะแบบที่รองรับ value)
+ */
+
+.vz-ld {
+    --ld-s: 2.5rem;
+    --ld-a: var(--primary);
+    --ld-b: var(--accent-foreground);
+    --ld-soft: color-mix(in oklab, var(--primary) 16%, transparent);
+    --ld-t: 1;
+    position: relative;
+    display: inline-block;
+    flex: none;
+    width: var(--ld-s);
+    height: var(--ld-s);
+    vertical-align: middle;
+}
+.vz-ld > i {
+    position: absolute;
+    display: block;
+    font-style: normal;
+}
+/* ในปุ่ม: ใช้สีตัวอักษรของปุ่ม (ไม่งั้นปุ่มสีหลักจะมองไม่เห็นตัวโหลด) */
+.vz-ld[data-tone="current"] {
+    --ld-a: currentColor;
+    --ld-b: color-mix(in oklab, currentColor 60%, transparent);
+    --ld-soft: color-mix(in oklab, currentColor 22%, transparent);
+}
+/* ระดับการเคลื่อนไหวจากหลังบ้าน: calm = ช้าลงนุ่มขึ้น */
+html[data-motion="calm"] .vz-ld {
+    --ld-t: 1.7;
+}
+
+@keyframes vz-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+@keyframes vz-breathe {
+    0%,
+    100% {
+        transform: scale(0.82);
+    }
+    50% {
+        transform: scale(1);
+    }
+}
+@keyframes vz-shimmer {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: 0 0;
+    }
+}
+
+/* 1. ส่วนโค้งคู่หมุน: โค้งนอกสีหลัก + โค้งในสีรองหมุนสวนทาง */
+.vz-ld-arc {
+    border-radius: 50%;
+    border: calc(var(--ld-s) * 0.1) solid var(--ld-soft);
+}
+.vz-ld-arc > i {
+    inset: calc(var(--ld-s) * -0.1);
+    border-radius: 50%;
+    border: calc(var(--ld-s) * 0.1) solid transparent;
+    border-top-color: var(--ld-a);
+    border-right-color: var(--ld-a);
+    animation: vz-spin calc(0.9s * var(--ld-t)) cubic-bezier(0.55, 0.15, 0.45, 0.85) infinite;
+}
+.vz-ld-arc > i:nth-child(2) {
+    inset: calc(var(--ld-s) * 0.12);
+    border-width: calc(var(--ld-s) * 0.07);
+    border-color: transparent;
+    border-bottom-color: var(--ld-b);
+    animation-duration: calc(1.4s * var(--ld-t));
+    animation-direction: reverse;
+}
+
+/* 2. กลีบดอกไม้: 8 กลีบสลับสี จางทีละกลีบวนรอบ */
+.vz-ld-petals > i {
+    left: 50%;
+    top: 0;
+    width: calc(var(--ld-s) * 0.15);
+    height: calc(var(--ld-s) * 0.32);
+    margin-left: calc(var(--ld-s) * -0.075);
+    border-radius: 50% 50% 50% 50% / 62% 62% 38% 38%;
+    background: var(--ld-a);
+    transform-origin: 50% calc(var(--ld-s) * 0.5);
+    transform: rotate(calc(var(--i) * 45deg));
+    animation: vz-petal calc(1s * var(--ld-t)) linear infinite;
+    animation-delay: calc(var(--i) * -0.125s * var(--ld-t));
+}
+.vz-ld-petals > i:nth-child(even) {
+    background: var(--ld-b);
+}
+@keyframes vz-petal {
+    0% {
+        opacity: 1;
+    }
+    100% {
+        opacity: 0.15;
+    }
+}
+
+/* 3. วงแหวนไล่สี: วงแหวน conic ไล่จากโปร่ง → สีรอง → สีหลัก มีหัวกลม */
+.vz-ld-ring {
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0 12%, var(--ld-b) 45%, var(--ld-a));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--ld-s) * 0.14), #000 calc(100% - var(--ld-s) * 0.14 + 1px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - var(--ld-s) * 0.14), #000 calc(100% - var(--ld-s) * 0.14 + 1px));
+    animation: vz-spin calc(1.1s * var(--ld-t)) linear infinite;
+}
+.vz-ld-ring > i {
+    top: 0;
+    left: 50%;
+    width: calc(var(--ld-s) * 0.14);
+    height: calc(var(--ld-s) * 0.14);
+    margin-left: calc(var(--ld-s) * -0.07);
+    border-radius: 50%;
+    background: var(--ld-a);
+}
+
+/* 4. ดาวโคจร: แกนกลางหายใจ + ดาว 2 ดวงโคจรคนละวง สวนทางกัน */
+.vz-ld-orbit > i:nth-child(1) {
+    inset: 36%;
+    border-radius: 50%;
+    background: var(--ld-a);
+    box-shadow: 0 0 0 calc(var(--ld-s) * 0.06) var(--ld-soft);
+    animation: vz-breathe calc(1.6s * var(--ld-t)) ease-in-out infinite;
+}
+.vz-ld-orbit > i:nth-child(n + 2) {
+    inset: 0;
+    border-radius: 50%;
+    border: 1px dashed color-mix(in oklab, var(--ld-a) 35%, transparent);
+    animation: vz-spin calc(1.8s * var(--ld-t)) linear infinite;
+}
+.vz-ld-orbit > i:nth-child(3) {
+    inset: 20%;
+    border-color: color-mix(in oklab, var(--ld-b) 35%, transparent);
+    animation-duration: calc(1.1s * var(--ld-t));
+    animation-direction: reverse;
+}
+.vz-ld-orbit > i:nth-child(n + 2)::after {
+    content: "";
+    position: absolute;
+    top: -8%;
+    left: 42%;
+    width: 16%;
+    height: 16%;
+    border-radius: 50%;
+    background: var(--ld-a);
+}
+.vz-ld-orbit > i:nth-child(3)::after {
+    top: -11%;
+    left: 39%;
+    width: 22%;
+    height: 22%;
+    background: var(--ld-b);
+}
+
+/* 5. เลขแปดเรืองแสง: จุดวิ่งเป็นเลข 8 แนวนอน (แกน X ช้า แกน Y เร็ว 2 เท่า) มีหางจางลง */
+.vz-ld-infinity {
+    width: calc(var(--ld-s) * 2);
+}
+.vz-ld-infinity > i {
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    animation: vz-lx calc(1.6s * var(--ld-t)) ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -0.07s * var(--ld-t));
+}
+.vz-ld-infinity > i::after {
+    --d: calc(var(--ld-s) * (0.26 - var(--i) * 0.035));
+    content: "";
+    position: absolute;
+    width: var(--d);
+    height: var(--d);
+    margin: calc(var(--d) / -2);
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--ld-a) calc(100% - var(--i) * 22%), var(--ld-b));
+    opacity: calc(1 - var(--i) * 0.16);
+    animation: vz-ly calc(0.8s * var(--ld-t)) ease-in-out infinite alternate;
+    animation-delay: calc((var(--i) * -0.07s - 0.4s) * var(--ld-t));
+}
+@keyframes vz-lx {
+    from {
+        transform: translateX(calc(var(--ld-s) * -0.78));
+    }
+    to {
+        transform: translateX(calc(var(--ld-s) * 0.78));
+    }
+}
+@keyframes vz-ly {
+    from {
+        transform: translateY(calc(var(--ld-s) * -0.3));
+    }
+    to {
+        transform: translateY(calc(var(--ld-s) * 0.3));
+    }
+}
+
+/* 6. ลูกบอลเด้ง: บอลมันวาว ยุบตอนแตะพื้น + เงาใหญ่ขึ้นตอนใกล้พื้น */
+.vz-ld-ball > i:nth-child(1) {
+    left: 35%;
+    top: 0;
+    width: 30%;
+    height: 30%;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, color-mix(in oklab, var(--ld-a) 35%, white), var(--ld-a) 65%);
+    animation: vz-bounce calc(0.65s * var(--ld-t)) cubic-bezier(0.5, 0, 0.5, 1) infinite alternate;
+}
+.vz-ld-ball > i:nth-child(2) {
+    left: 28%;
+    bottom: 2%;
+    width: 44%;
+    height: 8%;
+    border-radius: 50%;
+    background: var(--ld-soft);
+    animation: vz-shadow calc(0.65s * var(--ld-t)) cubic-bezier(0.5, 0, 0.5, 1) infinite alternate;
+}
+@keyframes vz-bounce {
+    0% {
+        transform: translateY(0) scale(0.94, 1.06);
+    }
+    85% {
+        transform: translateY(calc(var(--ld-s) * 0.6)) scale(1);
+    }
+    100% {
+        transform: translateY(calc(var(--ld-s) * 0.63)) scale(1.25, 0.75);
+    }
+}
+@keyframes vz-shadow {
+    from {
+        transform: scale(0.45);
+        opacity: 0.4;
+    }
+    to {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* 7. จุดกระโดด: 3 จุดไล่สีหลัก→รอง กระโดดเป็นคลื่น */
+.vz-ld-dots {
+    width: calc(var(--ld-s) * 1.4);
+}
+.vz-ld-dots > i {
+    top: 50%;
+    left: calc(var(--i) * var(--ld-s) * 0.52);
+    width: calc(var(--ld-s) * 0.34);
+    height: calc(var(--ld-s) * 0.34);
+    margin-top: calc(var(--ld-s) * -0.17);
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--ld-a) calc(100% - var(--i) * 50%), var(--ld-b));
+    animation: vz-hop calc(1s * var(--ld-t)) ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.14s * var(--ld-t));
+}
+@keyframes vz-hop {
+    0%,
+    60%,
+    100% {
+        transform: translateY(0) scale(1);
+    }
+    30% {
+        transform: translateY(calc(var(--ld-s) * -0.32)) scale(0.9, 1.1);
+    }
+}
+
+/* 8. กำลังพิมพ์: ฟองแชทมุมล่างแหลม + จุด 3 จุดสว่างทีละจุด */
+.vz-ld-typing {
+    width: calc(var(--ld-s) * 1.7);
+    height: calc(var(--ld-s) * 1.05);
+    border-radius: calc(var(--ld-s) * 0.5) calc(var(--ld-s) * 0.5) calc(var(--ld-s) * 0.5) calc(var(--ld-s) * 0.12);
+    background: var(--ld-soft);
+}
+.vz-ld-typing > i {
+    top: 50%;
+    left: calc(var(--ld-s) * (0.35 + var(--i) * 0.4));
+    width: calc(var(--ld-s) * 0.2);
+    height: calc(var(--ld-s) * 0.2);
+    margin-top: calc(var(--ld-s) * -0.1);
+    border-radius: 50%;
+    background: var(--ld-a);
+    animation: vz-type calc(1.2s * var(--ld-t)) ease-in-out infinite;
+    animation-delay: calc(var(--i) * 0.18s * var(--ld-t));
+}
+@keyframes vz-type {
+    0%,
+    70%,
+    100% {
+        opacity: 0.3;
+        transform: translateY(0);
+    }
+    35% {
+        opacity: 1;
+        transform: translateY(-35%);
+    }
+}
+
+/* 9. คลื่นชีพจร: จุดกลาง + วงคลื่น 2 วงขยายจางออก */
+.vz-ld-pulse > i {
+    inset: 0;
+    border-radius: 50%;
+    border: calc(var(--ld-s) * 0.05) solid var(--ld-a);
+    animation: vz-ripple calc(1.6s * var(--ld-t)) cubic-bezier(0.2, 0.6, 0.3, 1) infinite;
+    animation-delay: calc((var(--i) - 1) * -0.8s * var(--ld-t));
+}
+.vz-ld-pulse > i:nth-child(1) {
+    inset: 34%;
+    border: 0;
+    background: var(--ld-a);
+    animation: vz-breathe calc(1.6s * var(--ld-t)) ease-in-out infinite;
+}
+.vz-ld-pulse > i:nth-child(3) {
+    border-color: var(--ld-b);
+}
+@keyframes vz-ripple {
+    from {
+        transform: scale(0.3);
+        opacity: 1;
+    }
+    to {
+        transform: scale(1);
+        opacity: 0;
+    }
+}
+
+/* 10. ตารางจุดคลื่น: จุด 3×3 พองตัวเป็นคลื่นแนวทแยง */
+.vz-ld-grid {
+    display: inline-grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 14%;
+    padding: 6%;
+}
+.vz-ld-grid > i {
+    position: static;
+    border-radius: 50%;
+    background: var(--ld-a);
+    animation: vz-wave calc(1.3s * var(--ld-t)) ease-in-out infinite;
+}
+.vz-ld-grid > i:nth-child(2),
+.vz-ld-grid > i:nth-child(4) {
+    animation-delay: calc(0.1s * var(--ld-t));
+}
+.vz-ld-grid > i:nth-child(3),
+.vz-ld-grid > i:nth-child(5),
+.vz-ld-grid > i:nth-child(7) {
+    animation-delay: calc(0.2s * var(--ld-t));
+    background: color-mix(in oklab, var(--ld-a) 50%, var(--ld-b));
+}
+.vz-ld-grid > i:nth-child(6),
+.vz-ld-grid > i:nth-child(8) {
+    animation-delay: calc(0.3s * var(--ld-t));
+}
+.vz-ld-grid > i:nth-child(9) {
+    animation-delay: calc(0.4s * var(--ld-t));
+    background: var(--ld-b);
+}
+@keyframes vz-wave {
+    0%,
+    70%,
+    100% {
+        transform: scale(0.45);
+        opacity: 0.35;
+    }
+    35% {
+        transform: scale(1);
+        opacity: 1;
+    }
+}
+
+/* 11. แถบวิ่ง: รางจาง + แถบไล่สีวิ่งผ่านไม่รู้จบ */
+.vz-ld-bar,
+.vz-ld-percent {
+    width: calc(var(--ld-s) * 3.2);
+    height: calc(var(--ld-s) * 0.2);
+    border-radius: 999px;
+    background: var(--ld-soft);
+    overflow: hidden;
+}
+.vz-ld-bar > i {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 40%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--ld-b), var(--ld-a));
+    animation: vz-slide calc(1.3s * var(--ld-t)) cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+@keyframes vz-slide {
+    from {
+        transform: translateX(-100%) scaleX(0.6);
+    }
+    50% {
+        transform: translateX(80%) scaleX(1.2);
+    }
+    to {
+        transform: translateX(250%) scaleX(0.6);
+    }
+}
+
+/* 12. แถบเปอร์เซ็นต์: มีลายทางเลื่อน / ไม่ใส่ value = เติมวนเอง */
+.vz-ld-percent > i {
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--ld-b), var(--ld-a));
+    animation: vz-fillw calc(2.4s * var(--ld-t)) cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    transition: width 0.4s ease;
+    overflow: hidden;
+}
+.vz-ld-percent > i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(-45deg, rgb(255 255 255 / 0.28) 0 6px, transparent 6px 12px);
+    background-size: 17px 100%;
+    animation: vz-stripes calc(0.6s * var(--ld-t)) linear infinite;
+}
+.vz-ld-percent[data-value] > i {
+    animation: none;
+    width: var(--ld-value);
+}
+@keyframes vz-fillw {
+    0% {
+        width: 0;
+    }
+    70%,
+    100% {
+        width: 100%;
+    }
+}
+@keyframes vz-stripes {
+    to {
+        background-position: 17px 0;
+    }
+}
+
+/* 13. หยดน้ำเติม: น้ำเป็นคลื่นหมุน 2 ชั้น ระดับน้ำขึ้นลง (หรือตาม value) */
+.vz-ld-liquid {
+    border-radius: 50%;
+    overflow: hidden;
+    background: var(--ld-soft);
+    isolation: isolate;
+}
+.vz-ld-liquid::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 calc(var(--ld-s) * 0.06) var(--ld-a);
+}
+.vz-ld-liquid > i {
+    inset: 0;
+    animation: vz-rise calc(3s * var(--ld-t)) ease-in-out infinite alternate;
+}
+.vz-ld-liquid[data-value] > i {
+    animation: none;
+    transform: translateY(calc(100% - var(--ld-value)));
+    transition: transform 0.5s ease;
+}
+.vz-ld-liquid > i::before,
+.vz-ld-liquid > i::after {
+    content: "";
+    position: absolute;
+    left: -50%;
+    top: 0;
+    width: 200%;
+    height: 200%;
+    border-radius: 42%;
+    background: var(--ld-a);
+    opacity: 0.85;
+    animation: vz-spin calc(2.6s * var(--ld-t)) linear infinite;
+}
+.vz-ld-liquid > i::after {
+    top: -6%;
+    border-radius: 38%;
+    background: var(--ld-b);
+    opacity: 0.35;
+    animation-duration: calc(3.8s * var(--ld-t));
+}
+@keyframes vz-rise {
+    from {
+        transform: translateY(85%);
+    }
+    to {
+        transform: translateY(18%);
+    }
+}
+
+/* 14. แบตเตอรี่ชาร์จ: สีเปลี่ยนแดง→ส้ม→เขียว ตามระดับ (ใช้สีสถานะของธีม) */
+.vz-ld-battery {
+    width: calc(var(--ld-s) * 1.7);
+    height: calc(var(--ld-s) * 0.85);
+    border: calc(var(--ld-s) * 0.07) solid var(--ld-a);
+    border-radius: calc(var(--ld-s) * 0.18);
+    margin-right: calc(var(--ld-s) * 0.12);
+}
+.vz-ld-battery::after {
+    content: "";
+    position: absolute;
+    right: calc(var(--ld-s) * -0.17);
+    top: 28%;
+    width: calc(var(--ld-s) * 0.09);
+    height: 44%;
+    border-radius: 0 calc(var(--ld-s) * 0.05) calc(var(--ld-s) * 0.05) 0;
+    background: var(--ld-a);
+}
+.vz-ld-battery > i {
+    top: calc(var(--ld-s) * 0.06);
+    bottom: calc(var(--ld-s) * 0.06);
+    left: calc(var(--ld-s) * 0.06);
+    border-radius: calc(var(--ld-s) * 0.08);
+    width: 0;
+    background: var(--success);
+    animation: vz-charge calc(2.4s * var(--ld-t)) steps(5, end) infinite;
+}
+.vz-ld-battery[data-value] > i {
+    animation: none;
+    width: calc((100% - var(--ld-s) * 0.12) * var(--ld-value-n));
+    background: color-mix(in oklab, var(--success) calc(var(--ld-value-n) * 100%), var(--warning));
+    transition: width 0.4s ease;
+}
+@keyframes vz-charge {
+    0% {
+        width: 0;
+        background: var(--destructive);
+    }
+    40% {
+        background: var(--warning);
+    }
+    100% {
+        width: calc(100% - var(--ld-s) * 0.12);
+        background: var(--success);
+    }
+}
+
+/* 15. อีควอไลเซอร์: 5 แท่งไล่สีขึ้นลงคนละจังหวะ */
+.vz-ld-equalizer {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 9%;
+    padding: 8% 4%;
+}
+.vz-ld-equalizer > i {
+    position: static;
+    flex: 1;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(to top, var(--ld-a), var(--ld-b));
+    transform-origin: bottom;
+    animation: vz-eq calc(0.9s * var(--ld-t)) ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -0.23s * var(--ld-t));
+}
+.vz-ld-equalizer > i:nth-child(odd) {
+    animation-duration: calc(0.7s * var(--ld-t));
+}
+@keyframes vz-eq {
+    from {
+        transform: scaleY(0.2);
+    }
+    to {
+        transform: scaleY(1);
+    }
+}
+
+/* 16. บล็อกแปลงร่าง: สี่เหลี่ยม ↔ วงกลม หมุนไปพร้อมเปลี่ยนสี */
+.vz-ld-morph > i {
+    inset: 16%;
+    background: var(--ld-a);
+    border-radius: 18%;
+    animation: vz-morph calc(2s * var(--ld-t)) ease-in-out infinite;
+}
+@keyframes vz-morph {
+    0% {
+        transform: rotate(0) scale(1);
+        border-radius: 18%;
+    }
+    25% {
+        transform: rotate(90deg) scale(0.75);
+        border-radius: 50%;
+        background: var(--ld-b);
+    }
+    50% {
+        transform: rotate(180deg) scale(1);
+        border-radius: 18%;
+    }
+    75% {
+        transform: rotate(270deg) scale(0.75);
+        border-radius: 50%;
+        background: var(--ld-b);
+    }
+    100% {
+        transform: rotate(360deg) scale(1);
+        border-radius: 18%;
+    }
+}
+
+/* 17. การ์ดพลิก: การ์ดพลิกแนวตั้งแล้วแนวนอน มีจุดกลางการ์ด */
+.vz-ld-flip {
+    perspective: calc(var(--ld-s) * 3);
+}
+.vz-ld-flip > i {
+    inset: 18%;
+    border-radius: 22%;
+    background: var(--ld-a);
+    animation: vz-flip calc(1.6s * var(--ld-t)) cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+.vz-ld-flip > i::after {
+    content: "";
+    position: absolute;
+    inset: 36%;
+    border-radius: 50%;
+    background: var(--primary-foreground);
+}
+@keyframes vz-flip {
+    0% {
+        transform: rotateX(0) rotateY(0);
+    }
+    50% {
+        transform: rotateX(-180deg) rotateY(0);
+        background: var(--ld-b);
+    }
+    100% {
+        transform: rotateX(-180deg) rotateY(-180deg);
+    }
+}
+
+/* 18. บล็อกไล่กัน: 3 บล็อกเลื่อนวนในตาราง 2×2 (มีช่องว่าง 1 ช่องให้ไล่) */
+.vz-ld-chase > i {
+    left: 4%;
+    top: 4%;
+    width: 40%;
+    height: 40%;
+    border-radius: 24%;
+    background: color-mix(in oklab, var(--ld-a) calc(100% - var(--i) * 45%), var(--ld-b));
+    animation: vz-chase calc(2.4s * var(--ld-t)) cubic-bezier(0.7, 0, 0.3, 1) infinite;
+    animation-delay: calc(var(--i) * -0.6s * var(--ld-t));
+}
+@keyframes vz-chase {
+    0%,
+    20% {
+        transform: translate(0, 0);
+    }
+    25%,
+    45% {
+        transform: translate(130%, 0);
+    }
+    50%,
+    70% {
+        transform: translate(130%, 130%);
+    }
+    75%,
+    95% {
+        transform: translate(0, 130%);
+    }
+    100% {
+        transform: translate(0, 0);
+    }
+}
+
+/* 19. โครงร่างประกาย: การ์ดจิ๋ว (รูป + 2 บรรทัด) มีแสงวิ่งผ่าน */
+.vz-ld-skeleton {
+    width: calc(var(--ld-s) * 2.6);
+    height: calc(var(--ld-s) * 0.9);
+    border-radius: calc(var(--ld-s) * 0.18);
+    border: 1px solid var(--border);
+    background: var(--card);
+}
+.vz-ld-skeleton > i {
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--muted) 25%, color-mix(in oklab, var(--ld-a) 22%, var(--muted)) 50%, var(--muted) 75%) 0 0 / 300% 100%;
+    animation: vz-shimmer calc(1.4s * var(--ld-t)) linear infinite;
+}
+.vz-ld-skeleton > i:nth-child(1) {
+    left: calc(var(--ld-s) * 0.15);
+    top: calc(var(--ld-s) * 0.18);
+    width: calc(var(--ld-s) * 0.5);
+    height: calc(var(--ld-s) * 0.5);
+    border-radius: 50%;
+}
+.vz-ld-skeleton > i:nth-child(2) {
+    left: calc(var(--ld-s) * 0.8);
+    top: calc(var(--ld-s) * 0.22);
+    width: calc(var(--ld-s) * 1.6);
+    height: calc(var(--ld-s) * 0.14);
+}
+.vz-ld-skeleton > i:nth-child(3) {
+    left: calc(var(--ld-s) * 0.8);
+    top: calc(var(--ld-s) * 0.5);
+    width: calc(var(--ld-s) * 1);
+    height: calc(var(--ld-s) * 0.14);
+}
+
+/* 20. ตัวอักษรประกาย: ข้อความ "กำลังโหลด" มีแสงสีธีมวิ่งผ่าน */
+.vz-ld-text {
+    width: auto;
+    height: auto;
+    font-weight: 600;
+    font-size: calc(var(--ld-s) * 0.42);
+    line-height: 1.2;
+    background: linear-gradient(90deg, var(--muted-foreground) 30%, var(--ld-a) 45%, var(--ld-b) 55%, var(--muted-foreground) 70%) 0 0 / 300% 100%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: vz-shimmer calc(1.8s * var(--ld-t)) linear infinite;
+}
+
+/*
+ * โครงร่างระหว่างโหลด (Skeleton) ใช้โดย ui/skeleton.tsx และ loading.tsx ทุกหน้า
+ * พื้นสี muted + แสงวาบสีหลักของธีมจางๆ วิ่งผ่าน
+ */
+.vz-skel {
+    position: relative;
+    overflow: hidden;
+    background: var(--muted);
+}
+.vz-skel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--primary) 12%, transparent), transparent);
+    animation: vz-sweep calc(1.6s * var(--ld-t, 1)) ease-in-out infinite;
+}
+html[data-motion="calm"] .vz-skel::after {
+    animation-duration: 2.6s;
+}
+@keyframes vz-sweep {
+    to {
+        transform: translateX(100%);
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .vz-skel::after {
+        animation: none !important;
+        display: none;
+    }
+}
+html[data-motion="off"] .vz-skel::after {
+    display: none;
+}
+
+/*
+ * ผู้ใช้ตั้ง "ลดการเคลื่อนไหว" ในเครื่อง หรือแอดมินตั้ง motion = off
+ * → หยุดท่าทางทั้งหมด เหลือแค่การจางเข้า-ออกเบาๆ (ยังรู้ว่ากำลังโหลด ไม่ดูเหมือนค้าง)
+ * ต้องใช้ !important เพราะ globals.css มีกฎลดเวลาแอนิเมชันทุกตัวเป็น 0.01ms
+ */
+@keyframes vz-rm-pulse {
+    0%,
+    100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.45;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .vz-ld > i,
+    .vz-ld > i::before,
+    .vz-ld > i::after {
+        animation: none !important;
+    }
+    .vz-ld {
+        animation: vz-rm-pulse 2s ease-in-out infinite !important;
+    }
+}
+html[data-motion="off"] .vz-ld > i,
+html[data-motion="off"] .vz-ld > i::before,
+html[data-motion="off"] .vz-ld > i::after {
+    animation: none !important;
+}
+html[data-motion="off"] .vz-ld {
+    animation: vz-rm-pulse 2s ease-in-out infinite !important;
+}
+/* แบบแถบ/แบต ที่ไม่มี value: ตอนหยุดเคลื่อนไหวให้เติมไว้ครึ่งหนึ่ง (ไม่งั้นจะว่างเปล่า) */
+@media (prefers-reduced-motion: reduce) {
+    .vz-ld-percent:not([data-value]) > i,
+    .vz-ld-bar > i {
+        width: 60%;
+    }
+    .vz-ld-battery:not([data-value]) > i {
+        width: calc((100% - var(--ld-s) * 0.12) * 0.6);
+    }
+}
+html[data-motion="off"] .vz-ld-percent:not([data-value]) > i,
+html[data-motion="off"] .vz-ld-bar > i {
+    width: 60%;
+}
+html[data-motion="off"] .vz-ld-battery:not([data-value]) > i {
+    width: calc((100% - var(--ld-s) * 0.12) * 0.6);
+}

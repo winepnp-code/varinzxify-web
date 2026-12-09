@@ -5,6 +5,8 @@
  */
 @import "tailwindcss";
 @import "tw-animate-css";
+/* ตัวโหลด 20 แบบ + Skeleton (สีตามธีม) */
+@import "../components/ui/loaders/loaders.css";
 
 /* สแกนคลาสทั้งแอป (src/) */
 @source "../";

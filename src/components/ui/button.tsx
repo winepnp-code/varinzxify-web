@@ -2,6 +2,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
+import { Loader } from "@/components/ui/loaders/loader";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -31,10 +32,37 @@ export function Button({
     variant,
     size,
     asChild = false,
+    loading = false,
+    disabled,
+    children,
     ...props
-}: React.ComponentProps<"button"> & VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
+}: React.ComponentProps<"button"> &
+    VariantProps<typeof buttonVariants> & {
+        asChild?: boolean;
+        /** กำลังทำงาน: แสดงตัวโหลด (แบบที่แอดมินเลือก ถ้าใส่ในปุ่มได้) และกดซ้ำไม่ได้ */
+        loading?: boolean;
+    }) {
     const Comp = asChild ? Slot.Root : "button";
-    return <Comp data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />;
+    // asChild (เช่น ห่อ <Link>) ต้องมีลูกตัวเดียว จึงไม่แทรกตัวโหลด
+    if (asChild) {
+        return (
+            <Comp data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props}>
+                {children}
+            </Comp>
+        );
+    }
+    return (
+        <Comp
+            data-slot="button"
+            className={cn(buttonVariants({ variant, size, className }))}
+            disabled={disabled || loading}
+            aria-busy={loading || undefined}
+            {...props}
+        >
+            {loading ? <Loader size="sm" tone="current" inline label="กำลังดำเนินการ" /> : null}
+            {children}
+        </Comp>
+    );
 }
 
 export { buttonVariants };

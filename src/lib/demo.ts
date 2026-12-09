@@ -2,6 +2,7 @@
  * ข้อมูลตัวอย่างสำหรับ "demo mode" (ยังไม่ได้ตั้งค่า Supabase) — ใช้ดูหน้าตาและรัน e2e เท่านั้น
  * Production อ่านจากฐานข้อมูลเสมอ (สเปกข้อ 17: ห้ามใช้ hardcoded data เป็นฐานข้อมูลหลัก)
  */
+import { DEFAULT_UI } from "@/lib/ui-settings";
 import { HOME_SECTIONS } from "@/lib/validators/access";
 import type { ProductDetail, ProductListItem } from "@api/modules/products";
 import type { StoreSettings } from "@api/modules/settings";
@@ -142,6 +143,8 @@ export const demoSettings: StoreSettings = {
         mode: "light",
         radius: 1.25,
     },
+    // หน้าตา & การเคลื่อนไหว (โหมด demo ใช้ค่าเริ่มต้น)
+    ui: DEFAULT_UI,
     contact: {
         hours: "ทุกวัน 09:00–24:00",
         floating: true,

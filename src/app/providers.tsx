@@ -4,7 +4,16 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
 
-export function Providers({ children }: { children: ReactNode }) {
+import { UiProvider } from "@/components/ui/ui-provider";
+import type { UiSettings } from "@/lib/ui-settings";
+
+/**
+ * ตัวครอบทั้งเว็บ (เรียกจาก app/layout.tsx)
+ * - React Query: ดึงข้อมูลฝั่งเบราว์เซอร์
+ * - UiProvider: ค่าหน้าตา & การเคลื่อนไหวจากหลังบ้าน
+ * - MotionConfig: ความเด้ง/การเคลื่อนไหวของแอนิเมชัน motion
+ */
+export function Providers({ children, ui }: { children: ReactNode; ui: UiSettings }) {
     const [client] = useState(
         () =>
             new QueryClient({
@@ -21,10 +30,19 @@ export function Providers({ children }: { children: ReactNode }) {
 
     return (
         <QueryClientProvider client={client}>
-            {/* เคารพการตั้งค่า "ลดการเคลื่อนไหว" ของผู้ใช้ */}
-            <MotionConfig reducedMotion="user" transition={{ type: "spring", stiffness: 260, damping: 30 }}>
-                {children}
-            </MotionConfig>
+            <UiProvider value={ui}>
+                {/* เคารพการตั้งค่า "ลดการเคลื่อนไหว" ของผู้ใช้ และค่า motion จากหลังบ้าน (off = ปิด, calm = นุ่มช้าลง) */}
+                <MotionConfig
+                    reducedMotion={ui.motion === "off" ? "always" : "user"}
+                    transition={
+                        ui.motion === "calm"
+                            ? { type: "spring", stiffness: 140, damping: 26 }
+                            : { type: "spring", stiffness: 260, damping: 30 }
+                    }
+                >
+                    {children}
+                </MotionConfig>
+            </UiProvider>
         </QueryClientProvider>
     );
 }
