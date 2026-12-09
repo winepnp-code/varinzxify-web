@@ -1,6 +1,7 @@
 import { Search, ShoppingBag, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 
+import { MobileNav } from "@/components/layout/mobile-nav";
 import { getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
 import { publicImageUrl } from "@/lib/storage-url";
@@ -21,6 +22,19 @@ export async function SiteHeader({ cartCount, balance = null }: { cartCount: num
     return (
         <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
             <div className="container-page flex h-16 items-center gap-4">
+                {/* เมนูมือถือ (Drawer) → mobile-nav.tsx · จอใหญ่ใช้ nav ด้านล่างแทน */}
+                <MobileNav title="เมนูหลัก" className="-me-2 lg:hidden">
+                    <nav aria-label="เมนูหลัก (มือถือ)" className="flex flex-col gap-1 pb-4">
+                        {NAV.filter((n) => !routeOff(settings.features, n.href)).map((n) => (
+                            <Link key={n.href} href={n.href} className="rounded-lg px-3 py-3 text-base hover:bg-muted">
+                                {n.label}
+                            </Link>
+                        ))}
+                        <Link href="/account" className="rounded-lg px-3 py-3 text-base hover:bg-muted">
+                            บัญชีของฉัน
+                        </Link>
+                    </nav>
+                </MobileNav>
                 <Link
                     href="/"
                     className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight"

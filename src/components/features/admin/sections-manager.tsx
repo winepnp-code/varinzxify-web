@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 
 import { saveSections } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/overlay";
 
 const LABELS: Record<string, string> = {
     header: "01 Header / Logo / Navigation",
@@ -35,7 +36,6 @@ type Row = { key: string; enabled: boolean; sort: number };
 export default function SectionsManager({ initial }: { initial: Row[] }) {
     const [rows, setRows] = useState(() => [...initial].sort((a, b) => a.sort - b.sort));
     const [pending, start] = useTransition();
-    const [msg, setMsg] = useState<string | null>(null);
 
     const move = (i: number, d: -1 | 1) =>
         setRows((r) => {
@@ -93,23 +93,18 @@ export default function SectionsManager({ initial }: { initial: Row[] }) {
             </Reorder.Group>
             <div className="flex items-center gap-3">
                 <Button
-                    disabled={pending}
+                    loading={pending}
                     onClick={() =>
                         start(async () => {
                             const res = await saveSections(
                                 rows.map((r, i) => ({ key: r.key, enabled: r.enabled, sort: i + 1 })),
                             );
-                            setMsg(res.ok ? "บันทึกแล้ว" : res.message);
+                            toast.result(res, "บันทึกลำดับหน้าแรกแล้ว");
                         })
                     }
                 >
                     บันทึก
                 </Button>
-                {msg && (
-                    <p role="status" className="text-sm text-muted-foreground">
-                        {msg}
-                    </p>
-                )}
             </div>
         </div>
     );

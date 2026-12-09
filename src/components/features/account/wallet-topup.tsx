@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -8,6 +8,7 @@ import { requestTopupUpload, submitTopup } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/overlay";
 import { getBrowserClient } from "@/lib/supabase/client";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -35,14 +36,16 @@ export default function WalletTopup({ bank }: { bank: Bank }) {
         setError(null);
         setBusy(true);
         try {
+            // ปัญหาฝั่งระบบ (ขอลิงก์อัปโหลด/อัปโหลด/บันทึก) แจ้งเป็น toast; ส่วนกรอกผิดข้างบนแสดงใต้ฟอร์ม
             const signed = await requestTopupUpload(file.type);
-            if (!signed.ok) return setError(signed.message);
+            if (!signed.ok) return void toast.error(signed.message);
             const { error: upErr } = await getBrowserClient()
                 .storage.from("payment-slips")
                 .uploadToSignedUrl(signed.data.path, signed.data.token, file, { contentType: file.type });
-            if (upErr) return setError("อัปโหลดสลิปไม่สำเร็จ กรุณาลองใหม่");
+            if (upErr) return void toast.error("อัปโหลดสลิปไม่สำเร็จ กรุณาลองใหม่");
             const res = await submitTopup({ amount_satang: Math.round(baht * 100), storage_path: signed.data.path });
-            if (!res.ok) return setError(res.message);
+            if (!res.ok) return void toast.error(res.message);
+            toast.success("ส่งรายการเติมเงินแล้ว", { description: "รอแอดมินตรวจสอบสักครู่" });
             setDone(`ส่งรายการเติมเงิน ${baht.toLocaleString("th-TH")} บาทแล้ว รอแอดมินตรวจสอบสักครู่`);
             setAmount("");
             setFile(null);
@@ -113,8 +116,8 @@ export default function WalletTopup({ bank }: { bank: Bank }) {
                         {done}
                     </p>
                 )}
-                <Button type="button" onClick={send} disabled={busy}>
-                    {busy ? <Loader2 className="animate-spin" aria-hidden="true" /> : <Upload aria-hidden="true" />}
+                <Button type="button" onClick={send} loading={busy}>
+                    {busy ? null : <Upload aria-hidden="true" />}
                     ส่งรายการเติมเงิน
                 </Button>
             </div>

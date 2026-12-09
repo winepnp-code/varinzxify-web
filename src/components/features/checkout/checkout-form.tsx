@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -12,6 +11,7 @@ import { checkout, previewCoupon } from "@/app/actions/shop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 import { checkoutInput } from "@/lib/validators/forms";
@@ -34,7 +34,6 @@ export default function CheckoutForm({
 }) {
     const router = useRouter();
     const [pending, start] = useTransition();
-    const [serverError, setServerError] = useState<string | null>(null);
     const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
     const [couponMsg, setCouponMsg] = useState<string | null>(null);
     // คีย์ idempotency ต่อการเปิดฟอร์มหนึ่งครั้ง: กดยืนยันซ้ำไม่สร้างคำสั่งซื้อซ้ำ
@@ -72,12 +71,11 @@ export default function CheckoutForm({
 
     const onSubmit = (data: Form) =>
         start(async () => {
-            setServerError(null);
             const res = await checkout({ ...data, idempotency_key: idempotencyKey });
             if (!res.ok) {
                 // จ่ายด้วยยอดเงินไม่ผ่าน คำสั่งซื้อถูกยกเลิก: ใช้คีย์ใหม่เพื่อเลือกช่องทางอื่นได้
                 if (data.payment_method === "wallet") setIdempotencyKey(crypto.randomUUID());
-                return setServerError(res.message);
+                return void toast.error("สั่งซื้อไม่สำเร็จ", { description: res.message });
             }
             router.push(res.data.redirect);
         });
@@ -190,9 +188,8 @@ export default function CheckoutForm({
                     <b className="tabular-nums">{formatTHB(Math.max(0, subtotal - (coupon?.discount ?? 0)))}</b>
                 </div>
                 <p className="text-xs text-muted-foreground">ยอดสุดท้ายคำนวณที่ระบบ (รวมส่วนลด VIP) · สินค้าถูกจองให้ 15 นาที</p>
-                <FieldError>{serverError}</FieldError>
-                <Button type="submit" size="lg" disabled={pending || !methods.length}>
-                    {pending && <Loader2 className="animate-spin" aria-hidden="true" />}ยืนยันและชำระเงิน
+                <Button type="submit" size="lg" loading={pending} disabled={!methods.length}>
+                    ยืนยันและชำระเงิน
                 </Button>
             </aside>
         </form>

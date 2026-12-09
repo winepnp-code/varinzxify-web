@@ -193,7 +193,7 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
                                         <span
                                             className={
                                                 t.delta_satang > 0
-                                                    ? "font-medium text-emerald-700 tabular-nums"
+                                                    ? "font-medium text-success tabular-nums"
                                                     : "font-medium text-destructive tabular-nums"
                                             }
                                         >

@@ -38,7 +38,7 @@ export function ForgotPasswordForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
             />
-            <Button type="submit" size="lg" disabled={busy}>
+            <Button type="submit" size="lg" loading={busy}>
                 ส่งลิงก์ตั้งรหัสผ่านใหม่
             </Button>
         </form>

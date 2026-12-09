@@ -2,8 +2,9 @@
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useState } from "react";
 
+import { RouteProgress } from "@/components/layout/route-progress";
 import { ConfirmHost, Toaster, TooltipProvider } from "@/components/ui/overlay";
 import { UiProvider } from "@/components/ui/ui-provider";
 import type { UiSettings } from "@/lib/ui-settings";
@@ -42,6 +43,10 @@ export function Providers({ children, ui }: { children: ReactNode; ui: UiSetting
                     }
                 >
                     <TooltipProvider>
+                        {/* แถบโหลดเปลี่ยนหน้า: ใช้ useSearchParams จึงต้องอยู่ใน Suspense (ไม่ให้ทั้งหน้ากลายเป็นโหลดฝั่งเบราว์เซอร์) */}
+                        <Suspense fallback={null}>
+                            <RouteProgress />
+                        </Suspense>
                         {children}
                         {/* ตัวแสดง toast() และ confirm() ทั้งเว็บ (ดู components/ui/overlay) */}
                         <Toaster />

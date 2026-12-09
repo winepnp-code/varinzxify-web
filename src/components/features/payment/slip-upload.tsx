@@ -1,12 +1,12 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 
 import { requestSlipUpload, submitSlip } from "@/app/actions/shop";
 import { Button } from "@/components/ui/button";
 import { FieldError, Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/overlay";
 import { getBrowserClient } from "@/lib/supabase/client";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
@@ -34,24 +34,31 @@ export default function SlipUpload({
         if (file.size > MAX) return setError("ไฟล์ต้องไม่เกิน 5MB");
         setError(null);
         setState("uploading");
+        // ปัญหาฝั่งระบบ → toast (ลองกดใหม่ได้เลย)
+        const fail = (text: string) => {
+            setState("idle");
+            toast.error(text);
+        };
         const signed = await requestSlipUpload({ payment_id: paymentId, content_type: file.type });
-        if (!signed.ok) return (setState("idle"), setError(signed.message));
+        if (!signed.ok) return fail(signed.message);
         const { error: upErr } = await getBrowserClient()
             .storage.from("payment-slips")
             .uploadToSignedUrl(signed.data.path, signed.data.token, file, { contentType: file.type });
-        if (upErr) return (setState("idle"), setError("อัปโหลดไม่สำเร็จ กรุณาลองใหม่"));
+        if (upErr) return fail("อัปโหลดไม่สำเร็จ กรุณาลองใหม่");
         const res = await submitSlip({
             payment_id: paymentId,
             storage_path: signed.data.path,
             declared_amount_satang: amountSatang,
         });
-        if (!res.ok) return (setState("idle"), setError(res.message));
+        if (!res.ok) return fail(res.message);
         if (res.data.status === "rejected") {
-            // สลิปไม่ผ่าน (อ่านไม่ได้/ซ้ำ/ไม่พบรายการ) → ให้แนบใหม่
+            // สลิปไม่ผ่าน (อ่านไม่ได้/ซ้ำ/ไม่พบรายการ) → ให้แนบใหม่: แสดงเหตุผลค้างไว้ใต้ช่องแนบไฟล์ + toast
             setState("idle");
             setFile(null);
+            toast.error("สลิปไม่ผ่านการตรวจ", { description: res.data.message });
             return setError(res.data.message);
         }
+        toast.success("ส่งสลิปแล้ว", { description: res.data.message });
         setResult(res.data.message);
         setState("done");
         await qc.invalidateQueries({ queryKey: ["payment", orderId] });
@@ -75,8 +82,8 @@ export default function SlipUpload({
                 className="text-sm file:me-3 file:rounded-full file:border-0 file:bg-secondary file:px-4 file:py-2 file:text-secondary-foreground"
             />
             <FieldError>{error}</FieldError>
-            <Button type="button" onClick={upload} disabled={state === "uploading" || !file}>
-                {state === "uploading" && <Loader2 className="animate-spin" aria-hidden="true" />}ส่งสลิป
+            <Button type="button" onClick={upload} loading={state === "uploading"} disabled={!file}>
+                ส่งสลิป
             </Button>
         </div>
     );

@@ -1,63 +1,61 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import type { ActionResult } from "@/app/actions/result";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
-import { FieldError, Label } from "@/components/ui/label";
+import { Label } from "@/components/ui/label";
+import { confirm, toast } from "@/components/ui/overlay";
 
 type Variant = "default" | "soft" | "outline" | "ghost" | "dark";
 
 /**
  * ปุ่มเรียก Server Action (bind อาร์กิวเมนต์มาจากฝั่ง server)
- * การกระทำที่ย้อนกลับไม่ได้ต้องกดยืนยันสองครั้ง — ไม่มีปุ่มที่กดแล้วเงียบ: แสดงผลสำเร็จ/ข้อผิดพลาดเสมอ
+ * - ใส่ confirm = การกระทำที่ย้อนกลับไม่ได้ → เปิดกล่องยืนยัน (confirm() จาก ui/overlay) ก่อนทำ
+ * - ไม่มีปุ่มที่กดแล้วเงียบ: แจ้งผลสำเร็จ/ข้อผิดพลาดเป็น toast เสมอ
  */
 export function ActionButton({
     action,
     label,
-    confirm,
+    confirm: confirmText,
     variant = "outline",
     done = "สำเร็จ",
 }: {
     action: () => Promise<ActionResult<unknown>>;
     label: string;
+    /** คำถามยืนยัน เช่น "ยืนยันยกเลิกคำสั่งซื้อ?" */
     confirm?: string;
     variant?: Variant;
     done?: string;
 }) {
     const router = useRouter();
     const [pending, start] = useTransition();
-    const [armed, setArmed] = useState(false);
-    const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
     return (
-        <span className="inline-flex flex-col gap-1">
-            <Button
-                type="button"
-                size="sm"
-                variant={armed ? "dark" : variant}
-                disabled={pending}
-                onClick={() => {
-                    if (confirm && !armed) return setArmed(true);
-                    setArmed(false);
-                    start(async () => {
-                        const r = await action();
-                        setMsg(r.ok ? { ok: true, text: done } : { ok: false, text: r.message });
-                        if (r.ok) router.refresh();
-                    });
-                }}
-            >
-                {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
-                {armed ? confirm : label}
-            </Button>
-            {msg && (
-                <span role="status" className={msg.ok ? "text-xs text-emerald-700" : "text-xs text-destructive"}>
-                    {msg.ok && <Check className="inline size-3" aria-hidden="true" />} {msg.text}
-                </span>
-            )}
-        </span>
+        <Button
+            type="button"
+            size="sm"
+            variant={variant}
+            loading={pending}
+            onClick={async () => {
+                if (
+                    confirmText &&
+                    !(await confirm({
+                        title: confirmText,
+                        description: "การกระทำนี้ย้อนกลับไม่ได้",
+                        confirmText: label,
+                        danger: true,
+                    }))
+                )
+                    return;
+                start(async () => {
+                    if (toast.result(await action(), done)) router.refresh();
+                });
+            }}
+        >
+            {label}
+        </Button>
     );
 }
 
@@ -97,7 +95,6 @@ export function ActionForm({
 }) {
     const router = useRouter();
     const [pending, start] = useTransition();
-    const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
     return (
         <form
             className={inline ? "flex flex-wrap items-end gap-2" : "flex flex-col gap-3"}
@@ -110,7 +107,7 @@ export function ActionForm({
                         ]),
                     );
                     const r = await action(values);
-                    if (!r.ok) return setMsg({ ok: false, text: r.message });
+                    if (!r.ok) return void toast.error(r.message);
                     const extra =
                         r.data && typeof r.data === "object"
                             ? Object.entries(r.data as Record<string, unknown>)
@@ -118,7 +115,8 @@ export function ActionForm({
                                   .map(([k, v]) => `${RESULT_LABELS[k] ?? k}: ${v}`)
                                   .join(" · ")
                             : "";
-                    setMsg({ ok: true, text: extra ? `${done} (${extra})` : done });
+                    // ผลลัพธ์ตัวเลขจาก API (เช่น นำเข้า 20 รายการ) แสดงเป็นคำอธิบายใต้ toast
+                    toast.success(done, extra ? { description: extra } : undefined);
                     if (reset) (document.activeElement as HTMLElement | null)?.closest("form")?.reset();
                     router.refresh();
                 })
@@ -186,17 +184,10 @@ export function ActionForm({
                 </div>
             ))}
             <div>
-                <Button type="submit" size="sm" disabled={pending}>
-                    {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+                <Button type="submit" size="sm" loading={pending}>
                     {submit}
                 </Button>
             </div>
-            {msg && (
-                <p role="status" className={msg.ok ? "text-xs text-emerald-700" : "text-xs text-destructive"}>
-                    {msg.text}
-                </p>
-            )}
-            {!msg && <FieldError>{null}</FieldError>}
         </form>
     );
 }
@@ -204,7 +195,6 @@ export function ActionForm({
 /** เปิดดูสลิปผ่าน signed URL อายุ 60 วินาที (ขอเมื่อกดเท่านั้น) */
 export function SlipViewer({ getUrl }: { getUrl: () => Promise<ActionResult<{ url: string }>> }) {
     const [url, setUrl] = useState<string | null>(null);
-    const [err, setErr] = useState<string | null>(null);
     const [pending, start] = useTransition();
     if (url) {
         // eslint-disable-next-line @next/next/no-img-element -- signed URL อายุสั้น ไม่ผ่าน image optimizer/แคช
@@ -220,23 +210,20 @@ export function SlipViewer({ getUrl }: { getUrl: () => Promise<ActionResult<{ ur
         );
     }
     return (
-        <span>
-            <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={pending}
-                onClick={() =>
-                    start(async () => {
-                        const r = await getUrl();
-                        if (r.ok) setUrl(r.data.url);
-                        else setErr(r.message);
-                    })
-                }
-            >
-                {pending && <Loader2 className="animate-spin" aria-hidden="true" />}ดูสลิป
-            </Button>
-            {err && <span className="text-xs text-destructive">{err}</span>}
-        </span>
+        <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            loading={pending}
+            onClick={() =>
+                start(async () => {
+                    const r = await getUrl();
+                    if (r.ok) setUrl(r.data.url);
+                    else toast.error(r.message);
+                })
+            }
+        >
+            ดูสลิป
+        </Button>
     );
 }

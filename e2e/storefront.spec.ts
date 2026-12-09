@@ -30,6 +30,18 @@ test.describe("หน้าร้าน (demo mode)", () => {
         await expect(page.getByRole("alert")).toBeVisible();
     });
 
+    // เมนูมือถือ = Drawer (components/layout/mobile-nav.tsx) เปิดได้ ปิดด้วย Esc ได้
+    test("เมนูมือถือเปิดเป็น Drawer และปิดด้วย Esc", async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 });
+        await page.goto("/");
+        await page.getByRole("button", { name: "เปิดเมนูหลัก" }).click();
+        const drawer = page.getByRole("dialog", { name: "เมนูหลัก" });
+        await expect(drawer).toBeVisible();
+        await expect(drawer.getByRole("link", { name: "สินค้าทั้งหมด" })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(drawer).toBeHidden();
+    });
+
     test("หน้าที่ต้องล็อกอินไม่แสดงข้อมูลส่วนตัว และ 404 ทำงาน", async ({ page }) => {
         const res = await page.goto("/ไม่มีหน้านี้");
         expect(res?.status()).toBe(404);

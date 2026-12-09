@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -10,6 +9,7 @@ import { createTicket } from "@/app/actions/shop";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/overlay";
 import { SuccessState } from "@/components/ui/states";
 import { ticketInput } from "@/lib/validators/forms";
 
@@ -17,7 +17,6 @@ type Form = z.input<typeof ticketInput>;
 
 export default function TicketForm({ items }: { items: { id: string; order_id: string; label: string }[] }) {
     const [done, setDone] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
     const {
         register,
         handleSubmit,
@@ -37,10 +36,10 @@ export default function TicketForm({ items }: { items: { id: string; order_id: s
             noValidate
             className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5"
             onSubmit={handleSubmit(async (data) => {
-                setError(null);
                 const res = await createTicket(data);
+                // สำเร็จ → แทนฟอร์มด้วยหน้าสำเร็จ (มีเลขที่รายการ), ไม่สำเร็จ → toast
                 if (res.ok) setDone(res.data.ticket_no);
-                else setError(res.message);
+                else toast.error(res.message);
             })}
         >
             <fieldset className="flex gap-2">
@@ -92,9 +91,8 @@ export default function TicketForm({ items }: { items: { id: string; order_id: s
                 />
                 <FieldError>{errors.body?.message}</FieldError>
             </div>
-            <FieldError>{error}</FieldError>
-            <Button type="submit" size="lg" disabled={isSubmitting}>
-                {isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}ส่งเรื่อง
+            <Button type="submit" size="lg" loading={isSubmitting}>
+                ส่งเรื่อง
             </Button>
         </form>
     );

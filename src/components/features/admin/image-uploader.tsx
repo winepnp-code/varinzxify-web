@@ -1,9 +1,11 @@
 "use client";
 
-import { ImagePlus, Loader2, Trash2 } from "lucide-react";
+import { ImagePlus, Trash2 } from "lucide-react";
 import { useState } from "react";
 
 import type { ActionResult } from "@/app/actions/result";
+import { Loader } from "@/components/ui/loaders/loader";
+import { toast } from "@/components/ui/overlay";
 import {
     checkImageFile,
     compressImage,
@@ -38,30 +40,31 @@ export function ImageUploader({
     aspect?: string;
 }) {
     const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string | null>(null);
     const [info, setInfo] = useState<string | null>(null);
     const src = publicImageUrl(value);
 
+    // เลือกไฟล์ → ตรวจ → ย่อ/แปลง WebP → ขอลิงก์อัปโหลด (Server Action) → อัปโหลดตรงไป Storage
+    // ผิดพลาดทุกขั้นแจ้งเป็น toast
     async function pick(file: File) {
-        setError(null);
         setInfo(null);
         const bad = checkImageFile(file);
-        if (bad) return setError(bad);
+        if (bad) return void toast.error(bad);
         setBusy(true);
         try {
             const img = await compressImage(file, preset);
             const signed = await requestUpload(img.type);
-            if (!signed.ok) return setError(signed.message);
+            if (!signed.ok) return void toast.error(signed.message);
             const up = await getBrowserClient()
                 .storage.from("product-images")
                 .uploadToSignedUrl(signed.data.path, signed.data.token, img.blob, { contentType: img.type });
-            if (up.error) return setError("อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง");
+            if (up.error) return void toast.error("อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง");
             onChange(signed.data.path);
+            toast.success("อัปโหลดรูปแล้ว", { description: "อย่าลืมกดบันทึกด้านล่าง" });
             setInfo(
                 `${img.width}×${img.height}px · ${fmtBytes(img.before)} → ${fmtBytes(img.after)} (ประหยัด ${Math.max(0, Math.round((1 - img.after / img.before) * 100))}%)`,
             );
         } catch (err) {
-            setError(err instanceof Error ? err.message : "ย่อรูปไม่สำเร็จ");
+            toast.error(err instanceof Error ? err.message : "ย่อรูปไม่สำเร็จ");
         } finally {
             setBusy(false);
         }
@@ -82,7 +85,7 @@ export function ImageUploader({
                         // eslint-disable-next-line @next/next/no-img-element -- ตัวอย่างรูปที่เพิ่งอัปโหลด (ไม่ผ่าน next/image เพื่อเห็นไฟล์จริงทันที)
                         <img src={src} alt="" className="absolute inset-0 size-full object-contain p-1" />
                     ) : busy ? (
-                        <Loader2 className="animate-spin" aria-hidden="true" />
+                        <Loader label="กำลังย่อและอัปโหลดรูป" />
                     ) : (
                         <>
                             <ImagePlus aria-hidden="true" />
@@ -91,7 +94,7 @@ export function ImageUploader({
                     )}
                     {busy && src && (
                         <span className="absolute inset-0 grid place-items-center bg-background/70">
-                            <Loader2 className="animate-spin" aria-hidden="true" />
+                            <Loader label="กำลังย่อและอัปโหลดรูป" />
                         </span>
                     )}
                     <input
@@ -126,11 +129,6 @@ export function ImageUploader({
                     )}
                 </div>
             </div>
-            {error && (
-                <p role="alert" className="text-sm text-destructive">
-                    {error}
-                </p>
-            )}
         </div>
     );
 }

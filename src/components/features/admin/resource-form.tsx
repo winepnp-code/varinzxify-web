@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -8,6 +7,7 @@ import { assetUpload, deleteResource, saveResource } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
+import { confirm, toast } from "@/components/ui/overlay";
 import type { ResourceField } from "@api/modules/admin/fields";
 
 import { ImageUploader } from "./image-uploader";
@@ -31,7 +31,6 @@ export default function ResourceForm({
 }) {
     const router = useRouter();
     const [pending, start] = useTransition();
-    const [error, setError] = useState<string | null>(null);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string[] | undefined>>({});
 
     function collect(fd: FormData) {
@@ -82,13 +81,10 @@ export default function ResourceForm({
             className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6"
             action={(fd) =>
                 start(async () => {
-                    setError(null);
                     const res = await saveResource(resource, collect(fd), id);
-                    if (!res.ok) {
-                        setError(res.message);
-                        setFieldErrors(res.fieldErrors ?? {});
-                        return;
-                    }
+                    // ช่องที่กรอกผิดยังแสดงใต้ช่อง (fieldErrors) ส่วนผลรวมแจ้งเป็น toast
+                    setFieldErrors(res.ok ? {} : (res.fieldErrors ?? {}));
+                    if (!toast.result(res, "บันทึกแล้ว")) return;
                     router.push(`/admin/r/${resource}`);
                     router.refresh();
                 })
@@ -159,24 +155,31 @@ export default function ResourceForm({
                     <FieldError>{fieldErrors[f.name]?.[0]}</FieldError>
                 </div>
             ))}
-            <FieldError>{error}</FieldError>
             <div className="flex flex-wrap gap-2">
-                <Button type="submit" disabled={pending}>
-                    {pending && <Loader2 className="animate-spin" aria-hidden="true" />}บันทึก
+                <Button type="submit" loading={pending}>
+                    บันทึก
                 </Button>
                 {canDelete && id && (
                     <Button
                         type="button"
                         variant="outline"
                         disabled={pending}
-                        onClick={() =>
+                        onClick={async () => {
+                            // ถามยืนยันก่อน (ลบแล้วย้อนกลับไม่ได้)
+                            const ok = await confirm({
+                                title: softDelete ? "ปิดการใช้งานรายการนี้?" : "ลบรายการนี้?",
+                                description: softDelete ? "ลูกค้าจะไม่เห็นรายการนี้อีก" : "ลบแล้วย้อนกลับไม่ได้",
+                                confirmText: softDelete ? "ปิดการใช้งาน" : "ลบ",
+                                danger: true,
+                            });
+                            if (!ok) return;
                             start(async () => {
                                 const res = await deleteResource(resource, id);
-                                if (!res.ok) return setError(res.message);
+                                if (!toast.result(res, softDelete ? "ปิดการใช้งานแล้ว" : "ลบแล้ว")) return;
                                 router.push(`/admin/r/${resource}`);
                                 router.refresh();
-                            })
-                        }
+                            });
+                        }}
                     >
                         {softDelete ? "ปิดการใช้งาน" : "ลบ"}
                     </Button>

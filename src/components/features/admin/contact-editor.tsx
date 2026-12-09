@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Loader2, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -8,6 +8,7 @@ import { saveSetting } from "@/app/actions/admin";
 import { AppIcon } from "@/components/ui/app-icon";
 import { BRAND_COLORS } from "@/components/ui/brand-icons";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/overlay";
 import { Input } from "@/components/ui/input";
 import { CONTACT_META, type ContactChannel, contactChannels, type ContactType } from "@/lib/contact";
 
@@ -27,7 +28,6 @@ export default function ContactEditor({ value }: { value: ContactValue }) {
         value.channels?.length ? value.channels : contactChannels(value as never),
     );
     const [pending, start] = useTransition();
-    const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
     const setRow = (i: number, patch: Partial<ContactChannel>) =>
         setRows((r) => r.map((x, j) => (j === i ? { ...x, ...patch } : x)));
     const move = (i: number, d: -1 | 1) =>
@@ -172,12 +172,12 @@ export default function ContactEditor({ value }: { value: ContactValue }) {
             <div className="flex items-center gap-3 border-t border-border pt-4">
                 <Button
                     type="button"
-                    disabled={pending}
+                    loading={pending}
                     onClick={() =>
                         start(async () => {
                             const channels = rows.filter((r) => r.value.trim());
                             const r = await saveSetting("contact", { hours: hours || null, floating, channels });
-                            setMsg(r.ok ? { ok: true, text: "บันทึกแล้ว" } : { ok: false, text: r.message });
+                            toast.result(r, "บันทึกแล้ว");
                             if (r.ok) {
                                 setRows(channels);
                                 router.refresh();
@@ -185,13 +185,8 @@ export default function ContactEditor({ value }: { value: ContactValue }) {
                         })
                     }
                 >
-                    {pending && <Loader2 className="animate-spin" aria-hidden="true" />}บันทึก
+                    บันทึก
                 </Button>
-                {msg && (
-                    <span role="status" className={msg.ok ? "text-sm text-success" : "text-sm text-destructive"}>
-                        {msg.text}
-                    </span>
-                )}
             </div>
         </div>
     );

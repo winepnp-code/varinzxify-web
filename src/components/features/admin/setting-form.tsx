@@ -1,11 +1,11 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { assetUpload, saveSetting } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/overlay";
 import { Input, Textarea } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { IMAGE_PRESETS } from "@/lib/image-compress";
@@ -29,7 +29,6 @@ export default function SettingForm({
 }) {
     const router = useRouter();
     const [pending, start] = useTransition();
-    const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
     const [errs, setErrs] = useState<Record<string, string[] | undefined>>({});
     const names = Object.keys(meta.fields);
     const [images, setImages] = useState<Record<string, string | null>>(() =>
@@ -61,7 +60,7 @@ export default function SettingForm({
                     }
                     const r = await saveSetting(settingKey, out);
                     setErrs(r.ok ? {} : (r.fieldErrors ?? {}));
-                    setMsg(r.ok ? { ok: true, text: "บันทึกแล้ว" } : { ok: false, text: r.message });
+                    toast.result(r, "บันทึกแล้ว");
                     if (r.ok) router.refresh();
                 })
             }
@@ -121,14 +120,9 @@ export default function SettingForm({
                 </div>
             ))}
             <div className="flex items-center gap-3">
-                <Button type="submit" disabled={pending}>
-                    {pending && <Loader2 className="animate-spin" aria-hidden="true" />}บันทึก
+                <Button type="submit" loading={pending}>
+                    บันทึก
                 </Button>
-                {msg && (
-                    <span role="status" className={msg.ok ? "text-sm text-emerald-700" : "text-sm text-destructive"}>
-                        {msg.text}
-                    </span>
-                )}
             </div>
         </form>
     );

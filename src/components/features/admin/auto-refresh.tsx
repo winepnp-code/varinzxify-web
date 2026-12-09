@@ -1,8 +1,10 @@
 "use client";
 
-import { Loader2, RefreshCw } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+
+import { Loader } from "@/components/ui/loaders/loader";
 
 /** โหลดข้อมูลใหม่ทุก N วินาที (เฉพาะตอนเปิดแท็บอยู่) + ปุ่มรีเฟรชเอง */
 export default function AutoRefresh({ seconds = 60 }: { seconds?: number }) {
@@ -40,7 +42,7 @@ export default function AutoRefresh({ seconds = 60 }: { seconds?: number }) {
             aria-label="รีเฟรชรายการงานค้าง"
         >
             {pending ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                <Loader size="sm" inline tone="current" label="กำลังรีเฟรช" />
             ) : (
                 <RefreshCw className="size-3.5" aria-hidden="true" />
             )}

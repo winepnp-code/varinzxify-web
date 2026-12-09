@@ -1,13 +1,15 @@
 "use client";
 
-import { ImagePlus, Loader2 } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 
 import { productImageAttach, productImageUpload } from "@/app/actions/admin";
 import type { ActionResult } from "@/app/actions/result";
 import { ActionButton } from "@/components/features/admin/controls";
+import { Loader } from "@/components/ui/loaders/loader";
+import { toast } from "@/components/ui/overlay";
 import { checkImageFile, compressImage, fmtBytes, IMAGE_INPUT_TYPES, IMAGE_PRESETS } from "@/lib/image-compress";
 import { getBrowserClient } from "@/lib/supabase/client";
 
@@ -21,26 +23,25 @@ export default function ProductImages({
 }) {
     const router = useRouter();
     const [pending, start] = useTransition();
-    const [error, setError] = useState<string | null>(null);
-    const [info, setInfo] = useState<string | null>(null);
 
+    // ตรวจไฟล์ → ย่อ/แปลง WebP → ขอลิงก์ → อัปโหลดตรงไป Storage → ผูกรูปกับสินค้า (แจ้งผลทุกขั้นเป็น toast)
     function upload(file: File) {
-        setError(null);
-        setInfo(null);
         const bad = checkImageFile(file);
-        if (bad) return setError(bad);
+        if (bad) return void toast.error(bad);
         start(async () => {
             const img = await compressImage(file, IMAGE_PRESETS.product).catch((e: Error) => e);
-            if (img instanceof Error) return setError(img.message);
+            if (img instanceof Error) return void toast.error(img.message);
             const signed = await productImageUpload(productId, img.type);
-            if (!signed.ok) return setError(signed.message);
+            if (!signed.ok) return void toast.error(signed.message);
             const up = await getBrowserClient()
                 .storage.from("product-images")
                 .uploadToSignedUrl(signed.data.path, signed.data.token, img.blob, { contentType: img.type });
-            if (up.error) return setError("อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง");
+            if (up.error) return void toast.error("อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง");
             const att = await productImageAttach(productId, signed.data.path);
-            if (!att.ok) return setError(att.message);
-            setInfo(`อัปโหลดแล้ว ${img.width}×${img.height}px · ${fmtBytes(img.before)} → ${fmtBytes(img.after)}`);
+            if (!att.ok) return void toast.error(att.message);
+            toast.success("อัปโหลดรูปแล้ว", {
+                description: `${img.width}×${img.height}px · ${fmtBytes(img.before)} → ${fmtBytes(img.after)}`,
+            });
             router.refresh();
         });
     }
@@ -67,11 +68,7 @@ export default function ProductImages({
                 ))}
                 <li>
                     <label className="flex aspect-square cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-border text-sm text-muted-foreground hover:bg-muted">
-                        {pending ? (
-                            <Loader2 className="animate-spin" aria-hidden="true" />
-                        ) : (
-                            <ImagePlus aria-hidden="true" />
-                        )}
+                        {pending ? <Loader label="กำลังย่อและอัปโหลดรูป" /> : <ImagePlus aria-hidden="true" />}
                         {pending ? "กำลังย่อและอัปโหลด" : "เพิ่มรูป"}
                         <input
                             type="file"
@@ -87,16 +84,6 @@ export default function ProductImages({
                     </label>
                 </li>
             </ul>
-            {info && (
-                <p role="status" className="mt-3 text-sm text-success">
-                    {info}
-                </p>
-            )}
-            {error && (
-                <p role="alert" className="mt-3 text-sm text-destructive">
-                    {error}
-                </p>
-            )}
         </section>
     );
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { AppIcon } from "@/components/ui/app-icon";
 import { BRAND_COLORS } from "@/components/ui/brand-icons";
+import { Tip } from "@/components/ui/overlay";
 import { CONTACT_META, channelHref, contactChannels } from "@/lib/contact";
 import { getSettings } from "@/lib/data";
 import { routeOff } from "@/lib/features";
@@ -38,17 +39,19 @@ export async function SiteFooter() {
                     <ul className="flex flex-wrap gap-2">
                         {contactChannels(contact).map((c, i) => (
                             <li key={i}>
-                                <a
-                                    href={channelHref(c)}
-                                    target={c.type === "phone" || c.type === "email" ? undefined : "_blank"}
-                                    rel="noopener noreferrer"
-                                    title={c.label}
-                                    aria-label={c.label}
-                                    className="grid size-10 place-items-center rounded-full text-white transition hover:scale-110"
-                                    style={{ background: BRAND_COLORS[c.type] }}
-                                >
-                                    <AppIcon name={c.icon || CONTACT_META[c.type].icon} className="size-5" />
-                                </a>
+                                {/* ชี้ที่ไอคอน = ป้ายบอกชื่อช่องทาง (Tip จาก ui/overlay) */}
+                                <Tip content={c.label}>
+                                    <a
+                                        href={channelHref(c)}
+                                        target={c.type === "phone" || c.type === "email" ? undefined : "_blank"}
+                                        rel="noopener noreferrer"
+                                        aria-label={c.label}
+                                        className="grid size-10 place-items-center rounded-full text-white transition hover:scale-110"
+                                        style={{ background: BRAND_COLORS[c.type] }}
+                                    >
+                                        <AppIcon name={c.icon || CONTACT_META[c.type].icon} className="size-5" />
+                                    </a>
+                                </Tip>
                             </li>
                         ))}
                     </ul>

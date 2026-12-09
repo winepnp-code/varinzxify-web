@@ -1,5 +1,5 @@
 "use client";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { useState, useTransition } from "react";
@@ -7,7 +7,8 @@ import { useState, useTransition } from "react";
 import { saveProduct, setVariantActive } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
-import { FieldError, Label } from "@/components/ui/label";
+import { Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/overlay";
 
 import { StatusToggle } from "./status-toggle";
 
@@ -77,8 +78,6 @@ export default function ProductEditor({
     const [variants, setVariants] = useState<Variant[]>(
         initial?.variants.length ? initial.variants.map(fromRow) : [blank()],
     );
-    const [error, setError] = useState<string | null>(null);
-    const [saved, setSaved] = useState(false);
     const set = (i: number, patch: Partial<Variant>) =>
         setVariants((vs) => vs.map((v, j) => (j === i ? { ...v, ...patch } : v)));
     const str = (k: string) => (initial?.[k] == null ? "" : String(initial[k]));
@@ -88,8 +87,6 @@ export default function ProductEditor({
             className="flex flex-col gap-6"
             action={(fd) =>
                 start(async () => {
-                    setError(null);
-                    setSaved(false);
                     const g = (k: string) => String(fd.get(k) ?? "").trim();
                     const res = await saveProduct(
                         {
@@ -138,9 +135,10 @@ export default function ProductEditor({
                                   .map(([k, m]) => `${k}: ${m?.[0]}`)
                                   .join(" · ")
                             : "";
-                        return setError(fe ? `${res.message} — ${fe}` : res.message);
+                        // แจ้งเหตุผล + ช่องที่ผิด เป็น toast
+                        return void toast.error(res.message, fe ? { description: fe } : undefined);
                     }
-                    setSaved(true);
+                    toast.success("บันทึกสินค้าแล้ว", { description: "หน้าร้านอัปเดตแล้ว" });
                     if (!id) router.replace(`/admin/products/${res.data.id}`);
                     router.refresh();
                 })
@@ -425,15 +423,9 @@ export default function ProductEditor({
             </section>
 
             <div className="sticky bottom-0 flex items-center gap-3 border-t border-border bg-background/90 py-4 backdrop-blur">
-                <Button type="submit" disabled={pending}>
-                    {pending && <Loader2 className="animate-spin" aria-hidden="true" />}บันทึกสินค้า
+                <Button type="submit" loading={pending}>
+                    บันทึกสินค้า
                 </Button>
-                {saved && (
-                    <span role="status" className="text-sm text-emerald-700">
-                        บันทึกแล้ว หน้าร้านอัปเดตแล้ว
-                    </span>
-                )}
-                <FieldError>{error}</FieldError>
             </div>
         </form>
     );

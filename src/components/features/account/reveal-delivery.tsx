@@ -5,11 +5,11 @@ import { useState, useTransition } from "react";
 
 import { revealDelivery } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/overlay";
 
 /** ข้อมูลบัญชีถอดรหัสเมื่อกดดูเท่านั้น และไม่เก็บไว้ในหน้าเว็บ/แคช */
 export default function RevealDelivery({ orderItemId }: { orderItemId: string }) {
     const [secrets, setSecrets] = useState<string[] | null>(null);
-    const [error, setError] = useState<string | null>(null);
     const [pending, start] = useTransition();
 
     if (secrets) {
@@ -23,7 +23,12 @@ export default function RevealDelivery({ orderItemId }: { orderItemId: string })
                                 type="button"
                                 aria-label="คัดลอก"
                                 className="grid size-9 shrink-0 place-items-center rounded-full hover:bg-card"
-                                onClick={() => navigator.clipboard.writeText(s)}
+                                onClick={() =>
+                                    navigator.clipboard.writeText(s).then(
+                                        () => toast.success("คัดลอกแล้ว"),
+                                        () => toast.error("คัดลอกไม่สำเร็จ"),
+                                    )
+                                }
                             >
                                 <Copy className="size-4" aria-hidden="true" />
                             </button>
@@ -40,28 +45,21 @@ export default function RevealDelivery({ orderItemId }: { orderItemId: string })
         );
     }
     return (
-        <div className="flex flex-col gap-1">
-            <Button
-                variant="soft"
-                size="sm"
-                className="w-fit"
-                disabled={pending}
-                onClick={() =>
-                    start(async () => {
-                        const res = await revealDelivery(orderItemId);
-                        if (res.ok) setSecrets(res.data.secrets);
-                        else setError(res.message);
-                    })
-                }
-            >
-                <Eye aria-hidden="true" />
-                ดูข้อมูลการใช้งาน
-            </Button>
-            {error && (
-                <p role="alert" className="text-sm text-destructive">
-                    {error}
-                </p>
-            )}
-        </div>
+        <Button
+            variant="soft"
+            size="sm"
+            className="w-fit"
+            loading={pending}
+            onClick={() =>
+                start(async () => {
+                    const res = await revealDelivery(orderItemId);
+                    if (res.ok) setSecrets(res.data.secrets);
+                    else toast.error(res.message);
+                })
+            }
+        >
+            {pending ? null : <Eye aria-hidden="true" />}
+            ดูข้อมูลการใช้งาน
+        </Button>
     );
 }

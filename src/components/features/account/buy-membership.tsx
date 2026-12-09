@@ -1,12 +1,12 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { buyMembership } from "@/app/actions/shop";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 
 const LABEL = { promptpay: "PromptPay", truemoney: "TrueMoney", bank_transfer: "โอนธนาคาร" } as const;
@@ -23,7 +23,6 @@ export default function BuyMembership({
     const router = useRouter();
     const [method, setMethod] = useState(methods[0]);
     const [pending, start] = useTransition();
-    const [error, setError] = useState<string | null>(null);
 
     if (!loggedIn) {
         return (
@@ -53,23 +52,19 @@ export default function BuyMembership({
             </label>
             <Button
                 className="w-full bg-background text-foreground hover:bg-background/90"
-                disabled={pending || !method}
+                loading={pending}
+                disabled={!method}
                 onClick={() =>
                     start(async () => {
-                        setError(null);
                         const res = await buyMembership({ plan_code: planCode, payment_method: method! });
+                        // สำเร็จ → ไปหน้าชำระเงิน, ไม่สำเร็จ → แจ้งเป็น toast
                         if (res.ok) router.push(res.data.redirect);
-                        else setError(res.message);
+                        else toast.error(res.message);
                     })
                 }
             >
-                {pending && <Loader2 className="animate-spin" aria-hidden="true" />}สมัครเลย
+                สมัครเลย
             </Button>
-            {error && (
-                <p role="alert" className="text-sm text-pastel-peach">
-                    {error}
-                </p>
-            )}
         </div>
     );
 }

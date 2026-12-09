@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
 
 import { updateProfile } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { FieldError, Label } from "@/components/ui/label";
+import { Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/overlay";
 
 export default function ProfileForm({
     defaults,
@@ -13,7 +14,6 @@ export default function ProfileForm({
     defaults: { display_name: string; phone: string; marketing_consent: boolean };
 }) {
     const [pending, start] = useTransition();
-    const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
     return (
         <form
             className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5"
@@ -24,16 +24,12 @@ export default function ProfileForm({
                         phone: fd.get("phone") || null,
                         marketing_consent: fd.get("marketing_consent") === "on",
                     });
-                    setMsg(
-                        res.ok
-                            ? { ok: true, text: "บันทึกแล้ว" }
-                            : {
-                                  ok: false,
-                                  text: res.fieldErrors
-                                      ? (Object.values(res.fieldErrors).flat()[0] ?? res.message)
-                                      : res.message,
-                              },
-                    );
+                    // แจ้งผลเป็น toast: ถ้ากรอกผิด ใช้ข้อความของช่องแรกที่ผิด (อ่านเข้าใจกว่าข้อความรวม)
+                    if (res.ok) toast.success("บันทึกข้อมูลส่วนตัวแล้ว");
+                    else
+                        toast.error(
+                            res.fieldErrors ? (Object.values(res.fieldErrors).flat()[0] ?? res.message) : res.message,
+                        );
                 })
             }
         >
@@ -57,15 +53,7 @@ export default function ProfileForm({
                 />
                 รับข่าวสารและโปรโมชั่น (ยกเลิกได้ทุกเมื่อ)
             </label>
-            {msg &&
-                (msg.ok ? (
-                    <p role="status" className="text-sm text-success">
-                        {msg.text}
-                    </p>
-                ) : (
-                    <FieldError>{msg.text}</FieldError>
-                ))}
-            <Button type="submit" className="w-fit" disabled={pending}>
+            <Button type="submit" className="w-fit" loading={pending}>
                 บันทึก
             </Button>
         </form>

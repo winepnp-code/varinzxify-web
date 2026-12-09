@@ -1,12 +1,13 @@
 "use client";
 
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { saveSetting } from "@/app/actions/admin";
 import { DEFAULT_EFFECTS, EFFECT_LIST, type EffectsConfig, scheduledEffect } from "@/components/effects/effects-data";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/overlay";
 import { Input } from "@/components/ui/input";
 
 type Row = EffectsConfig["schedule"][number];
@@ -20,7 +21,6 @@ export default function EffectsEditor({ value }: { value: Partial<EffectsConfig>
     const router = useRouter();
     const [cfg, setCfg] = useState<EffectsConfig>({ ...DEFAULT_EFFECTS, ...value });
     const [pending, start] = useTransition();
-    const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
     const today = scheduledEffect(cfg);
     const setRow = (i: number, patch: Partial<Row>) =>
         setCfg((c) => ({ ...c, schedule: c.schedule.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
@@ -130,22 +130,17 @@ export default function EffectsEditor({ value }: { value: Partial<EffectsConfig>
             <div className="flex items-center gap-3 border-t border-border pt-4">
                 <Button
                     type="button"
-                    disabled={pending}
+                    loading={pending}
                     onClick={() =>
                         start(async () => {
                             const r = await saveSetting("effects", cfg);
-                            setMsg(r.ok ? { ok: true, text: "บันทึกแล้ว" } : { ok: false, text: r.message });
+                            toast.result(r, "บันทึกแล้ว");
                             if (r.ok) router.refresh();
                         })
                     }
                 >
-                    {pending && <Loader2 className="animate-spin" aria-hidden="true" />}บันทึก
+                    บันทึก
                 </Button>
-                {msg && (
-                    <span role="status" className={msg.ok ? "text-sm text-success" : "text-sm text-destructive"}>
-                        {msg.text}
-                    </span>
-                )}
             </div>
         </div>
     );

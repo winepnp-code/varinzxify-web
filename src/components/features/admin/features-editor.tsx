@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -8,6 +7,7 @@ import { useState, useTransition } from "react";
 import { saveSetting } from "@/app/actions/admin";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/overlay";
 import { FEATURES, type FeatureKey, isOn } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +18,6 @@ export default function FeaturesEditor({ value }: { value: Partial<Record<Featur
         () => Object.fromEntries(FEATURES.map((f) => [f.key, isOn(value, f.key)])) as Record<FeatureKey, boolean>,
     );
     const [pending, start] = useTransition();
-    const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
     const dirty = FEATURES.some((f) => state[f.key] !== isOn(value, f.key));
 
     return (
@@ -84,24 +83,18 @@ export default function FeaturesEditor({ value }: { value: Partial<Record<Featur
             <div className="sticky bottom-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/95 p-4 shadow-md backdrop-blur">
                 <Button
                     type="button"
-                    disabled={pending || !dirty}
+                    loading={pending}
+                    disabled={!dirty}
                     onClick={() =>
                         start(async () => {
                             const r = await saveSetting("features", { ...value, ...state });
-                            setMsg(
-                                r.ok ? { ok: true, text: "บันทึกแล้ว — หน้าเว็บเปลี่ยนทันที" } : { ok: false, text: r.message },
-                            );
+                            toast.result(r, "บันทึกแล้ว — หน้าเว็บเปลี่ยนทันที");
                             if (r.ok) router.refresh();
                         })
                     }
                 >
-                    {pending && <Loader2 className="animate-spin" aria-hidden="true" />}บันทึก
+                    บันทึก
                 </Button>
-                {msg && (
-                    <span role="status" className={msg.ok ? "text-sm text-success" : "text-sm text-destructive"}>
-                        {msg.text}
-                    </span>
-                )}
                 <span className="ms-auto flex flex-wrap gap-3 text-sm">
                     <Link href="/admin/sections" className="text-primary hover:underline">
                         เปิด/ปิด Section หน้าแรก →

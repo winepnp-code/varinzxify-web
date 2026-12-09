@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -8,6 +8,7 @@ import { addToCart } from "@/app/actions/shop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 import { formatTHB, playerUidSchema } from "@/lib/validators";
 
@@ -63,11 +64,17 @@ export default function PackagePicker({
         }
         start(async () => {
             const res = await addToCart({ variant_id: chosen.id, ...(requiresUid ? { player_uid: uid.trim() } : {}) });
-            if (!res.ok) return setError(res.message);
+            // ใส่ตะกร้าไม่สำเร็จ (ของหมด/โหมดตัวอย่าง ฯลฯ) → toast
+            if (!res.ok) return void toast.error(res.message);
             if (goCheckout) router.push("/checkout");
             else {
                 setAdded(true);
                 setTimeout(() => setAdded(false), 2000);
+                // มีปุ่มลัดไปตะกร้าใน toast
+                toast.success("ใส่ตะกร้าแล้ว", {
+                    description: chosen.name,
+                    action: { label: "ไปที่ตะกร้า", onClick: () => router.push("/cart") },
+                });
             }
         });
     }
@@ -206,8 +213,7 @@ export default function PackagePicker({
                         "ใส่ตะกร้า"
                     )}
                 </Button>
-                <Button size="lg" className="flex-1" disabled={pending || !chosen} onClick={() => submit(true)}>
-                    {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+                <Button size="lg" className="flex-1" loading={pending} disabled={!chosen} onClick={() => submit(true)}>
                     {chosen?.sale_type === "preorder" && (chosen.available ?? 1) <= 0
                         ? "สั่งพรีออเดอร์"
                         : chosen?.sale_type === "made_to_order"

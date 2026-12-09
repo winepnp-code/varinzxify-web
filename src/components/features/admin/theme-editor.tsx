@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, Loader2, Moon, RotateCcw, Sun } from "lucide-react";
+import { Check, Moon, RotateCcw, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, useMemo, useState, useTransition } from "react";
 
 import { saveSetting } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/overlay";
 import { DEFAULT_THEME, normalizeTheme, THEME_PRESETS, type ThemeValue, themeVars } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -14,7 +15,6 @@ export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
     const router = useRouter();
     const [theme, setTheme] = useState<ThemeValue>(() => normalizeTheme(value));
     const [pending, start] = useTransition();
-    const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
     const preview = useMemo(() => themeVars(theme) as CSSProperties, [theme]);
     const set = (patch: Partial<ThemeValue>) => setTheme((t) => ({ ...t, ...patch, preset: patch.preset ?? "custom" }));
 
@@ -124,30 +124,21 @@ export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
                 <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
                     <Button
                         type="button"
-                        disabled={pending}
+                        loading={pending}
                         onClick={() =>
                             start(async () => {
                                 const r = await saveSetting("theme", theme);
-                                setMsg(
-                                    r.ok
-                                        ? { ok: true, text: "บันทึกแล้ว — ทั้งเว็บเปลี่ยนสีทันที" }
-                                        : { ok: false, text: r.message },
-                                );
+                                toast.result(r, "บันทึกแล้ว — ทั้งเว็บเปลี่ยนสีทันที");
                                 if (r.ok) router.refresh();
                             })
                         }
                     >
-                        {pending && <Loader2 className="animate-spin" aria-hidden="true" />}บันทึกธีม
+                        บันทึกธีม
                     </Button>
                     <Button type="button" variant="ghost" onClick={() => setTheme(DEFAULT_THEME)}>
                         <RotateCcw aria-hidden="true" />
                         ค่าเริ่มต้น
                     </Button>
-                    {msg && (
-                        <span role="status" className={msg.ok ? "text-sm text-success" : "text-sm text-destructive"}>
-                            {msg.text}
-                        </span>
-                    )}
                 </div>
             </div>
 

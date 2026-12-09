@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
@@ -61,8 +60,8 @@ export default function OrderLookup() {
                     />
                     <FieldError>{errors.email?.message}</FieldError>
                 </div>
-                <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}ค้นหา
+                <Button type="submit" loading={isSubmitting}>
+                    ค้นหา
                 </Button>
             </form>
             <FieldError>{error}</FieldError>

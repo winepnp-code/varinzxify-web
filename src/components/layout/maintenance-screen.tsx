@@ -2,6 +2,7 @@ import { Wrench } from "lucide-react";
 
 import { AppIcon } from "@/components/ui/app-icon";
 import { BRAND_COLORS } from "@/components/ui/brand-icons";
+import { Tip } from "@/components/ui/overlay";
 import { CONTACT_META, type ContactChannel, channelHref } from "@/lib/contact";
 
 /** โหมดปิดปรับปรุงร้าน: ลูกค้าเห็นหน้านี้แทนทุกหน้า ทีมงานที่เข้าระบบยังใช้เว็บได้ตามปกติ */
@@ -27,17 +28,18 @@ export function MaintenanceScreen({
                     <ul className="flex flex-wrap justify-center gap-2" aria-label="ช่องทางติดต่อ">
                         {channels.map((c, i) => (
                             <li key={i}>
-                                <a
-                                    href={channelHref(c)}
-                                    target={c.type === "phone" || c.type === "email" ? undefined : "_blank"}
-                                    rel="noopener noreferrer"
-                                    aria-label={c.label}
-                                    title={c.label}
-                                    className="grid size-11 place-items-center rounded-full text-white"
-                                    style={{ background: BRAND_COLORS[c.type] }}
-                                >
-                                    <AppIcon name={c.icon || CONTACT_META[c.type].icon} className="size-5" />
-                                </a>
+                                <Tip content={c.label}>
+                                    <a
+                                        href={channelHref(c)}
+                                        target={c.type === "phone" || c.type === "email" ? undefined : "_blank"}
+                                        rel="noopener noreferrer"
+                                        aria-label={c.label}
+                                        className="grid size-11 place-items-center rounded-full text-white"
+                                        style={{ background: BRAND_COLORS[c.type] }}
+                                    >
+                                        <AppIcon name={c.icon || CONTACT_META[c.type].icon} className="size-5" />
+                                    </a>
+                                </Tip>
                             </li>
                         ))}
                     </ul>

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 
 import { submitReview } from "@/app/actions/shop";
 import { Button } from "@/components/ui/button";
+import { toast } from "@/components/ui/overlay";
 import { Textarea } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -12,13 +13,14 @@ import { cn } from "@/lib/utils";
 export default function ReviewForm({ orderItemId }: { orderItemId: string }) {
     const [rating, setRating] = useState(0);
     const [body, setBody] = useState("");
-    const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
     const [pending, start] = useTransition();
+    const [done, setDone] = useState(false);
 
-    if (msg?.ok)
+    // ส่งแล้ว: แทนฟอร์มด้วยข้อความถาวร (ไม่ให้ส่งซ้ำ)
+    if (done)
         return (
             <p role="status" className="text-sm text-success">
-                {msg.text}
+                ขอบคุณสำหรับรีวิว รอตรวจสอบก่อนเผยแพร่
             </p>
         );
     return (
@@ -50,15 +52,11 @@ export default function ReviewForm({ orderItemId }: { orderItemId: string }) {
                     placeholder="เล่าประสบการณ์การใช้งาน (ไม่บังคับ)"
                     rows={3}
                 />
-                {msg && !msg.ok && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {msg.text}
-                    </p>
-                )}
                 <Button
                     size="sm"
                     className="w-fit"
-                    disabled={!rating || pending}
+                    loading={pending}
+                    disabled={!rating}
                     onClick={() =>
                         start(async () => {
                             const res = await submitReview({
@@ -66,11 +64,7 @@ export default function ReviewForm({ orderItemId }: { orderItemId: string }) {
                                 rating,
                                 body: body || undefined,
                             });
-                            setMsg(
-                                res.ok
-                                    ? { ok: true, text: "ขอบคุณสำหรับรีวิว รอตรวจสอบก่อนเผยแพร่" }
-                                    : { ok: false, text: res.message },
-                            );
+                            if (toast.result(res, "ส่งรีวิวแล้ว")) setDone(true);
                         })
                     }
                 >

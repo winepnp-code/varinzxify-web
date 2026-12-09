@@ -8,12 +8,12 @@ import { requestTaxInvoice } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
+import { toast } from "@/components/ui/overlay";
 import { type TaxInvoiceRequest, taxInvoiceRequest } from "@/lib/validators/forms";
 
 /** ลูกค้าขอใบกำกับภาษีเองจากคำสั่งซื้อที่ชำระแล้ว → ระบบออกเลขที่และส่งเข้าอีเมลทันที */
 export default function TaxInvoiceForm({ orderId, defaultEmail }: { orderId: string; defaultEmail: string }) {
     const [done, setDone] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
     const {
         register,
         handleSubmit,
@@ -35,10 +35,12 @@ export default function TaxInvoiceForm({ orderId, defaultEmail }: { orderId: str
                 noValidate
                 className="mt-4 grid gap-3 sm:grid-cols-2"
                 onSubmit={handleSubmit(async (data) => {
-                    setError(null);
                     const res = await requestTaxInvoice(data);
-                    if (res.ok) setDone(`ออกใบกำกับภาษีเลขที่ ${res.data.invoice_no} แล้ว ส่งไปที่ ${res.data.email}`);
-                    else setError(res.message);
+                    // สำเร็จ → แทนฟอร์มด้วยข้อความเลขที่ใบกำกับ (ถาวร) + toast, ไม่สำเร็จ → toast
+                    if (res.ok) {
+                        toast.success("ออกใบกำกับภาษีแล้ว", { description: `ส่งไปที่ ${res.data.email}` });
+                        setDone(`ออกใบกำกับภาษีเลขที่ ${res.data.invoice_no} แล้ว ส่งไปที่ ${res.data.email}`);
+                    } else toast.error(res.message);
                 })}
             >
                 <div className="flex flex-col gap-1.5 sm:col-span-2">
@@ -65,10 +67,7 @@ export default function TaxInvoiceForm({ orderId, defaultEmail }: { orderId: str
                     <Input id="inv_email" type="email" {...register("email")} />
                     <FieldError>{errors.email?.message}</FieldError>
                 </div>
-                <div className="sm:col-span-2">
-                    <FieldError>{error}</FieldError>
-                </div>
-                <Button type="submit" className="w-fit" disabled={isSubmitting}>
+                <Button type="submit" className="w-fit" loading={isSubmitting}>
                     ออกใบกำกับภาษีและส่งอีเมล
                 </Button>
             </form>

@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
@@ -88,8 +87,8 @@ export default function LoginForm({ next }: { next: string }) {
                     aria-label="รหัสยืนยัน 6 หลัก"
                 />
                 <FieldError>{error}</FieldError>
-                <Button type="submit" size="lg" disabled={busy || otp.length !== 6}>
-                    {busy && <Loader2 className="animate-spin" aria-hidden="true" />}ยืนยัน
+                <Button type="submit" size="lg" loading={busy} disabled={otp.length !== 6}>
+                    ยืนยัน
                 </Button>
             </form>
         );
@@ -138,8 +137,8 @@ export default function LoginForm({ next }: { next: string }) {
                     />
                 </div>
                 <FieldError>{error}</FieldError>
-                <Button type="submit" size="lg" disabled={busy}>
-                    {busy && <Loader2 className="animate-spin" aria-hidden="true" />}เข้าสู่ระบบ
+                <Button type="submit" size="lg" loading={busy}>
+                    เข้าสู่ระบบ
                 </Button>
             </form>
             <p className="text-center text-sm text-muted-foreground">
