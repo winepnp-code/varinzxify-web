@@ -1,9 +1,9 @@
-/** ตั้งค่าครบพอจะใช้จริงไหม (ชื่อผู้ใช้ + รหัสผ่าน + รหัสลับ webhook + URL API สาธารณะ) */
-export declare function wepayConfigured(): boolean;
-/** ชื่อ env ที่ยังขาด (หน้าแอดมินแสดงให้เจ้าของร้านตั้งค่า) — ไม่คืนค่าจริง */
-export declare function missingWepayEnv(): string[];
+/** ตั้งค่าครบพอจะใช้จริงไหม (หลังบ้าน /admin/game-topup หรือ env) */
+export declare function wepayConfigured(): Promise<boolean>;
+/** URL สาธารณะของ API (wePAY ต้องเรียกเข้ามาได้ — localhost ใช้จริงไม่ได้) */
+export declare function publicApiUrl(): string;
 /** URL ที่ wePAY เรียกกลับมาแจ้งผล (มีรหัสลับใน query กันคนอื่นปลอมผล) */
-export declare function wepayCallbackUrl(): string;
+export declare function wepayCallbackUrl(secret: string): string;
 export type PayDecision = 'accepted' | 'duplicate' | 'retry' | 'review' | 'reject';
 export declare const WEPAY_CODES: Record<string, string>;
 export declare function wepayMessage(code: string | undefined): string;

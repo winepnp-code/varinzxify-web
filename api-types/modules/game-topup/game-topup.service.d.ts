@@ -74,7 +74,7 @@ export declare const gameTopupService: {
     /** GET /admin/game-topup/provider — ตั้งค่าครบไหม, เปิดขายไหม, ยอดเงิน wePAY */
     provider(actor: Actor | null): Promise<{
         configured: boolean;
-        missing_env: string[];
+        source: "admin" | "env" | null;
         enabled: boolean;
         live: boolean;
         settings: import("./game-topup.rules").GameTopupSettings;

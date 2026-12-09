@@ -20,7 +20,7 @@ import type { categoryService } from "@api/modules/categories";
 import type { couponService } from "@api/modules/coupons";
 import type { inventoryService } from "@api/modules/inventory";
 import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
-import type { gameTopupService } from "@api/modules/game-topup";
+import type { gameTopupService, wepayConnection } from "@api/modules/game-topup";
 import type { taxService } from "@api/modules/invoices";
 import type { membershipService } from "@api/modules/memberships";
 import type { notificationService } from "@api/modules/notifications";
@@ -152,6 +152,13 @@ export const gameTopupApi = {
     importGame: (input: unknown) => api.post<R<typeof gameTopupService.importGame>>("/admin/game-topup/import", input),
     jobAction: (item: string, input: { action: "retry" | "succeed" | "refund"; note?: string }) =>
         api.post<R<typeof gameTopupService.jobAction>>(`/admin/game-topup/jobs/${seg(item)}`, input),
+    /* ตั้งค่าเชื่อม wePAY ในหลังบ้าน (บันทึกแล้วล็อก) → varinzxify-api/src/modules/game-topup/game-topup.connection.ts */
+    connection: () => api.get<R<typeof wepayConnection.status>>("/admin/game-topup/connection"),
+    saveConnection: (input: { username: string; password: string; server_ip: string }) =>
+        api.put<R<typeof wepayConnection.save>>("/admin/game-topup/connection", input),
+    unlockConnection: (confirm: string) =>
+        api.post<R<typeof wepayConnection.unlock>>("/admin/game-topup/connection/unlock", { confirm }),
+    testConnection: () => api.post<R<typeof wepayConnection.test>>("/admin/game-topup/connection/test", {}),
 };
 
 /* ---------- back office ---------- */

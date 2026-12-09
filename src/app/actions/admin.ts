@@ -328,6 +328,27 @@ export async function gameTopupJobAction(item: string, action: "retry" | "succee
         revalidatePath("/admin/game-delivery");
     });
 }
+/* ---------- เชื่อม wePAY ที่ตั้งในหลังบ้าน (บันทึกแล้วล็อก) → API /admin/game-topup/connection ---------- */
+/** บันทึก ชื่อผู้ใช้/รหัสผ่าน/IP → ล็อกทันที (super_admin เท่านั้น) */
+export async function saveWepayConnection(input: { username: string; password: string; server_ip: string }) {
+    return run(async () => {
+        const r = await gameTopupApi.saveConnection(input);
+        revalidatePath("/admin/game-topup");
+        return r;
+    });
+}
+/** ปลดล็อกเพื่อแก้ไข ต้องพิมพ์ "ปลดล็อก" (super_admin เท่านั้น · แจ้งเตือน super_admin ทุกคน) */
+export async function unlockWepayConnection(confirm: string) {
+    return run(async () => {
+        const r = await gameTopupApi.unlockConnection(confirm);
+        revalidatePath("/admin/game-topup");
+        return r;
+    });
+}
+/** ทดสอบเชื่อมต่อ (เช็กยอดเงิน wePAY) */
+export async function testWepayConnection() {
+    return run(() => gameTopupApi.testConnection());
+}
 export async function importStructuredStock(
     variantId: string,
     fields: Record<string, string>,

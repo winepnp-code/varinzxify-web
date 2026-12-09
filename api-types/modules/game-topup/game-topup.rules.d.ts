@@ -15,7 +15,7 @@ export type GameTopupSettings = {
     review_after_minutes: number;
 };
 export declare function gameTopupSettings(): Promise<GameTopupSettings>;
-/** ขายเติมเกมจริงได้ไหม = แอดมินเปิด + ตั้ง env wePAY ครบ */
+/** ขายเติมเกมจริงได้ไหม = แอดมินเปิด + ตั้งการเชื่อมต่อ wePAY แล้ว (หลังบ้านหรือ env) */
 export declare function gameTopupLive(): Promise<boolean>;
 /** แพ็กเกจโหมด provider นี้ขายได้ตอนนี้ไหม (wepay = ต้องเปิดจริง · อื่นๆ = โหมดทดสอบเท่านั้น) */
 export declare function providerSellable(sku: string | null | undefined): Promise<boolean>;

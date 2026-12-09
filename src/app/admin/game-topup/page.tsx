@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import GameCatalog from "@/components/features/admin/game-topup-catalog";
 import { AdminHeader } from "@/components/features/admin/ui";
+import WepayConnection from "@/components/features/admin/wepay-connection";
 import { Badge } from "@/components/ui/badge";
 import { gameTopupApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
@@ -12,6 +13,7 @@ export const metadata = { title: "เติมเกม (wePAY)" };
 /**
  * หลังบ้านเติมเกมผ่าน wePAY (สิทธิ์ orders.manage + products.manage สำหรับนำเข้า)
  *   สถานะเชื่อมต่อ/ยอดเงิน: API GET /admin/game-topup/provider
+ *   ตั้ง ชื่อผู้ใช้/รหัสผ่าน/IP wePAY เอง (บันทึกแล้วล็อก): GET/PUT /admin/game-topup/connection → wepay-connection.tsx
  *   รายชื่อเกม wePAY + นำเข้าเป็นสินค้า: GET /admin/game-topup/catalog · POST /admin/game-topup/import
  *   เปิด/ปิดขายจริง + % กำไร: /admin/settings/game_topup · งานค้างตรวจ: /admin/game-delivery
  * คู่มือเชื่อมต่อ: varinzxify-api/src/modules/game-topup/README.md
@@ -19,8 +21,9 @@ export const metadata = { title: "เติมเกม (wePAY)" };
 export default async function AdminGameTopup() {
     const actor = await requireStaff("orders.manage");
     const canImport = actor.permissions.has("products.manage");
-    const [p, catalog, categories] = await Promise.all([
+    const [p, conn, catalog, categories] = await Promise.all([
         gameTopupApi.provider(),
+        gameTopupApi.connection(),
         canImport ? gameTopupApi.catalog().catch(() => null) : Promise.resolve(null),
         getCategories(),
     ]);
@@ -43,13 +46,13 @@ export default async function AdminGameTopup() {
                         การเชื่อมต่อ
                     </h2>
                     {p.configured ? (
-                        <Badge tone="mint">ตั้งค่า wePAY ครบแล้ว</Badge>
+                        <Badge tone="mint">
+                            ตั้งค่า wePAY ครบแล้ว{p.source === "env" ? " (env เซิร์ฟเวอร์)" : " (หลังบ้าน)"}
+                        </Badge>
                     ) : (
                         <>
                             <Badge tone="peach">ยังตั้งค่าไม่ครบ</Badge>
-                            <p className="text-sm text-muted-foreground">
-                                ตั้งค่าในไฟล์ env ของเซิร์ฟเวอร์ API: <code className="break-all">{p.missing_env.join(", ")}</code>
-                            </p>
+                            <p className="text-sm text-muted-foreground">กรอกชื่อผู้ใช้/รหัสผ่าน/IP ในการ์ด “เชื่อมต่อ wePAY” ด้านล่าง</p>
                         </>
                     )}
                     <p className="text-sm">
@@ -72,10 +75,12 @@ export default async function AdminGameTopup() {
                     <h2 className="font-medium">Callback URL</h2>
                     <p className="text-sm break-all text-muted-foreground">{p.callback_url}</p>
                     <p className="text-xs text-muted-foreground">
-                        ระบบส่ง URL นี้ (พร้อมรหัสลับ WEPAY_CALLBACK_SECRET) ให้ wePAY ทุกรายการเอง · แจ้ง IP ของเซิร์ฟเวอร์ API ให้ wePAY อนุญาต
+                        ระบบส่ง URL นี้ (พร้อมรหัสลับที่สุ่มเก็บไว้) ให้ wePAY ทุกรายการเอง ไม่ต้องตั้งที่ wePAY
                     </p>
                 </div>
             </section>
+
+            <WepayConnection c={conn} />
 
             {canImport &&
                 (catalog ? (
