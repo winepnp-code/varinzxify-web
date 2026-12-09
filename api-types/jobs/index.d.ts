@@ -17,6 +17,11 @@ export declare const jobs: {
     readonly 'release-expired': () => Promise<{
         released: number;
     }>;
+    /** คิวแจ้งเตือน (อีเมลใบเสร็จ + แจ้งเตือนในเว็บ) ที่ส่งไม่สำเร็จ/ยังไม่ส่ง — ทุก 1 นาที (premium/premium.outbox.ts) */
+    readonly outbox: () => Promise<{
+        done: number;
+        failed: number;
+    }>;
     /** หน่วยสต๊อกแอปพรีเมียมในชุดที่เลยวันหมดอายุ → หมดอายุ — ทุก 15 นาที (modules/premium) */
     readonly 'premium-expire': () => Promise<{
         expired: number;
@@ -49,6 +54,9 @@ export declare function runJob(name: string): Promise<{
     disabled: number;
     enabled: number;
     errors: number;
+} | {
+    done: number;
+    failed: number;
 } | {
     released: number;
 } | {

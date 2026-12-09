@@ -31,6 +31,15 @@ export async function premiumDelivery(orderId: string) {
     return run(() => premiumApi.delivery(orderId));
 }
 
+/** แจ้งเคลมหน่วยที่ใช้งานไม่ได้ → ระบบส่งหน่วยทดแทนอัตโนมัติถ้ามีของ (API POST /premium/units/:id/claim) */
+export async function premiumClaim(unitId: string, reason: string) {
+    return run(async () => {
+        const r = await premiumApi.claim(unitId, reason);
+        revalidatePath("/account/claims");
+        return r;
+    });
+}
+
 /* ---------- หลังบ้าน ---------- */
 
 export async function savePremiumTemplate(id: string | null, input: unknown) {
@@ -72,6 +81,11 @@ export async function updatePremiumSet(id: string, input: unknown) {
 
 export async function pausePremiumSet(id: string, paused: boolean) {
     return run(() => premiumApi.pauseSet(id, paused));
+}
+
+/** แจ้งเตือนลูกค้าทุกคนที่ได้หน่วยจากชุดนี้ */
+export async function notifyPremiumSet(id: string, input: { title: string; message: string }) {
+    return run(() => premiumApi.notifySet(id, input));
 }
 
 export async function loadPremiumUnits(query: Record<string, string>) {

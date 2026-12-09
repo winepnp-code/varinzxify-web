@@ -148,6 +148,10 @@ export declare const premiumService: {
             slot: number | null;
         }[];
     }>;
+    /** แจ้งลูกค้าทุกคนที่เคยได้หน่วยจากชุดนี้ (แจ้งเตือนในเว็บ ลิงก์ไปออเดอร์) — ข้อความไม่ใส่ค่าความลับ */
+    notifySet(actor: Actor | null, setId: string, input: unknown): Promise<{
+        notified: number;
+    }>;
     affectedOrders(setId: string): Promise<{
         id?: string | undefined;
         order_no?: string | undefined;
@@ -192,6 +196,12 @@ export declare const premiumService: {
         amount_satang: number;
         existing: boolean;
     }>;
+    /** POST /premium/units/:id/claim — แจ้งเคลม: หน่วยเดิมรอตรวจ + ส่งหน่วยทดแทนอัตโนมัติถ้ามีของ (DB premium_claim_unit) */
+    claim(actor: Actor | null, unitId: string, input: unknown, ip: string): Promise<{
+        ticket_no: string;
+        replaced: boolean;
+        order_id: string;
+    }>;
     /** GET /premium/orders/:id/delivery — ข้อมูลรับสินค้าทั้งออเดอร์ (เจ้าของ หรือแอดมิน orders.manage) */
     delivery(actor: Actor | null, orderId: string): Promise<{
         order_id: string;
@@ -215,10 +225,12 @@ export declare const premiumService: {
                 phase: string;
                 version: number;
             }[];
+            can_claim: boolean;
             units: {
                 unit_id: string;
                 no: number;
                 slot: number | null;
+                under_review: boolean;
                 account_expires_at: string | null;
                 fields: {
                     key: string;

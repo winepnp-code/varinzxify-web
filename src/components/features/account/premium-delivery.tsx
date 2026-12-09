@@ -1,11 +1,12 @@
 "use client";
 
-import { Copy, Eye, EyeOff } from "lucide-react";
+import { Copy, Eye, EyeOff, LifeBuoy } from "lucide-react";
 import { useState, useTransition } from "react";
 
-import { premiumDelivery } from "@/app/actions/premium";
+import { premiumClaim, premiumDelivery } from "@/app/actions/premium";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/overlay";
+import { Modal, toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 
 /** ข้อมูลรับสินค้าของออเดอร์ ← API GET /premium/orders/:id/delivery (premium.service.ts delivery) */
@@ -20,6 +21,8 @@ interface Unit {
     unit_id: string;
     no: number;
     slot: number | null;
+    /** แจ้งเคลมแล้ว รอทีมงานตรวจ (ไม่แสดงค่าเดิม) */
+    under_review: boolean;
     account_expires_at: string | null;
     fields: Field[];
 }
@@ -30,6 +33,7 @@ interface Item {
     quantity: number;
     buyer_inputs: { label: string; value: string }[];
     claim_until: string | null;
+    can_claim: boolean;
     rules: { title: string; body: string }[];
     units: Unit[];
 }
@@ -98,28 +102,43 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
     const [full, setFull] = useState(false);
     const [picked, setPicked] = useState<Set<string>>(new Set());
     const [pending, start] = useTransition();
+    // แจ้งเคลม: หน่วยที่เลือก + อาการ → API ส่งหน่วยทดแทนอัตโนมัติถ้ามีของ
+    const [claiming, setClaiming] = useState<Unit | null>(null);
+    const [reason, setReason] = useState("");
+
+    const load = () =>
+        start(async () => {
+            const res = await premiumDelivery(orderId);
+            if (res.ok) setData(res.data as Delivery);
+            else toast.error(res.message);
+        });
+
+    function submitClaim() {
+        if (!claiming) return;
+        start(async () => {
+            const res = await premiumClaim(claiming.unit_id, reason);
+            if (!res.ok) return void toast.error(res.message);
+            toast.success(res.data.replaced ? "ส่งข้อมูลชุดใหม่ให้แล้ว" : "รับเรื่องแล้ว ทีมงานจะติดต่อกลับ", {
+                description: `เลขที่แจ้ง ${res.data.ticket_no}`,
+            });
+            setClaiming(null);
+            setReason("");
+            setPicked(new Set());
+            const again = await premiumDelivery(orderId);
+            if (again.ok) setData(again.data as Delivery);
+        });
+    }
 
     if (!data)
         return (
-            <Button
-                variant="soft"
-                size="sm"
-                className="w-fit"
-                loading={pending}
-                onClick={() =>
-                    start(async () => {
-                        const res = await premiumDelivery(orderId);
-                        if (res.ok) setData(res.data as Delivery);
-                        else toast.error(res.message);
-                    })
-                }
-            >
+            <Button variant="soft" size="sm" className="w-fit" loading={pending} onClick={load}>
                 {pending ? null : <Eye aria-hidden="true" />}
                 ดูข้อมูลการใช้งาน
             </Button>
         );
 
-    const all = data.items.flatMap((it) => it.units.map((u) => ({ it, u })));
+    // คัดลอกทั้งหมด = เฉพาะหน่วยที่ใช้งานได้ (หน่วยที่แจ้งเคลมแล้วไม่รวม)
+    const all = data.items.flatMap((it) => it.units.filter((u) => !u.under_review).map((u) => ({ it, u })));
     const textOf = (list: typeof all) => {
         const body = list.map(({ it, u }) => unitText(it, u, full)).join("\n\n");
         if (!full) return body;
@@ -191,65 +210,86 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
                         </p>
                     )}
                     <ul className="grid gap-2 sm:grid-cols-2">
-                        {it.units.map((u) => (
-                            <li
-                                key={u.unit_id}
-                                className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3"
-                            >
-                                <label className="flex items-center gap-2 text-sm font-medium">
-                                    <input
-                                        type="checkbox"
-                                        className="size-4 accent-primary"
-                                        checked={picked.has(u.unit_id)}
-                                        onChange={() => toggle(u.unit_id)}
-                                    />
-                                    ชิ้นที่ {u.no}
-                                    {u.slot ? ` · จอ ${u.slot}` : ""}
-                                </label>
-                                <dl className="divide-y divide-border">
-                                    {u.fields
-                                        .filter((f) => f.value)
-                                        .map((f) => (
-                                            <div
-                                                key={f.key + f.label}
-                                                className="flex items-center justify-between gap-2 py-1.5 text-sm"
-                                            >
-                                                <div className="min-w-0">
-                                                    <dt className="text-muted-foreground">{f.label}</dt>
-                                                    <dd className="select-all break-all whitespace-pre-wrap">
-                                                        {shown(f)}
-                                                    </dd>
-                                                </div>
-                                                <Button
-                                                    size="sm"
-                                                    variant="ghost"
-                                                    aria-label={`คัดลอก${f.label}`}
-                                                    onClick={() => void copy(shown(f), `คัดลอก${f.label}แล้ว`)}
-                                                >
-                                                    <Copy aria-hidden="true" />
-                                                </Button>
-                                            </div>
-                                        ))}
-                                </dl>
-                                {u.account_expires_at && !sameExpiry(u) && (
-                                    <p className="text-xs text-muted-foreground">
-                                        ใช้ได้ถึง {thaiTime(u.account_expires_at)}
-                                    </p>
-                                )}
-                                <Button
-                                    size="sm"
-                                    variant="soft"
-                                    onClick={() =>
-                                        void copy(
-                                            full ? textOf([{ it, u }]) : unitText(it, u, false),
-                                            `คัดลอกชิ้นที่ ${u.no} แล้ว`,
-                                        )
-                                    }
+                        {it.units.map((u) =>
+                            u.under_review ? (
+                                <li
+                                    key={u.unit_id}
+                                    className="flex flex-col gap-1 rounded-xl border border-dashed border-border bg-card/60 p-3 text-sm"
                                 >
-                                    <Copy aria-hidden="true" /> คัดลอกชิ้นนี้
-                                </Button>
-                            </li>
-                        ))}
+                                    <span className="font-medium">
+                                        ชิ้นที่ {u.no}
+                                        {u.slot ? ` · จอ ${u.slot}` : ""}
+                                    </span>
+                                    <Badge tone="peach" className="w-fit">
+                                        แจ้งเคลมแล้ว · รอทีมงานตรวจสอบ
+                                    </Badge>
+                                    <span className="text-xs text-muted-foreground">ติดตามได้ที่เมนู แจ้งเคลมสินค้า</span>
+                                </li>
+                            ) : (
+                                <li
+                                    key={u.unit_id}
+                                    className="flex flex-col gap-2 rounded-xl border border-border bg-card p-3"
+                                >
+                                    <label className="flex items-center gap-2 text-sm font-medium">
+                                        <input
+                                            type="checkbox"
+                                            className="size-4 accent-primary"
+                                            checked={picked.has(u.unit_id)}
+                                            onChange={() => toggle(u.unit_id)}
+                                        />
+                                        ชิ้นที่ {u.no}
+                                        {u.slot ? ` · จอ ${u.slot}` : ""}
+                                    </label>
+                                    <dl className="divide-y divide-border">
+                                        {u.fields
+                                            .filter((f) => f.value)
+                                            .map((f) => (
+                                                <div
+                                                    key={f.key + f.label}
+                                                    className="flex items-center justify-between gap-2 py-1.5 text-sm"
+                                                >
+                                                    <div className="min-w-0">
+                                                        <dt className="text-muted-foreground">{f.label}</dt>
+                                                        <dd className="select-all break-all whitespace-pre-wrap">
+                                                            {shown(f)}
+                                                        </dd>
+                                                    </div>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="ghost"
+                                                        aria-label={`คัดลอก${f.label}`}
+                                                        onClick={() => void copy(shown(f), `คัดลอก${f.label}แล้ว`)}
+                                                    >
+                                                        <Copy aria-hidden="true" />
+                                                    </Button>
+                                                </div>
+                                            ))}
+                                    </dl>
+                                    {u.account_expires_at && !sameExpiry(u) && (
+                                        <p className="text-xs text-muted-foreground">
+                                            ใช้ได้ถึง {thaiTime(u.account_expires_at)}
+                                        </p>
+                                    )}
+                                    <Button
+                                        size="sm"
+                                        variant="soft"
+                                        onClick={() =>
+                                            void copy(
+                                                full ? textOf([{ it, u }]) : unitText(it, u, false),
+                                                `คัดลอกชิ้นที่ ${u.no} แล้ว`,
+                                            )
+                                        }
+                                    >
+                                        <Copy aria-hidden="true" /> คัดลอกชิ้นนี้
+                                    </Button>
+                                    {it.can_claim && (
+                                        <Button size="sm" variant="ghost" onClick={() => setClaiming(u)}>
+                                            <LifeBuoy aria-hidden="true" /> ใช้งานไม่ได้? แจ้งเคลม
+                                        </Button>
+                                    )}
+                                </li>
+                            ),
+                        )}
                     </ul>
                     {it.rules.length > 0 && (
                         <details className="rounded-xl bg-card p-3 text-sm">
@@ -266,6 +306,35 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
                     )}
                 </section>
             ))}
+
+            <Modal
+                open={claiming !== null}
+                onOpenChange={(o) => !o && setClaiming(null)}
+                title={`แจ้งเคลมชิ้นที่ ${claiming?.no ?? ""}`}
+                description="ถ้ามีของพร้อม ระบบส่งข้อมูลชุดใหม่ให้ทันที ไม่มีของ ทีมงานจะติดต่อกลับ"
+                footer={
+                    <>
+                        <Button variant="ghost" onClick={() => setClaiming(null)}>
+                            ยกเลิก
+                        </Button>
+                        <Button loading={pending} disabled={reason.trim().length < 3} onClick={submitClaim}>
+                            ส่งแจ้งเคลม
+                        </Button>
+                    </>
+                }
+            >
+                <label className="flex flex-col gap-1 text-sm">
+                    อาการที่พบ
+                    <textarea
+                        value={reason}
+                        maxLength={1000}
+                        rows={3}
+                        placeholder="เช่น เข้าสู่ระบบไม่ได้ รหัสผ่านถูกเปลี่ยน"
+                        onChange={(e) => setReason(e.target.value)}
+                        className="rounded-xl border border-input bg-card p-3"
+                    />
+                </label>
+            </Modal>
         </div>
     );
 }

@@ -156,6 +156,15 @@ export declare const setPauseInput: z.ZodObject<{
     paused: z.ZodBoolean;
     note: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
+/** POST /admin/premium/sets/:id/notify — แจ้งลูกค้าทุกคนที่ได้หน่วยจากชุดนี้ (แจ้งเตือนในเว็บ) */
+export declare const setNotifyInput: z.ZodObject<{
+    title: z.ZodString;
+    message: z.ZodString;
+}, z.core.$strip>;
+/** POST /premium/units/:id/claim — ลูกค้าแจ้งว่าหน่วยที่ได้รับใช้งานไม่ได้ */
+export declare const unitClaimInput: z.ZodObject<{
+    reason: z.ZodString;
+}, z.core.$strip>;
 /** POST /premium/buy — ซื้อทันทีด้วยยอดเงิน (idempotency_key ใหม่ต่อการตั้งใจซื้อ 1 ครั้ง) */
 export declare const buyNowInput: z.ZodObject<{
     variant_id: z.ZodUUID;

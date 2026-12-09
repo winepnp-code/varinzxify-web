@@ -4,4 +4,6 @@
  * 2) แจ้งเตือนในระบบ
  * 3) สินค้าโหมด provider (เติมเกม) → คิวส่งให้ผู้ให้บริการ (ดู jobs/deliver-provider)
  */
-export declare function afterOrderPaid(orderId: string): Promise<void>;
+export declare function afterOrderPaid(orderId: string, opts?: {
+    strict?: boolean;
+}): Promise<void>;

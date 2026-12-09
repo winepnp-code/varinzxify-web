@@ -1,11 +1,11 @@
 "use client";
 
-import { Pause, Pencil, Play } from "lucide-react";
+import { BellRing, Pause, Pencil, Play } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { loadPremiumSet, pausePremiumSet, updatePremiumSet } from "@/app/actions/premium";
+import { loadPremiumSet, notifyPremiumSet, pausePremiumSet, updatePremiumSet } from "@/app/actions/premium";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -42,6 +42,20 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
     const router = useRouter();
     const [pending, start] = useTransition();
     const [affected, setAffected] = useState<Affected | null>(null);
+    // แจ้งลูกค้าทุกคนในชุด (แจ้งเตือนในเว็บ) → API POST /admin/premium/sets/:id/notify
+    const [notify, setNotify] = useState<{ setId: string; title: string; message: string } | null>(null);
+    const [affectedSet, setAffectedSet] = useState<string | null>(null);
+
+    function sendNotify() {
+        if (!notify) return;
+        start(async () => {
+            const res = await notifyPremiumSet(notify.setId, { title: notify.title, message: notify.message });
+            if (!res.ok) return void toast.error(res.message);
+            toast.success(res.data.notified ? `แจ้งลูกค้าแล้ว ${res.data.notified} ออเดอร์` : "ชุดนี้ยังไม่มีลูกค้า");
+            setNotify(null);
+        });
+    }
+    const openNotify = (setId: string) => setNotify({ setId, title: "แจ้งเรื่องบัญชีที่คุณซื้อ", message: "" });
     const [edit, setEdit] = useState<{
         id: string;
         values: Record<string, string>;
@@ -65,7 +79,10 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
             const res = await pausePremiumSet(s.id, paused);
             if (!res.ok) return void toast.error(res.message);
             toast.success(`${paused ? "พักขาย" : "เปิดขาย"} ${res.data.units} หน่วย`);
-            if (res.data.affected_orders.length) setAffected(res.data.affected_orders as Affected);
+            if (res.data.affected_orders.length) {
+                setAffectedSet(s.id);
+                setAffected(res.data.affected_orders as Affected);
+            }
             router.refresh();
         });
     }
@@ -140,6 +157,11 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
                                     <Pause aria-hidden="true" /> พักขายทั้งชุด
                                 </Button>
                             )}
+                            {s.units.some((u) => u.delivered_order_item_id) && (
+                                <Button size="sm" variant="ghost" onClick={() => openNotify(s.id)}>
+                                    <BellRing aria-hidden="true" /> แจ้งลูกค้าในชุด
+                                </Button>
+                            )}
                         </div>
                         <ul className="flex flex-wrap gap-2">
                             {s.units.map((u) => {
@@ -167,6 +189,18 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
                 onOpenChange={(o) => !o && setAffected(null)}
                 title="ออเดอร์ที่เคยได้หน่วยจากชุดนี้"
                 description="ใช้ติดต่อลูกค้าหากบัญชีมีปัญหา"
+                footer={
+                    affectedSet && (
+                        <Button
+                            onClick={() => {
+                                setAffected(null);
+                                openNotify(affectedSet);
+                            }}
+                        >
+                            <BellRing aria-hidden="true" /> แจ้งลูกค้าทุกคน
+                        </Button>
+                    )
+                }
             >
                 <ul className="flex flex-col gap-1 text-sm">
                     {affected?.map((a, n) => (
@@ -182,6 +216,46 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
                         </li>
                     ))}
                 </ul>
+            </Modal>
+
+            <Modal
+                open={notify !== null}
+                onOpenChange={(o) => !o && setNotify(null)}
+                title="แจ้งลูกค้าทุกคนในชุดนี้"
+                description="ส่งเป็นแจ้งเตือนในเว็บ ลิงก์ไปหน้าคำสั่งซื้อของแต่ละคน · ห้ามใส่รหัสผ่านหรือข้อมูลลับ"
+                footer={
+                    <Button
+                        loading={pending}
+                        disabled={!notify?.title.trim() || !notify?.message.trim()}
+                        onClick={sendNotify}
+                    >
+                        ส่งแจ้งเตือน
+                    </Button>
+                }
+            >
+                {notify && (
+                    <div className="flex flex-col gap-3 text-sm">
+                        <label className="flex flex-col gap-1">
+                            หัวข้อ
+                            <Input
+                                value={notify.title}
+                                maxLength={120}
+                                onChange={(e) => setNotify({ ...notify, title: e.target.value })}
+                            />
+                        </label>
+                        <label className="flex flex-col gap-1">
+                            ข้อความ
+                            <textarea
+                                value={notify.message}
+                                maxLength={1000}
+                                rows={4}
+                                placeholder="เช่น บัญชีมีปัญหาชั่วคราว ทีมงานกำลังแก้ไข จะแจ้งอีกครั้งภายในวันนี้"
+                                onChange={(e) => setNotify({ ...notify, message: e.target.value })}
+                                className="rounded-xl border border-input bg-card p-3"
+                            />
+                        </label>
+                    </div>
+                )}
             </Modal>
 
             <Sheet

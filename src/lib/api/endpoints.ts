@@ -206,6 +206,8 @@ export const premiumApi = {
         api.post<R<typeof premiumService.buy>>("/premium/buy", input),
     delivery: (orderId: string) =>
         api.get<R<typeof premiumService.delivery>>(`/premium/orders/${seg(orderId)}/delivery`),
+    claim: (unitId: string, reason: string) =>
+        api.post<R<typeof premiumService.claim>>(`/premium/units/${seg(unitId)}/claim`, { reason }),
     /* หลังบ้าน */
     kinds: () => api.get<{ kind: string; label: string; secret: boolean; buyer: boolean }[]>("/admin/premium/kinds"),
     templates: () => api.get<R<typeof premiumService.templates>>("/admin/premium/templates"),
@@ -228,6 +230,8 @@ export const premiumApi = {
         api.put<R<typeof premiumService.updateSet>>(`/admin/premium/sets/${seg(id)}`, input),
     pauseSet: (id: string, paused: boolean) =>
         api.post<R<typeof premiumService.pauseSet>>(`/admin/premium/sets/${seg(id)}/pause`, { paused }),
+    notifySet: (id: string, input: { title: string; message: string }) =>
+        api.post<R<typeof premiumService.notifySet>>(`/admin/premium/sets/${seg(id)}/notify`, input),
     copyProduct: (productId: string) =>
         api.post<R<typeof premiumService.copyProduct>>(`/admin/premium/products/${seg(productId)}/copy`, {}),
 };
