@@ -1,0 +1,136 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2 } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { FieldError, Label } from "@/components/ui/label";
+import { SuccessState } from "@/components/ui/states";
+import { googleSignInEnabled } from "@/lib/env";
+import { getBrowserClient } from "@/lib/supabase/client";
+
+import GoogleButton from "./google-button";
+
+export const passwordRule = z
+    .string()
+    .min(10, "รหัสผ่านอย่างน้อย 10 ตัวอักษร")
+    .regex(/[A-Za-z]/, "ต้องมีตัวอักษร")
+    .regex(/\d/, "ต้องมีตัวเลข");
+
+const schema = z
+    .object({
+        display_name: z.string().trim().min(1, "กรุณากรอกชื่อ").max(60),
+        email: z.email("อีเมลไม่ถูกต้อง"),
+        password: passwordRule,
+        confirm: z.string(),
+        accept: z.literal(true, { error: "กรุณายอมรับเงื่อนไข" }),
+    })
+    .refine((v) => v.password === v.confirm, { message: "รหัสผ่านไม่ตรงกัน", path: ["confirm"] });
+
+type Form = z.input<typeof schema>;
+
+export function RegisterForm({ referralCode }: { referralCode?: string }) {
+    const router = useRouter();
+    const [sent, setSent] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const {
+        register,
+        handleSubmit,
+        formState: { errors, isSubmitting },
+    } = useForm<Form>({ resolver: zodResolver(schema) });
+
+    if (sent) return <SuccessState title="ตรวจสอบอีเมลของคุณ" hint={`ส่งลิงก์ยืนยันไปที่ ${sent} แล้ว กดลิงก์เพื่อเปิดใช้งานบัญชี`} />;
+
+    return (
+        <div className="flex flex-col gap-5">
+            <h1 className="text-2xl">สมัครสมาชิก</h1>
+            {/* Google ต้องใช้ Supabase จริง */}
+            {googleSignInEnabled && (
+                <>
+                    <GoogleButton />
+                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                        <span className="h-px flex-1 bg-border" />
+                        หรือ
+                        <span className="h-px flex-1 bg-border" />
+                    </div>
+                </>
+            )}
+            <form
+                noValidate
+                className="flex flex-col gap-4"
+                onSubmit={handleSubmit(async (data) => {
+                    setError(null);
+                    const { data: result, error: err } = await getBrowserClient().auth.signUp({
+                        email: data.email,
+                        password: data.password,
+                        options: {
+                            data: {
+                                display_name: data.display_name,
+                                ...(referralCode ? { referral_code: referralCode } : {}),
+                            },
+                            emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`,
+                        },
+                    });
+                    if (err) return setError("สมัครไม่สำเร็จ กรุณาลองใหม่หรือใช้อีเมลอื่น");
+                    // ไม่ต้องยืนยันอีเมล (เช่น Supabase จำลองบนเครื่อง) = เข้าสู่ระบบแล้ว
+                    if (result.session) {
+                        router.replace("/account");
+                        router.refresh();
+                        return;
+                    }
+                    setSent(data.email);
+                })}
+            >
+                {[
+                    { id: "display_name", label: "ชื่อที่แสดง", type: "text", auto: "nickname" },
+                    { id: "email", label: "อีเมล", type: "email", auto: "email" },
+                    { id: "password", label: "รหัสผ่าน", type: "password", auto: "new-password" },
+                    { id: "confirm", label: "ยืนยันรหัสผ่าน", type: "password", auto: "new-password" },
+                ].map((f) => (
+                    <div key={f.id} className="flex flex-col gap-2">
+                        <Label htmlFor={f.id}>{f.label}</Label>
+                        <Input
+                            id={f.id}
+                            type={f.type}
+                            autoComplete={f.auto}
+                            {...register(f.id as "email")}
+                            aria-invalid={Boolean(errors[f.id as keyof Form])}
+                        />
+                        <FieldError>{errors[f.id as keyof Form]?.message}</FieldError>
+                    </div>
+                ))}
+                <label className="flex items-start gap-3 text-sm">
+                    <input type="checkbox" {...register("accept")} className="mt-0.5 size-4 accent-[var(--primary)]" />
+                    <span>
+                        ยอมรับ{" "}
+                        <Link href="/terms" className="text-primary hover:underline">
+                            เงื่อนไขการใช้บริการ
+                        </Link>{" "}
+                        และ{" "}
+                        <Link href="/privacy" className="text-primary hover:underline">
+                            นโยบายความเป็นส่วนตัว
+                        </Link>{" "}
+                        (PDPA)
+                    </span>
+                </label>
+                <FieldError>{errors.accept?.message}</FieldError>
+                <FieldError>{error}</FieldError>
+                <Button type="submit" size="lg" disabled={isSubmitting}>
+                    {isSubmitting && <Loader2 className="animate-spin" aria-hidden="true" />}สมัครสมาชิก
+                </Button>
+            </form>
+            <p className="text-center text-sm text-muted-foreground">
+                มีบัญชีแล้ว?{" "}
+                <Link href="/login" className="text-primary hover:underline">
+                    เข้าสู่ระบบ
+                </Link>
+            </p>
+        </div>
+    );
+}

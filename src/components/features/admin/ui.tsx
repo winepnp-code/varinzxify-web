@@ -1,0 +1,236 @@
+import { Download, Plus, Search } from "lucide-react";
+import Link from "next/link";
+import type { ReactNode } from "react";
+
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { formatTHB } from "@/lib/validators";
+
+export function AdminHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
+    return (
+        <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
+            <div>
+                <h1 className="text-3xl">{title}</h1>
+                {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+            </div>
+            {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+        </header>
+    );
+}
+
+export function NewButton({ href, label = "เพิ่มใหม่" }: { href: string; label?: string }) {
+    return (
+        <Link href={href} className={buttonVariants({ size: "sm" })}>
+            <Plus aria-hidden="true" />
+            {label}
+        </Link>
+    );
+}
+
+export function ExportButton({ href }: { href: string }) {
+    return (
+        <a href={href} className={buttonVariants({ size: "sm", variant: "outline" })}>
+            <Download aria-hidden="true" />
+            ส่งออก CSV
+        </a>
+    );
+}
+
+/** ค้นหา/กรองด้วย GET form — ไม่ต้องใช้ JS, URL แชร์ได้ */
+export function SearchBar({
+    q,
+    placeholder = "ค้นหา",
+    children,
+}: {
+    q?: string;
+    placeholder?: string;
+    children?: ReactNode;
+}) {
+    return (
+        <form className="mb-4 flex flex-wrap gap-2" role="search">
+            <label className="relative min-w-60 flex-1">
+                <span className="sr-only">{placeholder}</span>
+                <Search
+                    className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    aria-hidden="true"
+                />
+                <input
+                    name="q"
+                    defaultValue={q}
+                    placeholder={placeholder}
+                    className="h-11 w-full rounded-full border border-input bg-card ps-10 pe-4 text-sm"
+                />
+            </label>
+            {children}
+            <button type="submit" className={buttonVariants({ size: "sm", variant: "dark" })}>
+                ค้นหา
+            </button>
+        </form>
+    );
+}
+
+export function Select({
+    name,
+    value,
+    options,
+    label,
+}: {
+    name: string;
+    value?: string;
+    options: { value: string; label: string }[];
+    label: string;
+}) {
+    return (
+        <label className="text-sm">
+            <span className="sr-only">{label}</span>
+            <select
+                name={name}
+                defaultValue={value ?? ""}
+                className="h-11 rounded-full border border-input bg-card px-4"
+            >
+                <option value="">{label}: ทั้งหมด</option>
+                {options.map((o) => (
+                    <option key={o.value} value={o.value}>
+                        {o.label}
+                    </option>
+                ))}
+            </select>
+        </label>
+    );
+}
+
+export interface Column<T> {
+    label: string;
+    cell: (row: T) => ReactNode;
+    className?: string;
+}
+
+export function DataTable<T>({
+    rows,
+    columns,
+    rowHref,
+    empty = "ไม่มีข้อมูล",
+}: {
+    rows: T[];
+    columns: Column<T>[];
+    rowHref?: (row: T) => string;
+    empty?: string;
+}) {
+    if (!rows.length)
+        return (
+            <p className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                {empty}
+            </p>
+        );
+    return (
+        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+            <table className="w-full min-w-[640px] text-sm">
+                <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                    <tr>
+                        {columns.map((c) => (
+                            <th key={c.label} scope="col" className={cn("px-4 py-3 font-medium", c.className)}>
+                                {c.label}
+                            </th>
+                        ))}
+                    </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                    {rows.map((row, i) => (
+                        <tr key={i} className="hover:bg-muted/30">
+                            {columns.map((c, j) => (
+                                <td key={c.label} className={cn("px-4 py-3 align-top", c.className)}>
+                                    {j === 0 && rowHref ? (
+                                        <Link href={rowHref(row)} className="font-medium text-primary hover:underline">
+                                            {c.cell(row)}
+                                        </Link>
+                                    ) : (
+                                        c.cell(row)
+                                    )}
+                                </td>
+                            ))}
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+export function Pager({
+    meta,
+    params,
+}: {
+    meta: { page: number; totalPages: number; total: number };
+    params: Record<string, string | undefined>;
+}) {
+    if (meta.totalPages <= 1)
+        return <p className="mt-3 text-xs text-muted-foreground">ทั้งหมด {meta.total.toLocaleString("th-TH")} รายการ</p>;
+    const href = (page: number) =>
+        `?${new URLSearchParams(Object.entries({ ...params, page: String(page) }).filter(([, v]) => v) as [string, string][])}`;
+    return (
+        <nav aria-label="แบ่งหน้า" className="mt-4 flex items-center gap-2 text-sm">
+            {meta.page > 1 && (
+                <Link href={href(meta.page - 1)} className="rounded-full border border-border px-4 py-2 hover:bg-muted">
+                    ก่อนหน้า
+                </Link>
+            )}
+            <span className="text-muted-foreground">
+                หน้า {meta.page}/{meta.totalPages} · {meta.total.toLocaleString("th-TH")} รายการ
+            </span>
+            {meta.page < meta.totalPages && (
+                <Link href={href(meta.page + 1)} className="rounded-full border border-border px-4 py-2 hover:bg-muted">
+                    ถัดไป
+                </Link>
+            )}
+        </nav>
+    );
+}
+
+const TONES: Record<string, "pink" | "lavender" | "mint" | "peach" | "neutral"> = {
+    active: "mint",
+    delivered: "mint",
+    approved: "mint",
+    published: "mint",
+    successful: "mint",
+    resolved: "mint",
+    fulfilled: "mint",
+    true: "mint",
+    pending: "peach",
+    processing: "lavender",
+    paid: "lavender",
+    reviewing: "lavender",
+    in_progress: "lavender",
+    open: "peach",
+    submitted: "peach",
+    draft: "neutral",
+    rejected: "neutral",
+    expired: "neutral",
+    cancelled: "neutral",
+    failed: "neutral",
+    archived: "neutral",
+    false: "neutral",
+    out_of_stock: "peach",
+    banned: "pink",
+};
+export function StatusBadge({ value, label }: { value: string | boolean | null | undefined; label?: string }) {
+    const v = String(value);
+    return <Badge tone={TONES[v] ?? "neutral"}>{label ?? (value === true ? "เปิด" : value === false ? "ปิด" : v)}</Badge>;
+}
+
+export const thb = (satang: number | null | undefined) =>
+    satang === null || satang === undefined ? "—" : formatTHB(satang);
+export const dt = (iso: string | null | undefined) =>
+    iso
+        ? new Date(iso).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Bangkok" })
+        : "—";
+
+export type SP = Promise<Record<string, string | string[] | undefined>>;
+export function flat(sp: Record<string, string | string[] | undefined>): Record<string, string | undefined> {
+    // ตัดค่าว่างจากฟอร์ม GET ออก เพื่อไม่ให้ validation ของตัวกรองล้ม
+    return Object.fromEntries(
+        Object.entries(sp)
+            .map(([k, v]) => [k, Array.isArray(v) ? v[0] : v])
+            .filter(([, v]) => v !== undefined && v !== ""),
+    );
+}

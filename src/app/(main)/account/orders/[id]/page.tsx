@@ -1,0 +1,107 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+
+import { ORDER_STATUS } from "@/components/features/account/order-list";
+import RevealDelivery from "@/components/features/account/reveal-delivery";
+import ReviewForm from "@/components/features/account/review-form";
+import TaxInvoiceForm from "@/components/features/account/tax-invoice-form";
+import { Badge } from "@/components/ui/badge";
+import { accountApi } from "@/lib/api/endpoints";
+import { requireActor } from "@/lib/auth";
+import { demoMode } from "@/lib/data";
+import { formatTHB } from "@/lib/validators";
+
+export const metadata: Metadata = { title: "รายละเอียดคำสั่งซื้อ", robots: { index: false } };
+
+export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+    const { id } = await params;
+    await requireActor(`/account/orders/${id}`);
+    if (demoMode) notFound();
+    const order = await accountApi.order(id).catch(() => null);
+    if (!order) notFound();
+    const s = ORDER_STATUS[order.status] ?? { label: order.status, tone: "neutral" as const };
+
+    return (
+        <div className="flex flex-col gap-6">
+            <header className="flex flex-wrap items-center gap-3">
+                <h1 className="text-3xl">{order.order_no}</h1>
+                <Badge tone={s.tone}>{s.label}</Badge>
+            </header>
+            {order.status === "pending" && (
+                <Link
+                    href={`/payment?order=${order.id}`}
+                    className="w-fit rounded-full bg-primary px-5 py-2.5 text-primary-foreground"
+                >
+                    ชำระเงิน
+                </Link>
+            )}
+            <ul className="flex flex-col gap-3">
+                {order.items.map((i) => (
+                    <li key={i.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+                        <div className="flex flex-wrap justify-between gap-2">
+                            <p className="font-medium">
+                                {i.variant.product.name} · {i.variant.name} × {i.quantity}
+                            </p>
+                            <b>{formatTHB(i.unit_price_satang * i.quantity)}</b>
+                        </div>
+                        {i.player_uid && <p className="text-sm text-muted-foreground">UID {i.player_uid}</p>}
+                        {i.delivered_at ? (
+                            <RevealDelivery orderItemId={i.id} />
+                        ) : order.paid_at ? (
+                            <WaitingNote
+                                note={i.delivery_note}
+                                paidAt={order.paid_at}
+                                leadMin={i.variant.lead_days_min}
+                                leadMax={i.variant.lead_days_max}
+                            />
+                        ) : null}
+                        {order.status === "delivered" && <ReviewForm orderItemId={i.id} />}
+                    </li>
+                ))}
+            </ul>
+            <dl className="grid max-w-sm grid-cols-2 gap-y-1 text-sm">
+                <dt className="text-muted-foreground">ยอดสินค้า</dt>
+                <dd className="text-right">{formatTHB(order.subtotal_satang)}</dd>
+                {order.discount_satang > 0 && (
+                    <>
+                        <dt className="text-muted-foreground">ส่วนลด</dt>
+                        <dd className="text-right text-success">-{formatTHB(order.discount_satang)}</dd>
+                    </>
+                )}
+                <dt className="font-medium">ยอดชำระ</dt>
+                <dd className="text-right font-semibold">{formatTHB(order.amount_satang)}</dd>
+            </dl>
+            {order.paid_at && <TaxInvoiceForm orderId={order.id} defaultEmail={order.email} />}
+        </div>
+    );
+}
+
+/** สถานะรายการที่ชำระแล้วแต่ยังไม่ได้รับ: พรีออเดอร์ / สั่งทำ (พร้อมวันที่คาดว่าได้รับ) / รอสต๊อก */
+function WaitingNote({
+    note,
+    paidAt,
+    leadMin,
+    leadMax,
+}: {
+    note: string | null;
+    paidAt: string;
+    leadMin: number | null;
+    leadMax: number | null;
+}) {
+    const days = leadMax ?? leadMin;
+    const eta =
+        days != null
+            ? new Date(new Date(paidAt).getTime() + days * 86_400_000).toLocaleDateString("th-TH", {
+                  day: "numeric",
+                  month: "short",
+              })
+            : null;
+    const text =
+        note === "preorder"
+            ? `พรีออเดอร์ · รอของเข้า ระบบส่งให้อัตโนมัติตามลำดับคิว${eta ? ` · คาดว่าได้รับภายใน ${eta}` : ""}`
+            : note === "made_to_order"
+              ? `กำลังทำสินค้า${eta ? ` · คาดว่าได้รับภายใน ${eta}` : ""}`
+              : "กำลังเตรียมสินค้า ทีมงานจะส่งมอบโดยเร็ว";
+    return <p className="rounded-lg bg-pastel-sky px-3 py-2 text-sm text-secondary-foreground">{text}</p>;
+}

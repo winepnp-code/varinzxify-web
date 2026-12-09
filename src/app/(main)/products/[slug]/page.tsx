@@ -1,0 +1,139 @@
+import { ShieldCheck, Star, Zap } from "lucide-react";
+import type { Metadata } from "next";
+import Image from "next/image";
+import { notFound } from "next/navigation";
+
+import PackagePicker from "@/components/features/products/package-picker";
+import { imageUrl } from "@/components/features/products/product-card";
+import { Badge } from "@/components/ui/badge";
+import { getProduct, getSettings } from "@/lib/data";
+
+type Params = Promise<{ slug: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+    const product = await getProduct((await params).slug);
+    if (!product) return {};
+    return {
+        title: product.name,
+        description: product.short_description ?? undefined,
+        alternates: { canonical: `/products/${product.slug}` },
+        openGraph: { images: product.images[0] ? [imageUrl(product.images[0].storage_path)] : undefined },
+    };
+}
+
+export default async function ProductPage({ params }: { params: Params }) {
+    const [product, settings] = await Promise.all([getProduct((await params).slug), getSettings()]);
+    if (!product) notFound();
+
+    const prices = product.variants.map((v) => v.sale_price_satang);
+    const jsonLd = {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: product.name,
+        description: product.short_description ?? undefined,
+        category: product.category?.name,
+        ...(product.rating_count > 0 && {
+            aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: product.rating_avg,
+                reviewCount: product.rating_count,
+            },
+        }),
+        offers: {
+            "@type": "AggregateOffer",
+            priceCurrency: "THB",
+            lowPrice: Math.min(...prices) / 100,
+            highPrice: Math.max(...prices) / 100,
+            availability: product.status === "active" ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+        },
+    };
+
+    return (
+        <div className="container-page grid gap-8 pb-12 pt-6 lg:grid-cols-[1fr_1fr] lg:gap-12 lg:pt-10">
+            <script
+                type="application/ld+json"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
+            />
+            <div className="relative aspect-square overflow-hidden rounded-[2rem] bg-pastel-lavender">
+                {product.images[0] ? (
+                    <Image
+                        src={imageUrl(product.images[0].storage_path)}
+                        alt={product.images[0].alt ?? product.name}
+                        fill
+                        priority
+                        sizes="(min-width:1024px) 560px, 100vw"
+                        className="object-cover"
+                    />
+                ) : (
+                    <span
+                        aria-hidden="true"
+                        className="absolute inset-0 grid place-items-center font-display text-6xl font-semibold text-foreground/60"
+                    >
+                        {product.name.slice(0, 2)}
+                    </span>
+                )}
+            </div>
+
+            <div className="flex flex-col gap-5">
+                <div className="flex flex-col gap-2">
+                    <p className="text-sm text-muted-foreground">{product.category?.name}</p>
+                    <h1 className="text-3xl sm:text-4xl">{product.name}</h1>
+                    <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                        {product.rating_count > 0 && (
+                            <span className="flex items-center gap-1">
+                                <Star className="size-4 fill-current text-warning" aria-hidden="true" />
+                                {product.rating_avg.toFixed(1)} ({product.rating_count} รีวิว)
+                            </span>
+                        )}
+                        {settings.product_display.show_sold && product.sold_count > 0 && (
+                            <span>ขายแล้ว {product.sold_count.toLocaleString("th-TH")}</span>
+                        )}
+                    </div>
+                </div>
+
+                <ul className="flex flex-wrap gap-2">
+                    <li>
+                        <Badge tone="mint">
+                            <Zap className="size-3.5" aria-hidden="true" />
+                            ส่งอัตโนมัติ
+                        </Badge>
+                    </li>
+                    <li>
+                        <Badge tone="lavender">
+                            <ShieldCheck className="size-3.5" aria-hidden="true" />
+                            มีประกัน
+                        </Badge>
+                    </li>
+                </ul>
+
+                <PackagePicker
+                    requiresUid={product.requires_uid}
+                    showStock={settings.product_display.show_stock}
+                    variants={product.variants.map((v) => ({
+                        id: v.id,
+                        name: v.name,
+                        account_type: v.account_type,
+                        duration_days: v.duration_days,
+                        devices: v.devices,
+                        warranty: v.warranty,
+                        sale_price_satang: v.sale_price_satang,
+                        original_price_satang: v.original_price_satang,
+                        sale_type: v.sale_type ?? "instant",
+                        lead_days_min: v.lead_days_min ?? null,
+                        lead_days_max: v.lead_days_max ?? null,
+                        available: v.available,
+                    }))}
+                />
+
+                {product.description && (
+                    <section aria-labelledby="desc" className="rounded-xl bg-muted/50 p-5">
+                        <h2 id="desc" className="mb-2 text-lg">
+                            รายละเอียด
+                        </h2>
+                        <p className="whitespace-pre-line text-[15px] text-muted-foreground">{product.description}</p>
+                    </section>
+                )}
+            </div>
+        </div>
+    );
+}

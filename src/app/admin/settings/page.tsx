@@ -1,0 +1,39 @@
+import Link from "next/link";
+
+import { SETTING_GROUPS, SETTING_META } from "@/components/features/admin/settings-meta";
+import { AdminHeader, flat, type SP } from "@/components/features/admin/ui";
+import { requireStaff } from "@/lib/auth";
+import { settingPermission } from "@/lib/validators/access";
+
+export const metadata = { title: "ตั้งค่า" };
+
+export default async function AdminSettings({ searchParams }: { searchParams: SP }) {
+    const actor = await requireStaff();
+    const sp = flat(await searchParams);
+    const group = sp.group === "system" ? "system" : "store";
+    const keys = SETTING_GROUPS[group].filter((k) => actor.permissions.has(settingPermission(k)));
+    return (
+        <>
+            <AdminHeader
+                title={group === "system" ? "ตั้งค่าระบบ" : "ตั้งค่าหน้าร้าน"}
+                subtitle="แก้ได้โดยไม่ต้องแก้โค้ด · หน้าร้านอัปเดตทันทีหลังบันทึก"
+            />
+            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {keys.map((k) => (
+                    <li key={k}>
+                        <Link
+                            href={`/admin/settings/${k}`}
+                            className="block h-full rounded-xl border border-border bg-card p-5 hover:border-primary"
+                        >
+                            <p className="font-medium">{SETTING_META[k]?.title ?? k}</p>
+                            {SETTING_META[k]?.hint && (
+                                <p className="mt-1 text-xs text-muted-foreground">{SETTING_META[k]!.hint}</p>
+                            )}
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+            {keys.length === 0 && <p className="text-sm text-muted-foreground">บัญชีนี้ไม่มีสิทธิ์แก้การตั้งค่าในกลุ่มนี้</p>}
+        </>
+    );
+}

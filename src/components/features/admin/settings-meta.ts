@@ -1,0 +1,142 @@
+/** ป้ายภาษาไทยของการตั้งค่าแต่ละคีย์/ฟิลด์ (ฟอร์มสร้างจากชนิดค่าที่เก็บอยู่) */
+export const SETTING_GROUPS = {
+    store: [
+        "store",
+        "features",
+        "maintenance",
+        "theme",
+        "effects",
+        "contact",
+        "payment_info",
+        "product_display",
+        "home_text",
+        "legal",
+    ],
+    system: ["slip_verify", "tax", "star_rules"],
+} as const;
+
+export const SETTING_META: Record<
+    string,
+    {
+        title: string;
+        hint?: string;
+        fields: Record<string, string>;
+        options?: Record<string, string[]>;
+        long?: string[];
+        /** ฟิลด์รูป: ใช้ตัวอัปโหลด (ย่อ/แปลง WebP) ตาม preset */
+        images?: Record<string, "logo" | "favicon">;
+    }
+> = {
+    store: {
+        title: "ข้อมูลร้าน",
+        fields: {
+            name: "ชื่อร้าน",
+            tagline: "คำโปรย",
+            logo_path: "โลโก้ร้าน",
+            favicon_path: "ไอคอนแท็บเบราว์เซอร์ (Favicon)",
+        },
+        images: { logo_path: "logo", favicon_path: "favicon" },
+    },
+    theme: {
+        title: "สีและธีม",
+        hint: "เลือกชุดสีสำเร็จรูป 8 แบบ หรือกำหนดสีเอง (สว่าง/มืด) · มีตัวอย่างก่อนบันทึก",
+        fields: {},
+    },
+    effects: {
+        title: "เอฟเฟคเทศกาล",
+        hint: "หิมะ ซากุระ พลุ ฯลฯ เปิดเองตามปฏิทินทุกปี ลูกค้าเลือกเปลี่ยนหรือปิดได้",
+        fields: {},
+    },
+    contact: {
+        title: "ช่องทางติดต่อ",
+        hint: "LINE Facebook TikTok Discord โทร อีเมล ฯลฯ ได้หลายช่องทาง พร้อมเลือกไอคอน",
+        fields: {},
+    },
+    payment_info: {
+        title: "ข้อมูลรับชำระเงิน",
+        hint: "ใช้แสดงในหน้าชำระเงินและใช้ตรวจชื่อ/เลขบัญชีผู้รับในสลิป",
+        fields: {
+            bank_name: "ธนาคาร",
+            account_name: "ชื่อบัญชี",
+            account_no: "เลขบัญชี",
+            promptpay_id: "พร้อมเพย์ (เบอร์/เลขผู้เสียภาษี)",
+            promptpay: "เปิด PromptPay (Omise)",
+            truemoney: "เปิด TrueMoney",
+            bank_transfer: "เปิดโอนเงิน + แนบสลิป",
+        },
+    },
+    product_display: {
+        title: "การแสดงสินค้า",
+        fields: {
+            page_size: "สินค้าต่อหน้า",
+            show_stock: "แสดงจำนวนคงเหลือ",
+            show_sold: "แสดงยอดขาย",
+            default_sort: "เรียงเริ่มต้น",
+        },
+        options: { default_sort: ["popular", "newest", "price_asc", "price_desc", "rating"] },
+    },
+    maintenance: {
+        title: "ปิดปรับปรุงร้าน / งดรับออเดอร์",
+        hint: "ปิดปรับปรุง = ลูกค้าเห็นหน้าแจ้งปิด (ทีมงานยังเข้าได้) · งดรับออเดอร์ = ดูสินค้าได้แต่สั่งซื้อไม่ได้",
+        fields: {
+            enabled: "เปิดโหมดปิดปรับปรุงร้าน",
+            message: "ข้อความหน้าปิดปรับปรุง",
+            orders_paused: "งดรับออเดอร์ชั่วคราว",
+            orders_message: "ข้อความแจ้งงดรับออเดอร์",
+        },
+        long: ["message", "orders_message"],
+    },
+    features: {
+        title: "เปิด/ปิดระบบหน้าเว็บ",
+        hint: "รีวิว ดาว VIP กระเป๋าเงิน คูปอง โปรโมชั่น FAQ ฯลฯ ซ่อนได้ทั้งหมด",
+        fields: {
+            reviews: "รีวิว",
+            rewards: "สะสมดาว",
+            membership: "สมาชิก VIP",
+            referrals: "แนะนำเพื่อน",
+            coupons: "คูปอง",
+            flash_sale: "Flash Sale",
+        },
+    },
+    home_text: { title: "ข้อความหน้าแรก", fields: { hero_title: "หัวข้อหลัก", hero_subtitle: "ข้อความรอง" } },
+    legal: {
+        title: "ข้อกำหนดและนโยบาย",
+        fields: { terms_md: "ข้อกำหนดการใช้งาน (Markdown)", privacy_md: "นโยบายความเป็นส่วนตัว (Markdown)" },
+        long: ["terms_md", "privacy_md"],
+    },
+    slip_verify: {
+        title: "ตรวจสลิปอัตโนมัติ",
+        hint: "คีย์ API ตั้งใน Environment Variables (SLIPOK_* / RDCW_*) ไม่เก็บในฐานข้อมูล",
+        fields: {
+            provider: "ผู้ให้บริการ",
+            auto_approve: "อนุมัติอัตโนมัติเมื่อผ่านทุกเงื่อนไข",
+            max_age_minutes: "สลิปเก่าได้ไม่เกิน (นาที)",
+        },
+        options: { provider: ["slipok", "rdcw", "none"] },
+    },
+    tax: {
+        title: "ใบกำกับภาษี",
+        hint: "ข้อมูลผู้ขายที่พิมพ์บนใบกำกับภาษี · ไม่แสดงหน้าร้าน",
+        fields: {
+            vat_registered: "จดทะเบียน VAT",
+            vat_rate: "อัตรา VAT (%)",
+            request_days: "ขอได้ภายใน (วัน)",
+            prefix: "คำนำหน้าเลขที่",
+            seller_name: "ชื่อผู้ขาย",
+            seller_tax_id: "เลขผู้เสียภาษี",
+            seller_branch: "สาขา",
+            seller_address: "ที่อยู่",
+        },
+        long: ["seller_address"],
+    },
+    star_rules: {
+        title: "กติกาสะสมดาว",
+        fields: {
+            satang_per_star: "ทุกกี่สตางค์ได้ 1 ดาว (10000 = 100 บาท)",
+            expire_days: "ดาวหมดอายุใน (วัน)",
+            review_stars: "ดาวต่อรีวิว (ทุกคะแนนเท่ากัน)",
+            referral_stars: "ดาวแนะนำเพื่อน",
+            card_slots: "ช่องบนการ์ดสะสม",
+        },
+    },
+};

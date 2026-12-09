@@ -1,0 +1,85 @@
+import type { ReactNode } from "react";
+
+import FestiveEffects from "@/components/effects/festive-effects";
+import LiveTicker from "@/components/features/home/live-ticker";
+import AnnouncementPopup from "@/components/layout/announcement-popup";
+import FloatingContact from "@/components/layout/floating-contact";
+import { MaintenanceScreen, OrdersPausedBar } from "@/components/layout/maintenance-screen";
+import MobileBottomNav from "@/components/layout/mobile-bottom-nav";
+import { SiteFooter } from "@/components/layout/site-footer";
+import { SiteHeader } from "@/components/layout/site-header";
+import BackButton from "@/components/ui/back-button";
+import { accountApi, shopApi } from "@/lib/api/endpoints";
+import { getActor } from "@/lib/auth";
+import { hasCart } from "@/lib/cart-owner";
+import { contactChannels } from "@/lib/contact";
+import { demoMode, getActivity, getContent, getSections, getSettings } from "@/lib/data";
+import { isOn } from "@/lib/features";
+
+/** Header / Contact & Footer / Mobile Nav เปิด-ปิดได้จากหลังบ้าน (site_sections) */
+export default async function ShopLayout({ children }: { children: ReactNode }) {
+    const [sections, cart, actor, settings, content] = await Promise.all([
+        getSections(),
+        hasCart(),
+        getActor(),
+        getSettings(),
+        getContent(),
+    ]);
+    const on = (key: string) => sections.find((s) => s.key === key)?.enabled !== false;
+    const cartCount =
+        demoMode || !cart
+            ? 0
+            : await shopApi.cart().then(
+                  (c) => c.count,
+                  () => 0,
+              );
+
+    const balance =
+        demoMode || !actor || !isOn(settings.features, "wallet")
+            ? null
+            : await accountApi.wallet().then(
+                  (w) => w.balance_satang,
+                  () => null,
+              );
+
+    const maintenance = settings.maintenance;
+    const isStaff = Boolean(actor?.roles.some((r) => r !== "customer"));
+    if (maintenance?.enabled && !isStaff)
+        return (
+            <MaintenanceScreen
+                storeName={settings.store.name}
+                message={maintenance.message}
+                channels={contactChannels(settings.contact)}
+            />
+        );
+
+    return (
+        <>
+            {maintenance?.enabled && (
+                <p className="bg-destructive px-4 py-1.5 text-center text-xs font-medium text-white">
+                    โหมดปิดปรับปรุงเปิดอยู่ — ลูกค้าเห็นหน้าปิดปรับปรุง (คุณเห็นเว็บปกติเพราะเป็นทีมงาน)
+                </p>
+            )}
+            <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-card focus:px-4 focus:py-2"
+            >
+                ข้ามไปยังเนื้อหาหลัก
+            </a>
+            {on("header") && <SiteHeader cartCount={cartCount} balance={balance} />}
+            {maintenance?.orders_paused && !maintenance.enabled && (
+                <OrdersPausedBar message={maintenance.orders_message} />
+            )}
+            {on("live_ticker") && <LiveTicker initial={await getActivity(20)} />}
+            <main id="main">
+                <BackButton wrap="container-page pt-4" />
+                {children}
+            </main>
+            {on("contact_footer") && <SiteFooter />}
+            {on("mobile_nav") && <MobileBottomNav cartCount={cartCount} rewards={isOn(settings.features, "rewards")} />}
+            {settings.contact.floating !== false && <FloatingContact channels={contactChannels(settings.contact)} />}
+            <FestiveEffects config={settings.effects} />
+            {content.announcements[0] && <AnnouncementPopup announcement={content.announcements[0]} />}
+        </>
+    );
+}

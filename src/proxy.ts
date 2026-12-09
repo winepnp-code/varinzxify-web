@@ -1,0 +1,50 @@
+import { createServerClient } from "@supabase/ssr";
+import { type NextRequest, NextResponse } from "next/server";
+
+const PROTECTED = ["/account", "/admin", "/rewards/redeem"];
+
+/** Next 16: proxy (เดิมชื่อ middleware) — รีเฟรช session ของ Supabase และกันหน้าที่ต้องล็อกอิน */
+export async function proxy(request: NextRequest) {
+    let response = NextResponse.next({ request });
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    if (!url || !key) return response; // demo mode
+
+    const path = request.nextUrl.pathname;
+    const isProtected = PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
+    const hasSession = request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+    // ผู้เยี่ยมชมที่ไม่ได้ล็อกอิน (ส่วนใหญ่ของทราฟฟิก): ไม่ต้องติดต่อ Supabase เลย → หน้าเร็วและรับคนได้มาก
+    if (!hasSession) return isProtected ? toLogin(request, path) : response;
+
+    const supabase = createServerClient(url, key, {
+        cookies: {
+            getAll() {
+                return request.cookies.getAll();
+            },
+            setAll(cookiesToSet) {
+                for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
+                response = NextResponse.next({ request });
+                for (const { name, value, options } of cookiesToSet) response.cookies.set(name, value, options);
+            },
+        },
+    });
+
+    // getClaims ตรวจลายเซ็น JWT ในเครื่อง (JWKS ถูกแคช) และรีเฟรช token ที่ใกล้หมดอายุ
+    // การตรวจสิทธิ์จริงทำซ้ำใน Server Component/Action ด้วย getUser() + RBAC ทุกครั้ง
+    const { data } = await supabase.auth.getClaims();
+    if (!data?.claims && isProtected) return toLogin(request, path);
+    return response;
+}
+
+function toLogin(request: NextRequest, path: string) {
+    const login = request.nextUrl.clone();
+    login.pathname = "/login";
+    login.search = `?next=${encodeURIComponent(path)}`;
+    return NextResponse.redirect(login);
+}
+
+export const config = {
+    matcher: [
+        "/((?!_next/static|_next/image|api/webhooks|api/v1|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif)$).*)",
+    ],
+};

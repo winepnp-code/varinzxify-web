@@ -1,0 +1,72 @@
+/**
+ * ย่อรูปในเบราว์เซอร์ก่อนอัปโหลด (canvas → WebP) — ไม่ต้องลงไลบรารีเพิ่ม
+ * - ย่อให้พอดีกรอบ maxWidth × maxHeight (ไม่ขยายรูปเล็ก) — ไฟล์เล็กลงมาก ประหยัดพื้นที่ storage
+ * - ตัด EXIF (ตำแหน่ง GPS, ข้อมูลกล้อง) ออกโดยอัตโนมัติ เพราะวาดใหม่บน canvas
+ * - เบราว์เซอร์ที่เข้ารหัส WebP ไม่ได้ ใช้ JPEG แทน
+ */
+export const IMAGE_INPUT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
+/** ขนาดไฟล์ต้นฉบับสูงสุดที่รับ (ก่อนย่อ) */
+export const IMAGE_INPUT_MAX = 10 * 1024 * 1024;
+/** ขนาดหลังย่อต้องไม่เกินเพดานของ bucket product-images */
+export const IMAGE_OUTPUT_MAX = 2 * 1024 * 1024;
+
+export interface ImagePreset {
+    maxWidth: number;
+    maxHeight: number;
+    quality?: number;
+    label: string;
+}
+
+export const IMAGE_PRESETS = {
+    product: { maxWidth: 1000, maxHeight: 1000, label: "1000×1000px (1:1)" },
+    banner: { maxWidth: 1600, maxHeight: 600, label: "1600×600px (8:3)" },
+    logo: { maxWidth: 512, maxHeight: 512, label: "512×512px (สี่เหลี่ยมจัตุรัส พื้นโปร่งใส)" },
+    favicon: { maxWidth: 128, maxHeight: 128, quality: 0.9, label: "128×128px (สี่เหลี่ยมจัตุรัส)" },
+} satisfies Record<string, ImagePreset>;
+
+export const fmtBytes = (n: number) =>
+    n >= 1024 * 1024 ? `${(n / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`;
+
+export interface CompressedImage {
+    blob: Blob;
+    type: string;
+    width: number;
+    height: number;
+    before: number;
+    after: number;
+}
+
+export function checkImageFile(file: File): string | null {
+    if (!IMAGE_INPUT_TYPES.includes(file.type)) return "รองรับเฉพาะไฟล์ JPG, PNG, WebP, AVIF";
+    if (file.size > IMAGE_INPUT_MAX) return `ไฟล์ใหญ่เกิน ${fmtBytes(IMAGE_INPUT_MAX)} กรุณาเลือกรูปที่เล็กกว่านี้`;
+    return null;
+}
+
+export async function compressImage(file: File, preset: ImagePreset): Promise<CompressedImage> {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const scale = Math.min(1, preset.maxWidth / bitmap.width, preset.maxHeight / bitmap.height);
+    const width = Math.max(1, Math.round(bitmap.width * scale));
+    const height = Math.max(1, Math.round(bitmap.height * scale));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("เบราว์เซอร์นี้ย่อรูปไม่ได้");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    bitmap.close();
+
+    const encode = (type: string, quality: number) =>
+        new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
+    let quality = preset.quality ?? 0.82;
+    let blob = await encode("image/webp", quality);
+    if (!blob || blob.type !== "image/webp") blob = await encode("image/jpeg", quality);
+    // ยังใหญ่เกินเพดาน: ลดคุณภาพทีละขั้น
+    while (blob && blob.size > IMAGE_OUTPUT_MAX && quality > 0.4) {
+        quality -= 0.15;
+        blob = await encode(blob.type, quality);
+    }
+    if (!blob) throw new Error("ย่อรูปไม่สำเร็จ");
+    if (blob.size > IMAGE_OUTPUT_MAX) throw new Error("รูปยังใหญ่เกิน 2MB หลังย่อ กรุณาใช้รูปที่เล็กกว่านี้");
+    return { blob, type: blob.type, width, height, before: file.size, after: blob.size };
+}

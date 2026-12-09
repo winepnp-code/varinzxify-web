@@ -1,0 +1,72 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import { ProductGrid } from "@/components/features/products/product-card";
+import ProductFilters from "@/components/features/products/product-filters";
+import { EmptyState, PageTitle } from "@/components/ui/states";
+import { getCategories, getProducts } from "@/lib/data";
+
+export const metadata: Metadata = { title: "สินค้าทั้งหมด", alternates: { canonical: "/products" } };
+
+type SP = Promise<Record<string, string | string[] | undefined>>;
+
+export default async function ProductsPage({ searchParams }: { searchParams: SP }) {
+    const sp = await searchParams;
+    const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
+    const params = {
+        q: one("q"),
+        category: one("category"),
+        sort: one("sort") ?? "popular",
+        featured: one("featured"),
+        page: one("page") ?? "1",
+    };
+    const [{ items, meta }, categories] = await Promise.all([getProducts(params), getCategories()]);
+
+    const pageHref = (page: number) => {
+        const u = new URLSearchParams(
+            Object.entries({ ...params, page: String(page) }).filter(([, v]) => v) as [string, string][],
+        );
+        return `/products?${u}`;
+    };
+
+    return (
+        <div className="container-page pb-10">
+            <PageTitle title="สินค้าทั้งหมด" subtitle={`${meta.total.toLocaleString("th-TH")} รายการ`} />
+            <ProductFilters categories={categories.map((c) => ({ slug: c.slug, name: c.name }))} />
+            <div className="mt-6">
+                {items.length ? (
+                    <ProductGrid products={items} priorityCount={4} />
+                ) : (
+                    <EmptyState
+                        title="ไม่พบสินค้าที่ค้นหา"
+                        hint="ลองใช้คำค้นอื่น หรือเลือกหมวดหมู่ใหม่"
+                        action={{ href: "/products", label: "ล้างตัวกรอง" }}
+                    />
+                )}
+            </div>
+            {meta.totalPages > 1 && (
+                <nav aria-label="แบ่งหน้า" className="mt-8 flex items-center justify-center gap-2 text-sm">
+                    {meta.page > 1 && (
+                        <Link
+                            className="rounded-full border border-border px-4 py-2 hover:bg-muted"
+                            href={pageHref(meta.page - 1)}
+                        >
+                            ก่อนหน้า
+                        </Link>
+                    )}
+                    <span className="px-3 text-muted-foreground">
+                        หน้า {meta.page} / {meta.totalPages}
+                    </span>
+                    {meta.page < meta.totalPages && (
+                        <Link
+                            className="rounded-full border border-border px-4 py-2 hover:bg-muted"
+                            href={pageHref(meta.page + 1)}
+                        >
+                            ถัดไป
+                        </Link>
+                    )}
+                </nav>
+            )}
+        </div>
+    );
+}

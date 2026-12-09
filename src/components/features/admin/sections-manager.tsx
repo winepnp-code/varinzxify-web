@@ -1,0 +1,116 @@
+"use client";
+
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { Reorder } from "motion/react";
+import { useState, useTransition } from "react";
+
+import { saveSections } from "@/app/actions/admin";
+import { Button } from "@/components/ui/button";
+
+const LABELS: Record<string, string> = {
+    header: "01 Header / Logo / Navigation",
+    announcement: "02 Announcement Bar",
+    hero: "03 Hero Banner",
+    promo_banner: "04 Promotional Banner",
+    quick_actions: "05 Quick Action",
+    popular_categories: "06 Popular Categories",
+    featured: "07 Featured Products",
+    best_sellers: "08 Best Sellers",
+    new_arrivals: "09 New Arrivals",
+    special_offers: "10 Special Offers",
+    vip_membership: "11 VIP Membership",
+    star_rewards: "12 Star Rewards",
+    reviews: "13 Customer Reviews",
+    faq: "14 FAQ",
+    contact_footer: "15 Contact & Footer",
+    mobile_nav: "16 Mobile Bottom Navigation",
+    live_ticker: "แถบวิ่ง LIVE (คนซื้อ/สินค้าใหม่) ใต้ Header",
+    shop_stats: "ตัวเลขสถิติร้าน (นับขึ้น)",
+    activity_timeline: "ไทม์ไลน์ร้าน",
+};
+
+type Row = { key: string; enabled: boolean; sort: number };
+
+/** ลากเพื่อจัดลำดับ หรือใช้ปุ่มขึ้น/ลง (รองรับคีย์บอร์ด) */
+export default function SectionsManager({ initial }: { initial: Row[] }) {
+    const [rows, setRows] = useState(() => [...initial].sort((a, b) => a.sort - b.sort));
+    const [pending, start] = useTransition();
+    const [msg, setMsg] = useState<string | null>(null);
+
+    const move = (i: number, d: -1 | 1) =>
+        setRows((r) => {
+            const next = [...r];
+            const j = i + d;
+            if (j < 0 || j >= next.length) return r;
+            [next[i], next[j]] = [next[j]!, next[i]!];
+            return next;
+        });
+
+    return (
+        <div className="flex flex-col gap-4">
+            <Reorder.Group axis="y" values={rows} onReorder={setRows} className="flex flex-col gap-2">
+                {rows.map((row, i) => (
+                    <Reorder.Item
+                        key={row.key}
+                        value={row}
+                        className="flex cursor-grab items-center gap-3 rounded-xl border border-border bg-card p-3 active:cursor-grabbing"
+                    >
+                        <label className="flex flex-1 items-center gap-3 text-sm">
+                            <input
+                                type="checkbox"
+                                checked={row.enabled}
+                                onChange={(e) =>
+                                    setRows((r) =>
+                                        r.map((x) => (x.key === row.key ? { ...x, enabled: e.target.checked } : x)),
+                                    )
+                                }
+                                className="size-4 accent-[var(--primary)]"
+                            />
+                            <span className={row.enabled ? "" : "text-muted-foreground line-through"}>
+                                {LABELS[row.key] ?? row.key}
+                            </span>
+                        </label>
+                        <button
+                            type="button"
+                            aria-label="เลื่อนขึ้น"
+                            className="grid size-9 place-items-center rounded-full hover:bg-muted disabled:opacity-30"
+                            disabled={i === 0}
+                            onClick={() => move(i, -1)}
+                        >
+                            <ArrowUp className="size-4" aria-hidden="true" />
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="เลื่อนลง"
+                            className="grid size-9 place-items-center rounded-full hover:bg-muted disabled:opacity-30"
+                            disabled={i === rows.length - 1}
+                            onClick={() => move(i, 1)}
+                        >
+                            <ArrowDown className="size-4" aria-hidden="true" />
+                        </button>
+                    </Reorder.Item>
+                ))}
+            </Reorder.Group>
+            <div className="flex items-center gap-3">
+                <Button
+                    disabled={pending}
+                    onClick={() =>
+                        start(async () => {
+                            const res = await saveSections(
+                                rows.map((r, i) => ({ key: r.key, enabled: r.enabled, sort: i + 1 })),
+                            );
+                            setMsg(res.ok ? "บันทึกแล้ว" : res.message);
+                        })
+                    }
+                >
+                    บันทึก
+                </Button>
+                {msg && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                        {msg}
+                    </p>
+                )}
+            </div>
+        </div>
+    );
+}

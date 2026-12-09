@@ -1,0 +1,307 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { adminApi } from "@/lib/api/endpoints";
+
+import { run } from "./result";
+
+/**
+ * Server Actions ของหลังบ้าน — เรียก API ซึ่งตรวจสิทธิ์ทุกครั้ง (ไม่เชื่อการซ่อนเมนู)
+ * Next ตรวจ Origin ของ Server Action ให้ (กัน CSRF) และ audit log บันทึกที่ฐานข้อมูล
+ */
+const done = (path?: string) => {
+    if (path) revalidatePath(path);
+    return undefined;
+};
+
+export async function saveSections(rows: { key: string; enabled: boolean; sort: number }[]) {
+    return run(async () => {
+        await adminApi.saveSections(rows);
+        revalidatePath("/", "layout");
+        return undefined;
+    });
+}
+
+export async function saveSetting(key: string, value: unknown) {
+    return run(async () => {
+        await adminApi.saveSetting(key, value);
+        revalidatePath("/", "layout");
+        return undefined;
+    });
+}
+
+/* ---------- CRUD ทั่วไป ---------- */
+export async function saveResource(key: string, input: unknown, id?: string) {
+    return run(async () => {
+        const r = await adminApi.saveResource(key, input, id);
+        revalidatePath("/", "layout");
+        return r;
+    });
+}
+
+/** สวิตช์ในตารางหลังบ้าน (เช่น หมวดหมู่ แสดง/ซ่อน) — bind key/id/field ฝั่งเซิร์ฟเวอร์ */
+export async function toggleResource(key: string, id: string, field: string, value: boolean) {
+    return run(async () => {
+        const r = await adminApi.toggleResource(key, id, field, value);
+        revalidatePath(`/admin/r/${key}`);
+        revalidatePath("/", "layout");
+        return r;
+    });
+}
+
+export async function deleteResource(key: string, id: string) {
+    return run(async () => {
+        await adminApi.deleteResource(key, id);
+        return done(`/admin/r/${key}`);
+    });
+}
+
+/* ---------- สินค้า ---------- */
+export async function saveProduct(input: unknown, id?: string) {
+    return run(async () => adminApi.saveProduct(input, id));
+}
+export async function archiveProduct(id: string) {
+    return run(async () => done((await adminApi.archiveProduct(id), "/admin/products")));
+}
+export async function setProductStatus(id: string, status: "active" | "draft") {
+    return run(async () => {
+        const r = await adminApi.setProductStatus(id, status);
+        revalidatePath("/admin/products");
+        revalidatePath("/", "layout");
+        return r;
+    });
+}
+export async function setVariantActive(id: string, active: boolean, productId: string) {
+    return run(async () => {
+        const r = await adminApi.setVariantActive(id, active);
+        revalidatePath(`/admin/products/${productId}`);
+        revalidatePath("/", "layout");
+        return r;
+    });
+}
+/** สวิตช์เปิดขาย/ซ่อน: เปิด = active, ปิด = draft */
+export async function toggleProduct(id: string, onSale: boolean) {
+    return setProductStatus(id, onSale ? "active" : "draft");
+}
+export async function assetUpload(kind: "branding" | "banner", contentType: string) {
+    return run(() => adminApi.assetUpload(kind, contentType));
+}
+export async function productImageUpload(productId: string, contentType: string) {
+    return run(async () => adminApi.productImageUpload(productId, contentType));
+}
+export async function productImageAttach(productId: string, path: string, alt?: string) {
+    return run(async () =>
+        done((await adminApi.productImageAttach(productId, path, alt), `/admin/products/${productId}`)),
+    );
+}
+export async function productImageRemove(imageId: string, productId: string) {
+    return run(async () => done((await adminApi.productImageRemove(imageId), `/admin/products/${productId}`)));
+}
+
+/* ---------- สต๊อก ---------- */
+async function importStock(variantId: string, lines: string, batch?: string) {
+    return run(async () => {
+        const rows = lines
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .filter(Boolean)
+            .map((secret) => ({ secret }));
+        const r = await adminApi.importStock({ variant_id: variantId, batch_label: batch || undefined, rows });
+        revalidatePath("/admin/inventory");
+        return r;
+    });
+}
+async function importStockCsv(variantId: string, csv: string, batch?: string) {
+    return run(async () => {
+        const r = await adminApi.importStockCsv(variantId, csv, batch);
+        revalidatePath("/admin/inventory");
+        return r;
+    });
+}
+async function setStockCounter(variantId: string, value: number | null) {
+    return run(async () => done((await adminApi.setStockCounter(variantId, value), "/admin/inventory")));
+}
+async function voidStock(variantId: string, count: number) {
+    return run(async () => {
+        const r = await adminApi.voidStock(variantId, count);
+        revalidatePath("/admin/inventory");
+        return r;
+    });
+}
+
+/* ---------- คำสั่งซื้อ / ชำระเงิน ---------- */
+async function deliverManually(orderItemId: string, secret: string, orderId: string) {
+    return run(async () => done((await adminApi.deliverManually(orderItemId, secret), `/admin/orders/${orderId}`)));
+}
+export async function cancelOrder(orderId: string) {
+    return run(async () => done((await adminApi.cancelOrder(orderId), `/admin/orders/${orderId}`)));
+}
+export async function resendReceipt(orderId: string) {
+    return run(async () => {
+        await adminApi.resendReceipt(orderId);
+        return undefined;
+    });
+}
+export async function reviewSlip(slipId: string, decision: "approve" | "reject", note?: string) {
+    return run(async () => done((await adminApi.reviewSlip({ slip_id: slipId, decision, note }), "/admin/payments")));
+}
+export async function slipImageUrl(path: string) {
+    return run(async () => adminApi.slipUrl(path));
+}
+async function refundPayment(input: unknown, orderId: string) {
+    return run(async () => done((await adminApi.refund(input), `/admin/orders/${orderId}`)));
+}
+
+/* ---------- ลูกค้า / รีวิว / ซัพพอร์ต / รางวัล ---------- */
+async function adjustStars(userId: string, delta: number, note: string) {
+    return run(async () => done((await adminApi.adjustStars(userId, delta, note), `/admin/customers/${userId}`)));
+}
+/** รีวิวที่ตรวจแล้ว: สวิตช์ แสดง/ซ่อน หน้าเว็บ */
+export async function setReviewVisible(id: string, visible: boolean) {
+    return run(async () => {
+        const r = await adminApi.reviewVisibility(id, visible ? "published" : "rejected");
+        revalidatePath("/admin/reviews");
+        revalidatePath("/", "layout");
+        return r;
+    });
+}
+export async function pinReview(id: string, pinned: boolean) {
+    return run(async () => {
+        const r = await adminApi.reviewPin(id, pinned);
+        revalidatePath("/admin/reviews");
+        revalidatePath("/", "layout");
+        return r;
+    });
+}
+export async function replyReview(id: string, values: Record<string, string>) {
+    return run(async () => {
+        const r = await adminApi.reviewReply(id, values.reply ?? "");
+        revalidatePath("/admin/reviews");
+        revalidatePath("/", "layout");
+        return r;
+    });
+}
+
+export async function moderateReview(id: string, decision: "published" | "rejected") {
+    return run(async () => done((await adminApi.moderateReview(id, decision), "/admin/reviews")));
+}
+async function replyTicket(id: string, body: string) {
+    return run(async () => done((await adminApi.replyTicket(id, body), `/admin/support/${id}`)));
+}
+async function setTicketStatus(id: string, status: string) {
+    return run(async () => done((await adminApi.setTicketStatus(id, status), `/admin/support/${id}`)));
+}
+async function setClaimStatus(
+    claimId: string,
+    status: "reviewing" | "approved" | "replaced" | "refunded" | "rejected",
+    note: string,
+    ticketId: string,
+) {
+    return run(async () => done((await adminApi.setClaimStatus(claimId, status, note), `/admin/support/${ticketId}`)));
+}
+export async function setRedemption(id: string, status: "fulfilled" | "cancelled") {
+    return run(async () => done((await adminApi.setRedemption(id, status), "/admin/redemption")));
+}
+async function broadcast(input: unknown) {
+    return run(async () => adminApi.broadcast(input));
+}
+
+/* ---------- พนักงาน / สิทธิ์ ---------- */
+export async function grantRole(customerCode: string, role: "admin" | "staff", grant: boolean) {
+    return run(async () => done((await adminApi.grantRole(customerCode, role, grant), "/admin/staff")));
+}
+export async function setRolePermission(role: string, permission: string, grant: boolean) {
+    return run(async () => done((await adminApi.setRolePermission(role, permission, grant), "/admin/permissions")));
+}
+
+/* ---------- ตัวแปลงสำหรับ ActionForm (รับค่าเป็น object จากฟอร์ม) ---------- */
+type V = Record<string, string>;
+export async function deliverForm(orderItemId: string, orderId: string, v: V) {
+    return deliverManually(orderItemId, v.secret ?? "", orderId);
+}
+export async function refundForm(paymentId: string, orderId: string, v: V) {
+    return refundPayment(
+        { payment_id: paymentId, amount_satang: Math.round(Number(v.amount) * 100), reason: v.reason },
+        orderId,
+    );
+}
+export async function rejectSlipForm(slipId: string, v: V) {
+    return reviewSlip(slipId, "reject", v.note || undefined);
+}
+const customerPath = (id: string) => `/admin/customers/${id}`;
+export async function updateCustomerForm(id: string, v: V) {
+    return run(async () =>
+        done(
+            (await adminApi.updateCustomer(id, {
+                display_name: v.display_name,
+                email: v.email,
+                phone: v.phone || null,
+            }),
+            customerPath(id)),
+        ),
+    );
+}
+export async function customerPasswordForm(id: string, v: V) {
+    return run(async () => done((await adminApi.customerPassword(id, v.password ?? ""), customerPath(id))));
+}
+export async function banCustomerForm(id: string, v: V) {
+    return run(async () => done((await adminApi.banCustomer(id, v.reason ?? ""), customerPath(id))));
+}
+export async function unbanCustomer(id: string) {
+    return run(async () => done((await adminApi.unbanCustomer(id), customerPath(id))));
+}
+export async function adjustBalanceForm(id: string, v: V) {
+    const sign = v.direction === "minus" ? -1 : 1;
+    return run(async () => {
+        const r = await adminApi.adjustBalance(id, sign * Math.round(Number(v.amount) * 100), v.note ?? "");
+        revalidatePath(customerPath(id));
+        return { balance_baht: r.balance_satang / 100 };
+    });
+}
+export async function reviewTopup(topupId: string, decision: "approve" | "reject", note?: string) {
+    return run(async () => done((await adminApi.reviewTopup({ topup_id: topupId, decision, note }), "/admin/wallet")));
+}
+export async function rejectTopupForm(topupId: string, v: V) {
+    return reviewTopup(topupId, "reject", v.note || undefined);
+}
+export async function adjustStarsForm(userId: string, v: V) {
+    return adjustStars(userId, Number(v.delta), v.note ?? "");
+}
+export async function replyTicketForm(id: string, v: V) {
+    return replyTicket(id, v.body ?? "");
+}
+export async function ticketStatusForm(id: string, v: V) {
+    return setTicketStatus(id, v.status ?? "");
+}
+export async function claimForm(claimId: string, ticketId: string, v: V) {
+    return setClaimStatus(
+        claimId,
+        v.status as "reviewing" | "approved" | "replaced" | "refunded" | "rejected",
+        v.note ?? "",
+        ticketId,
+    );
+}
+export async function stockImportForm(variantId: string, v: V) {
+    return v.mode === "csv"
+        ? importStockCsv(variantId, v.lines ?? "", v.batch)
+        : importStock(variantId, v.lines ?? "", v.batch);
+}
+export async function stockCounterForm(variantId: string, v: V) {
+    return setStockCounter(variantId, v.value === "" ? null : Number(v.value));
+}
+export async function voidStockForm(variantId: string, v: V) {
+    return voidStock(variantId, Number(v.count));
+}
+export async function broadcastForm(v: V) {
+    return broadcast({
+        audience: v.audience,
+        customer_code: v.customer_code || undefined,
+        title: v.title,
+        body: v.body || undefined,
+        link: v.link || undefined,
+    });
+}
+export async function grantRoleForm(v: V) {
+    return grantRole(v.code ?? "", v.role as "admin" | "staff", v.action !== "revoke");
+}

@@ -1,0 +1,249 @@
+import "server-only";
+
+// Types only: erased at build time, so no backend code is bundled into the storefront.
+// `npm run check:boundaries` fails the build if anything here becomes a runtime import.
+import type { MeView, Permission } from "@/lib/validators/access";
+import type { adminService, crudService, opsService, ResourceField } from "@api/modules/admin";
+import type { worklistService } from "@api/modules/admin/worklist.service";
+import type { cartService } from "@api/modules/cart";
+import type { categoryService } from "@api/modules/categories";
+import type { couponService } from "@api/modules/coupons";
+import type { inventoryService } from "@api/modules/inventory";
+import type { invoiceService } from "@api/modules/invoices";
+import type { membershipService } from "@api/modules/memberships";
+import type { notificationService } from "@api/modules/notifications";
+import type { orderService } from "@api/modules/orders";
+import type { paymentService } from "@api/modules/payments";
+import type { ProductListQuery, productService } from "@api/modules/products";
+import type { reviewService } from "@api/modules/reviews";
+import type { rewardService } from "@api/modules/rewards";
+import type { settingsService } from "@api/modules/settings";
+import type { subscriptionService } from "@api/modules/subscriptions";
+import type { supportService } from "@api/modules/support";
+import type { memberService, userService } from "@api/modules/users";
+import type { walletService } from "@api/modules/wallet";
+
+import { api, apiFetch, type Query, seg } from "./client";
+
+/**
+ * Every API endpoint the storefront and back office use, in one place.
+ * Response types follow the API's services, so a change there shows up here as a type error.
+ */
+type R<F extends (...args: any) => any> = Awaited<ReturnType<F>>;
+type Item<F extends (...args: any) => any> = R<F> extends { items: (infer T)[] } ? T : never;
+
+/* ---------- public storefront ---------- */
+export const storefrontApi = {
+    settings: () => api.get<R<typeof settingsService.getPublic>>("/storefront/settings"),
+    sections: () => api.get<R<typeof settingsService.getSections>>("/storefront/sections"),
+    content: () => api.get<R<typeof settingsService.getContent>>("/storefront/content"),
+    activity: (limit = 20) => api.get<R<typeof settingsService.activity>>("/storefront/activity", { limit }),
+    stats: () => api.get<R<typeof settingsService.stats>>("/storefront/stats"),
+    home: () => api.get<R<typeof productService.homeShelves>>("/storefront/home"),
+    categories: () => api.get<R<typeof categoryService.list>>("/categories"),
+    products: (query: Partial<Record<keyof ProductListQuery, unknown>>) =>
+        api.page<Item<typeof productService.list>>("/products", query as Query),
+    product: (slug: string) => api.get<R<typeof productService.getBySlug>>(`/products/${seg(slug)}`),
+    reviews: (limit = 12, productId?: string) =>
+        api.get<R<typeof reviewService.listPublished>>("/reviews", { limit, product_id: productId }),
+};
+
+/* ---------- cart / checkout / payments ---------- */
+export const shopApi = {
+    cart: () => api.get<R<typeof cartService.get>>("/cart"),
+    addToCart: (input: { variant_id: string; quantity: number; player_uid?: string }) =>
+        api.post<R<typeof cartService.add>>("/cart", input),
+    updateCart: (input: { item_id: string; quantity: number }) =>
+        api.patch<R<typeof cartService.update>>("/cart", input),
+    /** Pass the new access token when calling right after sign-in, before the session cookie is readable */
+    mergeCart: (accessToken?: string) => apiFetch("POST", "/cart/merge", { body: {}, accessToken }),
+    previewCoupon: (input: { code: string; subtotal_satang: number }) =>
+        api.post<R<typeof couponService.preview>>("/coupons/preview", input),
+    checkout: (input: unknown) => api.post<R<typeof orderService.checkout>>("/orders", input),
+    paymentStatus: (orderId: string) =>
+        api.get<R<typeof orderService.paymentStatus>>(`/orders/${seg(orderId)}/payment-status`),
+    lookupOrder: (input: { order_no: string; email: string }) =>
+        api.post<R<typeof orderService.lookup>>("/orders/lookup", input),
+    slipUpload: (input: { payment_id: string; content_type: string }) =>
+        api.post<R<typeof paymentService.createSlipUpload>>("/payments/slips/upload", input),
+    submitSlip: (input: unknown) => api.post<R<typeof paymentService.submitSlip>>("/payments/slips", input),
+    redeemReward: (input: { reward_id: string; request_key: string }) =>
+        api.post<R<typeof rewardService.redeem>>("/rewards/redeem", input),
+    buyMembership: (input: { plan_code: string; payment_method: string }) =>
+        api.post<R<typeof membershipService.purchase>>("/memberships", input),
+    createTicket: (input: unknown) => api.post<R<typeof supportService.create>>("/support/tickets", input),
+    submitReview: (input: unknown) => api.post<R<typeof reviewService.submit>>("/reviews", input),
+};
+
+/* ---------- signed-in customer ---------- */
+export const accountApi = {
+    me: () => api.get<MeView>("/me"),
+    profile: () => api.get<R<typeof userService.me>>("/me/profile"),
+    updateProfile: (input: unknown) => api.patch<R<typeof userService.updateMe>>("/me/profile", input),
+    orders: (query: Query) => api.page<Item<typeof orderService.listMine>>("/orders", query),
+    order: (id: string) => api.get<R<typeof orderService.getForActor>>(`/orders/${seg(id)}`),
+    reveal: (orderItemId: string) =>
+        api.get<R<typeof inventoryService.reveal>>(`/order-items/${seg(orderItemId)}/delivery`),
+    coupons: () => api.get<R<typeof couponService.mine>>("/me/coupons"),
+    subscriptions: () => api.get<R<typeof subscriptionService.listMine>>("/me/subscriptions"),
+    favorites: () => api.get<R<typeof userService.favorites>>("/me/favorites"),
+    reviews: () => api.get<R<typeof reviewService.listMine>>("/me/reviews"),
+    notifications: () => api.get<R<typeof notificationService.listMine>>("/me/notifications"),
+    markNotificationsRead: () => api.post<null>("/me/notifications/read-all"),
+    starCard: () => api.get<R<typeof rewardService.card>>("/rewards/card"),
+    starHistory: (limit = 30) => api.get<R<typeof rewardService.history>>("/rewards/history", { limit }),
+    redemptions: () => api.get<R<typeof rewardService.redemptions>>("/rewards/redemptions"),
+    membership: () => api.get<R<typeof membershipService.current>>("/memberships/current"),
+    tickets: () => api.get<R<typeof supportService.listMine>>("/support/tickets"),
+    requestTaxInvoice: (input: unknown) => api.post<R<typeof invoiceService.request>>("/invoices", input),
+    wallet: () => api.get<R<typeof walletService.mine>>("/wallet"),
+    topupUpload: (contentType: string) =>
+        api.post<R<typeof walletService.createTopupUpload>>("/wallet/topups/upload", { content_type: contentType }),
+    submitTopup: (input: { amount_satang: number; storage_path: string }) =>
+        api.post<R<typeof walletService.submitTopup>>("/wallet/topups", input),
+};
+
+/* ---------- back office ---------- */
+export interface ResourceMeta {
+    key: string;
+    label: string;
+    permission: Permission;
+    fields: ResourceField[];
+    /** Rows are deactivated instead of deleted */
+    softDelete: boolean;
+}
+
+export const adminApi = {
+    dashboard: () => api.get<R<typeof adminService.dashboard>>("/admin/dashboard"),
+    salesSeries: (days = 14) => api.get<R<typeof adminService.salesSeries>>("/admin/sales-series", { days }),
+    salesReport: (query: Query) => api.get<R<typeof opsService.salesReport>>("/admin/reports", query),
+    auditLogs: (query: Query) => api.page<Item<typeof adminService.auditLogs>>("/admin/audit-logs", query),
+    /** CSV download: returns the API's Response to stream through */
+    exportCsv: (resource: string, query: Query) => apiFetch("GET", `/admin/export/${seg(resource)}`, { query }),
+
+    setProductStatus: (id: string, status: "active" | "draft") =>
+        api.patch<R<typeof opsService.setProductStatus>>(`/admin/products/${seg(id)}/status`, { status }),
+    setVariantActive: (id: string, active: boolean) =>
+        api.patch<R<typeof opsService.setVariantActive>>(`/admin/variants/${seg(id)}`, { active }),
+    assetUpload: (kind: "branding" | "banner", contentType: string) =>
+        api.post<R<typeof opsService.assetUpload>>("/admin/uploads", { kind, content_type: contentType }),
+
+    customers: (query: Query) => api.page<Item<typeof userService.search>>("/admin/customers", query),
+    customer: (id: string) => api.get<R<typeof opsService.customerDetail>>(`/admin/customers/${seg(id)}`),
+    adjustStars: (userId: string, delta: number, note: string) =>
+        api.post<R<typeof opsService.adjustStars>>(`/admin/customers/${seg(userId)}/stars`, { delta, note }),
+    updateCustomer: (id: string, input: unknown) =>
+        api.patch<R<typeof memberService.update>>(`/admin/customers/${seg(id)}`, input),
+    customerPassword: (id: string, password: string) =>
+        api.post<R<typeof memberService.setPassword>>(`/admin/customers/${seg(id)}/password`, { password }),
+    banCustomer: (id: string, reason: string) =>
+        api.post<R<typeof memberService.ban>>(`/admin/customers/${seg(id)}/ban`, { reason }),
+    unbanCustomer: (id: string) => api.post<R<typeof memberService.unban>>(`/admin/customers/${seg(id)}/unban`),
+    adjustBalance: (id: string, deltaSatang: number, note: string) =>
+        api.post<R<typeof walletService.adjust>>(`/admin/customers/${seg(id)}/balance`, {
+            delta_satang: deltaSatang,
+            note,
+        }),
+    customerWallet: (id: string, query: Query) =>
+        api.page<Item<typeof walletService.history>>(`/admin/customers/${seg(id)}/wallet`, query),
+    topups: (status: "pending" | "approved" | "rejected") =>
+        api.get<R<typeof walletService.topupQueue>>("/admin/wallet/topups", { status }),
+    reviewTopup: (input: { topup_id: string; decision: "approve" | "reject"; note?: string }) =>
+        api.post<R<typeof walletService.reviewTopup>>("/admin/wallet/topups/review", input),
+
+    orders: (query: Query) => api.page<Item<typeof orderService.listAdmin>>("/admin/orders", query),
+    order: (id: string) => api.get<R<typeof opsService.orderDetail>>(`/admin/orders/${seg(id)}`),
+    cancelOrder: (id: string) => api.post<R<typeof opsService.cancelOrder>>(`/admin/orders/${seg(id)}/cancel`),
+    resendReceipt: (id: string) => api.post<null>(`/admin/orders/${seg(id)}/resend-receipt`),
+    deliverManually: (orderItemId: string, secret: string) =>
+        api.post<R<typeof inventoryService.deliverManually>>(`/admin/order-items/${seg(orderItemId)}/deliver`, {
+            secret,
+        }),
+    subscriptions: (query: Query) => api.page<Item<typeof opsService.subscriptionsList>>("/admin/subscriptions", query),
+
+    slips: (status: "pending" | "approved" | "rejected") =>
+        api.get<R<typeof opsService.slipQueue>>("/admin/payments/slips", { status }),
+    reviewSlip: (input: { slip_id: string; decision: "approve" | "reject"; note?: string }) =>
+        api.post<R<typeof paymentService.reviewSlip>>("/admin/payments/slips/review", input),
+    slipUrl: (path: string) => api.post<R<typeof paymentService.slipUrl>>("/admin/payments/slips/url", { path }),
+    refund: (input: unknown) => api.post<R<typeof paymentService.refund>>("/admin/payments/refunds", input),
+
+    products: (query: Query) => api.page<Item<typeof opsService.productsList>>("/admin/products", query),
+    product: (id: string) => api.get<R<typeof opsService.productDetail>>(`/admin/products/${seg(id)}`),
+    saveProduct: (input: unknown, id?: string) =>
+        id
+            ? api.patch<R<typeof productService.upsert>>(`/admin/products/${seg(id)}`, input)
+            : api.post<R<typeof productService.upsert>>("/admin/products", input),
+    archiveProduct: (id: string) => api.delete(`/admin/products/${seg(id)}`),
+    productImageUpload: (productId: string, contentType: string) =>
+        api.post<R<typeof opsService.productImageUpload>>(`/admin/products/${seg(productId)}/images/upload`, {
+            content_type: contentType,
+        }),
+    productImageAttach: (productId: string, path: string, alt?: string) =>
+        api.post<R<typeof opsService.productImageAttach>>(`/admin/products/${seg(productId)}/images`, { path, alt }),
+    productImageRemove: (imageId: string) => api.delete(`/admin/product-images/${seg(imageId)}`),
+
+    inventory: () => api.get<R<typeof opsService.inventoryOverview>>("/admin/inventory"),
+    worklist: () => api.get<R<typeof worklistService.list>>("/admin/worklist"),
+    worklistCounts: () => api.get<R<typeof worklistService.counts>>("/admin/worklist/counts"),
+    importStock: (input: { variant_id: string; batch_label?: string; rows: { secret: string }[] }) =>
+        api.post<R<typeof inventoryService.import>>("/admin/inventory", input),
+    importStockCsv: (variantId: string, csv: string, batch?: string) =>
+        api.postCsv<R<typeof inventoryService.importCsv>>("/admin/inventory", csv, { variant_id: variantId, batch }),
+    setStockCounter: (variantId: string, value: number | null) =>
+        api.put<R<typeof opsService.setStockCounter>>(`/admin/variants/${seg(variantId)}/stock-counter`, { value }),
+    voidStock: (variantId: string, count: number) =>
+        api.post<R<typeof opsService.voidAvailableStock>>(`/admin/variants/${seg(variantId)}/void-stock`, { count }),
+
+    reviews: (status: "pending" | "published" | "rejected" = "pending") =>
+        api.get<R<typeof opsService.reviewsQueue>>("/admin/reviews", { status }),
+    reviewVisibility: (id: string, status: "published" | "rejected") =>
+        api.patch<R<typeof reviewService.setVisibility>>(`/admin/reviews/${seg(id)}/visibility`, { status }),
+    reviewReply: (id: string, reply: string) =>
+        api.post<R<typeof reviewService.reply>>(`/admin/reviews/${seg(id)}/reply`, { reply }),
+    reviewPin: (id: string, pinned: boolean) =>
+        api.patch<R<typeof reviewService.pin>>(`/admin/reviews/${seg(id)}/pin`, { pinned }),
+    moderateReview: (id: string, decision: "published" | "rejected") =>
+        api.patch<R<typeof reviewService.moderate>>(`/admin/reviews/${seg(id)}`, { decision }),
+    redemptions: () => api.get<R<typeof opsService.redemptionsList>>("/admin/redemptions"),
+    setRedemption: (id: string, status: "fulfilled" | "cancelled") =>
+        api.patch<R<typeof opsService.setRedemptionStatus>>(`/admin/redemptions/${seg(id)}`, { status }),
+    referrals: () => api.get<R<typeof opsService.referralsList>>("/admin/referrals"),
+
+    tickets: (query: Query) => api.page<Item<typeof opsService.ticketsList>>("/admin/support", query),
+    ticket: (id: string) => api.get<R<typeof opsService.ticketDetail>>(`/admin/support/${seg(id)}`),
+    setTicketStatus: (id: string, status: string) =>
+        api.patch<R<typeof opsService.setTicketStatus>>(`/admin/support/${seg(id)}`, { status }),
+    replyTicket: (id: string, body: string) =>
+        api.post<R<typeof supportService.reply>>(`/admin/support/${seg(id)}/replies`, { body }),
+    setClaimStatus: (claimId: string, status: string, note: string) =>
+        api.patch<R<typeof supportService.updateClaim>>(`/admin/claims/${seg(claimId)}`, { status, note }),
+
+    broadcast: (input: unknown) => api.post<R<typeof opsService.broadcast>>("/admin/broadcasts", input),
+
+    staff: () => api.get<R<typeof opsService.staffList>>("/admin/staff"),
+    grantRole: (customerCode: string, role: "admin" | "staff", grant: boolean) =>
+        api.post<R<typeof opsService.grantRoleByCode>>("/admin/staff", { customer_code: customerCode, role, grant }),
+    permissionMatrix: () => api.get<R<typeof opsService.permissionMatrix>>("/admin/permissions"),
+    setRolePermission: (role: string, permission: string, grant: boolean) =>
+        api.put<R<typeof opsService.setRolePermission>>("/admin/permissions", { role, permission, grant }),
+
+    setting: (key: string) => api.get<R<typeof settingsService.getOne>>(`/admin/settings/${seg(key)}`),
+    saveSetting: (key: string, value: unknown) =>
+        api.put<R<typeof settingsService.updateSetting>>(`/admin/settings/${seg(key)}`, value),
+    saveSections: (rows: { key: string; enabled: boolean; sort: number }[]) =>
+        api.put<R<typeof settingsService.updateSections>>("/admin/sections", rows),
+
+    resourceMeta: (resource: string) => api.get<ResourceMeta>(`/admin/r/${seg(resource)}/meta`),
+    resources: (resource: string, query: Query) =>
+        api.page<Item<typeof crudService.list>>(`/admin/r/${seg(resource)}`, query),
+    resource: (resource: string, id: string) =>
+        api.get<R<typeof crudService.get>>(`/admin/r/${seg(resource)}/${seg(id)}`),
+    saveResource: (resource: string, input: unknown, id?: string) =>
+        id
+            ? api.patch<R<typeof crudService.save>>(`/admin/r/${seg(resource)}/${seg(id)}`, input)
+            : api.post<R<typeof crudService.save>>(`/admin/r/${seg(resource)}`, input),
+    toggleResource: (resource: string, id: string, field: string, value: boolean) =>
+        api.patch<R<typeof crudService.toggle>>(`/admin/r/${seg(resource)}/${seg(id)}/toggle`, { field, value }),
+    deleteResource: (resource: string, id: string) => api.delete(`/admin/r/${seg(resource)}/${seg(id)}`),
+};

@@ -1,0 +1,98 @@
+import { Star } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+
+import { Badge } from "@/components/ui/badge";
+import { Price } from "@/components/ui/price";
+import { publicEnv } from "@/lib/env";
+import type { ProductListItem } from "@api/modules/products";
+
+const TINTS = ["bg-pastel-pink", "bg-pastel-lavender", "bg-pastel-mint", "bg-pastel-peach", "bg-pastel-sky"];
+
+export function imageUrl(path: string) {
+    return `${publicEnv.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/product-images/${path}`;
+}
+
+export function ProductCard({ product, priority = false }: { product: ProductListItem; priority?: boolean }) {
+    const tint = TINTS[product.name.length % TINTS.length];
+    const discount =
+        product.original_price_satang &&
+        product.from_price_satang &&
+        product.original_price_satang > product.from_price_satang
+            ? Math.round((1 - product.from_price_satang / product.original_price_satang) * 100)
+            : null;
+    const hot = product.sold_count >= 50;
+    const isNew = Date.now() - new Date(product.created_at).getTime() < 14 * 86_400_000;
+
+    return (
+        <Link
+            href={`/products/${product.slug}`}
+            prefetch={false}
+            className="group flex flex-col gap-3 rounded-xl border border-border bg-card p-2.5 transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-ring/60 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        >
+            <div className={`relative aspect-[4/3] overflow-hidden rounded-lg ${tint}`}>
+                {product.image ? (
+                    <Image
+                        src={imageUrl(product.image.storage_path)}
+                        alt={product.image.alt ?? product.name}
+                        fill
+                        sizes="(min-width: 1024px) 270px, (min-width: 640px) 33vw, 50vw"
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        priority={priority}
+                    />
+                ) : (
+                    <span
+                        aria-hidden="true"
+                        className="absolute inset-0 grid place-items-center font-display text-3xl font-semibold text-foreground/70"
+                    >
+                        {product.name.slice(0, 2)}
+                    </span>
+                )}
+                <span className="absolute left-2 top-2 flex flex-col items-start gap-1">
+                    {discount && <Badge tone="peach">-{discount}%</Badge>}
+                    {hot && <Badge tone="pink">🔥 ขายดี</Badge>}
+                    {isNew && !hot && <Badge tone="mint">✨ ใหม่</Badge>}
+                    {product.sale_badge === "preorder" && <Badge tone="lavender">พรีออเดอร์</Badge>}
+                    {product.sale_badge === "made_to_order" && <Badge tone="lavender">สั่งทำ</Badge>}
+                </span>
+                {product.status === "out_of_stock" && (
+                    <Badge tone="neutral" className="absolute right-2 top-2">
+                        สินค้าหมด
+                    </Badge>
+                )}
+            </div>
+            <div className="flex flex-1 flex-col gap-1 px-1.5 pb-1.5">
+                <p className="text-xs text-muted-foreground">{product.category?.name}</p>
+                <h3 className="line-clamp-1 font-sans text-[15px] font-medium">{product.name}</h3>
+                {product.short_description && (
+                    <p className="line-clamp-1 text-sm text-muted-foreground">{product.short_description}</p>
+                )}
+                <div className="mt-auto flex items-center justify-between gap-2 pt-1.5">
+                    <span className="text-sm">
+                        <span className="text-muted-foreground">เริ่ม </span>
+                        <Price satang={product.from_price_satang} original={product.original_price_satang} />
+                    </span>
+                    {product.rating_count > 0 && (
+                        <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
+                            <Star className="size-3.5 fill-current text-warning" aria-hidden="true" />
+                            {product.rating_avg.toFixed(1)}
+                            <span className="sr-only">คะแนนจาก {product.rating_count} รีวิว</span>
+                        </span>
+                    )}
+                </div>
+            </div>
+        </Link>
+    );
+}
+
+export function ProductGrid({ products, priorityCount = 0 }: { products: ProductListItem[]; priorityCount?: number }) {
+    return (
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {products.map((p, i) => (
+                <li key={p.id}>
+                    <ProductCard product={p} priority={i < priorityCount} />
+                </li>
+            ))}
+        </ul>
+    );
+}

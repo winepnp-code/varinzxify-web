@@ -1,0 +1,83 @@
+import type { NextConfig } from "next";
+
+const isDev = process.env.NODE_ENV !== "production";
+/** Supabase จำลองใน varinzxify-api (เฉพาะตอนพัฒนา) */
+const localApi = isDev ? " http://localhost:3001" : "";
+
+const csp = [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://cdn.omise.co`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src 'self' data: blob: https://*.supabase.co https://*.omise.co https://lh3.googleusercontent.com${localApi}`,
+    "font-src 'self'",
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.omise.co${localApi}`,
+    "frame-src https://*.omise.co",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self' https://accounts.google.com",
+].join("; ");
+
+const config: NextConfig = {
+    reactStrictMode: true,
+    poweredByHeader: false,
+    images: {
+        formats: ["image/avif", "image/webp"],
+        minimumCacheTTL: 86_400,
+        remotePatterns: [
+            { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+            { protocol: "https", hostname: "api.omise.co" },
+            ...(isDev
+                ? [
+                      {
+                          protocol: "http" as const,
+                          hostname: "localhost",
+                          port: "3001",
+                          pathname: "/local-supabase/storage/v1/object/public/**",
+                      },
+                  ]
+                : []),
+        ],
+        dangerouslyAllowLocalIP: isDev,
+    },
+    async rewrites() {
+        // API ร้านค้าเรียก /v1/* ตามเอกสาร → ส่งต่อไปที่ varinzxify-api
+        const api = (process.env.API_URL || process.env.NEXT_PUBLIC_API_URL || "http://localhost:3001").replace(
+            /\/+$/,
+            "",
+        );
+        return [{ source: "/v1/:path*", destination: `${api}/api/v1/:path*` }];
+    },
+    async headers() {
+        // หน้าข้อมูลส่วนตัว/การชำระเงิน: ห้ามแคชสาธารณะ (CDN/เบราว์เซอร์ที่ใช้ร่วมกัน)
+        const privateNoStore = [{ key: "Cache-Control", value: "private, no-store, max-age=0" }];
+        return [
+            ...[
+                "/account/:path*",
+                "/admin/:path*",
+                "/checkout",
+                "/payment",
+                "/cart",
+                "/orders",
+                "/rewards/redeem",
+                "/auth/:path*",
+            ].map((source) => ({ source, headers: privateNoStore })),
+            {
+                source: "/fonts/:path*",
+                headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+            },
+            {
+                source: "/:path*",
+                headers: [
+                    { key: "Content-Security-Policy", value: csp },
+                    { key: "X-Frame-Options", value: "DENY" },
+                    { key: "X-Content-Type-Options", value: "nosniff" },
+                    { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+                    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+                    { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
+                ],
+            },
+        ];
+    },
+};
+
+export default config;

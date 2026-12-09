@@ -1,0 +1,79 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+
+import CheckoutForm from "@/components/features/checkout/checkout-form";
+import { EmptyState, PageTitle } from "@/components/ui/states";
+import { accountApi, shopApi } from "@/lib/api/endpoints";
+import { getActor } from "@/lib/auth";
+import { hasCart } from "@/lib/cart-owner";
+import { demoMode, getSettings } from "@/lib/data";
+import { isOn } from "@/lib/features";
+import { formatTHB } from "@/lib/validators";
+
+export const metadata: Metadata = { title: "สั่งซื้อสินค้า", robots: { index: false } };
+
+export default async function CheckoutPage() {
+    const [owner, actor, settings] = await Promise.all([hasCart(), getActor(), getSettings()]);
+    const cart = demoMode || !owner ? null : await shopApi.cart();
+    if (!demoMode && !cart?.lines.length) redirect("/cart");
+    if (settings.maintenance?.orders_paused || settings.maintenance?.enabled)
+        return (
+            <div className="container-page max-w-xl pb-10">
+                <PageTitle title="สั่งซื้อสินค้า" />
+                <EmptyState
+                    title="งดรับออเดอร์ชั่วคราว"
+                    hint={settings.maintenance.orders_message || "กรุณากลับมาใหม่ภายหลัง สินค้าในตะกร้ายังอยู่ครบ"}
+                />
+            </div>
+        );
+    const balance =
+        actor && !demoMode && isOn(settings.features, "wallet")
+            ? await accountApi.wallet().then(
+                  (w) => w.balance_satang,
+                  () => null,
+              )
+            : null;
+
+    const methods = [
+        balance !== null && {
+            value: "wallet" as const,
+            label: "ยอดเงินในกระเป๋า",
+            hint:
+                balance >= (cart?.subtotal_satang ?? 0)
+                    ? `คงเหลือ ${formatTHB(balance)} · ตัดเงินทันที ไม่ต้องรอ`
+                    : `คงเหลือ ${formatTHB(balance)} · ไม่พอ กรุณาเติมเงินก่อน`,
+        },
+        settings.payment_info.promptpay && {
+            value: "promptpay" as const,
+            label: "PromptPay QR",
+            hint: "สแกนจ่ายผ่านแอปธนาคาร",
+        },
+        settings.payment_info.truemoney && {
+            value: "truemoney" as const,
+            label: "TrueMoney Wallet",
+            hint: "ไปยังแอป TrueMoney",
+        },
+        settings.payment_info.bank_transfer &&
+            actor && { value: "bank_transfer" as const, label: "โอนผ่านธนาคาร", hint: "แนบสลิป รอตรวจสอบ" },
+    ].filter((m): m is { value: "promptpay" | "truemoney" | "bank_transfer" | "wallet"; label: string; hint: string } =>
+        Boolean(m),
+    );
+
+    return (
+        <div className="container-page max-w-4xl pb-10">
+            <PageTitle title="สั่งซื้อสินค้า" subtitle="ตรวจสอบรายการและเลือกช่องทางชำระเงิน" />
+            <CheckoutForm
+                defaultEmail={actor?.email ?? ""}
+                methods={methods}
+                couponsEnabled={isOn(settings.features, "coupons")}
+                lines={(cart?.lines ?? []).map((l) => ({
+                    id: l.id,
+                    name: `${l.variant.product.name} · ${l.variant.name}`,
+                    quantity: l.quantity,
+                    total: l.variant.sale_price_satang * l.quantity,
+                }))}
+                subtotal={cart?.subtotal_satang ?? 0}
+            />
+        </div>
+    );
+}

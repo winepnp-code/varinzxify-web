@@ -1,0 +1,105 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { shopApi } from "@/lib/api/endpoints";
+import { ensureCartToken } from "@/lib/cart-owner";
+import { demoMode, getActivity } from "@/lib/data";
+
+import { type ActionResult, run } from "./result";
+
+/**
+ * Server Actions ของหน้าร้าน: รับคำขอจากฟอร์ม → เรียก API → แปลงผลลัพธ์ (ไม่มี business logic ที่นี่)
+ * Next ตรวจ Origin ของ Server Action ให้อัตโนมัติ (กัน CSRF) · API จำกัดความถี่และตรวจสิทธิ์
+ */
+function demoGuard<T>(): ActionResult<T> | null {
+    return demoMode ? { ok: false, code: "demo_mode", message: "โหมดตัวอย่าง: ตั้งค่า Supabase ก่อนเพื่อสั่งซื้อจริง" } : null;
+}
+
+const paymentRedirect = (r: { order_id: string; next: { type: string; url?: string } }) =>
+    r.next.type === "redirect" && r.next.url ? r.next.url : `/payment?order=${r.order_id}`;
+
+export async function addToCart(input: { variant_id: string; quantity?: number; player_uid?: string }) {
+    return (
+        demoGuard<number>() ??
+        run(async () => {
+            await ensureCartToken();
+            const cart = await shopApi.addToCart({ quantity: 1, ...input });
+            revalidatePath("/", "layout");
+            return cart.count;
+        })
+    );
+}
+
+export async function updateCartItem(input: { item_id: string; quantity: number }) {
+    return (
+        demoGuard() ??
+        run(async () => {
+            await shopApi.updateCart(input);
+            revalidatePath("/", "layout");
+            return undefined;
+        })
+    );
+}
+
+export async function previewCoupon(input: { code: string; subtotal_satang: number }) {
+    return demoGuard<{ valid: boolean; discount_satang: number }>() ?? run(() => shopApi.previewCoupon(input));
+}
+
+export async function checkout(input: unknown) {
+    return (
+        demoGuard<{ order_id: string; redirect: string }>() ??
+        run(async () => {
+            const result = await shopApi.checkout(input);
+            revalidatePath("/", "layout");
+            return { order_id: result.order_id, redirect: paymentRedirect(result) };
+        })
+    );
+}
+
+export async function getPaymentStatus(orderId: string) {
+    return run(() => shopApi.paymentStatus(orderId));
+}
+
+export async function lookupOrder(input: { order_no: string; email: string }) {
+    return demoGuard<Awaited<ReturnType<typeof shopApi.lookupOrder>>>() ?? run(() => shopApi.lookupOrder(input));
+}
+
+export async function requestSlipUpload(input: { payment_id: string; content_type: string }) {
+    return run(() => shopApi.slipUpload(input));
+}
+
+export async function submitSlip(input: unknown) {
+    return run(() => shopApi.submitSlip(input));
+}
+
+export async function redeemReward(input: { reward_id: string; request_key: string }) {
+    return (
+        demoGuard<{ redemption_id: string }>() ??
+        run(async () => {
+            const r = await shopApi.redeemReward(input);
+            revalidatePath("/rewards");
+            return r;
+        })
+    );
+}
+
+export async function buyMembership(input: { plan_code: string; payment_method: string }) {
+    return (
+        demoGuard<{ redirect: string }>() ??
+        run(async () => ({ redirect: paymentRedirect(await shopApi.buyMembership(input)) }))
+    );
+}
+
+export async function createTicket(input: unknown) {
+    return demoGuard<{ ticket_no: string }>() ?? run(() => shopApi.createTicket(input));
+}
+
+export async function submitReview(input: unknown) {
+    return demoGuard<{ id: string }>() ?? run(() => shopApi.submitReview(input));
+}
+
+/** แถบวิ่งหน้าร้านดึงไทม์ไลน์ใหม่ทุก ~20 วินาที */
+export async function fetchActivity(limit = 20) {
+    return getActivity(limit);
+}

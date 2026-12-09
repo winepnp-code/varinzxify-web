@@ -1,0 +1,17 @@
+/** เมนูหน้าบัญชี (ใช้ทั้งฝั่งเซิร์ฟเวอร์และเมนู) */
+export const ACCOUNT_SECTIONS = [
+    { slug: "", label: "ข้อมูลส่วนตัว" },
+    { slug: "wallet", label: "กระเป๋าเงิน" },
+    { slug: "orders", label: "ประวัติคำสั่งซื้อ" },
+    { slug: "payments", label: "ประวัติชำระเงิน" },
+    { slug: "receipts", label: "ใบเสร็จ" },
+    { slug: "packages", label: "แพ็กเกจของฉัน" },
+    { slug: "favorites", label: "รายการโปรด" },
+    { slug: "coupons", label: "คูปองของฉัน" },
+    { slug: "stars", label: "ดาวสะสม" },
+    { slug: "redemptions", label: "ประวัติแลกรางวัล" },
+    { slug: "reviews", label: "รีวิวของฉัน" },
+    { slug: "claims", label: "แจ้งเคลมสินค้า" },
+    { slug: "notifications", label: "การแจ้งเตือน" },
+    { slug: "settings", label: "ตั้งค่าบัญชี" },
+] as const;

@@ -1,0 +1,340 @@
+import { Crown, Headset, PackageSearch, ShieldCheck, Sparkles, Star, Ticket, Zap } from "lucide-react";
+import Link from "next/link";
+
+import { ProductGrid } from "@/components/features/products/product-card";
+import { PinnedBadge, ReviewReply } from "@/components/features/reviews/review-extras";
+import StarCardView from "@/components/features/rewards/star-card";
+import { buttonVariants } from "@/components/ui/button";
+import { CategoryIcon } from "@/components/ui/icon";
+import { Reveal } from "@/components/ui/reveal";
+import { getCategories, getContent, getHomeShelves, getReviews, getSettings } from "@/lib/data";
+import { isOn, routeOff } from "@/lib/features";
+import { cn } from "@/lib/utils";
+import { formatTHB } from "@/lib/validators";
+
+import SectionHeading from "./section-heading";
+
+/* ทุก Section เป็น component ของตัวเอง — ลำดับ/เปิดปิดมาจาก site_sections (ดู registry.tsx) */
+
+/** 02 Announcement Bar */
+export async function AnnouncementSection() {
+    const { announcements } = await getContent();
+    const a = announcements[0];
+    if (!a) return null;
+    return (
+        <div className="bg-pastel-lavender text-accent-foreground">
+            <p className="container-page py-2.5 text-center text-sm">
+                {a.link ? (
+                    <Link href={a.link} className="underline-offset-4 hover:underline">
+                        {a.message}
+                    </Link>
+                ) : (
+                    a.message
+                )}
+            </p>
+        </div>
+    );
+}
+
+/** 03 Hero Banner */
+export async function HeroSection() {
+    const [{ banners }, settings] = await Promise.all([getContent(), getSettings()]);
+    const hero = banners.find((b) => b.placement === "hero");
+    return (
+        <section className="container-page pt-6 sm:pt-10" aria-labelledby="hero-title">
+            <div className="relative overflow-hidden rounded-[2rem] bg-pastel-pink px-6 py-12 sm:px-12 sm:py-20">
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -right-16 -top-20 size-72 rounded-full bg-pastel-lavender/80 blur-2xl"
+                />
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -bottom-24 right-24 size-60 rounded-full bg-pastel-mint/70 blur-2xl"
+                />
+                <div className="relative flex max-w-xl flex-col items-start gap-4">
+                    <span className="rounded-full bg-card/80 px-3 py-1 text-xs font-medium text-secondary-foreground">
+                        ส่งอัตโนมัติ · มีประกันทุกแพ็กเกจ
+                    </span>
+                    <h1 id="hero-title" className="text-4xl leading-tight sm:text-5xl">
+                        {hero?.title ?? settings.home_text.hero_title}
+                    </h1>
+                    <p className="text-base text-muted-foreground sm:text-lg">
+                        {hero?.subtitle ?? settings.home_text.hero_subtitle}
+                    </p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                        <Link href={hero?.link ?? "/products"} className={buttonVariants({ size: "lg" })}>
+                            เลือกซื้อเลย
+                        </Link>
+                        {isOn(settings.features, "membership") && (
+                            <Link href="/membership" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                                สมัคร VIP
+                            </Link>
+                        )}
+                    </div>
+                </div>
+            </div>
+        </section>
+    );
+}
+
+/** 04 Promotional Banner */
+export async function PromoBannerSection() {
+    const { banners } = await getContent();
+    const promo = banners.find((b) => b.placement === "promo");
+    if (!promo) return null;
+    return (
+        <section className="container-page pt-4">
+            <Link
+                href={promo.link ?? "/promotions"}
+                className="flex items-center justify-between gap-4 rounded-xl bg-pastel-peach px-5 py-4 transition-transform hover:-translate-y-0.5 sm:px-8"
+            >
+                <div>
+                    <p className="font-display text-lg">{promo.title}</p>
+                    {promo.subtitle && <p className="text-sm text-muted-foreground">{promo.subtitle}</p>}
+                </div>
+                <span className={cn(buttonVariants({ variant: "dark", size: "sm" }), "shrink-0")}>ดูโปร</span>
+            </Link>
+        </section>
+    );
+}
+
+/** 05 Quick Action */
+export async function QuickActionsSection() {
+    const { features } = await getSettings();
+    const actions = [
+        { href: "/orders", label: "ตรวจสอบคำสั่งซื้อ", icon: PackageSearch, tint: "bg-pastel-sky" },
+        { href: "/promotions", label: "โปรโมชั่น", icon: Zap, tint: "bg-pastel-peach" },
+        { href: "/rewards", label: "สะสมดาว", icon: Star, tint: "bg-pastel-pink" },
+        { href: "/membership", label: "สมาชิก VIP", icon: Crown, tint: "bg-pastel-lavender" },
+        { href: "/support", label: "แจ้งเคลม", icon: ShieldCheck, tint: "bg-pastel-mint" },
+        { href: "/contact", label: "ติดต่อร้าน", icon: Headset, tint: "bg-pastel-sky" },
+    ];
+    return (
+        <nav aria-label="เมนูลัด" className="container-page pt-8">
+            <ul className="grid grid-cols-3 gap-3 sm:grid-cols-6">
+                {actions
+                    .filter((a) => !routeOff(features, a.href))
+                    .map(({ href, label, icon: Icon, tint }) => (
+                        <li key={href}>
+                            <Link
+                                href={href}
+                                className="flex flex-col items-center gap-2 rounded-xl p-2 text-center text-[13px] hover:bg-muted"
+                            >
+                                <span className={`grid size-14 place-items-center rounded-2xl ${tint}`}>
+                                    <Icon className="size-6" aria-hidden="true" strokeWidth={1.75} />
+                                </span>
+                                {label}
+                            </Link>
+                        </li>
+                    ))}
+            </ul>
+        </nav>
+    );
+}
+
+/** 06 Popular Categories */
+export async function PopularCategoriesSection() {
+    const categories = await getCategories();
+    return (
+        <section className="container-page section-gap">
+            <SectionHeading title="หมวดหมู่ยอดนิยม" href="/categories" />
+            <ul className="flex snap-x gap-3 overflow-x-auto pb-2 [scrollbar-width:none] sm:grid sm:grid-cols-5 sm:overflow-visible lg:grid-cols-9">
+                {categories.map((c) => (
+                    <li key={c.slug} className="shrink-0 snap-start">
+                        <Link
+                            href={`/products?category=${c.slug}`}
+                            className="flex w-24 flex-col items-center gap-2 rounded-xl border border-border bg-card px-2 py-4 text-center text-[13px] hover:border-ring/60 sm:w-auto"
+                        >
+                            <CategoryIcon name={c.icon} className="size-6 text-primary" />
+                            <span className="line-clamp-2">{c.name}</span>
+                        </Link>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+/** 07–10 ชั้นวางสินค้า (Featured / Best Sellers / New Arrivals / Special Offers) */
+const SHELVES = {
+    featured: { title: "สินค้าแนะนำ", subtitle: "คัดมาให้แล้ว คุ้มทุกแพ็กเกจ", href: "/products?featured=1" },
+    bestSellers: { title: "สินค้าขายดี", subtitle: "ลูกค้าเลือกซื้อมากที่สุด", href: "/products?sort=popular" },
+    newArrivals: { title: "สินค้ามาใหม่", subtitle: undefined, href: "/products?sort=newest" },
+    specialOffers: { title: "สินค้าลดราคา", subtitle: "ราคาพิเศษช่วงนี้เท่านั้น", href: "/promotions" },
+} as const;
+
+export async function ShelfSection({ shelf }: { shelf: keyof typeof SHELVES }) {
+    const shelves = await getHomeShelves();
+    const items = shelves[shelf].slice(0, 8);
+    if (!items.length) return null;
+    const meta = SHELVES[shelf];
+    return (
+        <section className="container-page section-gap">
+            <Reveal>
+                <SectionHeading title={meta.title} subtitle={meta.subtitle} href={meta.href} />
+                <ProductGrid products={items} priorityCount={shelf === "featured" ? 2 : 0} />
+            </Reveal>
+        </section>
+    );
+}
+
+/** 11 VIP Membership */
+export async function VipMembershipSection() {
+    const { plans } = await getContent();
+    const vip = plans.filter((p) => p.price_satang > 0);
+    if (!vip.length) return null;
+    return (
+        <section className="container-page section-gap">
+            <Reveal className="grid gap-6 rounded-[2rem] bg-foreground px-6 py-10 text-background sm:px-10 lg:grid-cols-[1fr_1.4fr] lg:items-center">
+                <div className="flex flex-col gap-3">
+                    <span className="flex w-fit items-center gap-1.5 rounded-full bg-background/10 px-3 py-1 text-xs">
+                        <Crown className="size-3.5" aria-hidden="true" /> VIP Membership
+                    </span>
+                    <h2 className="text-3xl">สมาชิกพิเศษ ลดทุกออเดอร์</h2>
+                    <p className="text-background/75">รับส่วนลดอัตโนมัติ ดาวสะสมคูณพิเศษ และสิทธิ์เคลมด่วน</p>
+                </div>
+                <ul className="grid gap-3 sm:grid-cols-2">
+                    {vip.map((p) => (
+                        <li
+                            key={p.code}
+                            className="flex flex-col gap-3 rounded-xl bg-background/[0.06] p-5 ring-1 ring-background/15"
+                        >
+                            <p className="font-display text-lg">{p.name}</p>
+                            <p className="text-2xl font-semibold">
+                                {formatTHB(p.price_satang)}
+                                <span className="text-sm font-normal text-background/70">
+                                    {" "}
+                                    / {p.duration_days === 365 ? "ปี" : "เดือน"}
+                                </span>
+                            </p>
+                            <ul className="flex flex-col gap-1 text-sm text-background/80">
+                                {p.perks.map((perk) => (
+                                    <li key={perk}>· {perk}</li>
+                                ))}
+                            </ul>
+                            <Link
+                                href={`/membership?plan=${p.code}`}
+                                className={cn(
+                                    buttonVariants({ size: "sm" }),
+                                    "mt-auto w-fit bg-background text-foreground hover:bg-background/90",
+                                )}
+                            >
+                                สมัครเลย
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </Reveal>
+        </section>
+    );
+}
+
+/** 12 Star Rewards */
+export async function StarRewardsSection() {
+    const settings = await getSettings();
+    return (
+        <section className="container-page section-gap">
+            <Reveal className="grid items-center gap-8 lg:grid-cols-2">
+                <div className="flex flex-col gap-3">
+                    <span className="flex w-fit items-center gap-1.5 rounded-full bg-pastel-pink px-3 py-1 text-xs text-secondary-foreground">
+                        <Sparkles className="size-3.5" aria-hidden="true" /> Star Rewards
+                    </span>
+                    <h2 className="text-3xl">ซื้อ รีวิว ชวนเพื่อน รับดาว</h2>
+                    <p className="text-muted-foreground">
+                        ทุก {formatTHB(settings.star_rules.satang_per_star)} รับ 1 ดาว สะสมครบแลกคูปอง ส่วนลด หรือแพ็กเกจฟรี
+                        ดาวมีอายุ {settings.star_rules.expire_days} วัน
+                    </p>
+                    <div className="flex gap-2">
+                        <Link href="/rewards" className={buttonVariants()}>
+                            ดูบัตรสะสมดาว
+                        </Link>
+                        <Link href="/rewards/redeem" className={buttonVariants({ variant: "outline" })}>
+                            <Ticket className="size-4" aria-hidden="true" />
+                            แลกของรางวัล
+                        </Link>
+                    </div>
+                </div>
+                <StarCardView
+                    storeName={settings.store.name}
+                    customerCode="VZX-0000017"
+                    filled={7}
+                    slots={settings.star_rules.card_slots}
+                    toNext={3}
+                    sample
+                />
+            </Reveal>
+        </section>
+    );
+}
+
+/** 13 Customer Reviews */
+export async function ReviewsSection() {
+    const [reviews, settings] = await Promise.all([
+        getReviews(6) as Promise<
+            {
+                id: string;
+                rating: number;
+                body: string | null;
+                reply?: string | null;
+                pinned?: boolean;
+                product: { name: string } | null;
+            }[]
+        >,
+        getSettings(),
+    ]);
+    if (!reviews.length) return null;
+    return (
+        <section className="container-page section-gap">
+            <SectionHeading title="รีวิวจากลูกค้า" subtitle="ทุกรีวิวมาจากการสั่งซื้อจริง" href="/reviews" />
+            <ul className="grid gap-3 sm:grid-cols-3">
+                {reviews.slice(0, 3).map((r) => (
+                    <li key={r.id} className="flex flex-col gap-2 rounded-xl border border-border bg-card p-5">
+                        <span className="flex text-warning" aria-label={`${r.rating} จาก 5 ดาว`}>
+                            {Array.from({ length: 5 }, (_, i) => (
+                                <Star
+                                    key={i}
+                                    className={cn("size-4", i < r.rating && "fill-current")}
+                                    aria-hidden="true"
+                                />
+                            ))}
+                        </span>
+                        <PinnedBadge pinned={r.pinned} />
+                        {r.body && <p className="text-[15px]">{r.body}</p>}
+                        <ReviewReply reply={r.reply} storeName={settings.store.name} />
+                        <p className="mt-auto text-xs text-muted-foreground">ซื้อ {r.product?.name}</p>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+/** 14 FAQ */
+export async function FaqSection({ limit = 4 }: { limit?: number }) {
+    const { faqs } = await getContent();
+    if (!faqs.length) return null;
+    return (
+        <section className="container-page section-gap max-w-3xl">
+            <SectionHeading title="คำถามที่พบบ่อย" href="/faq" />
+            <div className="flex flex-col gap-2">
+                {faqs.slice(0, limit).map((f) => (
+                    <details
+                        key={f.id}
+                        className="group rounded-xl border border-border bg-card px-5 py-4 open:bg-muted/40"
+                    >
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
+                            {f.question}
+                            <span
+                                aria-hidden="true"
+                                className="text-muted-foreground transition-transform group-open:rotate-45"
+                            >
+                                +
+                            </span>
+                        </summary>
+                        <p className="pt-3 text-[15px] text-muted-foreground">{f.answer}</p>
+                    </details>
+                ))}
+            </div>
+        </section>
+    );
+}

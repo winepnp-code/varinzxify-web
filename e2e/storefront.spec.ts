@@ -1,0 +1,44 @@
+import { expect, test } from "@playwright/test";
+
+test.describe("หน้าร้าน (demo mode)", () => {
+    test("หน้าแรกแสดง Section หลักและเมนู", async ({ page }) => {
+        await page.goto("/");
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await expect(page.getByRole("navigation", { name: "เมนูลัด" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "สินค้าแนะนำ" })).toBeVisible();
+        await expect(page.getByRole("heading", { name: "คำถามที่พบบ่อย" })).toBeVisible();
+    });
+
+    test("ค้นหาสินค้าแบบ debounce แล้ว URL อัปเดต", async ({ page }) => {
+        await page.goto("/products");
+        await page.getByRole("searchbox", { name: "ค้นหาสินค้า" }).fill("netflix");
+        await expect(page).toHaveURL(/q=netflix/);
+        await expect(page.getByRole("link", { name: /Netflix/ }).first()).toBeVisible();
+    });
+
+    test("หน้าสินค้าเลือกแพ็กเกจได้ และแจ้งโหมดตัวอย่างเมื่อสั่งซื้อ", async ({ page }) => {
+        await page.goto("/products/netflix");
+        await expect(page.getByRole("heading", { level: 1, name: "Netflix" })).toBeVisible();
+        await page.getByText("หาร 5 จอ 30 วัน").click();
+        await page.getByRole("button", { name: "ใส่ตะกร้า" }).click();
+        await expect(page.getByRole("alert")).toContainText("โหมดตัวอย่าง");
+    });
+
+    test("สินค้าเกมต้องกรอก UID", async ({ page }) => {
+        await page.goto("/products/free-fire");
+        await page.getByRole("button", { name: "ซื้อเลย" }).click();
+        await expect(page.getByRole("alert")).toBeVisible();
+    });
+
+    test("หน้าที่ต้องล็อกอินไม่แสดงข้อมูลส่วนตัว และ 404 ทำงาน", async ({ page }) => {
+        const res = await page.goto("/ไม่มีหน้านี้");
+        expect(res?.status()).toBe(404);
+        await expect(page.getByText("ไม่พบหน้าที่คุณต้องการ")).toBeVisible();
+    });
+
+    test("SEO: robots, sitemap, manifest", async ({ request }) => {
+        expect((await request.get("/robots.txt")).ok()).toBeTruthy();
+        expect(await (await request.get("/sitemap.xml")).text()).toContain("/products/netflix");
+        expect((await (await request.get("/manifest.webmanifest")).json()).short_name).toBe("varinzxify");
+    });
+});

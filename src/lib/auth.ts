@@ -1,0 +1,50 @@
+import "server-only";
+
+import { redirect } from "next/navigation";
+import { cache } from "react";
+
+import { ApiError } from "@/lib/api/client";
+import { accountApi } from "@/lib/api/endpoints";
+import { isSupabaseConfigured } from "@/lib/env";
+import type { MeView, Permission, RoleCode } from "@/lib/validators/access";
+
+/** The signed-in user as the API sees them. Only used to decide what to show: the API enforces every permission itself. */
+export interface Actor {
+    userId: string;
+    email: string | null;
+    roles: RoleCode[];
+    permissions: ReadonlySet<Permission>;
+    mfaRequired: boolean;
+}
+
+const toActor = (me: MeView): Actor => ({ ...me, permissions: new Set(me.permissions) });
+
+/** Current user from the session cookie, verified by the API (GET /api/v1/me); null when signed out */
+export const getActor = cache(async (): Promise<Actor | null> => {
+    if (!isSupabaseConfigured) return null;
+    try {
+        return toActor(await accountApi.me());
+    } catch (err) {
+        if (err instanceof ApiError && err.status === 401) return null;
+        // บัญชีถูกระงับระหว่างที่ยังมีเซสชันอยู่
+        if (err instanceof ApiError && err.code === "banned") redirect("/banned");
+        throw err;
+    }
+});
+
+export async function requireActor(next = "/account"): Promise<Actor> {
+    const actor = await getActor();
+    if (!actor) redirect(`/login?next=${encodeURIComponent(next)}`);
+    return actor;
+}
+
+/** หลังบ้าน: ต้องเป็นพนักงานขึ้นไป (API ตรวจสิทธิ์รายเมนูซ้ำทุกครั้ง) */
+export async function requireStaff(permission?: Permission): Promise<Actor> {
+    const actor = await requireActor("/admin");
+    const staff = actor.roles.some((r) => r !== "customer");
+    if (!staff) redirect("/");
+    // พนักงานต้องยืนยัน 2FA ก่อนเข้าหลังบ้าน (เปิดใช้ที่ ตั้งค่าบัญชี → ความปลอดภัย)
+    if (actor.mfaRequired) redirect("/account/settings?mfa=required");
+    if (permission && !actor.permissions.has(permission)) redirect("/admin?denied=1");
+    return actor;
+}

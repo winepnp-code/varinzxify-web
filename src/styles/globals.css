@@ -1,0 +1,141 @@
+/*
+ * varinzxify design tokens — Korean minimal · soft pastel · clean & luxury
+ * ฟอนต์: Prompt (เนื้อหา/UI) + Kanit (หัวข้อ) เท่านั้น ทั้งหน้าร้านและหลังบ้าน
+ * --font-prompt / --font-kanit มาจาก next/font ใน src/app/layout.tsx
+ */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* สแกนคลาสทั้งแอป (src/) */
+@source "../";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+    --radius: 1.25rem;
+
+    --background: #fffbfc;
+    --foreground: #3f2a37;
+    --card: #ffffff;
+    --card-foreground: #3f2a37;
+    --popover: #ffffff;
+    --popover-foreground: #3f2a37;
+
+    --primary: #b83e78; /* ชมพูเข้ม ตัวอักษรขาวผ่าน 4.5:1 */
+    --primary-foreground: #ffffff;
+    --secondary: #fce7ef;
+    --secondary-foreground: #7a2350;
+    --muted: #f8eef3;
+    --muted-foreground: #7e5a6e;
+    --accent: #eee7fb;
+    --accent-foreground: #4b3590;
+    --destructive: #c0392b;
+    --border: #f3e1e9;
+    --input: #ecd3df;
+    --ring: #e79ab9;
+
+    --pastel-pink: #fce7ef;
+    --pastel-lavender: #eee7fb;
+    --pastel-mint: #e3f6f1;
+    --pastel-peach: #ffede3;
+    --pastel-sky: #e6f1fd;
+    --success: #0f7a5a;
+    --warning: #a15c07;
+}
+
+@theme inline {
+    --font-sans: var(--font-prompt), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-kanit), var(--font-prompt), ui-sans-serif, sans-serif;
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-pastel-pink: var(--pastel-pink);
+    --color-pastel-lavender: var(--pastel-lavender);
+    --color-pastel-mint: var(--pastel-mint);
+    --color-pastel-peach: var(--pastel-peach);
+    --color-pastel-sky: var(--pastel-sky);
+    --color-success: var(--success);
+    --color-warning: var(--warning);
+
+    --radius-sm: calc(var(--radius) - 8px);
+    --radius-md: calc(var(--radius) - 4px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 6px);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+    body {
+        @apply bg-background font-sans text-foreground antialiased;
+        font-weight: 400;
+    }
+    h1,
+    h2,
+    h3,
+    h4 {
+        @apply font-display tracking-tight text-balance;
+        font-weight: 500;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            transition-duration: 0.01ms !important;
+        }
+    }
+}
+
+/* ---------- app ---------- */
+
+@layer components {
+    .container-page {
+        @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+    }
+    .section-gap {
+        @apply py-10 sm:py-14;
+    }
+}
+
+/* แถบวิ่งไทม์ไลน์ (หยุดเมื่อชี้/โฟกัส และเมื่อผู้ใช้ปิดการเคลื่อนไหว) */
+@keyframes vzx-marquee {
+    from {
+        transform: translateX(0);
+    }
+    to {
+        transform: translateX(-50%);
+    }
+}
+.vzx-marquee {
+    animation: vzx-marquee var(--marquee-duration, 40s) linear infinite;
+}
+.vzx-marquee-wrap:hover .vzx-marquee,
+.vzx-marquee-wrap:focus-within .vzx-marquee {
+    animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+    .vzx-marquee {
+        animation: none;
+    }
+}

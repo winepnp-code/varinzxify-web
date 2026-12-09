@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+import CartLines from "@/components/features/cart/cart-lines";
+import { buttonVariants } from "@/components/ui/button";
+import { EmptyState, PageTitle } from "@/components/ui/states";
+import { shopApi } from "@/lib/api/endpoints";
+import { hasCart } from "@/lib/cart-owner";
+import { demoMode } from "@/lib/data";
+import { formatTHB } from "@/lib/validators";
+
+export const metadata: Metadata = { title: "ตะกร้าสินค้า", robots: { index: false } };
+
+export default async function CartPage() {
+    const cart = demoMode || !(await hasCart()) ? null : await shopApi.cart();
+
+    return (
+        <div className="container-page max-w-3xl pb-10">
+            <PageTitle title="ตะกร้าสินค้า" />
+            {!cart?.lines.length ? (
+                <EmptyState
+                    title="ตะกร้ายังว่าง"
+                    hint="เลือกแพ็กเกจที่ชอบแล้วกดใส่ตะกร้าได้เลย"
+                    action={{ href: "/products", label: "เลือกซื้อสินค้า" }}
+                />
+            ) : (
+                <div className="flex flex-col gap-6">
+                    <CartLines
+                        lines={cart.lines.map((l) => ({
+                            id: l.id,
+                            quantity: l.quantity,
+                            player_uid: l.player_uid,
+                            name: l.variant.product.name,
+                            slug: l.variant.product.slug,
+                            variant: l.variant.name,
+                            unit_price_satang: l.variant.sale_price_satang,
+                            unavailable: !l.variant.active || l.variant.product.status !== "active",
+                        }))}
+                    />
+                    <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-5">
+                        <div className="flex justify-between text-lg">
+                            <span>ยอดรวม</span>
+                            <b>{formatTHB(cart.subtotal_satang)}</b>
+                        </div>
+                        <p className="text-sm text-muted-foreground">ส่วนลดสมาชิก VIP และคูปองคำนวณในขั้นตอนชำระเงิน</p>
+                        <Link href="/checkout" className={buttonVariants({ size: "lg" })}>
+                            ดำเนินการสั่งซื้อ
+                        </Link>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

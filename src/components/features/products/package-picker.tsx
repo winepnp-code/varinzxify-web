@@ -1,0 +1,228 @@
+"use client";
+
+import { Check, Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useId, useState, useTransition } from "react";
+
+import { addToCart } from "@/app/actions/shop";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { FieldError, Label } from "@/components/ui/label";
+import { cn } from "@/lib/utils";
+import { formatTHB, playerUidSchema } from "@/lib/validators";
+
+interface VariantOption {
+    id: string;
+    name: string;
+    account_type: string | null;
+    duration_days: number | null;
+    devices: string[];
+    warranty: string | null;
+    sale_price_satang: number;
+    original_price_satang: number | null;
+    available: number | null;
+    sale_type: "instant" | "preorder" | "made_to_order";
+    lead_days_min: number | null;
+    lead_days_max: number | null;
+}
+
+/** "1–3 วัน" / "7 วัน" */
+export function leadDays(min: number | null, max: number | null) {
+    if (min != null && max != null && min !== max) return `${min}–${max} วัน`;
+    const d = max ?? min;
+    return d != null ? `${d} วัน` : null;
+}
+/** พรีออเดอร์/สั่งทำ สั่งได้แม้ของหมด */
+const orderable = (v: VariantOption) => v.sale_type !== "instant" || v.available === null || v.available > 0;
+
+export default function PackagePicker({
+    variants,
+    requiresUid,
+    showStock,
+}: {
+    variants: VariantOption[];
+    requiresUid: boolean;
+    showStock: boolean;
+}) {
+    const router = useRouter();
+    const uidId = useId();
+    const firstAvailable = variants.find(orderable);
+    const [selected, setSelected] = useState(firstAvailable?.id ?? null);
+    const [uid, setUid] = useState("");
+    const [error, setError] = useState<string | null>(null);
+    const [added, setAdded] = useState(false);
+    const [pending, start] = useTransition();
+    const chosen = variants.find((v) => v.id === selected);
+
+    function submit(goCheckout: boolean) {
+        setError(null);
+        if (!chosen) return setError("กรุณาเลือกแพ็กเกจ");
+        if (requiresUid) {
+            const r = playerUidSchema.safeParse(uid);
+            if (!r.success) return setError(r.error.issues[0]?.message ?? "UID ไม่ถูกต้อง");
+        }
+        start(async () => {
+            const res = await addToCart({ variant_id: chosen.id, ...(requiresUid ? { player_uid: uid.trim() } : {}) });
+            if (!res.ok) return setError(res.message);
+            if (goCheckout) router.push("/checkout");
+            else {
+                setAdded(true);
+                setTimeout(() => setAdded(false), 2000);
+            }
+        });
+    }
+
+    return (
+        <div className="flex flex-col gap-4">
+            <fieldset>
+                <legend className="mb-2 font-medium">เลือกแพ็กเกจ</legend>
+                <div className="grid gap-2 sm:grid-cols-2">
+                    {variants.map((v) => {
+                        const soldOut = !orderable(v);
+                        const lead = leadDays(v.lead_days_min, v.lead_days_max);
+                        const active = v.id === selected;
+                        return (
+                            <label
+                                key={v.id}
+                                className={cn(
+                                    "relative flex cursor-pointer flex-col gap-1 rounded-xl border p-4 transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+                                    active
+                                        ? "border-primary bg-secondary/60"
+                                        : "border-border bg-card hover:bg-muted/60",
+                                    soldOut && "cursor-not-allowed opacity-50",
+                                )}
+                            >
+                                <input
+                                    type="radio"
+                                    name="variant"
+                                    value={v.id}
+                                    checked={active}
+                                    disabled={soldOut}
+                                    onChange={() => setSelected(v.id)}
+                                    className="sr-only"
+                                />
+                                <span className="font-medium">{v.name}</span>
+                                <span className="text-sm">
+                                    <b>{formatTHB(v.sale_price_satang)}</b>
+                                    {v.original_price_satang && v.original_price_satang > v.sale_price_satang && (
+                                        <span className="ms-1.5 text-muted-foreground line-through">
+                                            {formatTHB(v.original_price_satang)}
+                                        </span>
+                                    )}
+                                </span>
+                                {v.account_type && (
+                                    <span className="text-xs text-muted-foreground">{v.account_type}</span>
+                                )}
+                                {v.sale_type === "preorder" && (
+                                    <span className="w-fit rounded-full bg-pastel-lavender px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                                        พรีออเดอร์{lead ? ` · ได้รับภายใน ${lead}` : ""}
+                                    </span>
+                                )}
+                                {v.sale_type === "made_to_order" && (
+                                    <span className="w-fit rounded-full bg-pastel-sky px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                                        สั่งทำ{lead ? ` · พร้อมส่งใน ${lead}` : ""}
+                                    </span>
+                                )}
+                                {showStock &&
+                                    v.available !== null &&
+                                    v.sale_type !== "made_to_order" &&
+                                    !(v.sale_type === "preorder" && v.available <= 0) && (
+                                        <span
+                                            className={cn(
+                                                "text-xs",
+                                                v.available <= 3 ? "text-warning" : "text-muted-foreground",
+                                            )}
+                                        >
+                                            {soldOut
+                                                ? "สินค้าหมด"
+                                                : v.available <= 3
+                                                  ? `🔥 ใกล้หมด เหลือ ${v.available} ชิ้น`
+                                                  : `เหลือ ${v.available} ชิ้น`}
+                                        </span>
+                                    )}
+                                {active && (
+                                    <Check className="absolute right-3 top-3 size-4 text-primary" aria-hidden="true" />
+                                )}
+                            </label>
+                        );
+                    })}
+                </div>
+            </fieldset>
+
+            {chosen && (chosen.devices.length > 0 || chosen.warranty || chosen.duration_days) && (
+                <dl className="grid grid-cols-3 gap-2 rounded-xl bg-muted/50 p-4 text-sm">
+                    {chosen.duration_days && (
+                        <div>
+                            <dt className="text-muted-foreground">ระยะเวลา</dt>
+                            <dd>{chosen.duration_days} วัน</dd>
+                        </div>
+                    )}
+                    {chosen.devices.length > 0 && (
+                        <div>
+                            <dt className="text-muted-foreground">อุปกรณ์</dt>
+                            <dd>{chosen.devices.join(", ")}</dd>
+                        </div>
+                    )}
+                    {chosen.warranty && (
+                        <div>
+                            <dt className="text-muted-foreground">รับประกัน</dt>
+                            <dd>{chosen.warranty}</dd>
+                        </div>
+                    )}
+                </dl>
+            )}
+
+            {requiresUid && (
+                <div className="flex flex-col gap-2">
+                    <Label htmlFor={uidId}>UID ผู้เล่น</Label>
+                    <Input
+                        id={uidId}
+                        value={uid}
+                        onChange={(e) => setUid(e.target.value)}
+                        inputMode="numeric"
+                        autoComplete="off"
+                        placeholder="เช่น 123456789"
+                        aria-invalid={Boolean(error)}
+                    />
+                </div>
+            )}
+
+            <FieldError>{error}</FieldError>
+
+            <div className="sticky bottom-24 z-10 flex gap-2 rounded-full bg-background/90 p-1 backdrop-blur lg:static lg:bg-transparent lg:p-0">
+                <Button
+                    variant="soft"
+                    size="lg"
+                    className="flex-1"
+                    disabled={pending || !chosen}
+                    onClick={() => submit(false)}
+                >
+                    {added ? (
+                        <>
+                            <Check aria-hidden="true" />
+                            เพิ่มแล้ว
+                        </>
+                    ) : (
+                        "ใส่ตะกร้า"
+                    )}
+                </Button>
+                <Button size="lg" className="flex-1" disabled={pending || !chosen} onClick={() => submit(true)}>
+                    {pending && <Loader2 className="animate-spin" aria-hidden="true" />}
+                    {chosen?.sale_type === "preorder" && (chosen.available ?? 1) <= 0
+                        ? "สั่งพรีออเดอร์"
+                        : chosen?.sale_type === "made_to_order"
+                          ? "สั่งทำเลย"
+                          : "ซื้อเลย"}
+                </Button>
+            </div>
+            {chosen && chosen.sale_type !== "instant" && (
+                <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+                    {chosen.sale_type === "preorder"
+                        ? "สินค้าพรีออเดอร์: ชำระเงินเพื่อจองคิว ระบบส่งให้อัตโนมัติตามลำดับเมื่อของเข้า ดูสถานะได้ที่หน้าคำสั่งซื้อ"
+                        : "สินค้าสั่งทำ: ร้านเริ่มทำหลังชำระเงิน และส่งมอบผ่านหน้าคำสั่งซื้อเมื่อเสร็จ"}
+                </p>
+            )}
+            {!firstAvailable && <p className="text-sm text-muted-foreground">ทุกแพ็กเกจหมดชั่วคราว กรุณากลับมาใหม่ภายหลัง</p>}
+        </div>
+    );
+}

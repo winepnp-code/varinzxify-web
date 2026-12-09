@@ -1,0 +1,72 @@
+import "@/styles/globals.css";
+
+import type { Metadata, Viewport } from "next";
+import { Kanit, Prompt } from "next/font/google";
+import type { ReactNode } from "react";
+
+import { getSettings } from "@/lib/data";
+import { publicEnv } from "@/lib/env";
+import { publicImageUrl } from "@/lib/storage-url";
+import { normalizeTheme, themeCss } from "@/lib/theme";
+
+import { Providers } from "./providers";
+
+// ใช้เฉพาะ Prompt + Kanit ทั้งหน้าร้านและหลังบ้าน (ตัวบาง–ตัวหนา) — next/font โฮสต์เองและ preload ให้
+const prompt = Prompt({
+    subsets: ["thai", "latin"],
+    weight: ["300", "400", "500", "600", "700"],
+    variable: "--font-prompt",
+    display: "swap",
+});
+const kanit = Kanit({
+    subsets: ["thai", "latin"],
+    weight: ["300", "400", "500", "600", "700"],
+    variable: "--font-kanit",
+    display: "swap",
+});
+
+export async function generateMetadata(): Promise<Metadata> {
+    const s = await getSettings();
+    const title = `${s.store.name} — ${s.store.tagline}`;
+    const favicon = publicImageUrl(s.store.favicon_path);
+    return {
+        metadataBase: new URL(publicEnv.NEXT_PUBLIC_SITE_URL),
+        title: { default: title, template: `%s · ${s.store.name}` },
+        description: s.home_text.hero_subtitle,
+        applicationName: s.store.name,
+        ...(favicon ? { icons: { icon: favicon, apple: favicon } } : {}),
+        alternates: { canonical: "/" },
+        openGraph: {
+            type: "website",
+            locale: "th_TH",
+            siteName: s.store.name,
+            title,
+            description: s.home_text.hero_subtitle,
+            images: ["/og.png"],
+        },
+        twitter: { card: "summary_large_image" },
+        appleWebApp: { capable: true, title: s.store.name, statusBarStyle: "default" },
+    };
+}
+
+export async function generateViewport(): Promise<Viewport> {
+    const theme = normalizeTheme((await getSettings()).theme);
+    return { themeColor: theme.background, width: "device-width", initialScale: 1, viewportFit: "cover" };
+}
+
+/** ธีมสีจากหลังบ้าน: ฝังตัวแปร CSS ตั้งแต่ HTML แรก (ไม่มีจอกระพริบสีเดิม) */
+export default async function RootLayout({ children }: { children: ReactNode }) {
+    const theme = (await getSettings()).theme;
+    const dark = normalizeTheme(theme).mode === "dark";
+    return (
+        <html lang="th" className={`${prompt.variable} ${kanit.variable}${dark ? " dark" : ""}`}>
+            <head>
+                {/* ค่าสีผ่านการตรวจรูปแบบ #RRGGBB แล้ว (lib/theme.ts) */}
+                <style id="theme-vars" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
+            </head>
+            <body className="min-h-dvh">
+                <Providers>{children}</Providers>
+            </body>
+        </html>
+    );
+}
