@@ -5,6 +5,13 @@ const PROTECTED = ["/account", "/admin", "/rewards/redeem"];
 
 /** Next 16: proxy (เดิมชื่อ middleware) — รีเฟรช session ของ Supabase และกันหน้าที่ต้องล็อกอิน */
 export async function proxy(request: NextRequest) {
+    // code.<โดเมน> (เช่น code.varinzxify.com) หน้าแรก = หน้ารับรหัสยืนยันจากอีเมล (app/(main)/code)
+    // ต้องชี้ DNS ของ subdomain มาที่เว็บนี้ และเพิ่มโดเมนในโฮสต์ก่อน
+    if (request.nextUrl.pathname === "/" && (request.headers.get("host") ?? "").toLowerCase().startsWith("code.")) {
+        const to = request.nextUrl.clone();
+        to.pathname = "/code";
+        return NextResponse.rewrite(to);
+    }
     let response = NextResponse.next({ request });
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;

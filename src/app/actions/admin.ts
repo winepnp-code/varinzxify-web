@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { adminApi, gameTopupApi, taxApi } from "@/lib/api/endpoints";
+import { adminApi, gameTopupApi, mailCodeApi, taxApi } from "@/lib/api/endpoints";
 
 import { run } from "./result";
 
@@ -348,6 +348,31 @@ export async function unlockWepayConnection(confirm: string) {
 /** ทดสอบเชื่อมต่อ (เช็กยอดเงิน wePAY) */
 export async function testWepayConnection() {
     return run(() => gameTopupApi.testConnection());
+}
+/* ---------- กล่องอีเมลรับรหัส (บันทึกแล้วล็อก) → API /admin/mail-codes/inbox ---------- */
+export async function saveMailInbox(input: {
+    host: string;
+    port: number;
+    secure: boolean;
+    username: string;
+    password: string;
+    mailbox: string;
+}) {
+    return run(async () => {
+        const r = await mailCodeApi.saveInbox(input);
+        revalidatePath("/admin/mail-codes");
+        return r;
+    });
+}
+export async function unlockMailInbox(confirm: string) {
+    return run(async () => {
+        const r = await mailCodeApi.unlockInbox(confirm);
+        revalidatePath("/admin/mail-codes");
+        return r;
+    });
+}
+export async function testMailInbox() {
+    return run(() => mailCodeApi.testInbox());
 }
 export async function importStructuredStock(
     variantId: string,

@@ -39,6 +39,11 @@ export declare const LIMITS: {
         readonly limit: 10;
         readonly windowSeconds: 300;
     };
+    /** ค้นรหัสยืนยันจากอีเมล (/code) — ทุกครั้งต่อ IMAP ของร้าน + กันสุ่มเดาอีเมล */
+    readonly mailcode: {
+        readonly limit: 6;
+        readonly windowSeconds: 60;
+    };
 };
 /**
  * Sliding window ด้วย sorted set: เก็บ timestamp ของแต่ละคำขอในหน้าต่างเวลา

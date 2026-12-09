@@ -18,7 +18,8 @@ const LINKS = [
 
 /** Section 15: Contact & Footer — ข้อมูลติดต่อแก้ได้จากหลังบ้าน (store_settings.contact) */
 export async function SiteFooter() {
-    const { store, contact, features } = await getSettings();
+    const { store, contact, features, mail_codes } = await getSettings();
+    // ลิงก์ "รับรหัสยืนยัน" (/code) แสดงเมื่อแอดมินเปิด /admin/settings/mail_codes
     return (
         <footer className="mt-16 border-t border-border bg-card pb-28 pt-12 lg:pb-12">
             <div className="container-page grid gap-10 md:grid-cols-[1.2fr_1fr_1fr]">
@@ -28,7 +29,9 @@ export async function SiteFooter() {
                     {contact.hours && <p className="text-sm text-muted-foreground">เวลาทำการ {contact.hours}</p>}
                 </div>
                 <nav aria-label="ลิงก์ช่วยเหลือ" className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-1">
-                    {LINKS.filter((l) => !routeOff(features, l.href)).map((l) => (
+                    {[...(mail_codes?.enabled ? [{ href: "/code", label: "รับรหัสยืนยันจากอีเมล" }] : []), ...LINKS]
+                        .filter((l) => !routeOff(features, l.href))
+                        .map((l) => (
                         <Link key={l.href} href={l.href} className="text-muted-foreground hover:text-foreground">
                             {l.label}
                         </Link>

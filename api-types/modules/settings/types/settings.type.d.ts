@@ -141,6 +141,13 @@ export interface StoreSettings {
         hero_title: string;
         hero_subtitle: string;
     };
+    /** รับรหัสยืนยันจากอีเมล → modules/mail-codes (แถวเก่าอาจยังไม่มี) */
+    mail_codes?: {
+        enabled: boolean;
+        public_access: boolean;
+        window_minutes: number;
+        email_domains: string;
+    } & Record<string, boolean | number | string>;
 }
 /** ค่าที่ไม่เปิดเผยหน้าร้าน (แก้ได้เฉพาะหลังบ้าน) */
 export interface PrivateSettings {

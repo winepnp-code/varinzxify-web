@@ -286,6 +286,18 @@ export declare const settingSchemas: {
         markup_percent: z.ZodDefault<z.ZodNumber>;
         review_after_minutes: z.ZodDefault<z.ZodNumber>;
     }, z.core.$strip>;
+    readonly mail_codes: z.ZodObject<{
+        enabled: z.ZodDefault<z.ZodBoolean>;
+        public_access: z.ZodDefault<z.ZodBoolean>;
+        window_minutes: z.ZodDefault<z.ZodNumber>;
+        email_domains: z.ZodDefault<z.ZodString>;
+        netflix: z.ZodDefault<z.ZodBoolean>;
+        disney_plus: z.ZodDefault<z.ZodBoolean>;
+        trueid: z.ZodDefault<z.ZodBoolean>;
+        chatgpt: z.ZodDefault<z.ZodBoolean>;
+        hbo_max: z.ZodDefault<z.ZodBoolean>;
+        prime_video: z.ZodDefault<z.ZodBoolean>;
+    }, z.core.$strip>;
 };
 export declare const sectionsUpdate: z.ZodArray<z.ZodObject<{
     key: z.ZodEnum<{

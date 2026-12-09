@@ -21,6 +21,7 @@ import type { couponService } from "@api/modules/coupons";
 import type { inventoryService } from "@api/modules/inventory";
 import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
 import type { gameTopupService, wepayConnection } from "@api/modules/game-topup";
+import type { mailCodeService } from "@api/modules/mail-codes";
 import type { taxService } from "@api/modules/invoices";
 import type { membershipService } from "@api/modules/memberships";
 import type { notificationService } from "@api/modules/notifications";
@@ -159,6 +160,21 @@ export const gameTopupApi = {
     unlockConnection: (confirm: string) =>
         api.post<R<typeof wepayConnection.unlock>>("/admin/game-topup/connection/unlock", { confirm }),
     testConnection: () => api.post<R<typeof wepayConnection.test>>("/admin/game-topup/connection/test", {}),
+};
+
+/**
+ * รับรหัสยืนยันจากอีเมล → API varinzxify-api/src/modules/mail-codes (README.md)
+ * หน้าร้าน /code (code.<โดเมน>) · หลังบ้าน /admin/mail-codes
+ */
+export const mailCodeApi = {
+    config: () => api.get<R<typeof mailCodeService.config>>("/mail-codes"),
+    lookup: (input: { service: string; email: string }) => api.post<R<typeof mailCodeService.lookup>>("/mail-codes/lookup", input),
+    /* หลังบ้าน */
+    inbox: () => api.get<R<typeof mailCodeService.inboxStatus>>("/admin/mail-codes/inbox"),
+    saveInbox: (input: unknown) => api.put<R<typeof mailCodeService.saveInbox>>("/admin/mail-codes/inbox", input),
+    unlockInbox: (confirm: string) => api.post<R<typeof mailCodeService.unlockInbox>>("/admin/mail-codes/inbox/unlock", { confirm }),
+    testInbox: () => api.post<R<typeof mailCodeService.testInbox>>("/admin/mail-codes/inbox/test", {}),
+    lookups: () => api.get<R<typeof mailCodeService.lookups>>("/admin/mail-codes/lookups"),
 };
 
 /* ---------- back office ---------- */

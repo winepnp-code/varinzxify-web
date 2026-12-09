@@ -43,6 +43,8 @@ export const ADMIN_MENU: {
             // เติมเกมผ่าน wePAY: เชื่อมต่อ/ยอดเงิน/นำเข้าเกม (app/admin/game-topup) + คิวงาน (app/admin/game-delivery)
             { href: "/admin/game-topup", icon: "gamepad-2", label: "เติมเกม (wePAY)", permission: "orders.manage" },
             { href: "/admin/game-delivery", icon: "gamepad-2", label: "คิวเติมเกม", permission: "orders.manage", count: ["game_review"] },
+            // รับรหัสยืนยันจากอีเมล: กล่องอีเมล (ล็อก) + ประวัติค้น (app/admin/mail-codes) · หน้าร้าน /code
+            { href: "/admin/mail-codes", icon: "mail", label: "รับรหัสยืนยัน (อีเมล)", permission: "orders.manage" },
             {
                 href: "/admin/payments",
                 icon: "credit-card",

@@ -15,7 +15,7 @@ export const SETTING_GROUPS = {
         "home_text",
         "legal",
     ],
-    system: ["slip_verify", "tax", "game_topup", "star_rules"],
+    system: ["slip_verify", "tax", "game_topup", "mail_codes", "star_rules"],
 } as const;
 
 export const SETTING_META: Record<
@@ -158,9 +158,25 @@ export const SETTING_META: Record<
         },
         long: ["seller_address"],
     },
+    mail_codes: {
+        title: "รับรหัสยืนยันจากอีเมล",
+        hint: "หน้าร้าน /code (หรือ code.<โดเมน>) · ตั้งกล่องอีเมลที่ /admin/mail-codes · ปิด \"เปิดให้ทุกคน\" = เฉพาะลูกค้าที่ซื้อบัญชีอีเมลนั้น (ปลอดภัยกว่า)",
+        fields: {
+            enabled: "เปิดหน้ารับรหัส",
+            public_access: "เปิดให้ทุกคนค้นได้โดยไม่ต้องเข้าสู่ระบบ",
+            window_minutes: "แสดงเฉพาะอีเมลภายใน (นาที)",
+            email_domains: "ตอนเปิดให้ทุกคน: จำกัดโดเมนอีเมล (คั่นด้วย , เช่น varinzxify.com)",
+            netflix: "Netflix",
+            disney_plus: "Disney+",
+            trueid: "TrueID",
+            chatgpt: "ChatGPT",
+            hbo_max: "HBO Max",
+            prime_video: "Prime Video",
+        },
+    },
     game_topup: {
         title: "เติมเกม (wePAY)",
-        hint: "เปิดขายจริงได้เมื่อตั้ง WEPAY_USERNAME / WEPAY_PASSWORD / WEPAY_CALLBACK_SECRET ในเซิร์ฟเวอร์ API แล้ว · นำเข้าเกมที่ /admin/game-topup · ไม่แสดงหน้าร้าน",
+        hint: "เปิดขายจริงได้เมื่อตั้งการเชื่อมต่อ wePAY ที่ /admin/game-topup แล้ว (บันทึกแล้วล็อก) · นำเข้าเกมที่หน้าเดียวกัน · ไม่แสดงหน้าร้าน",
         fields: {
             enabled: "เปิดขายเติมเกมจริง",
             markup_percent: "% กำไรจากราคาทุน (ใช้ตอนนำเข้า/อัปเดตเกม)",

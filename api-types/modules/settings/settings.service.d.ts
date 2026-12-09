@@ -160,6 +160,17 @@ export declare const settingsService: {
         enabled: boolean;
         markup_percent: number;
         review_after_minutes: number;
+    } | {
+        enabled: boolean;
+        public_access: boolean;
+        window_minutes: number;
+        email_domains: string;
+        netflix: boolean;
+        disney_plus: boolean;
+        trueid: boolean;
+        chatgpt: boolean;
+        hbo_max: boolean;
+        prime_video: boolean;
     }>;
     updateSections(actor: Actor | null, input: unknown): Promise<{
         key: "activity_timeline" | "announcement" | "best_sellers" | "clearance" | "contact_footer" | "faq" | "featured" | "header" | "hero" | "live_ticker" | "mobile_nav" | "new_arrivals" | "popular_categories" | "promo_banner" | "quick_actions" | "reviews" | "shop_stats" | "special_offers" | "star_rewards" | "vip_membership";

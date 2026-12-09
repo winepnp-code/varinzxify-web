@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { shopApi } from "@/lib/api/endpoints";
+import { mailCodeApi, shopApi } from "@/lib/api/endpoints";
 import { ensureCartToken } from "@/lib/cart-owner";
 import { demoMode, getActivity } from "@/lib/data";
 
@@ -107,4 +107,9 @@ export async function submitReview(input: unknown) {
 /** แถบวิ่งหน้าร้านดึงไทม์ไลน์ใหม่ทุก ~20 วินาที */
 export async function fetchActivity(limit = 20) {
     return getActivity(limit);
+}
+
+/** ค้นรหัส/ลิงก์ยืนยันล่าสุดจากอีเมลของร้าน (หน้า /code) → API POST /mail-codes/lookup (จำกัด 6 ครั้ง/นาที) */
+export async function lookupMailCode(input: { service: string; email: string }) {
+    return run(() => mailCodeApi.lookup(input));
 }
