@@ -6,6 +6,7 @@ import type { HomeSectionKey } from "@/lib/validators/access";
 import { ActivityTimelineSection, ShopStatsSection } from "./activity-sections";
 import {
     AnnouncementSection,
+    ClearanceSection,
     FaqSection,
     HeroSection,
     PopularCategoriesSection,
@@ -31,6 +32,8 @@ export const HOME_REGISTRY: Partial<Record<HomeSectionKey, ComponentType>> = {
     best_sellers: () => <ShelfSection shelf="bestSellers" />,
     new_arrivals: () => <ShelfSection shelf="newArrivals" />,
     special_offers: () => <ShelfSection shelf="specialOffers" />,
+    // ของค้างสต๊อกที่ระบบดันขาย (sections.tsx → ClearanceSection)
+    clearance: ClearanceSection,
     vip_membership: VipMembershipSection,
     star_rewards: StarRewardsSection,
     reviews: ReviewsSection,

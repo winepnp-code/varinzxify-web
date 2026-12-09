@@ -178,6 +178,29 @@ export async function ShelfSection({ shelf }: { shelf: keyof typeof SHELVES }) {
     );
 }
 
+/**
+ * ของพร้อมส่ง จัดเต็ม: สินค้าค้างสต๊อกที่ระบบดันขาย (ค้างมากสุดขึ้นก่อน + ราคาลดอัตโนมัติแล้ว)
+ * ข้อมูล ← api /storefront/home (clearance) ← products/clearance.ts · หัวข้อ/ป้ายแอดมินตั้งที่ /admin/settings/stock_push
+ * ไม่มีของค้าง หรือแอดมินปิดระบบ = ไม่แสดง
+ */
+export async function ClearanceSection() {
+    const [{ clearance }, settings] = await Promise.all([getHomeShelves(), getSettings()]);
+    if (!clearance?.length) return null;
+    const push = settings.stock_push;
+    return (
+        <section className="container-page section-gap">
+            <Reveal className="rounded-4xl bg-linear-to-br from-primary/12 via-pastel-peach/60 to-accent/12 p-4 ring-1 ring-primary/15 sm:p-6">
+                <SectionHeading
+                    title={push?.title || "ของพร้อมส่ง จัดเต็ม"}
+                    subtitle={push?.subtitle || undefined}
+                    href="/promotions"
+                />
+                <ProductGrid products={clearance} />
+            </Reveal>
+        </section>
+    );
+}
+
 /** 11 VIP Membership */
 export async function VipMembershipSection() {
     const { plans } = await getContent();

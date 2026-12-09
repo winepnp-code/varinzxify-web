@@ -28,6 +28,7 @@ const LABELS: Record<string, string> = {
     live_ticker: "แถบวิ่ง LIVE (คนซื้อ/สินค้าใหม่) ใต้ Header",
     shop_stats: "ตัวเลขสถิติร้าน (นับขึ้น)",
     activity_timeline: "ไทม์ไลน์ร้าน",
+    clearance: "ของพร้อมส่ง จัดเต็ม (ดันขายของค้างสต๊อก)",
 };
 
 type Row = { key: string; enabled: boolean; sort: number };

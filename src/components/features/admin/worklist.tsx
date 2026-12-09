@@ -20,7 +20,7 @@ const ACCENT: Record<WorkSection["key"], string> = {
     made_to_order: "bg-pastel-lavender",
     preorder: "bg-pastel-pink",
     low_stock: "bg-pastel-peach",
-    stuck_stock: "bg-muted",
+    stuck_stock: "bg-pastel-lavender",
     best_sellers: "bg-pastel-mint",
 };
 
@@ -34,7 +34,8 @@ const ago = (iso: string | null) => {
 
 /** แถบสรุปตัวเลข กดแล้วเลื่อนไปหมวดนั้น */
 export function WorkSummary({ sections }: { sections: WorkSection[] }) {
-    const shown = sections.filter((s) => s.key !== "best_sellers" && s.key !== "stuck_stock");
+    // ของค้างสต๊อกแสดงในแถบสรุปด้วย (แจ้งเตือนหลังบ้าน ← api worklist.service)
+    const shown = sections.filter((s) => s.key !== "best_sellers");
     return (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {shown.map((s) => (
@@ -110,7 +111,11 @@ export function Worklist({ sections }: { sections: WorkSection[] }) {
                         {s.items.length === 0 ? (
                             <p className="flex items-center gap-2 px-4 py-5 text-sm text-muted-foreground">
                                 <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
-                                {s.key === "best_sellers" ? "ยังไม่มียอดขายใน 7 วัน" : "ไม่มีงานค้าง"}
+                                {s.key === "best_sellers"
+                                    ? "ยังไม่มียอดขายใน 7 วัน"
+                                    : s.key === "stuck_stock"
+                                      ? "ไม่มีของค้างสต๊อก"
+                                      : "ไม่มีงานค้าง"}
                             </p>
                         ) : (
                             <ul className="divide-y divide-border">

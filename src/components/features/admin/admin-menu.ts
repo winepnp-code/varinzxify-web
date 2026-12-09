@@ -25,6 +25,14 @@ export const ADMIN_MENU: {
                 permission: "inventory.manage",
                 count: ["low_stock"],
             },
+            // ของค้างสต๊อก (เติมแล้วขายไม่หมดภายในเที่ยงคืน) → ตั้งค่าดันขาย/ลดราคาอัตโนมัติ
+            {
+                href: "/admin/settings/stock_push",
+                icon: "tag",
+                label: "ดันขายของค้างสต๊อก",
+                permission: "settings.manage",
+                count: ["stuck_stock"],
+            },
             {
                 href: "/admin/orders",
                 icon: "receipt",

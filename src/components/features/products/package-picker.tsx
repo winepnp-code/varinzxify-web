@@ -25,6 +25,8 @@ interface VariantOption {
     sale_type: "instant" | "preorder" | "made_to_order";
     lead_days_min: number | null;
     lead_days_max: number | null;
+    /** ป้ายของค้างสต๊อกที่ระบบดันขาย (ข้อความจากแอดมิน) / null = ไม่ใช่ */
+    clearance_badge?: string | null;
 }
 
 /** "1–3 วัน" / "7 วัน" */
@@ -119,6 +121,11 @@ export default function PackagePicker({
                                 </span>
                                 {v.account_type && (
                                     <span className="text-xs text-muted-foreground">{v.account_type}</span>
+                                )}
+                                {v.clearance_badge && (
+                                    <span className="w-fit rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+                                        ⚡ {v.clearance_badge}
+                                    </span>
                                 )}
                                 {v.sale_type === "preorder" && (
                                     <span className="w-fit rounded-full bg-pastel-lavender px-2 py-0.5 text-xs font-medium text-accent-foreground">

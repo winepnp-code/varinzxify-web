@@ -43,6 +43,8 @@ export const getHomeShelves = cache(() =>
               bestSellers: demoProducts,
               newArrivals: [...demoProducts].reverse(),
               specialOffers: demoProducts.filter((p) => p.original_price_satang),
+              // ของค้างสต๊อกที่ระบบดันขาย (โหมดตัวอย่าง: สมมติ 4 ชิ้นแรก)
+              clearance: demoProducts.slice(0, 4).map((p) => ({ ...p, clearance_badge: "พร้อมส่งทันที" })),
           })
         : storefrontApi.home(),
 );

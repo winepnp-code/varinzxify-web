@@ -10,6 +10,7 @@ export const SETTING_GROUPS = {
         "contact",
         "payment_info",
         "product_display",
+        "stock_push",
         "home_text",
         "legal",
     ],
@@ -80,6 +81,20 @@ export const SETTING_META: Record<
             default_sort: "เรียงเริ่มต้น",
         },
         options: { default_sort: ["popular", "newest", "price_asc", "price_desc", "rating"] },
+    },
+    // ดันสินค้าค้างสต๊อก → ฐานข้อมูล clearance_list() (varinzxify-api/supabase/migrations/20261213000100_clearance.sql)
+    stock_push: {
+        title: "ดันขายสินค้าค้างสต๊อก",
+        hint: "ของที่เติมแล้วขายไม่หมดภายในเที่ยงคืนวันนั้น = ค้างสต๊อก → แจ้งใน Dashboard + ขึ้นแนะนำหน้าแรก ติดป้าย และลดราคาให้อัตโนมัติ (ไม่ต่ำกว่าต้นทุน) · ขายหมดหรือเหลือน้อยกว่าขั้นต่ำ = กลับราคาปกติเอง",
+        fields: {
+            enabled: "เปิดดันขายหน้าร้าน (ปิด = แจ้งเตือนหลังบ้านอย่างเดียว)",
+            min_units: "ค้างกี่ชิ้นขึ้นไปถึงนับว่าค้างสต๊อก",
+            discount_percent: "ลดราคาอัตโนมัติ (%) · 0 = ไม่ลด แค่แนะนำ",
+            title: "หัวข้อ Section หน้าแรก",
+            subtitle: "ข้อความรอง Section",
+            badge: "ป้ายบนการ์ดสินค้า",
+            max_items: "แสดงกี่สินค้าใน Section (4–24)",
+        },
     },
     maintenance: {
         title: "ปิดปรับปรุงร้าน / งดรับออเดอร์",

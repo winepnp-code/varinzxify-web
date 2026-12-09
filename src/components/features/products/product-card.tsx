@@ -54,6 +54,12 @@ export function ProductCard({ product, priority = false }: { product: ProductLis
                     {isNew && !hot && <Badge tone="mint">✨ ใหม่</Badge>}
                     {product.sale_badge === "preorder" && <Badge tone="lavender">พรีออเดอร์</Badge>}
                     {product.sale_badge === "made_to_order" && <Badge tone="lavender">สั่งทำ</Badge>}
+                    {/* ของค้างสต๊อกที่ระบบดันขาย: ข้อความแอดมินตั้ง (api products/clearance.ts) */}
+                    {product.clearance_badge && (
+                        <Badge className="bg-primary text-primary-foreground shadow-sm">
+                            ⚡ {product.clearance_badge}
+                        </Badge>
+                    )}
                 </span>
                 {product.status === "out_of_stock" && (
                     <Badge tone="neutral" className="absolute right-2 top-2">

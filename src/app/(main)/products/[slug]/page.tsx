@@ -122,6 +122,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                         lead_days_min: v.lead_days_min ?? null,
                         lead_days_max: v.lead_days_max ?? null,
                         available: v.available,
+                        // ของค้างสต๊อกที่ระบบดันขาย (ราคาลดแล้วใน sale_price ← api products/clearance.ts)
+                        clearance_badge: v.clearance ? (product.clearance_badge ?? null) : null,
                     }))}
                 />
 
