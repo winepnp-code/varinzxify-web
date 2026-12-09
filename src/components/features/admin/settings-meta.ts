@@ -5,6 +5,7 @@ export const SETTING_GROUPS = {
         "features",
         "maintenance",
         "theme",
+        "ui",
         "effects",
         "contact",
         "payment_info",
@@ -40,6 +41,11 @@ export const SETTING_META: Record<
     theme: {
         title: "สีและธีม",
         hint: "เลือกชุดสีสำเร็จรูป 8 แบบ หรือกำหนดสีเอง (สว่าง/มืด) · มีตัวอย่างก่อนบันทึก",
+        fields: {},
+    },
+    ui: {
+        title: "หน้าตา & การเคลื่อนไหว",
+        hint: "เลือกตัวโหลด 20 แบบ ตำแหน่งการแจ้งเตือน ความนุ่มของแอนิเมชัน · สีตามธีมอัตโนมัติ · ลองก่อนบันทึก",
         fields: {},
     },
     effects: {

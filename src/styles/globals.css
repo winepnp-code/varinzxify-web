@@ -7,6 +7,8 @@
 @import "tw-animate-css";
 /* ตัวโหลด 20 แบบ + Skeleton (สีตามธีม) */
 @import "../components/ui/loaders/loaders.css";
+/* Overlay: Toast / Modal / Drawer / Bottom Sheet / Popover / Tooltip */
+@import "../components/ui/overlay/overlay.css";
 
 /* สแกนคลาสทั้งแอป (src/) */
 @source "../";
@@ -99,8 +101,13 @@
         @apply font-display tracking-tight text-balance;
         font-weight: 500;
     }
+    /*
+     * ผู้ใช้ตั้ง "ลดการเคลื่อนไหว": ตัดแอนิเมชันทุกตัวให้จบทันที
+     * ยกเว้น .vz-ld (ตัวโหลด → เปลี่ยนเป็นจางเข้าออกเบาๆ เอง) และ .vz-toast-timer (นาฬิกาปิด toast ต้องใช้เวลาจริง)
+     * ดู loaders.css / overlay.css
+     */
     @media (prefers-reduced-motion: reduce) {
-        *,
+        *:not(.vz-ld, .vz-toast-timer),
         *::before,
         *::after {
             animation-duration: 0.01ms !important;

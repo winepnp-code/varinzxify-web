@@ -13,6 +13,9 @@
  *   --ld-value  เปอร์เซ็นต์ (เฉพาะแบบที่รองรับ value)
  */
 
+/* อยู่ในชั้น components: คลาส Tailwind (เช่น fixed, size-*) จึงเขียนทับได้ */
+@layer components {
+
 .vz-ld {
     --ld-s: 2.5rem;
     --ld-a: var(--primary);
@@ -804,4 +807,5 @@ html[data-motion="off"] .vz-ld-bar > i {
 }
 html[data-motion="off"] .vz-ld-battery:not([data-value]) > i {
     width: calc((100% - var(--ld-s) * 0.12) * 0.6);
+}
 }

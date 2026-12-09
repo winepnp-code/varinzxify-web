@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { ConfirmHost, Toaster, TooltipProvider } from "@/components/ui/overlay";
 import { UiProvider } from "@/components/ui/ui-provider";
 import type { UiSettings } from "@/lib/ui-settings";
 
@@ -40,7 +41,12 @@ export function Providers({ children, ui }: { children: ReactNode; ui: UiSetting
                             : { type: "spring", stiffness: 260, damping: 30 }
                     }
                 >
-                    {children}
+                    <TooltipProvider>
+                        {children}
+                        {/* ตัวแสดง toast() และ confirm() ทั้งเว็บ (ดู components/ui/overlay) */}
+                        <Toaster />
+                        <ConfirmHost />
+                    </TooltipProvider>
                 </MotionConfig>
             </UiProvider>
         </QueryClientProvider>

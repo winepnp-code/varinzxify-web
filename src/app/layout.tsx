@@ -68,6 +68,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             className={`${prompt.variable} ${kanit.variable}${dark ? " dark" : ""}`}
             // data-motion: CSS ใช้ปรับความเร็ว/ปิดแอนิเมชัน (loaders.css, overlay)
             data-motion={ui.motion}
+            // data-blur: ปิดเบลอกระจกของ overlay ได้จากหลังบ้าน (overlay.css)
+            data-blur={ui.overlay_blur ? "on" : "off"}
         >
             <head>
                 {/* ค่าสีผ่านการตรวจรูปแบบ #RRGGBB แล้ว (lib/theme.ts) */}
