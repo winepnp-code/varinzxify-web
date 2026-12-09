@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
+
+import PremiumBuy, { type PremiumInfo } from "./premium-buy";
 import { cn } from "@/lib/utils";
 import { formatTHB, playerUidSchema } from "@/lib/validators";
 
@@ -48,11 +50,18 @@ export default function PackagePicker({
     requiresUid,
     productSlug,
     showStock,
+    premium = [],
+    balance = null,
+    loggedIn = false,
 }: {
     variants: VariantOption[];
     requiresUid: boolean;
     productSlug: string;
     showStock: boolean;
+    /** แพ็กเกจแบบพรีเมียม (ซื้อทันทีด้วยยอดเงิน ไม่ผ่านตะกร้า) ← API /premium/products/:id */
+    premium?: PremiumInfo[];
+    balance?: number | null;
+    loggedIn?: boolean;
 }) {
     const router = useRouter();
     const uidId = useId();
@@ -65,6 +74,7 @@ export default function PackagePicker({
     const [pending, start] = useTransition();
     const chosen = variants.find((v) => v.id === selected);
     const needsUid = requiresUid || chosen?.delivery_mode === "provider";
+    const premiumInfo = premium.find((p) => p.variant_id === chosen?.id);
 
     function submit(goCheckout: boolean) {
         setError(null);
@@ -216,63 +226,82 @@ export default function PackagePicker({
                 </dl>
             )}
 
-            {chosen?.delivery_login_required && (
-                <p className="text-sm text-muted-foreground">เข้าสู่ระบบก่อนสั่งซื้อเพื่อรับสินค้าในประวัติคำสั่งซื้อ</p>
-            )}
-            {chosen?.provider_requires_server && (
-                <label className="flex flex-col gap-1 text-sm">
-                    เซิร์ฟเวอร์ผู้เล่น
-                    <Input value={server} maxLength={60} onChange={(e) => setServer(e.target.value)} />
-                </label>
-            )}
-            {needsUid && (
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor={uidId}>UID ผู้เล่น</Label>
-                    <Input
-                        id={uidId}
-                        value={uid}
-                        onChange={(e) => setUid(e.target.value)}
-                        inputMode="numeric"
-                        autoComplete="off"
-                        placeholder="เช่น 123456789"
-                        aria-invalid={Boolean(error)}
-                    />
-                </div>
-            )}
-
-            <FieldError>{error}</FieldError>
-
-            <div className="sticky bottom-24 z-10 flex gap-2 rounded-full bg-background/90 p-1 backdrop-blur lg:static lg:bg-transparent lg:p-0">
-                <Button
-                    variant="soft"
-                    size="lg"
-                    className="flex-1"
-                    disabled={pending || !chosen}
-                    onClick={() => submit(false)}
-                >
-                    {added ? (
-                        <>
-                            <Check aria-hidden="true" />
-                            เพิ่มแล้ว
-                        </>
-                    ) : (
-                        "ใส่ตะกร้า"
+            {premiumInfo && chosen ? (
+                <PremiumBuy
+                    key={premiumInfo.variant_id}
+                    info={premiumInfo}
+                    unitPrice={chosen.sale_price_satang}
+                    balance={balance}
+                    loggedIn={loggedIn}
+                    productSlug={productSlug}
+                />
+            ) : (
+                <>
+                    {chosen?.delivery_login_required && (
+                        <p className="text-sm text-muted-foreground">เข้าสู่ระบบก่อนสั่งซื้อเพื่อรับสินค้าในประวัติคำสั่งซื้อ</p>
                     )}
-                </Button>
-                <Button size="lg" className="flex-1" loading={pending} disabled={!chosen} onClick={() => submit(true)}>
-                    {chosen?.sale_type === "preorder" && (chosen.available ?? 1) <= 0
-                        ? "สั่งพรีออเดอร์"
-                        : chosen?.sale_type === "made_to_order"
-                          ? "สั่งทำเลย"
-                          : "ซื้อเลย"}
-                </Button>
-            </div>
-            {chosen && chosen.sale_type !== "instant" && (
-                <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
-                    {chosen.sale_type === "preorder"
-                        ? "สินค้าพรีออเดอร์: ชำระเงินเพื่อจองคิว ระบบส่งให้อัตโนมัติตามลำดับเมื่อของเข้า ดูสถานะได้ที่หน้าคำสั่งซื้อ"
-                        : "สินค้าสั่งทำ: ร้านเริ่มทำหลังชำระเงิน และส่งมอบผ่านหน้าคำสั่งซื้อเมื่อเสร็จ"}
-                </p>
+                    {chosen?.provider_requires_server && (
+                        <label className="flex flex-col gap-1 text-sm">
+                            เซิร์ฟเวอร์ผู้เล่น
+                            <Input value={server} maxLength={60} onChange={(e) => setServer(e.target.value)} />
+                        </label>
+                    )}
+                    {needsUid && (
+                        <div className="flex flex-col gap-2">
+                            <Label htmlFor={uidId}>UID ผู้เล่น</Label>
+                            <Input
+                                id={uidId}
+                                value={uid}
+                                onChange={(e) => setUid(e.target.value)}
+                                inputMode="numeric"
+                                autoComplete="off"
+                                placeholder="เช่น 123456789"
+                                aria-invalid={Boolean(error)}
+                            />
+                        </div>
+                    )}
+
+                    <FieldError>{error}</FieldError>
+
+                    <div className="sticky bottom-24 z-10 flex gap-2 rounded-full bg-background/90 p-1 backdrop-blur lg:static lg:bg-transparent lg:p-0">
+                        <Button
+                            variant="soft"
+                            size="lg"
+                            className="flex-1"
+                            disabled={pending || !chosen}
+                            onClick={() => submit(false)}
+                        >
+                            {added ? (
+                                <>
+                                    <Check aria-hidden="true" />
+                                    เพิ่มแล้ว
+                                </>
+                            ) : (
+                                "ใส่ตะกร้า"
+                            )}
+                        </Button>
+                        <Button
+                            size="lg"
+                            className="flex-1"
+                            loading={pending}
+                            disabled={!chosen}
+                            onClick={() => submit(true)}
+                        >
+                            {chosen?.sale_type === "preorder" && (chosen.available ?? 1) <= 0
+                                ? "สั่งพรีออเดอร์"
+                                : chosen?.sale_type === "made_to_order"
+                                  ? "สั่งทำเลย"
+                                  : "ซื้อเลย"}
+                        </Button>
+                    </div>
+                    {chosen && chosen.sale_type !== "instant" && (
+                        <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+                            {chosen.sale_type === "preorder"
+                                ? "สินค้าพรีออเดอร์: ชำระเงินเพื่อจองคิว ระบบส่งให้อัตโนมัติตามลำดับเมื่อของเข้า ดูสถานะได้ที่หน้าคำสั่งซื้อ"
+                                : "สินค้าสั่งทำ: ร้านเริ่มทำหลังชำระเงิน และส่งมอบผ่านหน้าคำสั่งซื้อเมื่อเสร็จ"}
+                        </p>
+                    )}
+                </>
             )}
             {!firstAvailable && <p className="text-sm text-muted-foreground">ยังไม่มีแพ็กเกจพร้อมสั่งซื้อ</p>}
         </div>

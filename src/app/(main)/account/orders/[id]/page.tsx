@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { ORDER_STATUS } from "@/components/features/account/order-list";
+import PremiumDelivery from "@/components/features/account/premium-delivery";
 import RevealDelivery from "@/components/features/account/reveal-delivery";
 import ReviewForm from "@/components/features/account/review-form";
 import AutoRefresh from "@/components/features/admin/auto-refresh";
@@ -21,6 +22,8 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     const order = await accountApi.order(id).catch(() => null);
     if (!order) notFound();
     const s = ORDER_STATUS[order.status] ?? { label: order.status, tone: "neutral" as const };
+    // แพ็กเกจแอปพรีเมียม: การ์ดรับสินค้ารวมทั้งออเดอร์ (คัดลอกรายช่อง/ชิ้น/ที่เลือก/ทั้งรอบ) → premium-delivery.tsx
+    const premium = order.items.some((i) => i.variant.form_template_id && i.delivered_at);
 
     return (
         <div className="flex flex-col gap-6">
@@ -41,6 +44,12 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                     ชำระเงิน
                 </Link>
             )}
+            {premium && (
+                <section aria-label="ข้อมูลการใช้งาน" className="flex flex-col gap-2">
+                    <h2 className="text-lg">ข้อมูลการใช้งาน</h2>
+                    <PremiumDelivery orderId={order.id} />
+                </section>
+            )}
             <ul className="flex flex-col gap-3">
                 {order.items.map((i) => (
                     <li key={i.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
@@ -55,7 +64,9 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                             <p className="text-sm text-muted-foreground">UID / เบอร์ {i.player_uid}</p>
                         )}
                         {i.player_server && <p className="text-sm text-muted-foreground">เซิร์ฟเวอร์ {i.player_server}</p>}
-                        {i.delivery_mode_snapshot === "provider" && i.player_uid === "CARD" && i.delivered_at ? (
+                        {i.variant.form_template_id && i.delivered_at ? (
+                            <p className="text-sm text-muted-foreground">ส่งมอบแล้ว · ดูข้อมูลการใช้งานด้านบน</p>
+                        ) : i.delivery_mode_snapshot === "provider" && i.player_uid === "CARD" && i.delivered_at ? (
                             // รหัสบัตรจาก wePAY ถูกเข้ารหัสเก็บใน inventory → เปิดดูผ่าน API /order-items/:id/delivery (เจ้าของเท่านั้น)
                             <RevealDelivery orderItemId={i.id} />
                         ) : i.delivery_mode_snapshot === "provider" ? (

@@ -17,6 +17,10 @@ export declare const jobs: {
     readonly 'release-expired': () => Promise<{
         released: number;
     }>;
+    /** หน่วยสต๊อกแอปพรีเมียมในชุดที่เลยวันหมดอายุ → หมดอายุ — ทุก 15 นาที (modules/premium) */
+    readonly 'premium-expire': () => Promise<{
+        expired: number;
+    }>;
     /** ตัดดาวหมดอายุ — วันละครั้ง */
     readonly 'expire-stars': () => Promise<{
         expired: number;

@@ -1,0 +1,281 @@
+import { type Actor } from '../../common/guards/actor.guard';
+type Variant = {
+    id: string;
+    name: string;
+    product_id: string;
+    form_template_id: string | null;
+    rule_set_ids: string[];
+    expiry_mode: 'none' | 'fixed' | 'from_paid';
+    claim_days: number | null;
+    duration_days: number | null;
+    delivery_mode: string;
+    sale_type: string;
+};
+type Rule = {
+    id: string;
+    title: string;
+    body: string;
+    phase: 'before' | 'after' | 'both';
+    version: number;
+    active: boolean;
+};
+export declare const premiumService: {
+    templates(actor: Actor | null): Promise<{
+        fields: any;
+        id: any;
+        name: any;
+        updated_at: any;
+    }[]>;
+    saveTemplate(actor: Actor | null, input: unknown, id?: string): Promise<null>;
+    deleteTemplate(actor: Actor | null, id: string): Promise<{
+        ok: boolean;
+    }>;
+    /** GET /admin/premium/variants — รายการแพ็กเกจทั้งหมด (ไว้เลือกในหน้าหลังบ้าน) + สต๊อกพร้อมขาย */
+    variants(actor: Actor | null): Promise<{
+        id: string;
+        name: string;
+        product_id: string;
+        product_name: string;
+        delivery_mode: string;
+        sale_type: string;
+        premium: boolean;
+        price_satang: number;
+        active: boolean;
+        available: number;
+    }[]>;
+    variantSetup(actor: Actor | null, variantId: string): Promise<{
+        variant: Variant;
+        product: {
+            id: any;
+            name: any;
+            slug: any;
+        } | null;
+        rules: {
+            active: any;
+            id: any;
+            phase: any;
+            title: any;
+            version: any;
+        }[];
+        templates: {
+            fields: any;
+            id: any;
+            name: any;
+        }[];
+        selected_rules: Rule[];
+    }>;
+    saveVariantSetup(actor: Actor | null, variantId: string, input: unknown): Promise<{
+        ok: boolean;
+    }>;
+    saveStock(actor: Actor | null, input: unknown): Promise<{
+        dry_run: boolean;
+        summary: {
+            forms: number;
+            units: number;
+            ready: number;
+            draft: number;
+            problems: {
+                form_no: number;
+                message: string;
+            }[];
+        };
+        saved?: undefined;
+    } | {
+        dry_run: boolean;
+        summary: {
+            forms: number;
+            units: number;
+            ready: number;
+            draft: number;
+            problems: {
+                form_no: number;
+                message: string;
+            }[];
+        };
+        saved: Record<string, unknown>;
+    }>;
+    /** รอบรับเข้าของแพ็กเกจ (ใช้กรอง + คัดลอกรอบรับเข้า) */
+    receipts(actor: Actor | null, variantId: string): Promise<{
+        id: string;
+        forms: {
+            slots: number[];
+            values: {
+                [k: string]: string;
+            };
+        }[];
+    }[]>;
+    /** รายการหน่วยรายจอ + กรองตาม รอบรับเข้า / สถานะ / วันหมดอายุ */
+    units(actor: Actor | null, q: {
+        variant?: string;
+        receipt?: string;
+        status?: string;
+        expires_before?: string;
+    }): Promise<{
+        counts: Record<string, number>;
+        sets: {
+            id: string;
+            units: {
+                set_id: string;
+                status: string;
+            }[];
+        }[];
+    }>;
+    /** ข้อมูลชุด (ค่าที่กรอก) สำหรับแก้ไข — แอดมิน inventory.manage เท่านั้น */
+    set(actor: Actor | null, setId: string): Promise<{
+        data: any;
+        events: {
+            created_at: any;
+            id: any;
+            inventory_id: any;
+            kind: any;
+            note: any;
+            order_id: any;
+        }[];
+    }>;
+    /** แก้ข้อมูลชุด: เข้ารหัสใหม่เฉพาะหน่วยที่ยังไม่ขาย (ร่าง ↔ พร้อมขายตามความครบ · พักไว้คงพัก) */
+    updateSet(actor: Actor | null, setId: string, input: unknown): Promise<{
+        changed: number;
+    }>;
+    /** พักขาย/เปิดขายทั้งชุด + ออเดอร์ที่เคยได้หน่วยจากชุดนี้ (ไว้ตามแจ้งลูกค้า) */
+    pauseSet(actor: Actor | null, setId: string, input: unknown): Promise<{
+        units: number;
+        affected_orders: {
+            id?: string | undefined;
+            order_no?: string | undefined;
+            email?: string | undefined;
+            status?: string | undefined;
+            paid_at?: string | undefined;
+            slot: number | null;
+        }[];
+    }>;
+    affectedOrders(setId: string): Promise<{
+        id?: string | undefined;
+        order_no?: string | undefined;
+        email?: string | undefined;
+        status?: string | undefined;
+        paid_at?: string | undefined;
+        slot: number | null;
+    }[]>;
+    /** คัดลอกสินค้าเป็นฉบับร่าง (แพ็กเกจ + ราคา + แม่แบบ + กฎ) — ไม่คัดลอกสต๊อก/รูป */
+    copyProduct(actor: Actor | null, productId: string): Promise<{
+        id: string;
+        slug: string;
+        variants: number;
+    }>;
+    /** GET /premium/products/:id — ข้อมูลก่อนซื้อของแพ็กเกจพรีเมียม (ช่องที่ลูกค้ากรอก + กฎก่อนซื้อ + จำนวนพร้อมขาย) */
+    productInfo(productId: string): Promise<{
+        variant_id: string;
+        available: number;
+        expiry_mode: "fixed" | "from_paid" | "none";
+        duration_days: number | null;
+        claim_days: number | null;
+        buyer_fields: {
+            key: string;
+            kind: "code" | "email" | "expires_at" | "invite_link" | "note" | "password" | "pin" | "slot" | "text";
+            label: string;
+            required: boolean;
+        }[];
+        delivers: {
+            kind: "code" | "email" | "expires_at" | "invite_link" | "note" | "password" | "pin" | "slot" | "text";
+            label: string;
+        }[];
+        rules: {
+            title: string;
+            body: string;
+        }[];
+    }[]>;
+    /** POST /premium/buy — ซื้อทันที (ทุกขั้นในฐานข้อมูล buy_now ธุรกรรมเดียว) */
+    buy(actor: Actor | null, input: unknown, ip: string): Promise<{
+        order_id: string;
+        order_no: string;
+        status: string;
+        amount_satang: number;
+        existing: boolean;
+    }>;
+    /** GET /premium/orders/:id/delivery — ข้อมูลรับสินค้าทั้งออเดอร์ (เจ้าของ หรือแอดมิน orders.manage) */
+    delivery(actor: Actor | null, orderId: string): Promise<{
+        order_id: string;
+        order_no: string;
+        status: string;
+        paid_at: string | null;
+        items: {
+            order_item_id: string;
+            product_name: string;
+            variant_name: string;
+            quantity: number;
+            unit_price_satang: number;
+            buyer_inputs: {
+                label: string;
+                value: string;
+            }[];
+            claim_until: string | null;
+            rules: {
+                title: string;
+                body: string;
+                phase: string;
+                version: number;
+            }[];
+            units: {
+                unit_id: string;
+                no: number;
+                slot: number | null;
+                account_expires_at: string | null;
+                fields: {
+                    key: string;
+                    kind: string;
+                    label: string;
+                    value: string;
+                    secret: boolean;
+                }[];
+            }[];
+        }[];
+    }>;
+};
+/** รายชื่อชนิดช่อง (หน้าเว็บใช้สร้างตัวเลือก) */
+export declare const premiumKinds: () => ({
+    label: 'อีเมล';
+    secret: false;
+    buyer: true;
+    kind: string;
+} | {
+    label: 'รหัสผ่าน';
+    secret: true;
+    buyer: false;
+    kind: string;
+} | {
+    label: 'จอ/ที่';
+    secret: false;
+    buyer: false;
+    kind: string;
+} | {
+    label: 'PIN';
+    secret: true;
+    buyer: false;
+    kind: string;
+} | {
+    label: 'วันและเวลาหมดอายุ';
+    secret: false;
+    buyer: false;
+    kind: string;
+} | {
+    label: 'ลิงก์เชิญ';
+    secret: true;
+    buyer: false;
+    kind: string;
+} | {
+    label: 'โค้ดเปิดใช้งาน';
+    secret: true;
+    buyer: false;
+    kind: string;
+} | {
+    label: 'หมายเหตุสำหรับลูกค้า';
+    secret: false;
+    buyer: true;
+    kind: string;
+} | {
+    label: 'ข้อความ';
+    secret: false;
+    buyer: true;
+    kind: string;
+})[];
+export {};

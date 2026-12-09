@@ -6,7 +6,9 @@ import { notFound } from "next/navigation";
 import PackagePicker from "@/components/features/products/package-picker";
 import { imageUrl } from "@/components/features/products/product-card";
 import { Badge } from "@/components/ui/badge";
-import { getProduct, getSettings } from "@/lib/data";
+import { accountApi, premiumApi } from "@/lib/api/endpoints";
+import { getActor } from "@/lib/auth";
+import { demoMode, getProduct, getSettings } from "@/lib/data";
 
 type Params = Promise<{ slug: string }>;
 
@@ -24,6 +26,17 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function ProductPage({ params }: { params: Params }) {
     const [product, settings] = await Promise.all([getProduct((await params).slug), getSettings()]);
     if (!product) notFound();
+    // แพ็กเกจแบบพรีเมียม (ซื้อทันทีด้วยยอดเงิน) + ยอดเงินของคนที่ล็อกอิน → API premium/*, /wallet
+    const [premium, actor] = demoMode
+        ? [[], null]
+        : await Promise.all([premiumApi.product(product.id).catch(() => []), getActor().catch(() => null)]);
+    const balance =
+        actor && premium.length
+            ? await accountApi
+                  .wallet()
+                  .then((w) => w.balance_satang)
+                  .catch(() => null)
+            : null;
 
     const prices = product.variants.map((v) => v.sale_price_satang);
     const jsonLd = {
@@ -110,6 +123,9 @@ export default async function ProductPage({ params }: { params: Params }) {
                     requiresUid={product.requires_uid}
                     productSlug={product.slug}
                     showStock={settings.product_display.show_stock}
+                    premium={premium}
+                    balance={balance}
+                    loggedIn={Boolean(actor)}
                     variants={product.variants.map((v) => ({
                         id: v.id,
                         name: v.name,

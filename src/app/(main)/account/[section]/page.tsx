@@ -128,6 +128,15 @@ export default async function AccountSectionPage({
                                             <Badge tone="neutral">หมดอายุแล้ว</Badge>
                                         )}
                                     </p>
+                                    {/* ดูข้อมูลการใช้งาน/คัดลอก → หน้าออเดอร์ (premium-delivery.tsx) */}
+                                    {s.item?.order_id && (
+                                        <Link
+                                            href={`/account/orders/${s.item.order_id}`}
+                                            className="text-sm text-primary hover:underline"
+                                        >
+                                            ดูข้อมูลการใช้งาน
+                                        </Link>
+                                    )}
                                     {s.variant.renewable && (
                                         <Link
                                             href={`/products/${s.variant.product.slug}?renew=${s.order_item_id}`}

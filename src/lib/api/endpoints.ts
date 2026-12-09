@@ -27,6 +27,7 @@ import type { membershipService } from "@api/modules/memberships";
 import type { notificationService } from "@api/modules/notifications";
 import type { orderService } from "@api/modules/orders";
 import type { paymentService } from "@api/modules/payments";
+import type { premiumService } from "@api/modules/premium";
 import type { ProductListQuery, productService } from "@api/modules/products";
 import type { reviewService } from "@api/modules/reviews";
 import type { rewardService } from "@api/modules/rewards";
@@ -158,7 +159,8 @@ export const gameTopupApi = {
         api.get<R<typeof gameTopupService.catalog>>(`/admin/game-topup/catalog?type=${type}`),
     /* กฎกำไร / ส่วนลด wePAY / ซิงก์ราคา → game-topup/topup-pricing.ts, wepay-sync.ts */
     pricing: () => api.get<R<typeof gameTopupService.pricing>>("/admin/game-topup/pricing"),
-    savePricing: (input: unknown) => api.put<R<typeof gameTopupService.savePricing>>("/admin/game-topup/pricing", input),
+    savePricing: (input: unknown) =>
+        api.put<R<typeof gameTopupService.savePricing>>("/admin/game-topup/pricing", input),
     saveRate: (input: { type: WepayTab; company_id: string; discount_percent: number | null }) =>
         api.put<R<typeof gameTopupService.saveRate>>("/admin/game-topup/rates", input),
     sync: () => api.post<R<typeof gameTopupService.sync>>("/admin/game-topup/sync", {}),
@@ -190,6 +192,44 @@ export const mailCodeApi = {
         api.post<R<typeof mailCodeService.unlockInbox>>("/admin/mail-codes/inbox/unlock", { confirm }),
     testInbox: () => api.post<R<typeof mailCodeService.testInbox>>("/admin/mail-codes/inbox/test", {}),
     lookups: () => api.get<R<typeof mailCodeService.lookups>>("/admin/mail-codes/lookups"),
+};
+
+/**
+ * แอปพรีเมียม: แม่แบบฟอร์ม · เพิ่มสต๊อกหลายฟอร์ม · ซื้อทันที · ข้อมูลรับสินค้า
+ * → API varinzxify-api/src/modules/premium (README.md)
+ */
+export const premiumApi = {
+    /* หน้าร้าน */
+    product: (productId: string) =>
+        api.get<R<typeof premiumService.productInfo>>(`/premium/products/${seg(productId)}`),
+    buy: (input: { variant_id: string; quantity: number; inputs: Record<string, string>; idempotency_key: string }) =>
+        api.post<R<typeof premiumService.buy>>("/premium/buy", input),
+    delivery: (orderId: string) =>
+        api.get<R<typeof premiumService.delivery>>(`/premium/orders/${seg(orderId)}/delivery`),
+    /* หลังบ้าน */
+    kinds: () => api.get<{ kind: string; label: string; secret: boolean; buyer: boolean }[]>("/admin/premium/kinds"),
+    templates: () => api.get<R<typeof premiumService.templates>>("/admin/premium/templates"),
+    createTemplate: (input: unknown) =>
+        api.post<R<typeof premiumService.saveTemplate>>("/admin/premium/templates", input),
+    updateTemplate: (id: string, input: unknown) =>
+        api.put<R<typeof premiumService.saveTemplate>>(`/admin/premium/templates/${seg(id)}`, input),
+    deleteTemplate: (id: string) => api.delete(`/admin/premium/templates/${seg(id)}`),
+    variants: () => api.get<R<typeof premiumService.variants>>("/admin/premium/variants"),
+    variantSetup: (variantId: string) =>
+        api.get<R<typeof premiumService.variantSetup>>(`/admin/premium/variants/${seg(variantId)}/setup`),
+    saveVariantSetup: (variantId: string, input: unknown) =>
+        api.put<R<typeof premiumService.saveVariantSetup>>(`/admin/premium/variants/${seg(variantId)}/setup`, input),
+    saveStock: (input: unknown) => api.post<R<typeof premiumService.saveStock>>("/admin/premium/stock", input),
+    receipts: (variantId: string) =>
+        api.get<R<typeof premiumService.receipts>>("/admin/premium/receipts", { variant: variantId }),
+    units: (query: Query) => api.get<R<typeof premiumService.units>>("/admin/premium/units", query),
+    set: (id: string) => api.get<R<typeof premiumService.set>>(`/admin/premium/sets/${seg(id)}`),
+    updateSet: (id: string, input: unknown) =>
+        api.put<R<typeof premiumService.updateSet>>(`/admin/premium/sets/${seg(id)}`, input),
+    pauseSet: (id: string, paused: boolean) =>
+        api.post<R<typeof premiumService.pauseSet>>(`/admin/premium/sets/${seg(id)}/pause`, { paused }),
+    copyProduct: (productId: string) =>
+        api.post<R<typeof premiumService.copyProduct>>(`/admin/premium/products/${seg(productId)}/copy`, {}),
 };
 
 /* ---------- back office ---------- */

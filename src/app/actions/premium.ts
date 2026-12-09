@@ -1,0 +1,91 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+
+import { premiumApi } from "@/lib/api/endpoints";
+import { demoMode } from "@/lib/data";
+
+import { type ActionResult, run } from "./result";
+
+/**
+ * Server Actions ของระบบแอปพรีเมียม → เรียก API /premium/* และ /admin/premium/*
+ * (varinzxify-api/src/modules/premium/premium.controller.ts) — ตรวจสิทธิ์/เงิน/สต๊อกที่ API ทั้งหมด
+ */
+const demo = <T>(): ActionResult<T> | null =>
+    demoMode ? { ok: false, code: "demo_mode", message: "โหมดตัวอย่าง: ตั้งค่า Supabase ก่อนเพื่อสั่งซื้อจริง" } : null;
+
+/* ---------- หน้าร้าน ---------- */
+
+/** ซื้อทันทีด้วยยอดเงิน (ไม่มีการจองสต๊อก) · idempotency_key เดิม = ได้ออเดอร์เดิม ไม่หักเงินซ้ำ */
+export async function premiumBuy(input: {
+    variant_id: string;
+    quantity: number;
+    inputs: Record<string, string>;
+    idempotency_key: string;
+}) {
+    return demo<Awaited<ReturnType<typeof premiumApi.buy>>>() ?? run(() => premiumApi.buy(input));
+}
+
+/** ข้อมูลรับสินค้า (ถอดรหัสเมื่อกดดูเท่านั้น) — API คืน 404 ถ้าไม่ใช่เจ้าของออเดอร์ */
+export async function premiumDelivery(orderId: string) {
+    return run(() => premiumApi.delivery(orderId));
+}
+
+/* ---------- หลังบ้าน ---------- */
+
+export async function savePremiumTemplate(id: string | null, input: unknown) {
+    return run(async () => {
+        const r = id ? await premiumApi.updateTemplate(id, input) : await premiumApi.createTemplate(input);
+        revalidatePath("/admin/premium");
+        return r;
+    });
+}
+
+export async function deletePremiumTemplate(id: string) {
+    return run(async () => {
+        await premiumApi.deleteTemplate(id);
+        revalidatePath("/admin/premium");
+        return undefined;
+    });
+}
+
+export async function savePremiumVariantSetup(variantId: string, input: unknown) {
+    return run(async () => {
+        const r = await premiumApi.saveVariantSetup(variantId, input);
+        revalidatePath("/admin/premium");
+        return r;
+    });
+}
+
+/** เพิ่มสต๊อกหลายฟอร์ม (dry_run = ดูสรุปก่อน) */
+export async function savePremiumStock(input: unknown) {
+    return run(() => premiumApi.saveStock(input));
+}
+
+export async function loadPremiumSet(id: string) {
+    return run(() => premiumApi.set(id));
+}
+
+export async function updatePremiumSet(id: string, input: unknown) {
+    return run(() => premiumApi.updateSet(id, input));
+}
+
+export async function pausePremiumSet(id: string, paused: boolean) {
+    return run(() => premiumApi.pauseSet(id, paused));
+}
+
+export async function loadPremiumUnits(query: Record<string, string>) {
+    return run(() => premiumApi.units(query));
+}
+
+export async function loadPremiumReceipts(variantId: string) {
+    return run(() => premiumApi.receipts(variantId));
+}
+
+export async function copyPremiumProduct(productId: string) {
+    return run(async () => {
+        const r = await premiumApi.copyProduct(productId);
+        revalidatePath("/admin/products");
+        return r;
+    });
+}

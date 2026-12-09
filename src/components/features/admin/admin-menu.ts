@@ -25,6 +25,9 @@ export const ADMIN_MENU: {
                 permission: "inventory.manage",
                 count: ["low_stock"],
             },
+            // แอปพรีเมียม: แม่แบบฟอร์ม · ตั้งค่าแพ็กเกจ · เพิ่มสต๊อกหลายฟอร์ม · รายการจอ (app/admin/premium)
+            { href: "/admin/premium", icon: "tv", label: "แอปพรีเมียม (สต๊อกรายจอ)", permission: "inventory.manage" },
+            { href: "/admin/r/rule_sets", icon: "book-open", label: "คลังกฎและวิธีใช้งาน", permission: "products.manage" },
             // ของค้างสต๊อก (เติมแล้วขายไม่หมดภายในเที่ยงคืน) → ตั้งค่าดันขาย/ลดราคาอัตโนมัติ
             {
                 href: "/admin/settings/stock_push",
@@ -41,7 +44,12 @@ export const ADMIN_MENU: {
                 count: ["to_deliver"],
             },
             // เติมเกมผ่าน wePAY: เชื่อมต่อ/ยอดเงิน/นำเข้าเกม (app/admin/game-topup) + คิวงาน (app/admin/game-delivery)
-            { href: "/admin/game-topup", icon: "gamepad-2", label: "เติมเกม · มือถือ · บัตร (wePAY)", permission: "orders.manage" },
+            {
+                href: "/admin/game-topup",
+                icon: "gamepad-2",
+                label: "เติมเกม · มือถือ · บัตร (wePAY)",
+                permission: "orders.manage",
+            },
             {
                 href: "/admin/game-delivery",
                 icon: "gamepad-2",

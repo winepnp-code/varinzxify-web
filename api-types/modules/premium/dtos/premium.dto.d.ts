@@ -1,0 +1,178 @@
+import { z } from 'zod';
+/**
+ * ชนิดช่องของแม่แบบฟอร์มแอปพรีเมียม (หน้าเว็บมีชื่อไทย/ไอคอนของตัวเองใน lib/premium.ts — ต้องตรงกัน)
+ *   secret = ค่าความลับ แสดงเฉพาะเจ้าของออเดอร์/แอดมิน และไม่คัดลอกเมื่อ "คัดลอกฟอร์ม"
+ */
+export declare const FIELD_KINDS: {
+    readonly email: {
+        readonly label: 'อีเมล';
+        readonly secret: false;
+        readonly buyer: true;
+    };
+    readonly password: {
+        readonly label: 'รหัสผ่าน';
+        readonly secret: true;
+        readonly buyer: false;
+    };
+    readonly slot: {
+        readonly label: 'จอ/ที่';
+        readonly secret: false;
+        readonly buyer: false;
+    };
+    readonly pin: {
+        readonly label: 'PIN';
+        readonly secret: true;
+        readonly buyer: false;
+    };
+    readonly expires_at: {
+        readonly label: 'วันและเวลาหมดอายุ';
+        readonly secret: false;
+        readonly buyer: false;
+    };
+    readonly invite_link: {
+        readonly label: 'ลิงก์เชิญ';
+        readonly secret: true;
+        readonly buyer: false;
+    };
+    readonly code: {
+        readonly label: 'โค้ดเปิดใช้งาน';
+        readonly secret: true;
+        readonly buyer: false;
+    };
+    readonly note: {
+        readonly label: 'หมายเหตุสำหรับลูกค้า';
+        readonly secret: false;
+        readonly buyer: true;
+    };
+    readonly text: {
+        readonly label: 'ข้อความ';
+        readonly secret: false;
+        readonly buyer: true;
+    };
+};
+export type FieldKind = keyof typeof FIELD_KINDS;
+export declare const FIELD_KIND_KEYS: [FieldKind, ...FieldKind[]];
+export declare const isSecretKind: (k: string) => boolean;
+/**
+ * 1 ช่องของแม่แบบ
+ *   audience: stock = แอดมินกรอกตอนเพิ่มสต๊อก · buyer = ลูกค้ากรอกก่อนซื้อ (เช่น อีเมลลูกค้าสำหรับเปิดสิทธิ์)
+ *   deliver : ช่อง stock ที่ส่งให้ลูกค้าหลังซื้อ (ปิด = ใช้ในหลังบ้านเท่านั้น)
+ *   per_slot: PIN แยกตามจอ
+ */
+export declare const templateField: z.ZodObject<{
+    key: z.ZodString;
+    kind: z.ZodEnum<{
+        code: "code";
+        email: "email";
+        expires_at: "expires_at";
+        invite_link: "invite_link";
+        note: "note";
+        password: "password";
+        pin: "pin";
+        slot: "slot";
+        text: "text";
+    }>;
+    label: z.ZodString;
+    required: z.ZodDefault<z.ZodBoolean>;
+    audience: z.ZodDefault<z.ZodEnum<{
+        buyer: "buyer";
+        stock: "stock";
+    }>>;
+    deliver: z.ZodDefault<z.ZodBoolean>;
+    per_slot: z.ZodDefault<z.ZodBoolean>;
+}, z.core.$strip>;
+export type TemplateField = z.infer<typeof templateField>;
+export declare const formTemplateInput: z.ZodObject<{
+    name: z.ZodString;
+    fields: z.ZodArray<z.ZodObject<{
+        key: z.ZodString;
+        kind: z.ZodEnum<{
+            code: "code";
+            email: "email";
+            expires_at: "expires_at";
+            invite_link: "invite_link";
+            note: "note";
+            password: "password";
+            pin: "pin";
+            slot: "slot";
+            text: "text";
+        }>;
+        label: z.ZodString;
+        required: z.ZodDefault<z.ZodBoolean>;
+        audience: z.ZodDefault<z.ZodEnum<{
+            buyer: "buyer";
+            stock: "stock";
+        }>>;
+        deliver: z.ZodDefault<z.ZodBoolean>;
+        per_slot: z.ZodDefault<z.ZodBoolean>;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
+export type FormTemplateInput = z.input<typeof formTemplateInput>;
+/** PUT /admin/premium/variants/:id/setup — ผูกแพ็กเกจกับแม่แบบ + กฎ (เรียงตามลำดับที่ส่ง) */
+export declare const variantSetupInput: z.ZodObject<{
+    form_template_id: z.ZodNullable<z.ZodUUID>;
+    rule_set_ids: z.ZodDefault<z.ZodArray<z.ZodUUID>>;
+    expiry_mode: z.ZodDefault<z.ZodEnum<{
+        fixed: "fixed";
+        from_paid: "from_paid";
+        none: "none";
+    }>>;
+    claim_days: z.ZodDefault<z.ZodNullable<z.ZodNumber>>;
+}, z.core.$strip>;
+/** 1 ฟอร์ม = 1 ชุด · slots ว่าง = "ไม่มีหมายเลขจอ" (สร้าง 1 หน่วย) */
+export declare const stockFormInput: z.ZodObject<{
+    client_key: z.ZodString;
+    values: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
+    slots: z.ZodDefault<z.ZodArray<z.ZodNumber>>;
+    pins: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
+}, z.core.$strip>;
+/** POST /admin/premium/stock — เพิ่มสต๊อกหลายฟอร์มในรอบรับเข้าเดียว (dry_run = ดูสรุปก่อนบันทึก) */
+export declare const stockSaveInput: z.ZodObject<{
+    variant_id: z.ZodUUID;
+    dry_run: z.ZodDefault<z.ZodBoolean>;
+    receipt: z.ZodObject<{
+        client_key: z.ZodString;
+        received_at: z.ZodOptional<z.ZodISODate>;
+        source: z.ZodOptional<z.ZodString>;
+        cost_satang: z.ZodDefault<z.ZodNumber>;
+        note: z.ZodOptional<z.ZodString>;
+        customer_note: z.ZodOptional<z.ZodString>;
+    }, z.core.$strip>;
+    forms: z.ZodArray<z.ZodObject<{
+        client_key: z.ZodString;
+        values: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
+        slots: z.ZodDefault<z.ZodArray<z.ZodNumber>>;
+        pins: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
+    }, z.core.$strip>>;
+}, z.core.$strip>;
+export type StockSaveInput = z.input<typeof stockSaveInput>;
+/** PUT /admin/premium/sets/:id — แก้ข้อมูลชุด (หน่วยที่ยังไม่ขาย) */
+export declare const setUpdateInput: z.ZodObject<{
+    values: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
+    pins: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
+}, z.core.$strip>;
+/** POST /admin/premium/sets/:id/pause — พักขาย/เปิดขายทั้งชุด */
+export declare const setPauseInput: z.ZodObject<{
+    paused: z.ZodBoolean;
+    note: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+/** POST /premium/buy — ซื้อทันทีด้วยยอดเงิน (idempotency_key ใหม่ต่อการตั้งใจซื้อ 1 ครั้ง) */
+export declare const buyNowInput: z.ZodObject<{
+    variant_id: z.ZodUUID;
+    quantity: z.ZodNumber;
+    inputs: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
+    idempotency_key: z.ZodString;
+}, z.core.$strip>;
+/** ค่าที่เข้ารหัสเก็บในแต่ละหน่วย (inventory.secret_ciphertext) — ใช้รูปแบบ version 1 เดิม + key/kind/slot */
+export declare const premiumUnitPayload: z.ZodObject<{
+    version: z.ZodLiteral<1>;
+    slot: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    fields: z.ZodArray<z.ZodObject<{
+        key: z.ZodOptional<z.ZodString>;
+        kind: z.ZodOptional<z.ZodString>;
+        label: z.ZodString;
+        value: z.ZodString;
+    }, z.core.$strip>>;
+    text: z.ZodString;
+}, z.core.$strip>;
+export type PremiumUnitPayload = z.infer<typeof premiumUnitPayload>;

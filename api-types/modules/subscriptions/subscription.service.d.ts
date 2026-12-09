@@ -7,6 +7,10 @@ export declare const subscriptionService: {
         starts_at: string;
         expires_at: string;
         status: string;
+        /** ออเดอร์ต้นทาง → หน้าเว็บลิงก์ไปดูข้อมูลการใช้งาน */
+        item: {
+            order_id: string;
+        } | null;
         variant: {
             id: string;
             name: string;
