@@ -1,6 +1,5 @@
 "use client";
 
-import { TrendingUp } from "lucide-react";
 import { useId, useState } from "react";
 
 import { cn } from "@/lib/utils";
@@ -9,7 +8,8 @@ import { chartColor, money } from "./chart-utils";
 
 /**
  * กราฟวงกลมสัดส่วนยอดขาย (Dashboard หลังบ้าน) ← ข้อมูล API GET /admin/sales-mix (adminService.salesMix)
- * แท็บสลับ: ประเภทสินค้า / วิธีชำระเงิน · ตรงกลาง = ยอดรวม · ใต้กราฟ = คำอธิบายสี + %
+ * แท็บสลับ: ประเภทสินค้า / วิธีชำระเงิน · ตรงกลาง = ยอดรวม · ข้างกราฟ = คำอธิบายสี + %
+ * สีผูกกับ "ประเภท" ตายตัว (ไม่ใช่ตามอันดับ) → แอปพรีเมียมเป็นสีเดิมเสมอ แม้ยอดจะสลับอันดับ
  */
 type Slice = { key: string; sales_satang: number; orders: number };
 
@@ -21,6 +21,8 @@ const KIND: Record<string, string> = {
     card: "บัตรเติมเงิน",
     membership: "สมาชิก VIP",
 };
+/** ลำดับสีตายตัวของแต่ละ key (ตำแหน่งในลิสต์ = สีที่ 1–6 ใน dashboard.css) */
+const KIND_ORDER = Object.keys(KIND);
 const PAYMENT: Record<string, string> = {
     promptpay: "พร้อมเพย์",
     truemoney: "ทรูมันนี่",
@@ -30,11 +32,16 @@ const PAYMENT: Record<string, string> = {
     card: "บัตรเครดิต",
 };
 
+const PAYMENT_ORDER = Object.keys(PAYMENT);
+const colorOf = (order: string[], key: string) =>
+    order.includes(key) ? chartColor(order.indexOf(key)) : "var(--muted-foreground)";
+
 export default function SalesDonut({ byKind, byPayment }: { byKind: Slice[]; byPayment: Slice[] }) {
     const [tab, setTab] = useState<"kind" | "payment">("kind");
     const uid = useId();
     const slices = tab === "kind" ? byKind : byPayment;
     const names = tab === "kind" ? KIND : PAYMENT;
+    const color = (key: string) => colorOf(tab === "kind" ? KIND_ORDER : PAYMENT_ORDER, key);
     const total = slices.reduce((n, s) => n + s.sales_satang, 0);
     const R = 52;
     const C = 2 * Math.PI * R;
@@ -42,8 +49,8 @@ export default function SalesDonut({ byKind, byPayment }: { byKind: Slice[]; byP
     let offset = 0;
 
     return (
-        <div className="flex flex-col items-center gap-4">
-            <div role="tablist" aria-label="ดูสัดส่วนตาม" className="inline-flex rounded-full bg-muted p-1 text-xs">
+        <div className="flex flex-col gap-3">
+            <div role="tablist" aria-label="ดูสัดส่วนตาม" className="inline-flex self-start rounded-full bg-muted p-1 text-xs">
                 {(
                     [
                         ["kind", "ประเภทสินค้า"],
@@ -58,7 +65,7 @@ export default function SalesDonut({ byKind, byPayment }: { byKind: Slice[]; byP
                         aria-controls={`${uid}-panel`}
                         onClick={() => setTab(k)}
                         className={cn(
-                            "rounded-full px-3 py-1.5 transition",
+                            "rounded-full px-3 py-1 transition",
                             tab === k
                                 ? "bg-card font-medium text-foreground shadow-sm"
                                 : "text-muted-foreground hover:text-foreground",
@@ -69,20 +76,20 @@ export default function SalesDonut({ byKind, byPayment }: { byKind: Slice[]; byP
                 ))}
             </div>
 
-            <div id={`${uid}-panel`} role="tabpanel" className="flex w-full flex-col items-center gap-4">
+            <div id={`${uid}-panel`} role="tabpanel" className="flex w-full items-center gap-4">
                 {total === 0 ? (
-                    <p className="py-10 text-sm text-muted-foreground">ยังไม่มียอดขายในช่วงนี้</p>
+                    <p className="w-full py-10 text-center text-sm text-muted-foreground">ยังไม่มียอดขายในช่วงนี้</p>
                 ) : (
                     <>
-                        <div className="relative size-48">
+                        <div className="relative size-32 shrink-0">
                             <svg
                                 viewBox="0 0 140 140"
                                 className="size-full -rotate-90"
                                 role="img"
                                 aria-label="สัดส่วนยอดขาย"
                             >
-                                <circle cx="70" cy="70" r={R} fill="none" stroke="var(--muted)" strokeWidth="16" />
-                                {slices.map((s, i) => {
+                                <circle cx="70" cy="70" r={R} fill="none" stroke="var(--muted)" strokeWidth="14" />
+                                {slices.map((s) => {
                                     const len = (s.sales_satang / total) * C;
                                     const seg = (
                                         <circle
@@ -91,8 +98,8 @@ export default function SalesDonut({ byKind, byPayment }: { byKind: Slice[]; byP
                                             cy="70"
                                             r={R}
                                             fill="none"
-                                            stroke={chartColor(i)}
-                                            strokeWidth="16"
+                                            stroke={color(s.key)}
+                                            strokeWidth="14"
                                             strokeLinecap={slices.length > 1 ? "round" : "butt"}
                                             strokeDasharray={`${Math.max(0.5, len - gap)} ${C}`}
                                             strokeDashoffset={-offset}
@@ -106,29 +113,23 @@ export default function SalesDonut({ byKind, byPayment }: { byKind: Slice[]; byP
                             </svg>
                             <div className="absolute inset-0 grid place-items-center text-center">
                                 <div>
-                                    <span className="mx-auto mb-1 grid size-9 place-items-center rounded-full bg-primary text-primary-foreground shadow">
-                                        <TrendingUp className="size-4" aria-hidden="true" />
-                                    </span>
-                                    <span className="block font-display text-base font-semibold tabular-nums">
+                                    <span className="block font-display text-sm font-semibold tabular-nums">
                                         {money(total)}
                                     </span>
                                     <span className="text-[11px] text-muted-foreground">ยอดรวม</span>
                                 </div>
                             </div>
                         </div>
-                        <ul className="grid w-full gap-2 text-sm">
-                            {slices.map((s, i) => (
+                        <ul className="grid min-w-0 flex-1 gap-1.5 text-sm">
+                            {slices.map((s) => (
                                 <li key={s.key} className="flex items-center gap-2">
                                     <span
                                         className="size-2.5 shrink-0 rounded-full"
-                                        style={{ background: chartColor(i) }}
+                                        style={{ background: color(s.key) }}
                                         aria-hidden="true"
                                     />
                                     <span className="min-w-0 flex-1 truncate">{names[s.key] ?? s.key}</span>
-                                    <span className="text-xs text-muted-foreground tabular-nums">
-                                        {s.orders} ออเดอร์
-                                    </span>
-                                    <b className="w-12 text-right tabular-nums">
+                                    <b className="text-right tabular-nums" title={`${s.orders} ออเดอร์`}>
                                         {Math.round((s.sales_satang / total) * 100)}%
                                     </b>
                                 </li>

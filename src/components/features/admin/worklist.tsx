@@ -33,39 +33,66 @@ const ago = (iso: string | null) => {
     return h < 48 ? `${h} ชม.` : `${Math.round(h / 24)} วัน`;
 };
 
-/** แถบสรุปตัวเลข กดแล้วเลื่อนไปหมวดนั้น */
-export function WorkSummary({ sections }: { sections: WorkSection[] }) {
-    // ของค้างสต๊อกแสดงในแถบสรุปด้วย (แจ้งเตือนหลังบ้าน ← api worklist.service)
-    const shown = sections.filter((s) => s.key !== "best_sellers");
+/**
+ * แถบงานค้างแบบบรรทัดเดียว (Dashboard /admin) — ป้ายเล็ก "ไอคอน ชื่อ จำนวน"
+ * งานที่มีค้างขึ้นก่อนและเด่น · งานที่เป็น 0 จางลง · กดแล้วเปิดรายละเอียดด้านล่าง (base = ลิงก์ที่มี ?work=1)
+ * extra = ป้ายเพิ่มที่ไม่ได้มาจาก worklist (เช่น คำขอใบกำกับภาษี)
+ */
+export function WorkSummary({
+    sections,
+    base,
+    extra = [],
+}: {
+    sections: WorkSection[];
+    base: string;
+    extra?: { key: string; title: string; total: number; icon: string }[];
+}) {
+    // ของค้างสต๊อกแสดงด้วย (แจ้งเตือนหลังบ้าน ← api worklist.service) · สินค้าขายดีไม่ใช่งานค้าง
+    const shown = [
+        ...sections.filter((s) => s.key !== "best_sellers").map((s) => ({ ...s, accent: ACCENT[s.key] })),
+        ...extra.map((e) => ({ ...e, accent: "bg-pastel-sky" })),
+    ];
+    // แสดงเป็นป้ายเฉพาะหมวดที่มีงานค้าง · หมวดที่เป็น 0 รวมเป็นข้อความเดียว (ให้จบในบรรทัดเดียว)
+    const busyList = shown.filter((s) => s.total > 0);
+    const idle = shown.filter((s) => s.total === 0);
+    const busy = busyList.reduce((n, s) => n + s.total, 0);
     return (
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {shown.map((s) => (
-                <li key={s.key}>
-                    <a
-                        href={`#work-${s.key}`}
-                        className={cn(
-                            "flex h-full items-center gap-3 rounded-xl border p-4 transition hover:-translate-y-0.5 hover:shadow-md",
-                            s.total > 0 ? "border-primary/30 bg-card" : "border-border bg-card/60",
-                        )}
-                    >
-                        <span className={cn("grid size-10 shrink-0 place-items-center rounded-full", ACCENT[s.key])}>
-                            <AppIcon name={s.icon} className="size-5" />
-                        </span>
-                        <span className="min-w-0">
-                            <span
-                                className={cn(
-                                    "block font-display text-2xl tabular-nums",
-                                    s.total > 0 ? "text-foreground" : "text-muted-foreground",
-                                )}
-                            >
-                                {s.total}
-                            </span>
-                            <span className="block truncate text-xs text-muted-foreground">{s.title}</span>
-                        </span>
-                    </a>
-                </li>
+        <nav aria-label="งานค้าง" className="flex flex-wrap items-center gap-2">
+            <span className="me-1 text-sm font-medium">
+                {busy > 0 ? (
+                    <>
+                        งานค้าง <b className="tabular-nums text-primary">{busy}</b>
+                    </>
+                ) : (
+                    <span className="flex items-center gap-1.5 text-success">
+                        <CheckCircle2 className="size-4" aria-hidden="true" /> งานเสร็จหมดแล้ว
+                    </span>
+                )}
+            </span>
+            {busyList.map((s) => (
+                <a
+                    key={s.key}
+                    href={`${base}#work-${s.key}`}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-card py-1 ps-1 pe-1.5 text-xs font-medium shadow-sm transition hover:border-primary/60"
+                >
+                    <span className={cn("grid size-6 place-items-center rounded-full", s.accent)}>
+                        <AppIcon name={s.icon} className="size-3.5" />
+                    </span>
+                    {s.title}
+                    <span className="rounded-full bg-primary px-1.5 text-primary-foreground tabular-nums">{s.total}</span>
+                </a>
             ))}
-        </ul>
+            {idle.length > 0 && (
+                <a
+                    href={`${base}#work-all`}
+                    title={idle.map((s) => s.title).join(" · ")}
+                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                >
+                    <CheckCircle2 className="size-3.5 text-success" aria-hidden="true" />
+                    อีก {idle.length} หมวดไม่มีค้าง
+                </a>
+            )}
+        </nav>
     );
 }
 

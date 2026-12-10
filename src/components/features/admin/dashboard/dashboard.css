@@ -1,58 +1,81 @@
 /*
- * สีกราฟ Dashboard หลังบ้าน (components/features/admin/dashboard/) — ผสมจาก token ธีมเท่านั้น
+ * สีกราฟ Dashboard หลังบ้าน (components/features/admin/dashboard/) — คำนวณจาก token ธีม (--primary) เท่านั้น
  * โหมดมืด/สว่างเปลี่ยนตามธีมร้านเอง (lib/theme.ts ตั้งค่า token ใหม่ทั้งชุด)
  * ต้องอยู่ใน @layer components
+ *
+ * ชุดสีหมวดหมู่ (กราฟวงกลม): หมุน hue จากสีหลักของธีม ความสว่าง/ความสดเท่ากันทุกสี → ดูเป็นชุดเดียวกัน
+ * ลำดับ 0°, 240°, 60°, 180°, 300°, 120° (ตรวจด้วย dataviz validate_palette แล้ว: แยกสีได้ทั้งตาปกติและตาบอดสี
+ * สว่าง L .60 C .15 บนพื้น #fff · มืด L .68 C .14 บนพื้น #1a1822) — ห้ามใช้สีสถานะ (success/warning/destructive) เป็นสีกราฟ
  */
 @layer components {
     .vz-dash {
+        /* เบราว์เซอร์เก่าที่ไม่รองรับ oklch(from ...) ใช้สีจาก token ตรงๆ */
         --vz-c1: var(--primary);
         --vz-c2: var(--accent-foreground);
-        --vz-c3: var(--success);
-        --vz-c4: var(--warning);
-        --vz-c5: var(--secondary-foreground);
-        --vz-c6: var(--destructive);
+        --vz-c3: var(--secondary-foreground);
+        --vz-c4: var(--muted-foreground);
+        --vz-c5: var(--accent-foreground);
+        --vz-c6: var(--secondary-foreground);
+        --vz-line-end: var(--accent-foreground);
+        /* เส้นช่วงก่อนหน้า (เทียบ) + เส้นตาราง */
+        --vz-prev: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
+        --vz-grid: color-mix(in oklab, var(--border) 80%, transparent);
+    }
+    @supports (color: oklch(from red l c h)) {
+        .vz-dash {
+            --vz-l: 0.6;
+            --vz-ch: 0.15;
+            --vz-c2: oklch(from var(--primary) var(--vz-l) var(--vz-ch) calc(h + 240));
+            --vz-c3: oklch(from var(--primary) var(--vz-l) var(--vz-ch) calc(h + 60));
+            --vz-c4: oklch(from var(--primary) var(--vz-l) var(--vz-ch) calc(h + 180));
+            --vz-c5: oklch(from var(--primary) var(--vz-l) var(--vz-ch) calc(h + 300));
+            --vz-c6: oklch(from var(--primary) var(--vz-l) var(--vz-ch) calc(h + 120));
+            /* ปลายเส้นกราฟไล่สี = hue ข้างเคียงของสีหลัก */
+            --vz-line-end: oklch(from var(--primary) l c calc(h - 40));
+        }
+        .dark .vz-dash {
+            --vz-l: 0.68;
+            --vz-ch: 0.14;
+        }
     }
 
     /* การ์ดเข้าแบบเลื่อนขึ้นไล่ลำดับ (--i = ลำดับ) */
     .vz-dash-in {
-        animation: vz-dash-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-        animation-delay: calc(var(--i, 0) * 60ms);
+        animation: vz-dash-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        animation-delay: calc(var(--i, 0) * 45ms);
     }
     @keyframes vz-dash-in {
         from {
             opacity: 0;
-            transform: translateY(10px);
+            transform: translateY(8px);
         }
     }
 
-    /* กล่องกราฟแท่งพื้นไล่สี (แบบรูปอ้างอิง) */
-    .vz-dash-hero {
-        background:
-            radial-gradient(
-                120% 90% at 100% 0%,
-                color-mix(in oklab, var(--primary-foreground) 16%, transparent),
-                transparent 60%
-            ),
-            linear-gradient(135deg, var(--primary), color-mix(in oklab, var(--primary) 55%, var(--accent-foreground)));
-        color: var(--primary-foreground);
+    /* เส้นกราฟวาดตัวเองตอนเปิดหน้า (ใช้กับ path ที่มี pathLength="1") */
+    .vz-dash-draw {
+        stroke-dasharray: 1;
+        stroke-dashoffset: 1;
+        animation: vz-dash-draw 1s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards;
     }
-
-    /* แท่ง/วงกลมค่อยๆ ขึ้นตอนเปิดหน้า */
-    .vz-dash-grow {
-        transform-box: fill-box;
-        transform-origin: bottom;
-        animation: vz-dash-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-        animation-delay: calc(var(--i, 0) * 30ms);
+    @keyframes vz-dash-draw {
+        to {
+            stroke-dashoffset: 0;
+        }
     }
-    @keyframes vz-dash-grow {
+    .vz-dash-fade {
+        animation: vz-dash-fade 0.8s ease-out 0.35s both;
+    }
+    @keyframes vz-dash-fade {
         from {
-            transform: scaleY(0);
+            opacity: 0;
         }
     }
+
+    /* แถบแนวนอนค่อยๆ ยืดตอนเปิดหน้า */
     .vz-dash-bar {
         transform-origin: left;
         animation: vz-dash-bar 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
-        animation-delay: calc(var(--i, 0) * 60ms);
+        animation-delay: calc(var(--i, 0) * 50ms);
     }
     @keyframes vz-dash-bar {
         from {
@@ -62,9 +85,13 @@
 
     @media (prefers-reduced-motion: reduce) {
         .vz-dash-in,
-        .vz-dash-grow,
-        .vz-dash-bar {
+        .vz-dash-bar,
+        .vz-dash-fade {
             animation: none;
+        }
+        .vz-dash-draw {
+            animation: none;
+            stroke-dashoffset: 0;
         }
     }
 }

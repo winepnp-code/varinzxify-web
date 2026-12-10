@@ -19,19 +19,35 @@ export const moneyShort = (satang: number) =>
 export const changePct = (now: number, before: number | null | undefined) =>
     before ? ((now - before) / Math.abs(before)) * 100 : null;
 
-/** เส้นโค้งผ่านทุกจุด (Catmull-Rom → Bezier) สำหรับกราฟคลื่น */
+/**
+ * เส้นโค้งผ่านทุกจุดแบบ monotone (Fritsch–Carlson) สำหรับกราฟเส้น/กราฟคลื่น
+ * ต่างจากโค้งธรรมดาตรงที่ "ไม่พุ่งเกินจุดข้อมูล" → เส้นไม่จมใต้ ฿0 และไม่โด่งเกินยอดจริง
+ */
 export function smoothPath(points: [number, number][]): string {
-    if (points.length === 0) return "";
-    if (points.length === 1) return `M${points[0]![0]} ${points[0]![1]}`;
-    let d = `M${points[0]![0]} ${points[0]![1]}`;
-    for (let i = 0; i < points.length - 1; i++) {
-        const p0 = points[i - 1] ?? points[i]!;
-        const p1 = points[i]!;
-        const p2 = points[i + 1]!;
-        const p3 = points[i + 2] ?? p2;
-        const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
-        const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
-        d += ` C${c1[0]!.toFixed(1)} ${c1[1]!.toFixed(1)} ${c2[0]!.toFixed(1)} ${c2[1]!.toFixed(1)} ${p2[0]} ${p2[1]}`;
+    const n = points.length;
+    if (n === 0) return "";
+    const f = (v: number) => Number(v.toFixed(1));
+    if (n === 1) return `M${f(points[0]![0])} ${f(points[0]![1])}`;
+    const xs = points.map((p) => p[0]);
+    const ys = points.map((p) => p[1]);
+    // ความชันระหว่างจุด
+    const dx = xs.slice(1).map((x, i) => x - xs[i]!);
+    const sl = ys.slice(1).map((y, i) => (y - ys[i]!) / (dx[i]! || 1));
+    // ความชันที่แต่ละจุด (ถ้าขึ้น/ลงสลับกันหรือแบน = 0 → ไม่พุ่งเกิน)
+    const m = points.map((_, i) => {
+        if (i === 0) return sl[0]!;
+        if (i === n - 1) return sl[n - 2]!;
+        const a = sl[i - 1]!;
+        const b = sl[i]!;
+        if (a * b <= 0) return 0;
+        const w1 = 2 * dx[i]! + dx[i - 1]!;
+        const w2 = dx[i]! + 2 * dx[i - 1]!;
+        return (w1 + w2) / (w1 / a + w2 / b);
+    });
+    let d = `M${f(xs[0]!)} ${f(ys[0]!)}`;
+    for (let i = 0; i < n - 1; i++) {
+        const h = dx[i]! / 3;
+        d += ` C${f(xs[i]! + h)} ${f(ys[i]! + m[i]! * h)} ${f(xs[i + 1]! - h)} ${f(ys[i + 1]! - m[i + 1]! * h)} ${f(xs[i + 1]!)} ${f(ys[i + 1]!)}`;
     }
     return d;
 }
