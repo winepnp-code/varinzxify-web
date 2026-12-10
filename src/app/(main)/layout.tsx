@@ -6,9 +6,9 @@ import AnnouncementPopup from "@/components/layout/announcement-popup";
 import FloatingContact from "@/components/layout/floating-contact";
 import { MaintenanceScreen, OrdersPausedBar } from "@/components/layout/maintenance-screen";
 import MobileBottomNav from "@/components/layout/mobile-bottom-nav";
-import MusicBox from "@/components/layout/music-box";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import MusicDock from "@/components/music/music-dock";
 import BackButton from "@/components/ui/back-button";
 import { accountApi, shopApi } from "@/lib/api/endpoints";
 import { canAccessBackOffice, getActor } from "@/lib/auth";
@@ -80,10 +80,11 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             {on("contact_footer") && <SiteFooter />}
             {on("mobile_nav") && <MobileBottomNav cartCount={cartCount} rewards={isOn(settings.features, "rewards")} />}
             {settings.contact.floating !== false && <FloatingContact channels={contactChannels(settings.contact)} />}
-            {/* กล่องเพลงประจำร้าน (ตั้งที่ /admin/settings/music) → components/layout/music-box.tsx */}
-            {settings.music?.enabled && (settings.music.playlist?.length ?? 0) + (settings.music.festive?.length ?? 0) > 0 && (
-                <MusicBox config={settings.music} />
-            )}
+            {/* กล่องเพลงประจำร้าน (ตั้งที่ /admin/settings/music) → components/music/music-dock.tsx (ปุ่มขึ้นหลังหน้าโหลดเสร็จ) */}
+            {settings.music?.enabled &&
+                (settings.music.playlist?.length ?? 0) + (settings.music.festive?.length ?? 0) > 0 && (
+                    <MusicDock config={settings.music} besideEffects={Boolean(settings.effects?.allow_customer)} />
+                )}
             <FestiveEffects config={settings.effects} homePath={homeChannel(settings)?.href ?? "/"} />
             {content.announcements[0] && <AnnouncementPopup announcement={content.announcements[0]} />}
         </>

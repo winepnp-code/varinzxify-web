@@ -1,0 +1,117 @@
+/*
+ * แอนิเมชันกล่องเพลง (components/music/) — CSS ล้วน ขยับเฉพาะ transform/opacity (เบา ไม่ทำให้หน้ากระตุก)
+ * กล่องแม่ .vz-music มี:
+ *   data-playing="true"   → แอนิเมชันเล่น (หยุดเพลง = ค้างไว้)
+ *   data-still="true"     → หยุดทุกแอนิเมชัน (แท็บถูกซ่อน / แอดมินปิดการเคลื่อนไหว ui.motion = off)
+ *   --vz-note / --vz-disc → สีตัวโน้ต / แผ่นเสียง (ตั้งที่หลังบ้าน, ค่าเริ่มต้น = สีธีม)
+ * ต้องอยู่ใน @layer components (ไม่งั้นทับคลาส Tailwind)
+ */
+@layer components {
+    .vz-music {
+        --vz-note: var(--primary);
+        --vz-disc: var(--primary);
+    }
+
+    /* แผ่นเสียง: ร่องวงกลม + เงาไล่สี */
+    .vz-music-disc {
+        background:
+            repeating-radial-gradient(circle at center, rgb(255 255 255 / 0.09) 0 1px, transparent 1px 4px),
+            radial-gradient(circle at 32% 28%, color-mix(in oklab, var(--vz-disc) 55%, white), var(--vz-disc) 62%);
+    }
+
+    .vz-music-spin {
+        animation: vz-music-spin 5s linear infinite;
+        animation-play-state: paused;
+    }
+    .vz-music[data-playing="true"] .vz-music-spin {
+        animation-play-state: running;
+    }
+
+    /* ตัวโน้ตลอยขึ้น (แผ่นเสียง) */
+    .vz-music-float {
+        color: var(--vz-note);
+        opacity: 0;
+        pointer-events: none;
+    }
+    .vz-music[data-playing="true"] .vz-music-float {
+        animation: vz-music-float 2.4s ease-out infinite;
+        animation-delay: calc(var(--i, 0) * 1.2s);
+    }
+
+    /* equalizer 3 แท่ง (แถบเล็ก) */
+    .vz-music-eq i {
+        display: block;
+        width: 3px;
+        height: 100%;
+        border-radius: 2px;
+        background: var(--vz-note);
+        transform: scaleY(0.35);
+        transform-origin: bottom;
+    }
+    .vz-music[data-playing="true"] .vz-music-eq i {
+        animation: vz-music-eq 0.9s ease-in-out infinite alternate;
+        animation-delay: calc(var(--i, 0) * -0.3s);
+    }
+
+    /* ตัวโน้ตเด้ง + วงคลื่น (ตัวโน้ต) */
+    .vz-music[data-playing="true"] .vz-music-bounce {
+        animation: vz-music-bounce 1s ease-in-out infinite;
+    }
+    .vz-music-ring {
+        pointer-events: none;
+    }
+    .vz-music[data-playing="true"] .vz-music-ring {
+        box-shadow: 0 0 0 0 color-mix(in oklab, var(--vz-note) 45%, transparent);
+        animation: vz-music-ring 1.8s ease-out infinite;
+    }
+
+    /* หยุดทุกแอนิเมชัน: แท็บถูกซ่อน (ประหยัดแบต) / แอดมินปิดการเคลื่อนไหว */
+    .vz-music[data-still="true"] * {
+        animation-play-state: paused !important;
+    }
+
+    @keyframes vz-music-spin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+    @keyframes vz-music-float {
+        0% {
+            opacity: 0;
+            transform: translateY(0) scale(0.7);
+        }
+        25% {
+            opacity: 1;
+        }
+        100% {
+            opacity: 0;
+            transform: translateY(-22px) translateX(4px) scale(1);
+        }
+    }
+    @keyframes vz-music-eq {
+        to {
+            transform: scaleY(1);
+        }
+    }
+    @keyframes vz-music-bounce {
+        0%,
+        100% {
+            transform: translateY(0) rotate(-6deg);
+        }
+        50% {
+            transform: translateY(-3px) rotate(6deg);
+        }
+    }
+    @keyframes vz-music-ring {
+        to {
+            box-shadow: 0 0 0 10px transparent;
+        }
+    }
+
+    /* ผู้ใช้ตั้งเครื่องให้ลดการเคลื่อนไหว → ไม่ขยับเลย */
+    @media (prefers-reduced-motion: reduce) {
+        .vz-music * {
+            animation: none !important;
+        }
+    }
+}

@@ -66,6 +66,12 @@ export declare const settingSchemas: {
     }, z.core.$strip>;
     readonly music: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;
+        style: z.ZodDefault<z.ZodString>;
+        autoplay: z.ZodDefault<z.ZodBoolean>;
+        cover_path: z.ZodDefault<z.ZodNullable<z.ZodString>>;
+        cover_url: z.ZodDefault<z.ZodNullable<z.ZodURL>>;
+        note_color: z.ZodDefault<z.ZodString>;
+        disc_color: z.ZodDefault<z.ZodString>;
         position: z.ZodDefault<z.ZodEnum<{
             "bottom-left": "bottom-left";
             "bottom-right": "bottom-right";

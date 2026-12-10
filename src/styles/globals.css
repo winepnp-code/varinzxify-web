@@ -11,6 +11,7 @@
 /* Overlay: Toast / Modal / Drawer / Bottom Sheet / Popover / Tooltip */
 @import "../components/ui/overlay/overlay.css";
 @import "../components/ui/component-motion.css";
+@import "../components/music/music.css";
 
 /* สแกนคลาสทั้งแอป (src/) */
 @source "../";

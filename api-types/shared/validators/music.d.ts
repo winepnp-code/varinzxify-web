@@ -1,6 +1,6 @@
 /**
  * กล่องเพลงประจำร้าน: แปลงลิงก์ YouTube → รหัสวิดีโอ และเลือกเพลงตามเทศกาล
- * ใช้ที่: หลังบ้าน music-editor.tsx (วางลิงก์) · หน้าเว็บ components/layout/music-box.tsx (เลือกเพลงวันนี้)
+ * ใช้ที่: หลังบ้าน music-editor.tsx (วางลิงก์) · หน้าเว็บ components/music/ (เลือกเพลงวันนี้ + รูปปก)
  * API ตรวจรหัสซ้ำอีกชั้นใน settingSchemas.music (modules/settings/dtos/settings.dto.ts)
  */
 /** รหัสวิดีโอ YouTube 11 ตัว */
@@ -10,6 +10,11 @@ export declare const YOUTUBE_ID: RegExp;
  * ไม่ใช่ลิงก์วิดีโอ YouTube → null
  */
 export declare function parseYoutubeId(input: string): string | null;
+/**
+ * ลิงก์รูปปกแผ่นเสียง → URL รูปที่แสดงได้
+ * ลิงก์แชร์ Google Drive (/file/d/ID/…, open?id=ID, uc?id=ID) → ภาพย่อของ Drive · ลิงก์ https อื่นคืนค่าเดิม · ผิดรูป → null
+ */
+export declare function parseImageLink(input: string): string | null;
 /** เพลงหนึ่งเพลง (ตรงกับ MusicTrack ใน settings.type.ts) */
 export interface MusicTrackLike {
     video_id: string;

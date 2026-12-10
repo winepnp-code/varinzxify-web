@@ -1,32 +1,44 @@
 "use client";
 
 import type { MusicSettings, MusicTrack } from "@api/modules/settings/types/settings.type";
-import { ArrowDown, ArrowUp, Disc3, Pause, Plus, SkipBack, SkipForward, Trash2, Volume2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { saveSetting } from "@/app/actions/admin";
+import { assetUpload, saveSetting } from "@/app/actions/admin";
+import { findSkin, MUSIC_SKINS } from "@/components/music/skins/registry";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm, Tip, toast } from "@/components/ui/overlay";
+import { IMAGE_PRESETS } from "@/lib/image-compress";
+import { musicColors, musicCover } from "@/lib/music-look";
 import { cn } from "@/lib/utils";
-import { parseYoutubeId } from "@/lib/validators/music";
+import { parseImageLink, parseYoutubeId } from "@/lib/validators/music";
 
 import { AdminPreview } from "./admin-preview";
+import { ImageUploader } from "./image-uploader";
 
 /**
  * หลังบ้าน → เพลงประจำร้าน (/admin/settings/music)
  *   - วางลิงก์ YouTube → แปลงเป็นรหัสวิดีโอ (lib/validators/music.ts) แล้วเพิ่มเข้ารายการเพลง
- *   - ระดับเสียงเริ่มต้น ตำแหน่งกล่อง วนซ้ำ/สุ่ม และเพลงช่วงเทศกาล
+ *   - เลือกแบบกล่องเพลง (components/music/skins/registry.ts) พร้อมตัวอย่างเคลื่อนไหวจริง
+ *   - รูปปกแผ่นเสียง (อัปโหลด/ลิงก์/Google Drive) สีตัวโน้ต สีแผ่นเสียง เล่นเอง ตำแหน่ง
+ *   - ระดับเสียงเริ่มต้น วนซ้ำ/สุ่ม และเพลงช่วงเทศกาล
  * บันทึก → saveSetting("music") → API PUT /admin/settings/music
  *   ตรวจด้วย settingSchemas.music (varinzxify-api/src/modules/settings/dtos/settings.dto.ts)
- * หน้าร้านแสดงผลที่ components/layout/music-box.tsx
+ * หน้าร้านแสดงผลที่ components/music/music-dock.tsx
  */
 
 type Festive = MusicSettings["festive"][number];
 
 const DEFAULTS: MusicSettings = {
     enabled: false,
+    style: "vinyl",
+    autoplay: true,
+    cover_path: null,
+    cover_url: null,
+    note_color: "theme",
+    disc_color: "theme",
     position: "bottom-left",
     default_volume: 25,
     loop: true,
@@ -46,6 +58,8 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
     const dirty = JSON.stringify(state) !== JSON.stringify(initial());
     const set = <K extends keyof MusicSettings>(key: K, v: MusicSettings[K]) => setState((s) => ({ ...s, [key]: v }));
     const badDates = state.festive.some((f) => !MONTH_DAY.test(f.from) || !MONTH_DAY.test(f.to));
+    const skin = findSkin(state.style);
+    const badCover = Boolean(state.cover_url) && !parseImageLink(state.cover_url ?? "");
     const empty = state.enabled && state.playlist.length === 0 && state.festive.every((f) => f.playlist.length === 0);
 
     const setFestive = (i: number, patch: Partial<Festive>) =>
@@ -64,6 +78,99 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
             />
 
             <section className="space-y-3 rounded-xl border border-border bg-card p-4">
+                <header>
+                    <h2 className="font-medium">แบบกล่องเพลง</h2>
+                    <p className="text-xs text-muted-foreground">
+                        ทุกแบบเป็นปุ่มเล็กมุมจอ · ตอนเพลงเล่นจะมีวิดีโอเล็กเด้งขึ้นเหนือปุ่ม (ข้อกำหนด YouTube) · ปุ่มขึ้นหลังหน้าเว็บโหลดเสร็จ
+                        ไม่ทำให้เว็บช้า
+                    </p>
+                </header>
+                <div className="grid grid-cols-2 gap-3 md:grid-cols-4" role="radiogroup" aria-label="แบบกล่องเพลง">
+                    {MUSIC_SKINS.map((s) => {
+                        const on = skin.key === s.key;
+                        return (
+                            <label
+                                key={s.key}
+                                className={cn(
+                                    "relative flex cursor-pointer flex-col items-center gap-2 rounded-xl border p-3 text-center transition",
+                                    on
+                                        ? "border-primary bg-primary/5 ring-2 ring-primary/30"
+                                        : "border-border hover:border-primary/40",
+                                )}
+                            >
+                                <input
+                                    type="radio"
+                                    name="music-style"
+                                    checked={on}
+                                    onChange={() => set("style", s.key)}
+                                    className="sr-only"
+                                />
+                                {on && (
+                                    <Check className="absolute right-2 top-2 size-4 text-primary" aria-hidden="true" />
+                                )}
+                                <SkinSample state={state} skinKey={s.key} />
+                                <span className="text-sm font-medium">{s.label}</span>
+                                <span className="text-xs text-muted-foreground">
+                                    {s.hint} · {s.size}
+                                </span>
+                            </label>
+                        );
+                    })}
+                </div>
+            </section>
+
+            <section className="space-y-4 rounded-xl border border-border bg-card p-4">
+                <h2 className="font-medium">หน้าตา</h2>
+                {skin.usesCover && (
+                    <div className="space-y-2">
+                        <p className="text-sm font-medium">รูปปกแผ่นเสียง</p>
+                        <div className="flex flex-wrap items-start gap-3">
+                            <div className="w-40">
+                                <ImageUploader
+                                    value={state.cover_path}
+                                    onChange={(p) => set("cover_path", p)}
+                                    preset={IMAGE_PRESETS.cover}
+                                    requestUpload={assetUpload.bind(null, "branding")}
+                                />
+                            </div>
+                            <label className="min-w-56 flex-1 space-y-1 text-xs">
+                                หรือวางลิงก์รูป / ลิงก์แชร์ Google Drive (ตั้งแชร์เป็น &quot;ทุกคนที่มีลิงก์&quot;)
+                                <Input
+                                    value={state.cover_url ?? ""}
+                                    placeholder="https://drive.google.com/file/d/…"
+                                    aria-invalid={badCover}
+                                    onChange={(e) => set("cover_url", e.target.value.trim() || null)}
+                                    className="h-10"
+                                />
+                                <span className="block text-muted-foreground">
+                                    {badCover
+                                        ? "ลิงก์ไม่ถูกต้อง — ต้องขึ้นต้นด้วย https://"
+                                        : "ไม่ใส่รูป = ใช้ภาพปกจากวิดีโอ YouTube ที่กำลังเล่น · มีรูปที่อัปโหลด จะใช้รูปนั้นก่อน"}
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                )}
+                <ColorChoice
+                    label="สีตัวโน้ต / equalizer"
+                    value={state.note_color}
+                    options={[["theme", "ตามธีม"]]}
+                    onChange={(v) => set("note_color", v)}
+                />
+                {skin.usesCover && (
+                    <ColorChoice
+                        label="สีแผ่นเสียง"
+                        value={state.disc_color}
+                        options={[
+                            ["black", "ดำ"],
+                            ["theme", "ตามธีม"],
+                        ]}
+                        onChange={(v) => set("disc_color", v)}
+                    />
+                )}
+            </section>
+
+            <section className="space-y-3 rounded-xl border border-border bg-card p-4">
                 <h2 className="font-medium">รายการเพลง</h2>
                 <Playlist tracks={state.playlist} onChange={(v) => set("playlist", v)} />
             </section>
@@ -71,7 +178,8 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
             <section className="grid gap-4 rounded-xl border border-border bg-card p-4 sm:grid-cols-2">
                 <label className="space-y-2 text-sm sm:col-span-2">
                     <span className="flex justify-between font-medium">
-                        ระดับเสียงเริ่มต้น <span className="tabular-nums text-muted-foreground">{state.default_volume}%</span>
+                        ระดับเสียงเริ่มต้น{" "}
+                        <span className="tabular-nums text-muted-foreground">{state.default_volume}%</span>
                     </span>
                     <input
                         type="range"
@@ -105,6 +213,21 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
                 </fieldset>
                 <div className="space-y-2 text-sm">
                     <p className="mb-2 font-medium">การเล่น</p>
+                    <label className="flex cursor-pointer items-start gap-2">
+                        <input
+                            type="checkbox"
+                            checked={state.autoplay}
+                            onChange={(e) => set("autoplay", e.target.checked)}
+                            className="mt-1 accent-primary"
+                        />
+                        <span>
+                            เล่นเองเมื่อเปิดเว็บ
+                            <span className="block text-xs text-muted-foreground">
+                                เบราว์เซอร์ห้ามเล่นเสียงก่อนมีการแตะหน้าจอ เพลงจึงอาจเริ่มมีเสียงตอนแตะครั้งแรก · ปิด = ลูกค้ากดปุ่มเอง
+                                (เว็บเบาสุด)
+                            </span>
+                        </span>
+                    </label>
                     <label className="flex cursor-pointer items-center gap-2">
                         <input
                             type="checkbox"
@@ -201,7 +324,7 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
 
             <AdminPreview
                 title="ตัวอย่างกล่องเพลงบนหน้าร้าน"
-                caption="หน้าร้านใช้วิดีโอ YouTube จริงในกล่องนี้ · ไม่แสดงในหน้าหลังบ้าน"
+                caption="ตอนเล่นจะมีวิดีโอ YouTube เล็กเด้งเหนือปุ่ม · กดหยุดหรือปิดวิดีโอ = กลับเป็นปุ่มเล็ก · ไม่แสดงในหน้าหลังบ้าน"
             >
                 <PreviewBox state={state} />
             </AdminPreview>
@@ -210,7 +333,7 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
                 <Button
                     type="button"
                     loading={pending}
-                    disabled={!dirty || badDates}
+                    disabled={!dirty || badDates || badCover}
                     onClick={() =>
                         start(async () => {
                             const r = await saveSetting("music", state);
@@ -401,38 +524,108 @@ function Switch({
     );
 }
 
-/** ตัวอย่างกล่องเพลง (ภาพนิ่ง ไม่เล่นเสียงในหลังบ้าน) วางตามตำแหน่งที่เลือก */
+/** ตัวอย่างแบบกล่องเพลงเคลื่อนไหวจริง (ไม่โหลด YouTube) · inert = กดไม่ได้ ใช้ดูอย่างเดียว */
+function SkinSample({ state, skinKey }: { state: MusicSettings; skinKey: string }) {
+    const { Component } = findSkin(skinKey);
+    const first = state.playlist[0] ?? state.festive.find((f) => f.playlist.length > 0)?.playlist[0];
+    return (
+        <div className="vz-music grid h-16 place-items-center" data-playing="true" style={musicColors(state)} inert>
+            <Component
+                playing
+                waiting={false}
+                loading={false}
+                failed={false}
+                title={first?.title || "เพลงประจำร้าน"}
+                cover={musicCover(state, first?.video_id)}
+                onToggle={() => {}}
+            />
+        </div>
+    );
+}
+
+/** เลือกสี: ตัวเลือกสำเร็จรูป (ตามธีม/ดำ) หรือเลือกสีเอง (#RRGGBB) */
+function ColorChoice({
+    label,
+    value,
+    options,
+    onChange,
+}: {
+    label: string;
+    value: string;
+    options: [string, string][];
+    onChange: (v: string) => void;
+}) {
+    const custom = value.startsWith("#");
+    const chip = (on: boolean) =>
+        cn(
+            "h-9 rounded-full border px-4 text-sm transition",
+            on ? "border-primary bg-primary/10 font-medium text-primary" : "border-border hover:border-primary/40",
+        );
+    return (
+        <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm font-medium">{label}</legend>
+            <div className="flex flex-wrap items-center gap-2">
+                <label className={cn(chip(custom), "flex cursor-pointer items-center gap-2 pl-1.5")}>
+                    <input
+                        type="color"
+                        value={custom ? value : "#e0679a"}
+                        onChange={(e) => onChange(e.target.value)}
+                        className="size-6 cursor-pointer rounded-full border-0 bg-transparent p-0"
+                        aria-label={`${label} เลือกเอง`}
+                    />
+                    เลือกเอง
+                </label>
+                {options.map(([key, text]) => (
+                    <button key={key} type="button" className={chip(value === key)} onClick={() => onChange(key)}>
+                        {text}
+                    </button>
+                ))}
+            </div>
+        </fieldset>
+    );
+}
+
+/** ตัวอย่างมุมจอหน้าร้าน: วิดีโอเด้งเหนือปุ่ม (ภาพนิ่ง) + ปุ่มแบบที่เลือก */
 function PreviewBox({ state }: { state: MusicSettings }) {
+    const skin = findSkin(state.style);
     const first = state.playlist[0] ?? state.festive.find((f) => f.playlist.length > 0)?.playlist[0];
     return (
         <div
             className={cn(
-                "relative flex h-64 rounded-lg border border-dashed border-border bg-background p-3",
+                "relative flex h-72 rounded-lg border border-dashed border-border bg-background p-3",
                 state.position === "bottom-right" ? "items-end justify-end" : "items-end justify-start",
                 !state.enabled && "opacity-50",
             )}
         >
             <span className="absolute left-3 top-3 text-xs text-muted-foreground">
-                {state.enabled ? "หน้าร้าน" : "ปิดอยู่ — ลูกค้าจะไม่เห็นกล่องนี้"}
+                {state.enabled ? "หน้าร้าน (ตอนเพลงเล่น)" : "ปิดอยู่ — ลูกค้าจะไม่เห็นกล่องนี้"}
             </span>
-            <div className="flex w-56 flex-col gap-2 rounded-2xl bg-card p-2 shadow-xl ring-1 ring-border">
-                <div className="aspect-video w-full overflow-hidden rounded-xl bg-muted">
-                    {first && (
-                        <img src={thumb(first.video_id)} alt="" className="size-full object-cover" />
-                    )}
+            <div
+                className={cn(
+                    "vz-music flex flex-col gap-2",
+                    state.position === "bottom-right" ? "items-end" : "items-start",
+                )}
+                data-playing="true"
+                style={musicColors(state)}
+                inert
+            >
+                <div className="w-[13.5rem] rounded-2xl bg-card p-1.5 shadow-xl ring-1 ring-border">
+                    <div className="aspect-video w-full overflow-hidden rounded-xl bg-muted">
+                        {first && <img src={thumb(first.video_id)} alt="" className="size-full object-cover" />}
+                    </div>
+                    <p className="truncate px-1.5 pt-1 text-xs font-medium">
+                        {first ? first.title || "เพลงประจำร้าน" : "ยังไม่มีเพลง"}
+                    </p>
                 </div>
-                <p className="flex items-center gap-1.5 px-1 text-sm font-medium">
-                    <Disc3 className="size-4 shrink-0 text-primary" aria-hidden="true" />
-                    <span className="truncate">{first ? first.title || "เพลงประจำร้าน" : "ยังไม่มีเพลง"}</span>
-                </p>
-                <div className="flex items-center justify-between text-muted-foreground" aria-hidden="true">
-                    <SkipBack className="m-2.5 size-4" />
-                    <span className="grid size-10 place-items-center rounded-full bg-primary text-primary-foreground">
-                        <Pause className="size-5" />
-                    </span>
-                    <SkipForward className="m-2.5 size-4" />
-                    <Volume2 className="m-2.5 size-4" />
-                </div>
+                <skin.Component
+                    playing
+                    waiting={false}
+                    loading={false}
+                    failed={false}
+                    title={first?.title || "เพลงประจำร้าน"}
+                    cover={musicCover(state, first?.video_id)}
+                    onToggle={() => {}}
+                />
             </div>
         </div>
     );

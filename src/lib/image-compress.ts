@@ -21,6 +21,8 @@ export const IMAGE_PRESETS = {
     product: { maxWidth: 1000, maxHeight: 1000, label: "1000×1000px (1:1)" },
     banner: { maxWidth: 1600, maxHeight: 600, label: "1600×600px (8:3)" },
     logo: { maxWidth: 512, maxHeight: 512, label: "512×512px (สี่เหลี่ยมจัตุรัส พื้นโปร่งใส)" },
+    // รูปปกแผ่นเสียงของกล่องเพลง (components/music/skins/vinyl.tsx)
+    cover: { maxWidth: 256, maxHeight: 256, quality: 0.85, label: "256×256px (สี่เหลี่ยมจัตุรัส)" },
     favicon: { maxWidth: 128, maxHeight: 128, quality: 0.9, label: "128×128px (สี่เหลี่ยมจัตุรัส)" },
     // สลิปโอนเงิน: ด้านยาวไม่เกิน 1280px ยังอ่าน QR บนสลิปได้ชัด แต่ไฟล์เล็กลงมาก (components/features/payment/slip-upload.tsx)
     slip: { maxWidth: 1280, maxHeight: 1280, quality: 0.8, label: "สลิป (ย่ออัตโนมัติ)" },

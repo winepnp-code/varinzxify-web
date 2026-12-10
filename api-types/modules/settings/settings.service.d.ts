@@ -40,6 +40,12 @@ export declare const settingsService: {
         overlay_blur: boolean;
     } | {
         enabled: boolean;
+        style: string;
+        autoplay: boolean;
+        cover_path: string | null;
+        cover_url: string | null;
+        note_color: string;
+        disc_color: string;
         position: "bottom-left" | "bottom-right";
         default_volume: number;
         loop: boolean;
