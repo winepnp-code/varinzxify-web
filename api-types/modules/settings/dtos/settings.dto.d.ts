@@ -16,8 +16,12 @@ export declare const BUTTON_EFFECTS: readonly ['classic', 'lift', 'shine', 'pres
 export declare const CHECK_EFFECTS: readonly ['native', 'rounded', 'outline', 'bounce'];
 export declare const MENU_ICONS: readonly ['classic', 'cross', 'offset', 'compact'];
 export declare const MENU_MOTIONS: readonly ['slide', 'fold', 'pop', 'stagger'];
-/** กล่องเพลงประจำร้าน (setting key "music") → หน้าเว็บ components/layout/music-box.tsx */
+/** กล่องเพลงประจำร้าน (setting key "music") → หน้าเว็บ components/music/ (MusicDock) */
 export declare const MUSIC_POSITIONS: readonly ['bottom-left', 'bottom-right'];
+/** แหล่งเพลง: file = ลิงก์ไฟล์เสียงโดยตรง (MP3/OGG ไม่มีวิดีโอ) · youtube = รายการ YouTube (วิดีโอเด้งตอนเล่น) */
+export declare const MUSIC_SOURCES: readonly ['file', 'youtube'];
+/** หน้าที่แสดงกล่องเพลง: ทุกหน้า / หน้าแรก / หน้าสินค้า+หมวดหมู่ */
+export declare const MUSIC_PAGES: readonly ['all', 'home', 'shop'];
 export declare const settingSchemas: {
     readonly ui: z.ZodObject<{
         loader: z.ZodDefault<z.ZodString>;
@@ -66,6 +70,20 @@ export declare const settingSchemas: {
     }, z.core.$strip>;
     readonly music: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;
+        source: z.ZodDefault<z.ZodEnum<{
+            file: "file";
+            youtube: "youtube";
+        }>>;
+        audio_url: z.ZodDefault<z.ZodNullable<z.ZodURL>>;
+        audio_title: z.ZodDefault<z.ZodString>;
+        instrument: z.ZodDefault<z.ZodString>;
+        floating_notes: z.ZodDefault<z.ZodBoolean>;
+        tint: z.ZodDefault<z.ZodString>;
+        pages: z.ZodDefault<z.ZodEnum<{
+            all: "all";
+            home: "home";
+            shop: "shop";
+        }>>;
         style: z.ZodDefault<z.ZodString>;
         autoplay: z.ZodDefault<z.ZodBoolean>;
         cover_path: z.ZodDefault<z.ZodNullable<z.ZodString>>;

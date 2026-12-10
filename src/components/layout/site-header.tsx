@@ -2,6 +2,7 @@ import { ChevronDown, Search, ShoppingBag, Store, UserRound, Wallet } from "luci
 import Link from "next/link";
 
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { MusicRestore } from "@/components/music/music-restore";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
 import { channelOn, openChannels } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
@@ -39,6 +40,8 @@ export async function SiteHeader({ cartCount, balance = null }: { cartCount: num
     const settings = await getSettings();
     const links = navLinks(settings);
     const logo = publicImageUrl(settings.store.logo_path);
+    // ลูกค้าซ่อนปุ่มเพลงได้เฉพาะแบบเครื่องดนตรี → มีปุ่มเปิดกลับในเมนู (components/music/music-restore.tsx)
+    const musicRestore = Boolean(settings.music?.enabled && settings.music.source === "file");
     return (
         <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
             <div className="container-page flex h-16 items-center gap-4">
@@ -53,6 +56,7 @@ export async function SiteHeader({ cartCount, balance = null }: { cartCount: num
                         <Link href="/account" className="rounded-lg px-3 py-3 text-base hover:bg-muted">
                             บัญชีของฉัน
                         </Link>
+                        {musicRestore && <MusicRestore variant="row" />}
                     </nav>
                 </MobileNav>
                 <Link
@@ -121,6 +125,7 @@ export async function SiteHeader({ cartCount, balance = null }: { cartCount: num
                 </nav>
 
                 <div className="ms-auto flex items-center gap-1">
+                    {musicRestore && <MusicRestore variant="icon" />}
                     {balance !== null && isOn(settings.features, "wallet") && (
                         <Link
                             href="/account/wallet"

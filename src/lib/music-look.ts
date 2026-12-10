@@ -20,9 +20,23 @@ export function musicCover(
     );
 }
 
+/**
+ * กล่องเพลงแสดงในหน้านี้ไหม (setting music.pages) ← components/music/music-dock.tsx
+ *   all = ทุกหน้าหน้าร้าน · home = หน้าแรกของร้าน · shop = หน้าสินค้าทั้งหมด/สินค้าแต่ละชิ้น/หมวดหมู่
+ */
+export function musicOnPage(pages: MusicSettings["pages"] | undefined, pathname: string, homePath = "/"): boolean {
+    if (pages === "home") return pathname === "/" || pathname === homePath;
+    if (pages === "shop") return /^\/(products|categories)(\/|$)/.test(pathname);
+    return true;
+}
+
 /** สีตัวโน้ต/แผ่นเสียง → CSS variable บนกล่อง .vz-music (theme = ใช้สีธีมจาก music.css) */
-export function musicColors(config: Pick<MusicSettings, "note_color" | "disc_color">): CSSProperties {
+export function musicColors(
+    config: Pick<MusicSettings, "note_color" | "disc_color"> & Partial<Pick<MusicSettings, "tint">>,
+): CSSProperties {
     const vars: Record<string, string> = {};
+    // สีปุ่มเครื่องดนตรี (แหล่ง file) → --vz-tint (theme = สีธีมจาก music.css)
+    if (config.tint && config.tint !== "theme") vars["--vz-tint"] = config.tint;
     if (config.note_color && config.note_color !== "theme") vars["--vz-note"] = config.note_color;
     if (config.disc_color === "black") vars["--vz-disc"] = "#17171c";
     else if (config.disc_color && config.disc_color !== "theme") vars["--vz-disc"] = config.disc_color;

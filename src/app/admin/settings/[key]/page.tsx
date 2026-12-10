@@ -44,7 +44,7 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
             // ช่องทางขาย / โหมดหน้าเว็บ: เปิดปิด + เลือกหน้าแรก (components/features/admin/channels-editor.tsx)
             <ChannelsEditor value={value} walletOn={isOn((await getSettings()).features, "wallet")} />
         ) : key === "music" ? (
-            // เพลงประจำร้าน: วางลิงก์ YouTube + ตัวอย่างกล่องเพลง (components/features/admin/music-editor.tsx)
+            // เพลงประจำร้าน: ไฟล์เสียง (เครื่องดนตรี 6 แบบ) หรือ YouTube + พรีวิวกดเล่นได้ (components/features/admin/music-editor.tsx)
             <MusicEditor value={value as never} />
         ) : key === "ui" ? (
             // หน้าตา & การเคลื่อนไหว: ตัวโหลด, toast, overlay (components/features/admin/ui-editor.tsx)
@@ -55,14 +55,13 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
     return (
         <div
             className={
-                key === "theme" || key === "ui"
+                key === "theme" || key === "ui" || key === "music"
                     ? "max-w-6xl"
                     : key === "contact" ||
                         key === "effects" ||
                         key === "features" ||
                         key === "payment_info" ||
-                        key === "channels" ||
-                        key === "music"
+                        key === "channels"
                       ? "max-w-4xl"
                       : "max-w-2xl"
             }

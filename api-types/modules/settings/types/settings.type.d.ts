@@ -1,6 +1,6 @@
 import type { HomeSectionKey, SiteSection } from '../../../database';
 import type { ChannelKey } from '../../channels/channel.registry';
-import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, EffectsSettings, MOTION_LEVELS, MUSIC_POSITIONS, MENU_ICONS, MENU_MOTIONS, TOAST_POSITIONS } from '../dtos/settings.dto';
+import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, EffectsSettings, MOTION_LEVELS, MUSIC_PAGES, MUSIC_POSITIONS, MUSIC_SOURCES, MENU_ICONS, MENU_MOTIONS, TOAST_POSITIONS } from '../dtos/settings.dto';
 export type ToastPosition = (typeof TOAST_POSITIONS)[number];
 export type MotionLevel = (typeof MOTION_LEVELS)[number];
 /** หน้าตา & การเคลื่อนไหว (ดู settingSchemas.ui) */
@@ -21,9 +21,20 @@ export interface MusicTrack {
     video_id: string;
     title: string;
 }
-/** กล่องเพลงประจำร้าน (ดู settingSchemas.music) → หน้าเว็บ components/layout/music-box.tsx */
+/** กล่องเพลงประจำร้าน (ดู settingSchemas.music) → หน้าเว็บ components/music/ */
 export interface MusicSettings {
     enabled: boolean;
+    /** file = ลิงก์ไฟล์เสียง (ปุ่มเครื่องดนตรี) · youtube = รายการ YouTube */
+    source: (typeof MUSIC_SOURCES)[number];
+    /** ลิงก์ไฟล์เสียง https (MP3/OGG) */
+    audio_url: string | null;
+    audio_title: string;
+    /** gramophone | record | piano | violin | radio | musicbox (เว็บไม่รู้จัก → gramophone) */
+    instrument: string;
+    floating_notes: boolean;
+    /** theme หรือ #RRGGBB */
+    tint: string;
+    pages: (typeof MUSIC_PAGES)[number];
     /** แบบกล่องเพลง: vinyl | pill | note | card (เว็บไม่รู้จัก → vinyl) */
     style: string;
     autoplay: boolean;

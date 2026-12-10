@@ -15,6 +15,12 @@ export declare function parseYoutubeId(input: string): string | null;
  * ลิงก์แชร์ Google Drive (/file/d/ID/…, open?id=ID, uc?id=ID) → ภาพย่อของ Drive · ลิงก์ https อื่นคืนค่าเดิม · ผิดรูป → null
  */
 export declare function parseImageLink(input: string): string | null;
+/**
+ * ลิงก์ไฟล์เสียงของร้าน (แหล่ง file) → URL ที่ <audio> เล่นได้
+ * ลิงก์แชร์ Google Drive → ลิงก์ดาวน์โหลดตรง · Dropbox (dl=0) → raw=1 · ลิงก์ https อื่นคืนค่าเดิม · ผิดรูป/ไม่ใช่ https → null
+ * ใช้ที่: หลังบ้าน music-editor.tsx (ตรวจตอนวางลิงก์) · หน้าร้าน components/music/instrument-dock.tsx (ก่อนเล่น)
+ */
+export declare function parseAudioLink(input: string): string | null;
 /** เพลงหนึ่งเพลง (ตรงกับ MusicTrack ใน settings.type.ts) */
 export interface MusicTrackLike {
     video_id: string;

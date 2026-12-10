@@ -3,7 +3,8 @@ import type { NextConfig } from "next";
 const isDev = process.env.NODE_ENV !== "production";
 const supabaseUrl = URL.parse(process.env.NEXT_PUBLIC_SUPABASE_URL ?? "");
 const localSupabaseOrigin =
-    supabaseUrl && ["http:", "https:"].includes(supabaseUrl.protocol) &&
+    supabaseUrl &&
+    ["http:", "https:"].includes(supabaseUrl.protocol) &&
     supabaseUrl.pathname.replace(/\/$/, "") === "/local-supabase"
         ? supabaseUrl.origin
         : "";
@@ -16,6 +17,8 @@ const csp = [
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: https://*.supabase.co https://*.omise.co https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.googleusercontent.com${localApi}`,
     "font-src 'self'",
+    // ไฟล์เสียงกล่องเพลง (แหล่ง file): แอดมินวางลิงก์ https ของที่ไหนก็ได้ (components/music/use-audio.ts)
+    "media-src 'self' https:",
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.omise.co${localApi}`,
     "frame-src https://*.omise.co https://www.youtube-nocookie.com https://www.youtube.com",
     "frame-ancestors 'none'",

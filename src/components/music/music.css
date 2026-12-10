@@ -65,6 +65,86 @@
         animation: vz-music-ring 1.8s ease-out infinite;
     }
 
+    /* ===== แบบเครื่องดนตรี (instrument-widget.tsx) =====
+       ปุ่ม 58px พื้นกระจกอ่อนๆ ผสมสี --vz-tint · ใช้ได้ทั้งโหมดสว่าง/มืด (ผสมกับ --card) */
+    .vz-music {
+        --vz-tint: var(--primary);
+    }
+    .vz-instr-btn {
+        background: color-mix(in oklab, var(--vz-tint) 16%, var(--card));
+        border: 1px solid color-mix(in oklab, var(--vz-tint) 30%, var(--border));
+        box-shadow:
+            0 10px 24px -12px color-mix(in oklab, var(--vz-tint) 55%, transparent),
+            0 2px 6px rgb(0 0 0 / 0.08);
+        backdrop-filter: blur(10px);
+    }
+    .vz-instr-btn:hover,
+    .vz-instr-btn[data-state="open"] {
+        background: color-mix(in oklab, var(--vz-tint) 26%, var(--card));
+    }
+    .vz-instr-btn:focus-visible {
+        outline: 3px solid color-mix(in oklab, var(--vz-tint) 70%, var(--ring));
+        outline-offset: 3px;
+    }
+    .vz-instr-tile {
+        background: color-mix(in oklab, var(--primary) 12%, var(--card));
+    }
+    .vz-instr-art {
+        transform-origin: 50% 88%;
+        filter: drop-shadow(0 2px 1px rgb(40 20 30 / 0.18));
+    }
+    /* โยกเบาๆ เฉพาะตอนมีเสียงจริง */
+    .vz-music[data-playing="true"] .vz-instr-art {
+        animation: vz-instr-sway 2.4s ease-in-out infinite;
+    }
+
+    /* โน้ต ♪ ♫ ลอยขึ้นทีละตัวแล้วจาง (สลับกันครึ่งรอบ → บนจอไม่เกิน 2 ตัว) */
+    .vz-instr-note {
+        position: absolute;
+        top: 6px;
+        right: 6px;
+        font:
+            700 15px/1 system-ui,
+            sans-serif;
+        color: color-mix(in oklab, var(--vz-note) 80%, var(--foreground));
+        text-shadow: 0 0 4px var(--card);
+        opacity: 0;
+    }
+    .vz-instr-note + .vz-instr-note {
+        right: 18px;
+        font-size: 12px;
+    }
+    .vz-music[data-playing="true"] .vz-instr-note {
+        animation: vz-instr-note 3.6s ease-out infinite;
+    }
+    .vz-music[data-playing="true"] .vz-instr-note + .vz-instr-note {
+        animation-delay: 1.8s;
+    }
+
+    @keyframes vz-instr-sway {
+        0%,
+        100% {
+            transform: rotate(-5deg);
+        }
+        50% {
+            transform: translateY(-3px) rotate(5deg);
+        }
+    }
+    @keyframes vz-instr-note {
+        0% {
+            opacity: 0;
+            transform: translate(0, 2px);
+        }
+        18% {
+            opacity: 0.9;
+        }
+        60%,
+        100% {
+            opacity: 0;
+            transform: translate(8px, -30px);
+        }
+    }
+
     /* หยุดทุกแอนิเมชัน: แท็บถูกซ่อน (ประหยัดแบต) / แอดมินปิดการเคลื่อนไหว */
     .vz-music[data-still="true"] * {
         animation-play-state: paused !important;
@@ -112,6 +192,10 @@
     @media (prefers-reduced-motion: reduce) {
         .vz-music * {
             animation: none !important;
+        }
+        /* ไม่ขยับ แต่ยังบอกว่ากำลังเล่นด้วยโน้ตนิ่ง 1 ตัว */
+        .vz-music[data-playing="true"] .vz-instr-note:first-child {
+            opacity: 0.75;
         }
     }
 }
