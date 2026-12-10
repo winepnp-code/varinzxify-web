@@ -12,22 +12,40 @@ import { money, moneyShort, thaiMonth } from "./chart-utils";
  * ข้อมูลจาก API: /admin/sales-series (trend-chart.tsx) · /admin/reports (TopProducts, MonthBars) · /admin/orders (RecentOrders)
  */
 
-/** ปุ่มเลือกช่วงวัน 7/14/30 (ลิงก์ ?range= ไม่ต้องใช้ JS) */
-export function RangeTabs({ value, options = [7, 14, 30] }: { value: number; options?: number[] }) {
+/** แถบปุ่มเลือกแบบเม็ดยา (ลิงก์ล้วน ไม่ต้องใช้ JS) — ใช้ทั้ง Dashboard และหน้ารายงาน */
+export function PillTabs({
+    label = "ช่วงเวลา",
+    items,
+}: {
+    label?: string;
+    items: { href: string; label: string; active: boolean }[];
+}) {
     return (
-        <nav aria-label="ช่วงเวลา" className="inline-flex rounded-full border border-border bg-card p-1 shadow-sm">
-            {options.map((d) => (
+        <nav
+            aria-label={label}
+            className="inline-flex max-w-full overflow-x-auto rounded-full border border-border bg-card p-1 shadow-sm"
+        >
+            {items.map((it) => (
                 <Link
-                    key={d}
-                    href={`/admin?range=${d}`}
+                    key={it.href}
+                    href={it.href}
                     scroll={false}
-                    aria-current={d === value ? "page" : undefined}
-                    className="rounded-full px-3.5 py-1.5 text-sm text-muted-foreground transition hover:text-foreground aria-[current=page]:bg-primary aria-[current=page]:font-medium aria-[current=page]:text-primary-foreground aria-[current=page]:shadow"
+                    aria-current={it.active ? "page" : undefined}
+                    className="shrink-0 rounded-full px-3.5 py-1.5 text-sm text-muted-foreground transition hover:text-foreground aria-[current=page]:bg-primary aria-[current=page]:font-medium aria-[current=page]:text-primary-foreground aria-[current=page]:shadow"
                 >
-                    {d} วัน
+                    {it.label}
                 </Link>
             ))}
         </nav>
+    );
+}
+
+/** ปุ่มเลือกช่วงวัน 7/14/30 ของ Dashboard (ลิงก์ ?range=) */
+export function RangeTabs({ value, options = [7, 14, 30] }: { value: number; options?: number[] }) {
+    return (
+        <PillTabs
+            items={options.map((d) => ({ href: `/admin?range=${d}`, label: `${d} วัน`, active: d === value }))}
+        />
     );
 }
 

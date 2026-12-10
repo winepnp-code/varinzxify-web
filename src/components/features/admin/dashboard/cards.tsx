@@ -57,8 +57,19 @@ export function DashCard({
     );
 }
 
-/** ป้ายเปลี่ยนแปลง ▲ 12% / ▼ 5% (สีสถานะใช้บอก "ขึ้น/ลง" เท่านั้น ไม่ใช้เป็นสีเส้นกราฟ) */
-export function Delta({ pct, label = "จากเมื่อวาน" }: { pct: number | null; label?: string }) {
+/**
+ * ป้ายเปลี่ยนแปลง ▲ 12% / ▼ 5% (สีสถานะใช้บอก "ดี/ไม่ดี" เท่านั้น ไม่ใช้เป็นสีเส้นกราฟ)
+ * inverse = ตัวเลขที่ "ลดลงคือดี" เช่น ส่วนลด/ต้นทุน → ขึ้นเป็นสีแดง ลงเป็นสีเขียว
+ */
+export function Delta({
+    pct,
+    label = "จากเมื่อวาน",
+    inverse = false,
+}: {
+    pct: number | null;
+    label?: string;
+    inverse?: boolean;
+}) {
     if (pct === null || !Number.isFinite(pct))
         return <span className="text-xs text-muted-foreground">ยังไม่มีข้อมูลเทียบ</span>;
     const up = pct >= 0;
@@ -68,7 +79,7 @@ export function Delta({ pct, label = "จากเมื่อวาน" }: { pc
             <span
                 className={cn(
                     "inline-flex shrink-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 font-semibold tabular-nums",
-                    up ? "bg-success/12 text-success" : "bg-destructive/12 text-destructive",
+                    up !== inverse ? "bg-success/12 text-success" : "bg-destructive/12 text-destructive",
                 )}
             >
                 <Icon className="size-3" aria-hidden="true" />
@@ -135,6 +146,8 @@ export function KpiCard({
     delta,
     series,
     meter,
+    deltaLabel,
+    inverse,
     order = 0,
 }: {
     /** ใช้ตั้ง id ของ gradient (ห้ามซ้ำในหน้า) */
@@ -146,6 +159,10 @@ export function KpiCard({
     series?: number[];
     /** 0–1 สำหรับแถบเมื่อไม่มีกราฟเส้น */
     meter?: number;
+    /** ข้อความต่อท้าย % (ค่าเริ่มต้น "จากเมื่อวาน") */
+    deltaLabel?: string;
+    /** ลดลงคือดี (ส่วนลด/ต้นทุน) */
+    inverse?: boolean;
     order?: number;
 }) {
     const spark = series && series.length > 1 ? series : null;
@@ -163,7 +180,7 @@ export function KpiCard({
                 <p className="truncate font-display text-xl font-semibold leading-tight tabular-nums sm:text-2xl">{value}</p>
                 {spark && <Sparkline id={id} data={spark} />}
             </div>
-            <Delta pct={delta} />
+            <Delta pct={delta} label={deltaLabel} inverse={inverse} />
             {!spark && meter !== undefined && (
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-muted">
                     <div
