@@ -272,8 +272,7 @@ export const premiumApi = {
     report: (query: { from?: string; to?: string }) =>
         api.get<R<typeof premiumOps.report>>("/admin/premium/report", query),
     providers: () => api.get<R<typeof providerService.list>>("/admin/premium/providers"),
-    createProvider: (input: unknown) =>
-        api.post<R<typeof providerService.save>>("/admin/premium/providers", input),
+    createProvider: (input: unknown) => api.post<R<typeof providerService.save>>("/admin/premium/providers", input),
     updateProvider: (id: string, input: unknown) =>
         api.put<R<typeof providerService.save>>(`/admin/premium/providers/${seg(id)}`, input),
     deleteProvider: (id: string) => api.delete(`/admin/premium/providers/${seg(id)}`),
@@ -294,8 +293,12 @@ export const adminApi = {
     gameDeliveryQueue: (recent = false) =>
         api.get<R<typeof gameDeliveryQueue>>("/admin/game-delivery", recent ? { recent: "1" } : undefined),
     runGameDelivery: () => api.post<R<typeof runGameDelivery>>("/admin/game-delivery/run"),
-    dashboard: () => api.get<R<typeof adminService.dashboard>>("/admin/dashboard"),
+    // day = "YYYY-MM-DD" (เวลาไทย) ไม่ส่ง = วันนี้ · Dashboard ใช้เทียบกับเมื่อวาน
+    dashboard: (day?: string) =>
+        api.get<R<typeof adminService.dashboard>>("/admin/dashboard", day ? { day } : undefined),
     salesSeries: (days = 14) => api.get<R<typeof adminService.salesSeries>>("/admin/sales-series", { days }),
+    // สัดส่วนยอดขาย (กราฟวงกลม Dashboard) → API GET /admin/sales-mix
+    salesMix: (days = 30) => api.get<R<typeof adminService.salesMix>>("/admin/sales-mix", { days }),
     salesReport: (query: Query) => api.get<R<typeof opsService.salesReport>>("/admin/reports", query),
     auditLogs: (query: Query) => api.page<Item<typeof adminService.auditLogs>>("/admin/audit-logs", query),
     /** CSV download: returns the API's Response to stream through */

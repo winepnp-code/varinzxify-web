@@ -12,6 +12,7 @@
 @import "../components/ui/overlay/overlay.css";
 @import "../components/ui/component-motion.css";
 @import "../components/music/music.css";
+@import "../components/features/admin/dashboard/dashboard.css";
 
 /* สแกนคลาสทั้งแอป (src/) */
 @source "../";

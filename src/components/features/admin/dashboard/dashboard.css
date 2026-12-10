@@ -1,0 +1,70 @@
+/*
+ * สีกราฟ Dashboard หลังบ้าน (components/features/admin/dashboard/) — ผสมจาก token ธีมเท่านั้น
+ * โหมดมืด/สว่างเปลี่ยนตามธีมร้านเอง (lib/theme.ts ตั้งค่า token ใหม่ทั้งชุด)
+ * ต้องอยู่ใน @layer components
+ */
+@layer components {
+    .vz-dash {
+        --vz-c1: var(--primary);
+        --vz-c2: var(--accent-foreground);
+        --vz-c3: var(--success);
+        --vz-c4: var(--warning);
+        --vz-c5: var(--secondary-foreground);
+        --vz-c6: var(--destructive);
+    }
+
+    /* การ์ดเข้าแบบเลื่อนขึ้นไล่ลำดับ (--i = ลำดับ) */
+    .vz-dash-in {
+        animation: vz-dash-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        animation-delay: calc(var(--i, 0) * 60ms);
+    }
+    @keyframes vz-dash-in {
+        from {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+    }
+
+    /* กล่องกราฟแท่งพื้นไล่สี (แบบรูปอ้างอิง) */
+    .vz-dash-hero {
+        background:
+            radial-gradient(
+                120% 90% at 100% 0%,
+                color-mix(in oklab, var(--primary-foreground) 16%, transparent),
+                transparent 60%
+            ),
+            linear-gradient(135deg, var(--primary), color-mix(in oklab, var(--primary) 55%, var(--accent-foreground)));
+        color: var(--primary-foreground);
+    }
+
+    /* แท่ง/วงกลมค่อยๆ ขึ้นตอนเปิดหน้า */
+    .vz-dash-grow {
+        transform-box: fill-box;
+        transform-origin: bottom;
+        animation: vz-dash-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        animation-delay: calc(var(--i, 0) * 30ms);
+    }
+    @keyframes vz-dash-grow {
+        from {
+            transform: scaleY(0);
+        }
+    }
+    .vz-dash-bar {
+        transform-origin: left;
+        animation: vz-dash-bar 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        animation-delay: calc(var(--i, 0) * 60ms);
+    }
+    @keyframes vz-dash-bar {
+        from {
+            transform: scaleX(0);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .vz-dash-in,
+        .vz-dash-grow,
+        .vz-dash-bar {
+            animation: none;
+        }
+    }
+}

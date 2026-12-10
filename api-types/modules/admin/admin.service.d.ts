@@ -10,10 +10,22 @@ export interface DashboardStats {
 }
 export declare const adminService: {
     dashboard(actor: Actor | null, day?: string): Promise<DashboardStats>;
+    /** ยอดขาย + จำนวนออเดอร์รายวัน (ครบทุกวัน วันที่ไม่มียอด = 0) → Dashboard กราฟแท่ง/กราฟคลื่น */
     salesSeries(actor: Actor | null, days?: number): Promise<{
-        date: string;
         sales_satang: number;
+        orders: number;
+        date: string;
     }[]>;
+    /**
+     * สัดส่วนยอดขาย N วัน (กราฟวงกลม Dashboard) ← GET /admin/sales-mix?days=
+     * by_payment = ตามวิธีชำระเงิน · by_kind = ตามประเภทสินค้า (app/game/font/...) · ออเดอร์สมาชิก = membership
+     * นับเฉพาะออเดอร์ที่ชำระแล้วและไม่ใช่ออเดอร์ทดสอบ
+     */
+    salesMix(actor: Actor | null, days?: number): Promise<{
+        days: number;
+        by_payment: import("./dashboard-math").MixSlice[];
+        by_kind: import("./dashboard-math").MixSlice[];
+    }>;
     auditLogs(actor: Actor | null, params: Record<string, unknown>): Promise<{
         items: {
             action: any;

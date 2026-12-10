@@ -1,0 +1,142 @@
+"use client";
+
+import { TrendingUp } from "lucide-react";
+import { useId, useState } from "react";
+
+import { cn } from "@/lib/utils";
+
+import { chartColor, money } from "./chart-utils";
+
+/**
+ * กราฟวงกลมสัดส่วนยอดขาย (Dashboard หลังบ้าน) ← ข้อมูล API GET /admin/sales-mix (adminService.salesMix)
+ * แท็บสลับ: ประเภทสินค้า / วิธีชำระเงิน · ตรงกลาง = ยอดรวม · ใต้กราฟ = คำอธิบายสี + %
+ */
+type Slice = { key: string; sales_satang: number; orders: number };
+
+const KIND: Record<string, string> = {
+    app: "แอปพรีเมียม",
+    game: "เติมเกม",
+    font: "ฟอนต์",
+    mobile: "เติมเงินมือถือ",
+    card: "บัตรเติมเงิน",
+    membership: "สมาชิก VIP",
+};
+const PAYMENT: Record<string, string> = {
+    promptpay: "พร้อมเพย์",
+    truemoney: "ทรูมันนี่",
+    bank_transfer: "โอนผ่านธนาคาร",
+    merchant_credit: "เครดิตร้านค้า",
+    wallet: "กระเป๋าเงิน",
+    card: "บัตรเครดิต",
+};
+
+export default function SalesDonut({ byKind, byPayment }: { byKind: Slice[]; byPayment: Slice[] }) {
+    const [tab, setTab] = useState<"kind" | "payment">("kind");
+    const uid = useId();
+    const slices = tab === "kind" ? byKind : byPayment;
+    const names = tab === "kind" ? KIND : PAYMENT;
+    const total = slices.reduce((n, s) => n + s.sales_satang, 0);
+    const R = 52;
+    const C = 2 * Math.PI * R;
+    const gap = slices.length > 1 ? 3 : 0;
+    let offset = 0;
+
+    return (
+        <div className="flex flex-col items-center gap-4">
+            <div role="tablist" aria-label="ดูสัดส่วนตาม" className="inline-flex rounded-full bg-muted p-1 text-xs">
+                {(
+                    [
+                        ["kind", "ประเภทสินค้า"],
+                        ["payment", "วิธีชำระเงิน"],
+                    ] as const
+                ).map(([k, label]) => (
+                    <button
+                        key={k}
+                        type="button"
+                        role="tab"
+                        aria-selected={tab === k}
+                        aria-controls={`${uid}-panel`}
+                        onClick={() => setTab(k)}
+                        className={cn(
+                            "rounded-full px-3 py-1.5 transition",
+                            tab === k
+                                ? "bg-card font-medium text-foreground shadow-sm"
+                                : "text-muted-foreground hover:text-foreground",
+                        )}
+                    >
+                        {label}
+                    </button>
+                ))}
+            </div>
+
+            <div id={`${uid}-panel`} role="tabpanel" className="flex w-full flex-col items-center gap-4">
+                {total === 0 ? (
+                    <p className="py-10 text-sm text-muted-foreground">ยังไม่มียอดขายในช่วงนี้</p>
+                ) : (
+                    <>
+                        <div className="relative size-48">
+                            <svg
+                                viewBox="0 0 140 140"
+                                className="size-full -rotate-90"
+                                role="img"
+                                aria-label="สัดส่วนยอดขาย"
+                            >
+                                <circle cx="70" cy="70" r={R} fill="none" stroke="var(--muted)" strokeWidth="16" />
+                                {slices.map((s, i) => {
+                                    const len = (s.sales_satang / total) * C;
+                                    const seg = (
+                                        <circle
+                                            key={s.key}
+                                            cx="70"
+                                            cy="70"
+                                            r={R}
+                                            fill="none"
+                                            stroke={chartColor(i)}
+                                            strokeWidth="16"
+                                            strokeLinecap={slices.length > 1 ? "round" : "butt"}
+                                            strokeDasharray={`${Math.max(0.5, len - gap)} ${C}`}
+                                            strokeDashoffset={-offset}
+                                        >
+                                            <title>{`${names[s.key] ?? s.key}: ${money(s.sales_satang)}`}</title>
+                                        </circle>
+                                    );
+                                    offset += len;
+                                    return seg;
+                                })}
+                            </svg>
+                            <div className="absolute inset-0 grid place-items-center text-center">
+                                <div>
+                                    <span className="mx-auto mb-1 grid size-9 place-items-center rounded-full bg-primary text-primary-foreground shadow">
+                                        <TrendingUp className="size-4" aria-hidden="true" />
+                                    </span>
+                                    <span className="block font-display text-base font-semibold tabular-nums">
+                                        {money(total)}
+                                    </span>
+                                    <span className="text-[11px] text-muted-foreground">ยอดรวม</span>
+                                </div>
+                            </div>
+                        </div>
+                        <ul className="grid w-full gap-2 text-sm">
+                            {slices.map((s, i) => (
+                                <li key={s.key} className="flex items-center gap-2">
+                                    <span
+                                        className="size-2.5 shrink-0 rounded-full"
+                                        style={{ background: chartColor(i) }}
+                                        aria-hidden="true"
+                                    />
+                                    <span className="min-w-0 flex-1 truncate">{names[s.key] ?? s.key}</span>
+                                    <span className="text-xs text-muted-foreground tabular-nums">
+                                        {s.orders} ออเดอร์
+                                    </span>
+                                    <b className="w-12 text-right tabular-nums">
+                                        {Math.round((s.sales_satang / total) * 100)}%
+                                    </b>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                )}
+            </div>
+        </div>
+    );
+}

@@ -1,11 +1,11 @@
 "use client";
 
+import { ChevronDown, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useId, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { AppIcon } from "@/components/ui/app-icon";
-import { Tip } from "@/components/ui/overlay/tooltip";
 import { cn } from "@/lib/utils";
 
 import { matchHref, type ResolvedGroup, type ResolvedItem } from "./admin-menu";
@@ -56,13 +56,18 @@ export function AdminNavLinks({ items, active }: { items: AdminNavItem[]; active
                         <Link
                             href={item.href}
                             aria-current={item === active ? "page" : undefined}
-                            className="flex items-center gap-2.5 rounded-lg px-3 py-2 hover:bg-muted aria-[current=page]:bg-primary/10 aria-[current=page]:font-medium aria-[current=page]:text-primary"
+                            className="group relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-muted-foreground transition hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary"
                         >
-                            <AppIcon name={item.icon} className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                            {/* แถบสีด้านซ้ายของเมนูที่เลือกอยู่ */}
+                            <span
+                                aria-hidden="true"
+                                className="absolute inset-y-1.5 left-0 w-1 scale-y-0 rounded-full bg-primary transition group-aria-[current=page]:scale-y-100"
+                            />
+                            <AppIcon name={item.icon} className="size-4 shrink-0" aria-hidden="true" />
                             <span className="flex-1">{item.label}</span>
                             {item.badge > 0 && (
                                 <span
-                                    className="min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-semibold leading-5 text-white tabular-nums"
+                                    className="min-w-5 rounded-full bg-destructive/12 px-1.5 text-center text-xs font-semibold leading-5 text-destructive tabular-nums"
                                     aria-label={`งานค้าง ${item.badge} รายการ`}
                                 >
                                     {item.badge > 99 ? "99+" : item.badge}
@@ -96,66 +101,136 @@ export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
     );
 }
 
-/** แถบข้างจอใหญ่: คอลัมน์ไอคอนกลุ่ม + แผงรายการของกลุ่มที่เลือก */
-export function AdminNavigation({ groups }: { groups: AdminNavGroup[] }) {
+const OPEN_KEY = "vzx-admin-nav-open";
+
+/**
+ * แถบข้างจอใหญ่ (แบบภาพอ้างอิงของเจ้าของ): โลโก้ร้านด้านบน + กลุ่มเมนูพับ/กางได้ + ลิงก์ไปหน้าร้านด้านล่าง
+ * - กลุ่มที่มีหน้าปัจจุบันกางเองเสมอ · กลุ่มที่กางไว้จำใน localStorage (vzx-admin-nav-open)
+ * - จุดแดงที่หัวกลุ่ม = มีงานค้างในกลุ่ม (badge จาก admin-menu.ts ← app/admin/layout.tsx)
+ */
+export function AdminNavigation({
+    groups,
+    brand,
+}: {
+    groups: AdminNavGroup[];
+    /** ชื่อ + โลโก้ร้าน (settings.store) */
+    brand: { name: string; logo: string | null };
+}) {
     const pathname = usePathname();
     const searchParams = useSearchParams();
-    const route = `${pathname}?${searchParams}`;
-    const panelId = useId();
-    const [selection, setSelection] = useState<{ route: string; group: string }>();
     const { item: active, group: activeGroup } = findActive(groups, pathname, searchParams);
+    // null = ยังไม่ได้อ่านค่าที่จำไว้ → กางเฉพาะกลุ่มของหน้าปัจจุบัน
+    const [open, setOpen] = useState<string[] | null>(null);
+    const current = activeGroup?.label;
 
-    const selected =
-        groups.find(({ label }) => selection?.route === route && selection.group === label) ?? activeGroup ?? groups[0];
+    // อ่านกลุ่มที่เคยกางไว้หลัง mount (กัน hydration ไม่ตรง) · เปลี่ยนหน้าไปกลุ่มใหม่ → กางกลุ่มนั้นให้
+    useEffect(() => {
+        setOpen((prev) => {
+            let list = prev;
+            if (list === null) {
+                try {
+                    const saved = JSON.parse(localStorage.getItem(OPEN_KEY) ?? "[]");
+                    list = Array.isArray(saved) ? saved.filter((x): x is string => typeof x === "string") : [];
+                } catch {
+                    list = []; // ค่าเสีย = เริ่มใหม่
+                }
+            }
+            return current && !list.includes(current) ? [...list, current] : list;
+        });
+    }, [current]);
+
+    const isOpen = (label: string) => (open ? open.includes(label) : label === current);
+    const toggle = (label: string) => {
+        const list = open ?? (current ? [current] : []);
+        const next = isOpen(label) ? list.filter((l) => l !== label) : [...list, label];
+        setOpen(next);
+        try {
+            localStorage.setItem(OPEN_KEY, JSON.stringify(next));
+        } catch {
+            /* ไม่มีที่เก็บ = ไม่จำ */
+        }
+    };
 
     return (
-        <nav aria-label="เมนูหลังบ้าน" className="flex h-full text-sm">
-            <div className="flex w-14 shrink-0 flex-col items-center gap-1 overflow-y-auto border-r border-border bg-muted/30 py-3">
-                <Link
-                    href="/admin"
-                    aria-label="หน้าหลักหลังบ้าน varinzxify"
-                    className="mb-2 grid size-10 place-items-center rounded-xl bg-primary font-display text-lg font-semibold text-primary-foreground"
-                >
-                    V
-                </Link>
+        <nav aria-label="เมนูหลังบ้าน" className="flex h-full flex-col text-sm">
+            <Link
+                href="/admin"
+                aria-label={`หน้าหลักหลังบ้าน ${brand.name}`}
+                className="flex items-center gap-3 px-5 pb-4 pt-6"
+            >
+                {brand.logo ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- โลโก้ร้านจาก storage (ย่อไว้แล้วตอนอัปโหลด)
+                    <img src={brand.logo} alt="" className="size-10 rounded-xl object-contain" />
+                ) : (
+                    <span className="grid size-10 place-items-center rounded-xl bg-primary font-display text-lg font-semibold text-primary-foreground">
+                        {brand.name.slice(0, 1).toUpperCase()}
+                    </span>
+                )}
+                <span className="min-w-0">
+                    <span className="block truncate font-display text-lg font-semibold leading-tight">
+                        {brand.name}
+                    </span>
+                    <span className="block text-xs text-muted-foreground">หลังบ้าน</span>
+                </span>
+            </Link>
+
+            <div className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
                 {groups.map((group) => {
-                    // จุดแดงบนไอคอนกลุ่ม = มีงานค้างในกลุ่มนี้
+                    const expanded = isOpen(group.label);
                     const pending = group.items.some((i) => i.badge > 0);
+                    const here = group === activeGroup;
+                    const id = `admin-nav-${group.label}`;
                     return (
-                        <Tip key={group.label} side="right" content={group.label}>
+                        <div key={group.label}>
                             <button
                                 type="button"
-                                aria-label={pending ? `${group.label} (มีงานค้าง)` : group.label}
-                                aria-pressed={selected === group}
-                                aria-controls={panelId}
-                                onClick={() => setSelection({ route, group: group.label })}
+                                aria-expanded={expanded}
+                                aria-controls={id}
+                                onClick={() => toggle(group.label)}
                                 className={cn(
-                                    "relative grid size-10 shrink-0 place-items-center rounded-xl focus-visible:outline-2 focus-visible:outline-ring",
-                                    selected === group
-                                        ? "bg-primary/10 text-primary"
-                                        : "text-muted-foreground hover:bg-muted",
+                                    "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-medium transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
+                                    here ? "text-foreground" : "text-muted-foreground",
                                 )}
                             >
-                                <AppIcon name={group.icon} className="size-5" aria-hidden="true" />
-                                {pending && (
-                                    <span
-                                        aria-hidden="true"
-                                        className="absolute right-1.5 top-1.5 size-2 rounded-full bg-destructive"
-                                    />
-                                )}
+                                <span
+                                    className={cn(
+                                        "relative grid size-8 shrink-0 place-items-center rounded-lg",
+                                        here ? "bg-primary text-primary-foreground shadow-sm" : "bg-muted",
+                                    )}
+                                >
+                                    <AppIcon name={group.icon} className="size-4" aria-hidden="true" />
+                                    {pending && (
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-destructive ring-2 ring-card"
+                                        />
+                                    )}
+                                </span>
+                                <span className="flex-1">
+                                    {group.label}
+                                    {pending && <span className="sr-only"> (มีงานค้าง)</span>}
+                                </span>
+                                <ChevronDown
+                                    className={cn("size-4 shrink-0 transition", expanded && "rotate-180")}
+                                    aria-hidden="true"
+                                />
                             </button>
-                        </Tip>
+                            {expanded && (
+                                <div id={id} className="ml-[1.6rem] mt-1 border-l border-border pl-2">
+                                    <AdminNavLinks items={group.items} active={active} />
+                                </div>
+                            )}
+                        </div>
                     );
                 })}
             </div>
-            <div id={panelId} className="min-w-0 flex-1 overflow-y-auto p-3">
-                {selected && (
-                    <>
-                        <h2 className="mb-3 px-3 pt-1 font-display text-base font-medium">{selected.label}</h2>
-                        <AdminNavLinks items={selected.items} active={active} />
-                    </>
-                )}
-            </div>
+
+            <Link
+                href="/"
+                className="m-3 flex items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+                <Store className="size-4" aria-hidden="true" /> ไปหน้าร้าน
+            </Link>
         </nav>
     );
 }

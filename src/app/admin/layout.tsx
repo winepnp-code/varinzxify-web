@@ -13,6 +13,7 @@ import { adminApi } from "@/lib/api/endpoints";
 import { channelOn } from "@/lib/channels";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
+import { publicImageUrl } from "@/lib/storage-url";
 
 export const metadata: Metadata = {
     title: { default: "หลังบ้าน", template: "%s · หลังบ้าน varinzxify" },
@@ -45,7 +46,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
             </div>
             {/* sidebar จอใหญ่ */}
             <aside className="hidden w-72 shrink-0 border-r border-border bg-card lg:sticky lg:top-0 lg:block lg:h-dvh">
-                <AdminNavigation groups={groups} />
+                <AdminNavigation
+                    groups={groups}
+                    brand={{ name: settings.store.name, logo: publicImageUrl(settings.store.logo_path) }}
+                />
             </aside>
             <main id="main" className="min-w-0 flex-1 p-4 sm:p-8">
                 {settings.maintenance?.enabled && (
@@ -53,7 +57,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                         href="/admin/settings/maintenance"
                         className="mb-4 flex items-center gap-2 rounded-xl bg-destructive px-4 py-2 text-sm font-medium text-white"
                     >
-                        <TriangleAlert className="size-4 shrink-0" aria-hidden="true" /> ร้านปิดปรับปรุงอยู่ — ลูกค้าเข้าหน้าร้านไม่ได้ · กดเพื่อเปิดร้าน
+                        <TriangleAlert className="size-4 shrink-0" aria-hidden="true" /> ร้านปิดปรับปรุงอยู่ —
+                        ลูกค้าเข้าหน้าร้านไม่ได้ · กดเพื่อเปิดร้าน
                     </Link>
                 )}
                 {settings.maintenance?.orders_paused && !settings.maintenance.enabled && (
