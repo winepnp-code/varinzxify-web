@@ -4,9 +4,20 @@ import { z } from 'zod';
  * API: varinzxify-api/src/modules/users/ (user.service.ts / member.service.ts)
  * แก้ไฟล์นี้แล้วคัดลอกไป varinzxify-client/src/lib/validators/profile.ts
  */
-/** ชื่อที่ห้ามใช้เป็นชื่อผู้ใช้ — ต้องตรงกับ username_ok() ใน migration 20261230000000_profile_v2.sql */
+/**
+ * ชื่อผู้ใช้ (ตั้งตอนสมัคร ลูกค้าเปลี่ยนเองไม่ได้ · ใช้เข้าสู่ระบบแทนอีเมลได้)
+ * ต้องตรงกับ username_ok() ใน migration 20261231000100_username_rules.sql
+ */
+/** คำสงวน — ห้ามใช้ทั้งชื่อตรงตัว */
 export declare const RESERVED_USERNAMES: string[];
-/** ชื่อผู้ใช้: a-z 0-9 _ ยาว 4–20 ตัว (ตั้งครั้งเดียว ลูกค้าเปลี่ยนเองไม่ได้) */
+/** คำต้องห้ามแบบ "มีปนอยู่ในชื่อ" — กันชื่อปลอมเป็นร้าน/ทีมงาน เช่น varinz_admin, support01 */
+export declare const BANNED_USERNAME_PARTS: string[];
+/** กติกาชื่อผู้ใช้ทีละข้อ — หน้าสมัครใช้แสดง ✓/✗ แบบสด (register-form.tsx) */
+export declare const USERNAME_RULES: {
+    label: string;
+    ok: (v: string) => boolean;
+}[];
+/** ชื่อผู้ใช้: ผ่านกติกาทุกข้อใน USERNAME_RULES (ข้อความ error = ข้อแรกที่ไม่ผ่าน) */
 export declare const usernameRule: z.ZodString;
 /** ช่องที่ลูกค้าแก้เองได้ (หน้าบัญชีของฉัน → PATCH /me/profile) — ส่งมาเฉพาะช่องที่แก้ก็ได้ */
 export declare const profileSelfUpdate: z.ZodObject<{

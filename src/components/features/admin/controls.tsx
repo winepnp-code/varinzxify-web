@@ -175,6 +175,15 @@ export function ActionForm({
                 });
             }}
         >
+            {/* ฟอร์มที่มีช่องบังคับ: บอกความหมายของดอกจันไว้บนสุด (ไม่แสดงในฟอร์มแบบแถวเดียว) */}
+            {!inline && fields.some((f) => f.required) && (
+                <p className="text-xs text-muted-foreground">
+                    <span className="text-destructive" aria-hidden="true">
+                        *
+                    </span>{" "}
+                    = จำเป็นต้องกรอก
+                </p>
+            )}
             {fields.map((f) => (
                 <div key={f.name} className={inline ? "flex flex-col gap-1" : "flex flex-col gap-1.5"}>
                     {f.type === "checkbox" ? (
@@ -191,6 +200,15 @@ export function ActionForm({
                         <>
                             <Label htmlFor={`${fieldId}-${f.name}`} className={inline ? "text-xs" : undefined}>
                                 {f.label}
+                                {/* ช่องบังคับกรอก: ดอกจันแดง (โปรแกรมอ่านหน้าจออ่านว่า "จำเป็น") */}
+                                {f.required && (
+                                    <>
+                                        <span className="ms-0.5 text-destructive" aria-hidden="true">
+                                            *
+                                        </span>
+                                        <span className="sr-only"> (จำเป็น)</span>
+                                    </>
+                                )}
                             </Label>
                             {f.type === "textarea" ? (
                                 <Textarea

@@ -13,15 +13,22 @@ export declare const topupReview: z.ZodObject<{
     note: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 /**
- * แอดมินปรับยอดเงินลูกค้า (หน้า /admin/customers/[id])
- * kind: adjust = เพิ่ม/หักเงิน · refund = คืนเครดิต (ต้องเป็นยอดบวก) → บันทึกใน wallet_transactions.reason
- * note = หมายเหตุ ไม่บังคับ (เว้นว่างได้)
+ * แอดมินปรับยอดเงินลูกค้า (หน้า /admin/customers/[id]) รับได้ 2 แบบ:
+ * 1) เพิ่ม/หักเป็นส่วนต่าง: delta_satang (+ kind adjust | refund) — แบบเดิม
+ * 2) ตั้งยอดใหม่: set_satang + expected_satang (ยอดที่แอดมินเห็นตอนเปิดหน้า) + credit (นับเป็นคืนเครดิต)
+ *    → RPC wallet_set คำนวณส่วนต่างเอง และไม่ตั้งทับถ้ายอดจริงเปลี่ยนไปแล้ว
+ * kind/credit refund → wallet_transactions.reason = refund (ประวัติขึ้น "คืนเครดิต")
  */
-export declare const balanceAdjust: z.ZodObject<{
+export declare const balanceAdjust: z.ZodUnion<readonly [z.ZodObject<{
+    set_satang: z.ZodNumber;
+    expected_satang: z.ZodNumber;
+    credit: z.ZodDefault<z.ZodBoolean>;
+    note: z.ZodPipe<z.ZodOptional<z.ZodString>, z.ZodTransform<string | undefined, string | undefined>>;
+}, z.core.$strip>, z.ZodObject<{
     delta_satang: z.ZodNumber;
     kind: z.ZodDefault<z.ZodEnum<{
         adjust: "adjust";
         refund: "refund";
     }>>;
     note: z.ZodPipe<z.ZodOptional<z.ZodString>, z.ZodTransform<string | undefined, string | undefined>>;
-}, z.core.$strip>;
+}, z.core.$strip>]>;

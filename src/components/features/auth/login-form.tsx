@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
-import { mergeGuestCart } from "@/app/actions/account";
+import { loginWithUsername, mergeGuestCart } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
@@ -15,7 +15,8 @@ import GoogleButton from "./google-button";
 
 export default function LoginForm({ next }: { next: string }) {
     const router = useRouter();
-    const [email, setEmail] = useState("");
+    // ช่องเดียว: มี @ = อีเมล, ไม่มี @ = ชื่อผู้ใช้
+    const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
     const [otp, setOtp] = useState("");
     const [mfa, setMfa] = useState<{ factorId: string } | null>(null);
@@ -33,17 +34,28 @@ export default function LoginForm({ next }: { next: string }) {
         setBusy(true);
         setError(null);
         const supabase = getBrowserClient();
-        const { error: err } = await supabase.auth.signInWithPassword({ email, password });
-        if (err) {
-            setBusy(false);
-            // ข้อความเดียวกันทุกกรณี — ไม่บอกว่าอีเมลมีอยู่จริงหรือไม่
-            return setError(
-                err.message.includes("Email not confirmed")
-                    ? "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ"
-                    : /banned/i.test(err.message)
-                      ? "บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อร้าน"
-                      : "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
-            );
+        const id = identifier.trim();
+        if (!id.includes("@")) {
+            // ชื่อผู้ใช้ → server action → API POST /auth/login-username (อีเมลไม่ถูกส่งกลับมาหน้าเว็บ)
+            const r = await loginWithUsername(id, password);
+            if (!r.ok) {
+                setBusy(false);
+                // ชื่อผิดรูปแบบก็ตอบข้อความกลางเหมือนรหัสผิด (ไม่บอกว่ามีชื่อนี้ไหม)
+                return setError(r.code === "validation_failed" ? "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง" : r.message);
+            }
+        } else {
+            const { error: err } = await supabase.auth.signInWithPassword({ email: id, password });
+            if (err) {
+                setBusy(false);
+                // ข้อความเดียวกันทุกกรณี — ไม่บอกว่าอีเมลมีอยู่จริงหรือไม่
+                return setError(
+                    err.message.includes("Email not confirmed")
+                        ? "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ"
+                        : /banned/i.test(err.message)
+                          ? "บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อร้าน"
+                          : "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
+                );
+            }
         }
         // ถ้าบัญชีเปิด 2FA ต้องยืนยันรหัส 6 หลักก่อน (AAL2)
         const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
@@ -110,14 +122,17 @@ export default function LoginForm({ next }: { next: string }) {
             )}
             <form onSubmit={signIn} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor="email">อีเมล</Label>
+                    <Label htmlFor="identifier">อีเมลหรือชื่อผู้ใช้</Label>
                     <Input
-                        id="email"
-                        type="email"
-                        autoComplete="email"
+                        id="identifier"
+                        type="text"
+                        autoComplete="username"
+                        autoCapitalize="none"
+                        spellCheck={false}
                         required
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="you@email.com หรือ mint_shop"
+                        value={identifier}
+                        onChange={(e) => setIdentifier(e.target.value)}
                     />
                 </div>
                 <div className="flex flex-col gap-2">

@@ -42,6 +42,22 @@ export async function checkUsername(username: string) {
     return run(() => accountApi.usernameAvailable(username));
 }
 
+/**
+ * เข้าสู่ระบบด้วยชื่อผู้ใช้ (หน้า /login · login-form.tsx) → API POST /auth/login-username
+ * token อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น: ตั้ง session เป็นคุกกี้ด้วย supabase server client (คุกกี้แบบเดียวกับเข้าด้วยอีเมล)
+ * หน้าเว็บทำขั้นตอน 2FA / รวมตะกร้าต่อเองหลังได้ ok
+ */
+export async function loginWithUsername(username: string, password: string) {
+    return run(async () => {
+        const t = await accountApi.loginWithUsername(username, password);
+        const supabase = await createClient();
+        if (!supabase) throw new Error("ระบบเข้าสู่ระบบยังไม่พร้อม");
+        const { error } = await supabase.auth.setSession(t);
+        if (error) throw new Error("เข้าสู่ระบบไม่สำเร็จ กรุณาลองใหม่");
+        return undefined;
+    });
+}
+
 /** ขอลิงก์อัปโหลดรูปโปรไฟล์ → อัปโหลดเสร็จแล้วเรียก updateProfile({ avatar_path }) */
 export async function requestAvatarUpload(contentType: string) {
     return run(() => accountApi.avatarUpload(contentType));

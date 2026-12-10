@@ -280,6 +280,20 @@ export async function adjustBalanceForm(id: string, v: V) {
         return { balance_baht: r.balance_satang / 100 };
     });
 }
+/**
+ * ตั้งยอดเงินใหม่ของลูกค้า (หน้า /admin/customers/[id] · balance-editor.tsx) → API POST /admin/customers/:id/balance
+ * ระบบคำนวณส่วนต่างเอง (เพิ่ม/หัก) · credit = นับเป็นคืนเครดิต (เฉพาะตอนเพิ่ม) · หมายเหตุไม่บังคับ
+ */
+export async function setCustomerBalance(
+    id: string,
+    input: { set_satang: number; expected_satang: number; credit: boolean; note?: string },
+) {
+    return run(async () => {
+        const r = await adminApi.setBalance(id, input);
+        revalidatePath(customerPath(id));
+        return { balance_satang: r.balance_satang };
+    });
+}
 export async function reviewTopup(topupId: string, decision: "approve" | "reject", note?: string) {
     return run(async () => done((await adminApi.reviewTopup({ topup_id: topupId, decision, note }), "/admin/wallet")));
 }

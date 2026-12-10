@@ -59,11 +59,19 @@ export default async function AdminCustomers({ searchParams }: { searchParams: S
                         label: "สมาชิก",
                         cell: (r) => (
                             <span className="flex flex-col">
+                                {/* ชื่อหลัก = @username (ใช้เข้าสู่ระบบ) · บรรทัดรอง = ชื่อที่แสดง + อีเมล */}
                                 <span className="font-medium">
-                                    {r.display_name ?? "—"}
-                                    {r.username && <span className="ml-1.5 text-xs text-primary">@{r.username}</span>}
+                                    {r.username ? (
+                                        <span className="text-primary">@{r.username}</span>
+                                    ) : (
+                                        (r.display_name ?? "—")
+                                    )}
                                 </span>
-                                <span className="text-xs text-muted-foreground">{r.email ?? r.phone ?? "—"}</span>
+                                <span className="text-xs text-muted-foreground">
+                                    {[r.username ? r.display_name : null, r.email ?? r.phone]
+                                        .filter(Boolean)
+                                        .join(" · ") || "—"}
+                                </span>
                             </span>
                         ),
                     },

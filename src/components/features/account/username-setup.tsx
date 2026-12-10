@@ -9,6 +9,8 @@ import { Input } from "@/components/ui/input";
 import { confirm, toast } from "@/components/ui/overlay";
 import { usernameRule } from "@/lib/validators/profile";
 
+import { UsernameRules } from "../auth/username-rules";
+
 /**
  * การ์ด "ตั้งชื่อผู้ใช้" สำหรับบัญชีที่ยังไม่มี (สมัครก่อนมีระบบนี้ / สมัครด้วย Google)
  * ตั้งได้ครั้งเดียว → setUsername (app/actions/account.ts) → POST /me/username
@@ -66,6 +68,7 @@ export function UsernameSetup() {
                             {error}
                         </p>
                     )}
+                    <UsernameRules value={value} />
                 </div>
                 <Button type="submit" loading={pending} disabled={!check.success}>
                     ตั้งชื่อผู้ใช้

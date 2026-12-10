@@ -102,6 +102,9 @@ export const accountApi = {
     setUsername: (username: string) => api.post<R<typeof userService.setUsername>>("/me/username", { username }),
     usernameAvailable: (username: string) =>
         api.get<R<typeof userService.usernameAvailable>>("/users/username-available", { username }),
+    /** เข้าสู่ระบบด้วยชื่อผู้ใช้ → token (ใช้ใน server action loginWithUsername เท่านั้น ไม่ส่งถึงเบราว์เซอร์) */
+    loginWithUsername: (username: string, password: string) =>
+        api.post<R<typeof userService.loginWithUsername>>("/auth/login-username", { username, password }),
     avatarUpload: (contentType: string) =>
         api.post<R<typeof userService.createAvatarUpload>>("/me/avatar/upload", { content_type: contentType }),
     changePassword: (input: { current_password: string; new_password: string }) =>
@@ -328,8 +331,7 @@ export const adminApi = {
         api.patch<R<typeof memberService.update>>(`/admin/customers/${seg(id)}`, input),
     /** ประวัติการแก้ไขบัญชี / ลบรูปโปรไฟล์ (API users/member.service.ts) */
     customerHistory: (id: string) => api.get<R<typeof memberService.history>>(`/admin/customers/${seg(id)}/history`),
-    removeCustomerAvatar: (id: string) =>
-        api.delete(`/admin/customers/${seg(id)}/avatar`),
+    removeCustomerAvatar: (id: string) => api.delete(`/admin/customers/${seg(id)}/avatar`),
     customerPassword: (id: string, password: string) =>
         api.post<R<typeof memberService.setPassword>>(`/admin/customers/${seg(id)}/password`, { password }),
     banCustomer: (id: string, reason: string) =>
@@ -353,6 +355,9 @@ export const adminApi = {
             kind,
             note: note || undefined,
         }),
+    /** ตั้งยอดเงินใหม่ (หน้าลูกค้า balance-editor.tsx) · expected = ยอดที่เห็นตอนเปิดหน้า กันตั้งทับยอดที่เปลี่ยนไปแล้ว */
+    setBalance: (id: string, body: { set_satang: number; expected_satang: number; credit: boolean; note?: string }) =>
+        api.post<R<typeof walletService.adjust>>(`/admin/customers/${seg(id)}/balance`, body),
     customerWallet: (id: string, query: Query) =>
         api.page<Item<typeof walletService.history>>(`/admin/customers/${seg(id)}/wallet`, query),
     topups: (status: "pending" | "approved" | "rejected") =>

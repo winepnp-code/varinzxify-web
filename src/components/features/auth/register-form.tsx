@@ -18,6 +18,7 @@ import { usernameRule } from "@/lib/validators/profile";
 
 import GoogleButton from "./google-button";
 import { PasswordStrength, passwordRule } from "./password-strength";
+import { UsernameRules } from "./username-rules";
 
 const schema = z
     .object({
@@ -38,12 +39,14 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
     const [sent, setSent] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     // ผลเช็กชื่อผู้ใช้ว่าง (เช็กตอนออกจากช่อง และก่อนส่ง) → checkUsername → GET /users/username-available
-    const [nameStatus, setNameStatus] = useState<{ ok: boolean; text: string } | null>(null);
+    // suggestions = ชื่อที่ว่างจริง 3 ชื่อ (API เสนอมาเมื่อชื่อที่พิมพ์มีคนใช้แล้ว) กดแล้วกรอกให้
+    const [nameStatus, setNameStatus] = useState<{ ok: boolean; text: string; suggestions?: string[] } | null>(null);
     const {
         register,
         control,
         handleSubmit,
         setError: setFieldError,
+        setValue,
         formState: { errors, isSubmitting },
     } = useForm<Form>({ resolver: zodResolver(schema) });
 
@@ -60,11 +63,18 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
         setNameStatus(
             res.data.available
                 ? { ok: true, text: `@${parsed.data} ใช้ได้` }
-                : { ok: false, text: res.data.reason ?? "ชื่อผู้ใช้นี้มีคนใช้แล้ว" },
+                : { ok: false, text: res.data.reason ?? "ชื่อผู้ใช้นี้มีคนใช้แล้ว", suggestions: res.data.suggestions },
         );
         return res.data.available;
     }
     const password = useWatch({ control, name: "password", defaultValue: "" });
+    const username = useWatch({ control, name: "username", defaultValue: "" });
+
+    /** กดชื่อที่ระบบเสนอ → กรอกลงช่องแล้วเช็กซ้ำอีกรอบ */
+    function pickSuggestion(name: string) {
+        setValue("username", name, { shouldValidate: true });
+        void usernameFree(name);
+    }
 
     if (sent) return <SuccessState title="ตรวจสอบอีเมลของคุณ" hint={`ส่งลิงก์ยืนยันไปที่ ${sent} แล้ว กดลิงก์เพื่อเปิดใช้งานบัญชี`} />;
 
@@ -112,7 +122,7 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
                 })}
             >
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor="username">ชื่อผู้ใช้</Label>
+                    <Label htmlFor="username">ชื่อผู้ใช้ (ใช้เข้าสู่ระบบแทนอีเมลได้)</Label>
                     <Input
                         id="username"
                         autoComplete="username"
@@ -123,15 +133,34 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
                             onChange: () => setNameStatus(null),
                         })}
                         aria-invalid={Boolean(errors.username) || nameStatus?.ok === false}
-                        aria-describedby="username-hint"
+                        aria-describedby="username-hint username-rules"
                     />
                     <p id="username-hint" className="text-xs text-muted-foreground">
                         ตั้งได้ครั้งเดียว เปลี่ยนเองไม่ได้
                         {nameStatus && (
-                            <span className={nameStatus.ok ? " text-success" : " text-destructive"}> · {nameStatus.text}</span>
+                            <span className={nameStatus.ok ? " text-success" : " text-destructive"}>
+                                {" "}
+                                · {nameStatus.text}
+                            </span>
                         )}
                     </p>
+                    {nameStatus?.suggestions && nameStatus.suggestions.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                            <span className="text-muted-foreground">ลองชื่อนี้ (ว่าง):</span>
+                            {nameStatus.suggestions.map((n) => (
+                                <button
+                                    key={n}
+                                    type="button"
+                                    onClick={() => pickSuggestion(n)}
+                                    className="rounded-full border border-primary/40 bg-primary/5 px-2.5 py-1 font-medium text-primary transition hover:bg-primary/10"
+                                >
+                                    @{n}
+                                </button>
+                            ))}
+                        </div>
+                    )}
                     <FieldError>{errors.username?.message}</FieldError>
+                    <UsernameRules id="username-rules" value={username ?? ""} />
                 </div>
                 {[
                     { id: "display_name", label: "ชื่อที่แสดง", type: "text", auto: "nickname" },

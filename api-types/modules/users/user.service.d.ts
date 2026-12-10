@@ -53,7 +53,22 @@ export declare const userService: {
     /** GET /users/username-available — ใช้ตอนสมัคร (สาธารณะ จำกัดความถี่ต่อ IP) */
     usernameAvailable(params: Record<string, unknown>, ip: string): Promise<{
         available: boolean;
+        reason: string;
+        suggestions?: undefined;
+    } | {
+        available: boolean;
         reason: string | null;
+        suggestions: string[];
+    }>;
+    /**
+     * POST /auth/login-username — เข้าสู่ระบบด้วยชื่อผู้ใช้ (หน้าเว็บ login-form.tsx → server action loginWithUsername)
+     * หาอีเมลจากชื่อผู้ใช้ฝั่ง API เท่านั้น (ไม่ส่งอีเมลกลับไป กันคนเดาอีเมลจากชื่อ)
+     * ตรวจรหัสด้วย client แยกตัว (แบบ changePassword) แล้วคืน token ให้หน้าเว็บตั้ง session เป็นคุกกี้ httpOnly
+     * ผิดทุกกรณีตอบข้อความเดียวกัน (ไม่บอกว่ามีชื่อนี้ไหม) · จำกัดครั้งต่อ IP และต่อชื่อ กันสุ่มรหัส
+     */
+    loginWithUsername(input: unknown, ip: string): Promise<{
+        access_token: string;
+        refresh_token: string;
     }>;
     /** POST /me/avatar/upload — ออก signed upload URL ไปโฟลเดอร์ของตัวเองใน bucket avatars */
     createAvatarUpload(actor: Actor | null, input: unknown): Promise<{
