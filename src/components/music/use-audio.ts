@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import type { MelodyDef } from "./melodies";
 import { storedVolume, writePref, VOLUME_KEY } from "./music-prefs";
 
 /**
@@ -10,7 +11,9 @@ import { storedVolume, writePref, VOLUME_KEY } from "./music-prefs";
  * - ไม่โหลดไฟล์จนกว่าลูกค้ากดเล่น (preload="none") → หน้าเว็บไม่ช้า
  * - dock อยู่ใน app/(main)/layout.tsx → เปลี่ยนหน้าแล้วตัวเล่นเดิมยังอยู่ เพลงเล่นต่อไม่เริ่มใหม่
  * - status "playing" เฉพาะตอนมีเสียงจริง (event playing) → ใช้คุมแอนิเมชันเครื่องดนตรี/โน้ตลอย
- * - demo: ไม่มีลิงก์ → เล่นทำนองกล่องดนตรีตัวอย่าง (demo-melody.ts) ใช้เฉพาะพรีวิวหลังบ้าน
+ * - melody: ไม่มีลิงก์ไฟล์ → เล่นเมโลดี้ในตัว (melodies.ts + melody-player.ts) ใช้ทั้งแหล่ง melody และพรีวิวหลังบ้าน
+ *   onNote = เรียกทุกโน้ต (ภาพเด้งตามจังหวะ) · เปลี่ยนทำนองระหว่างเล่น → เล่นทำนองใหม่ต่อทันที
+ * - media() / seek() → แถบเวลาในแผงเพลง (panels/parts.tsx useProgress)
  */
 export type AudioStatus = "idle" | "loading" | "playing" | "paused" | "error";
 
@@ -19,7 +22,8 @@ export function useAudio({
     loop,
     defaultVolume,
     remember = true,
-    demo = false,
+    melody = null,
+    onNote,
 }: {
     /** ลิงก์ที่แปลงแล้ว (parseAudioLink) · null = ไม่มีไฟล์ */
     src: string | null;
@@ -27,13 +31,18 @@ export function useAudio({
     defaultVolume: number;
     /** จำระดับเสียงในเครื่องลูกค้า (หลังบ้านไม่จำ) */
     remember?: boolean;
-    demo?: boolean;
+    /** เมโลดี้ในตัว (ใช้เมื่อไม่มี src) · null = ไม่มี */
+    melody?: MelodyDef | null;
+    onNote?: () => void;
 }) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const stopDemoRef = useRef<(() => void) | null>(null);
     const [status, setStatus] = useState<AudioStatus>("idle");
     const [volume, setVolume] = useState(defaultVolume);
     const volumeRef = useRef(volume);
+    // ค่าล่าสุดสำหรับ play() ที่ถูกเรียกจาก effect
+    const latest = useRef({ melody, onNote });
+    latest.current = { melody, onNote };
 
     // ระดับเสียงที่ลูกค้าเคยตั้ง (อ่านหลัง mount กัน hydration ไม่ตรง)
     useEffect(() => {
@@ -58,7 +67,8 @@ export function useAudio({
         stopDemoRef.current = null;
     };
 
-    // ลิงก์เปลี่ยน (แอดมินแก้ในพรีวิว) → หยุดของเดิม
+    // ลิงก์/ทำนองเปลี่ยน (แอดมินแก้ในพรีวิว) → หยุดของเดิม · ถ้ากำลังเล่นเมโลดี้อยู่ → เล่นทำนองใหม่ต่อเลย
+    const melodyKey = melody?.key ?? null;
     useEffect(() => {
         const a = audioRef.current;
         if (a && a.src && a.src !== src) {
@@ -66,9 +76,12 @@ export function useAudio({
             a.removeAttribute("src");
             a.load();
         }
+        const wasMelody = stopDemoRef.current !== null;
         stopDemo();
         setStatus("idle");
-    }, [src]);
+        if (wasMelody && !src && melodyKey) void play();
+        // play() อ่านค่าล่าสุดจาก ref · ผูกกับลิงก์/ทำนองเท่านั้น
+    }, [src, melodyKey]);
 
     useEffect(() => {
         if (audioRef.current) audioRef.current.loop = loop;
@@ -105,10 +118,23 @@ export function useAudio({
 
     const play = async () => {
         if (!src) {
-            if (!demo) return;
-            const { startMelody } = await import("./demo-melody");
+            const tune = latest.current.melody;
+            if (!tune) return;
+            // สร้างเสียงทันทีตอนกด (Safari ต้องอยู่ในจังหวะที่ลูกค้าแตะ) แล้วค่อยโหลดตัวเล่น
+            const Ctx =
+                window.AudioContext ??
+                (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+            const ctx = new Ctx();
+            void ctx.resume();
             stopDemo();
-            stopDemoRef.current = startMelody(() => volumeRef.current);
+            const { startMelody } = await import("./melody-player");
+            stopDemo();
+            stopDemoRef.current = startMelody({
+                ctx,
+                melody: tune,
+                volume: () => volumeRef.current,
+                onNote: () => latest.current.onNote?.(),
+            });
             setStatus("playing");
             return;
         }
@@ -142,5 +168,14 @@ export function useAudio({
         if (remember) writePref(VOLUME_KEY, String(v));
     };
 
-    return { status, volume, play, pause, toggle, changeVolume };
+    /** เลื่อนไปวินาทีที่ sec (ไฟล์เสียงเท่านั้น) */
+    const seek = (sec: number) => {
+        const a = audioRef.current;
+        if (a && Number.isFinite(a.duration)) a.currentTime = Math.min(Math.max(0, sec), a.duration);
+    };
+
+    /** ตัว <audio> (null = ยังไม่กดเล่น/เป็นเมโลดี้) */
+    const media = () => audioRef.current;
+
+    return { status, volume, play, pause, toggle, changeVolume, seek, media, isMelody: !src && Boolean(melody) };
 }

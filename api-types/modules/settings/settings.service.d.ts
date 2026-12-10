@@ -40,13 +40,15 @@ export declare const settingsService: {
         overlay_blur: boolean;
     } | {
         enabled: boolean;
-        source: "file" | "youtube";
+        source: "file" | "melody" | "youtube";
         audio_url: string | null;
         audio_title: string;
         instrument: string;
         floating_notes: boolean;
         tint: string;
         pages: "all" | "home" | "shop";
+        melody: string;
+        panel: string;
         style: string;
         autoplay: boolean;
         cover_path: string | null;

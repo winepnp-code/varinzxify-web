@@ -80,11 +80,13 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             {on("contact_footer") && <SiteFooter />}
             {on("mobile_nav") && <MobileBottomNav cartCount={cartCount} rewards={isOn(settings.features, "rewards")} />}
             {settings.contact.floating !== false && <FloatingContact channels={contactChannels(settings.contact)} />}
-            {/* กล่องเพลงประจำร้าน (ตั้งที่ /admin/settings/music) → components/music/music-dock.tsx (ปุ่มขึ้นหลังหน้าโหลดเสร็จ · แหล่ง file = ปุ่มเครื่องดนตรี) */}
+            {/* กล่องเพลงประจำร้าน (ตั้งที่ /admin/settings/music) → components/music/music-dock.tsx (ปุ่มขึ้นหลังหน้าโหลดเสร็จ · แหล่ง file/melody = ปุ่มเครื่องดนตรี) */}
             {settings.music?.enabled &&
-                (settings.music.source === "file"
-                    ? Boolean(settings.music.audio_url)
-                    : (settings.music.playlist?.length ?? 0) + (settings.music.festive?.length ?? 0) > 0) && (
+                (settings.music.source === "melody"
+                    ? true
+                    : settings.music.source === "file"
+                      ? Boolean(settings.music.audio_url)
+                      : (settings.music.playlist?.length ?? 0) + (settings.music.festive?.length ?? 0) > 0) && (
                     <MusicDock
                         config={settings.music}
                         besideEffects={Boolean(settings.effects?.allow_customer)}

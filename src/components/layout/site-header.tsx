@@ -41,7 +41,9 @@ export async function SiteHeader({ cartCount, balance = null }: { cartCount: num
     const links = navLinks(settings);
     const logo = publicImageUrl(settings.store.logo_path);
     // ลูกค้าซ่อนปุ่มเพลงได้เฉพาะแบบเครื่องดนตรี → มีปุ่มเปิดกลับในเมนู (components/music/music-restore.tsx)
-    const musicRestore = Boolean(settings.music?.enabled && settings.music.source === "file");
+    const musicRestore = Boolean(
+        settings.music?.enabled && (settings.music.source === "file" || settings.music.source === "melody"),
+    );
     return (
         <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
             <div className="container-page flex h-16 items-center gap-4">

@@ -1,27 +1,26 @@
 /**
- * ทะเบียนเครื่องดนตรี (แหล่งเพลง "file") — setting music.instrument เก็บ key ของที่นี่
- * รูปลายเส้นวินเทจพื้นโปร่งใสอยู่ที่ public/music/<key>.webp (ราว 15 KB/รูป โหลดเฉพาะรูปที่ร้านเลือก)
- * เพิ่มแบบใหม่: วางรูป webp ใน public/music/ + เพิ่ม 1 รายการที่นี่ (ไม่ต้องแก้ API)
+ * ทะเบียนเครื่องดนตรี (แหล่งเพลง file / melody) — setting music.instrument เก็บ key ของที่นี่
+ * ภาพเป็น SVG ลายเส้นวินเทจแยกชิ้น ขยับได้ตอนเล่น → components/music/art/instrument-art.tsx
+ * เพิ่มแบบใหม่: วาดใน instrument-art.tsx + เพิ่ม 1 รายการที่นี่ + ทำนองคู่ใน melodies.ts (ไม่ต้องแก้ API)
  * ใช้ที่: components/music/instrument-widget.tsx (หน้าร้าน + พรีวิว) · features/admin/music-editor.tsx (การ์ดเลือกแบบ)
  */
 export interface InstrumentDef {
     key: string;
     /** ชื่อไทยในหลังบ้าน */
     label: string;
+    /** ขยับอะไรตอนเล่น (แสดงในการ์ดหลังบ้าน) */
     hint: string;
 }
 
 export const INSTRUMENTS: InstrumentDef[] = [
-    { key: "gramophone", label: "แกรมโมโฟนทองเหลือง", hint: "ปากแตรทองแกะลายบนฐานไม้" },
-    { key: "record", label: "แผ่นเสียงกุหลาบ", hint: "แผ่นเสียงจิ๋วบนเครื่องเล่นสีชมพู" },
-    { key: "piano", label: "เปียโนเบอร์กันดี", hint: "แกรนด์เปียโนฝาเปิด คีย์สีงาช้าง" },
-    { key: "violin", label: "ไวโอลินสีไม้", hint: "ไวโอลินและคันชักโทนพีช" },
-    { key: "radio", label: "วิทยุมิ้นต์", hint: "วิทยุย้อนยุคสีมิ้นต์" },
-    { key: "musicbox", label: "กล่องดนตรีบัลเลรินา", hint: "กล่องไม้แกะลายพร้อมตุ๊กตาบัลเลรินา" },
+    { key: "gramophone", label: "แกรมโมโฟนทองเหลือง", hint: "ปากแตรพองตามจังหวะ · แผ่นหมุน" },
+    { key: "record", label: "เครื่องเล่นแผ่นเสียง", hint: "แผ่นหมุน · แขนเข็มสั่นเบาๆ" },
+    { key: "piano", label: "แกรนด์เปียโน", hint: "คีย์กดสลับเป็นทำนอง · ฝาโยก" },
+    { key: "violin", label: "ไวโอลิน", hint: "คันชักสีไปมา · ตัวไวโอลินโยก" },
+    { key: "radio", label: "วิทยุย้อนยุค", hint: "ลำโพงเต้น · ไฟหน้าปัดเรืองแสง" },
+    { key: "musicbox", label: "กล่องดนตรีบัลเลรินา", hint: "นักบัลเลต์หมุน · กุญแจไขลาน" },
+    { key: "clef", label: "กุญแจซอล", hint: "บรรทัดห้าเส้นพลิ้ว · โน้ตเด้ง" },
 ];
 
 /** หาเครื่องดนตรีจาก key · ไม่รู้จัก → แกรมโมโฟน */
 export const findInstrument = (key: string | undefined) => INSTRUMENTS.find((i) => i.key === key) ?? INSTRUMENTS[0]!;
-
-/** ที่อยู่รูปเครื่องดนตรี (public/music/) */
-export const instrumentSrc = (key: string) => `/music/${findInstrument(key).key}.webp`;

@@ -90,7 +90,8 @@ export default function MusicDock({
     const skin = findSkin(config.style);
     const pathname = usePathname();
     const onPage = musicOnPage(config.pages, pathname, homePath);
-    const fileMode = config.source === "file";
+    // แหล่ง file / melody ใช้ปุ่มเครื่องดนตรี (instrument-dock.tsx) · youtube ใช้แบบกล่องเดิม
+    const fileMode = config.source === "file" || config.source === "melody";
 
     // คิวเพลงวันนี้: ช่วงเทศกาลใช้ชุดเทศกาล (lib/validators/music.ts) · เปิดสุ่ม = สลับลำดับครั้งเดียวตอนเปิดเว็บ
     const queue = useMemo(() => {

@@ -1,18 +1,21 @@
 "use client";
 
 import type { MusicSettings } from "@api/modules/settings/types/settings.type";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 import { musicColors } from "@/lib/music-look";
 import { parseAudioLink } from "@/lib/validators/music";
 
+import { bumpArt } from "./art/instrument-art";
 import { InstrumentWidget } from "./instrument-widget";
+import { resolveMelody } from "./melodies";
 import { setMusicHidden, useMusicHidden } from "./music-prefs";
 import { useAudio } from "./use-audio";
 
 /**
- * กล่องเพลงแบบเครื่องดนตรี (แหล่ง "file") บนหน้าร้าน ← music-dock.tsx เลือกให้เมื่อ config.source === "file"
- * - ลูกค้ากดเล่นเอง (ไม่เล่นอัตโนมัติ) · เล่นเฉพาะไฟล์เสียงจากลิงก์ ไม่มีวิดีโอ
+ * กล่องเพลงแบบเครื่องดนตรี บนหน้าร้าน ← music-dock.tsx เลือกให้เมื่อ config.source เป็น "file" หรือ "melody"
+ * - ลูกค้ากดเล่นเอง (ไม่เล่นอัตโนมัติ) · file = ไฟล์เสียงจากลิงก์ (ไม่มีวิดีโอ) · melody = เมโลดี้ในตัว (melodies.ts)
+ * - เมโลดี้ในตัว: ภาพเครื่องดนตรีเด้งตามโน้ต (bumpArt)
  * - ตัวเล่นตัวเดียว (use-audio.ts) อยู่ใน (main)/layout.tsx → เปลี่ยนหน้าแล้วเพลงเล่นต่อ
  * - onPage = false (หน้าที่แอดมินไม่ได้เลือก) → ซ่อนปุ่มและพักเพลง
  * - ลูกค้า "ซ่อนปุ่มเพลง" → หยุดเพลง จำไว้ในเครื่อง เปิดกลับได้จากปุ่มในเมนูหน้าร้าน (music-restore.tsx)
@@ -31,8 +34,16 @@ export default function InstrumentDock({
     className: string;
 }) {
     const hidden = useMusicHidden();
-    const src = config.audio_url ? parseAudioLink(config.audio_url) : null;
-    const audio = useAudio({ src, loop: config.loop, defaultVolume: config.default_volume });
+    const rootRef = useRef<HTMLDivElement>(null);
+    const melodyMode = config.source === "melody";
+    const src = !melodyMode && config.audio_url ? parseAudioLink(config.audio_url) : null;
+    const audio = useAudio({
+        src,
+        loop: config.loop,
+        defaultVolume: config.default_volume,
+        melody: melodyMode ? resolveMelody(config.melody, config.instrument) : null,
+        onNote: () => bumpArt(rootRef.current),
+    });
     const visible = onPage && !hidden;
 
     // ออกไปหน้าที่ไม่เปิดเพลง / ลูกค้าซ่อนปุ่ม → พักเพลง
@@ -41,10 +52,11 @@ export default function InstrumentDock({
         // pause() ไม่เปลี่ยนตัวตนที่มีผล ผูกกับ visible อย่างเดียว
     }, [visible]);
 
-    if (!src || !visible) return null;
+    if ((!src && !melodyMode) || !visible) return null;
 
     return (
         <div
+            ref={rootRef}
             role="region"
             aria-label="กล่องเพลงประจำร้าน"
             data-playing={audio.status === "playing"}
@@ -55,12 +67,17 @@ export default function InstrumentDock({
             <InstrumentWidget
                 instrument={config.instrument}
                 title={config.audio_title || "เพลงประจำร้าน"}
+                panel={config.panel}
                 status={audio.status}
                 volume={audio.volume}
+                media={audio.isMelody ? null : audio.media}
                 notes={config.floating_notes !== false}
                 side={config.position === "bottom-right" ? "right" : "left"}
+                still={still}
+                look={musicColors(config)}
                 onToggle={audio.toggle}
                 onVolume={audio.changeVolume}
+                onSeek={audio.seek}
                 onHide={() => {
                     audio.pause();
                     setMusicHidden(true);
