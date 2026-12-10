@@ -11,7 +11,7 @@ import { money, moneyShort, smoothPath } from "./chart-utils";
  */
 type Point = { date: string; sales_satang: number; orders: number };
 
-const H = 170; // ความสูงพื้นที่กราฟ (px)
+const H = 130; // ความสูงพื้นที่กราฟ (px)
 const PAD = { top: 10, right: 10, bottom: 22, left: 44 };
 
 /** วันที่แบบย่อ "11 ธ.ค." */

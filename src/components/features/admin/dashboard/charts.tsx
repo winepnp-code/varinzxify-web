@@ -35,7 +35,7 @@ export function RangeTabs({ value, options = [7, 14, 30] }: { value: number; opt
 export function MonthBars({ data }: { data: { month: string; sales_satang: number }[] }) {
     const max = Math.max(...data.map((d) => d.sales_satang), 1);
     return (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col gap-2">
             {data.map((d, i) => {
                 const current = i === data.length - 1;
                 return (
@@ -145,12 +145,12 @@ export function RecentOrders({
                     <li key={o.id}>
                         <Link
                             href={`/admin/orders/${o.id}`}
-                            className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-sm transition hover:bg-muted/60"
+                            className="flex items-center gap-2.5 rounded-xl px-2 py-1 text-sm transition hover:bg-muted/60"
                         >
                             <span className="min-w-0 flex-1">
-                                <span className="block truncate font-medium">{o.order_no}</span>
+                                <span className="block truncate font-medium leading-tight">{o.order_no}</span>
                                 {o.created_at && (
-                                    <span className="text-xs text-muted-foreground">
+                                    <span className="block text-[11px] leading-tight text-muted-foreground">
                                         {new Date(o.created_at).toLocaleString("th-TH", {
                                             dateStyle: "short",
                                             timeStyle: "short",

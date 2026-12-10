@@ -260,7 +260,7 @@ export default async function AdminDashboard({
                     )}
                     <DashCard title="ยอดขายรายเดือน" hint="6 เดือนล่าสุด" order={8}>
                         {/* เดือนนี้ เทียบช่วงเดียวกันของเดือนก่อน (วันที่ 1 ถึงวันนี้) */}
-                        <div className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-muted/60 px-3 py-2">
+                        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-muted/60 px-3 py-1.5">
                             <span className="text-xs text-muted-foreground">เดือนนี้ (1–{dayOfMonth})</span>
                             <b className="font-display tabular-nums">{money(thisMonth)}</b>
                             <Delta pct={changePct(thisMonth, lastMonthSame)} label="จากเดือนก่อน" />
