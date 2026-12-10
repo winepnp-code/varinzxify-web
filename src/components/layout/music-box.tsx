@@ -25,6 +25,7 @@ interface YTPlayer {
     playVideo(): void;
     pauseVideo(): void;
     loadVideoById(id: string): void;
+    cueVideoById(id: string): void;
     seekTo(seconds: number, allowSeekAhead: boolean): void;
     setVolume(volume: number): void;
     mute(): void;
@@ -108,6 +109,8 @@ export default function MusicBox({ config }: { config: MusicSettings }) {
     const posRef = useRef(0);
     const volumeRef = useRef(config.default_volume);
     const errorsRef = useRef(0);
+    // ควรเล่นอยู่ไหม (false = ลูกค้ากดหยุด/ยังไม่เริ่ม) → ข้ามเพลงเสียตอนหยุดอยู่ จะแค่เตรียมเพลงถัดไป ไม่เล่นเอง
+    const wantRef = useRef(false);
     const unlockRef = useRef<((e: Event) => void) | null>(null);
     useEffect(() => {
         queueRef.current = queue;
@@ -117,6 +120,7 @@ export default function MusicBox({ config }: { config: MusicSettings }) {
     const startSound = () => {
         const p = playerRef.current;
         if (!p) return;
+        wantRef.current = true;
         p.unMute();
         p.setVolume(volumeRef.current);
         p.playVideo();
@@ -161,8 +165,9 @@ export default function MusicBox({ config }: { config: MusicSettings }) {
         setPos(i);
         if (q.length === 1) {
             p.seekTo(0, true);
-            p.playVideo();
-        } else p.loadVideoById(q[i]!.video_id);
+            if (wantRef.current) p.playVideo();
+        } else if (wantRef.current) p.loadVideoById(q[i]!.video_id);
+        else p.cueVideoById(q[i]!.video_id);
     };
 
     // สร้าง player ครั้งเดียวต่อคิวเพลง (อยู่ใน layout หน้าร้าน → เปลี่ยนหน้าแล้วเพลงไม่เริ่มใหม่)
@@ -197,6 +202,7 @@ export default function MusicBox({ config }: { config: MusicSettings }) {
                         setMini(localStorage.getItem(MINI_KEY) === "1");
                         p.setVolume(vol);
                         if (localStorage.getItem(PAUSED_KEY) === "1") return; // ลูกค้าเคยกดหยุดเอง
+                        wantRef.current = true;
                         p.playVideo();
                         // รอดูว่าเบราว์เซอร์ยอมเล่นมีเสียงไหม → ไม่ยอม: เล่นปิดเสียงไปก่อน แล้วรอลูกค้าแตะหน้าเว็บ
                         timer = window.setTimeout(() => {
@@ -215,6 +221,7 @@ export default function MusicBox({ config }: { config: MusicSettings }) {
                     onError: () => {
                         errorsRef.current += 1;
                         if (errorsRef.current < queueRef.current.length) go(1, true);
+                        else stopWaiting(); // ไม่มีเพลงที่เล่นได้ → เลิกชวนแตะเปิดเสียง
                     },
                 },
             });
@@ -244,6 +251,7 @@ export default function MusicBox({ config }: { config: MusicSettings }) {
             stopWaiting();
             startSound();
         } else if (playing) {
+            wantRef.current = false;
             p.pauseVideo();
             localStorage.setItem(PAUSED_KEY, "1");
         } else {
@@ -256,6 +264,7 @@ export default function MusicBox({ config }: { config: MusicSettings }) {
     const skip = (step: number) => {
         if (waiting) stopWaiting();
         localStorage.removeItem(PAUSED_KEY);
+        wantRef.current = true;
         playerRef.current?.unMute();
         go(step);
     };
