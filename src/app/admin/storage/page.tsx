@@ -1,6 +1,7 @@
 import { Cloud, Database, Image as ImageIcon, Palette, Receipt, TriangleAlert } from "lucide-react";
 import type { ComponentType } from "react";
 
+import RetentionPanel from "@/components/features/admin/retention-panel";
 import { AdminHeader } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
@@ -35,7 +36,7 @@ function size(b: number) {
  */
 export default async function AdminStorage() {
     await requireStaff("settings.manage");
-    const u = await adminApi.storage();
+    const [u, retention] = await Promise.all([adminApi.storage(), adminApi.retention()]);
     const pct = u.percent;
     const tone = pct === null ? "bg-primary" : pct >= 100 ? "bg-destructive" : pct >= 80 ? "bg-warning" : "bg-primary";
     // แถบย่อยแต่ละส่วน (สัดส่วนเทียบกับเพดาน หรือยอดรวมถ้าไม่จำกัด)
@@ -141,12 +142,15 @@ export default async function AdminStorage() {
                 </section>
             </div>
 
+            {/* ลบสลิป/ประวัติเก่าอัตโนมัติ (API /admin/retention ← retention.service.ts) */}
+            <RetentionPanel {...retention} />
+
             <section className="mt-6 rounded-2xl bg-muted p-5 text-sm text-muted-foreground">
-                <h2 className="mb-2 font-medium text-foreground">วิธีลดพื้นที่</h2>
+                <h2 className="mb-2 font-medium text-foreground">วิธีลดพื้นที่เพิ่ม</h2>
                 <ul className="list-disc space-y-1 ps-5">
                     <li>ลบรูปสินค้าที่ไม่ใช้แล้วในหน้าแก้สินค้า (รูปถูกย่อเป็น WebP ตอนอัปโหลดอยู่แล้ว)</li>
                     <li>เปลี่ยนแบนเนอร์/โลโก้ ระบบลบไฟล์เก่าให้เอง</li>
-                    <li>ถ้าฐานข้อมูลโต ส่วนใหญ่มาจากประวัติการดำเนินการและคิวงาน — ติดต่อผู้ดูแลเว็บให้ล้างข้อมูลเก่า</li>
+                    <li>ลดจำนวนวันที่เก็บสลิปและประวัติได้ที่ "ตั้งจำนวนวันที่เก็บ" ด้านบน</li>
                 </ul>
             </section>
         </>

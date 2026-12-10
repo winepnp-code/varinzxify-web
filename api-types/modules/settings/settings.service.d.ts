@@ -217,6 +217,11 @@ export declare const settingsService: {
         on_tax_request: boolean;
         on_topup: boolean;
         on_storage: boolean;
+    } | {
+        enabled: boolean;
+        slip_days: number;
+        audit_days: number;
+        log_days: number;
     }>;
     updateSections(actor: Actor | null, input: unknown): Promise<{
         key: "activity_timeline" | "announcement" | "best_sellers" | "clearance" | "contact_footer" | "faq" | "featured" | "header" | "hero" | "live_ticker" | "mobile_nav" | "new_arrivals" | "popular_categories" | "promo_banner" | "quick_actions" | "reviews" | "shop_stats" | "special_offers" | "star_rewards" | "vip_membership";

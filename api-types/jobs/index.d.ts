@@ -64,10 +64,30 @@ export declare const jobs: {
     readonly 'low-stock-alert': () => Promise<{
         low: number;
     }>;
+    /** ลบรูปสลิปที่ตรวจแล้ว + ประวัติเก่าตามค่าตั้ง retention — วันละครั้ง 03:30 เวลาไทย (admin/retention.service.ts) */
+    readonly cleanup: () => Promise<{
+        skipped: 'disabled';
+    } | {
+        audit_logs: number;
+        outbox: number;
+        notifications: number;
+        mail_code_lookups: number;
+        price_sync_log: number;
+        slips: number;
+    }>;
 };
 export type JobName = keyof typeof jobs;
 export declare function runJob(name: string): Promise<{
     processed: number;
+} | {
+    skipped: 'disabled';
+} | {
+    audit_logs: number;
+    outbox: number;
+    notifications: number;
+    mail_code_lookups: number;
+    price_sync_log: number;
+    slips: number;
 } | {
     rates_checked: number;
     updated: number;

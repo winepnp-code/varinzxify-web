@@ -270,6 +270,14 @@ export async function reviewTopup(topupId: string, decision: "approve" | "reject
 export async function testEmail(to: string) {
     return run(() => adminApi.emailTest(to));
 }
+/** ลบสลิป/ประวัติเก่าตอนนี้ (ตามค่าตั้ง retention) → API POST /admin/retention/run */
+export async function runRetentionNow() {
+    return run(async () => {
+        const r = await adminApi.retentionRun();
+        revalidatePath("/admin/storage");
+        return r;
+    });
+}
 /** ตรวจคำขอใบกำกับภาษี: อนุมัติ (ออกเลขที่+ส่งอีเมล) / ขอแก้ไข / ปฏิเสธ → API /admin/tax/requests/:id/review */
 export async function reviewTaxRequest(
     id: string,

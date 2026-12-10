@@ -14,6 +14,7 @@ import type {
 import type { MeView, Permission } from "@/lib/validators/access";
 import type { adminService, crudService, opsService, ResourceField } from "@api/modules/admin";
 import type { emailAdminService } from "@api/modules/admin/email-admin.service";
+import type { retentionService } from "@api/modules/admin/retention.service";
 import type { storageService } from "@api/modules/admin/storage.service";
 import type { worklistService } from "@api/modules/admin/worklist.service";
 import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/game-delivery";
@@ -323,6 +324,9 @@ export const adminApi = {
     emailTest: (to: string) => api.post<R<typeof emailAdminService.test>>("/admin/email/test", { to }),
     // พื้นที่เก็บข้อมูล ใช้ไป/เหลือ/เพดาน → varinzxify-api/src/modules/admin/storage.service.ts
     storage: () => api.get<R<typeof storageService.usage>>("/admin/storage"),
+    // ลบสลิป/ประวัติเก่า: ดูยอดที่จะลบ + ลบตอนนี้ → varinzxify-api/src/modules/admin/retention.service.ts
+    retention: () => api.get<R<typeof retentionService.status>>("/admin/retention"),
+    retentionRun: () => api.post<R<typeof retentionService.run>>("/admin/retention/run", {}),
     /** ตั้ง/ยกเลิกตัวแทน → ราคาตัวแทน + โควตาแอปพรีเมียม (API users/member.service.ts setReseller) */
     setReseller: (id: string, reseller: boolean) =>
         api.post<R<typeof memberService.setReseller>>(`/admin/customers/${seg(id)}/reseller`, { reseller }),

@@ -15,7 +15,7 @@ export const SETTING_GROUPS = {
         "home_text",
         "legal",
     ],
-    system: ["slip_verify", "tax", "game_topup", "mail_codes", "premium", "premium_ops", "telegram", "star_rules"],
+    system: ["slip_verify", "tax", "game_topup", "mail_codes", "premium", "premium_ops", "telegram", "retention", "star_rules"],
 } as const;
 
 export const SETTING_META: Record<
@@ -227,6 +227,17 @@ export const SETTING_META: Record<
             on_tax_request: "คำขอใบกำกับภาษีใหม่ / แก้แล้วรอตรวจ",
             on_topup: "สลิปเติมเงินรอตรวจ + เงินเข้ากระเป๋า",
             on_storage: "พื้นที่เก็บข้อมูลใกล้เต็ม (≥ 80%)",
+        },
+    },
+    // ลบสลิป/ประวัติเก่าอัตโนมัติ → varinzxify-api/src/modules/admin/retention.service.ts (ดูยอดที่จะลบที่หน้าพื้นที่เก็บข้อมูล)
+    retention: {
+        title: "ลบสลิปและประวัติเก่าอัตโนมัติ",
+        hint: "ทำวันละครั้งตอนตี 3 · ลบเฉพาะไฟล์รูปสลิปที่ตรวจแล้ว (ข้อมูลการชำระเงินยังอยู่ครบ) · ไม่ลบคำสั่งซื้อ การเงิน ใบกำกับภาษี · สลิปเติมเงินที่ขอใบกำกับภาษีเก็บไว้เสมอ",
+        fields: {
+            enabled: "เปิดลบอัตโนมัติ",
+            slip_days: "ลบรูปสลิปที่ตรวจแล้วเมื่อเก่ากว่า (วัน · ขั้นต่ำ 30)",
+            audit_days: "ลบประวัติการดำเนินการของทีมงานเมื่อเก่ากว่า (วัน · ขั้นต่ำ 90)",
+            log_days: "ลบคิวงานที่เสร็จ แจ้งเตือนที่อ่านแล้ว ประวัติค้นรหัส/ดึงราคา เมื่อเก่ากว่า (วัน · ขั้นต่ำ 7)",
         },
     },
     star_rules: {

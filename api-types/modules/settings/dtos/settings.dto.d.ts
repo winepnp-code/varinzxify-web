@@ -485,6 +485,12 @@ export declare const settingSchemas: {
         on_topup: z.ZodDefault<z.ZodBoolean>;
         on_storage: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
+    readonly retention: z.ZodObject<{
+        enabled: z.ZodDefault<z.ZodBoolean>;
+        slip_days: z.ZodDefault<z.ZodNumber>;
+        audit_days: z.ZodDefault<z.ZodNumber>;
+        log_days: z.ZodDefault<z.ZodNumber>;
+    }, z.core.$strip>;
 };
 export declare const sectionsUpdate: z.ZodArray<z.ZodObject<{
     key: z.ZodEnum<{
