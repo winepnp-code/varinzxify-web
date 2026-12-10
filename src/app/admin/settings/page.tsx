@@ -1,7 +1,9 @@
 import Link from "next/link";
 
+import EmailSettings from "@/components/features/admin/email-settings";
 import { SETTING_GROUPS, SETTING_META } from "@/components/features/admin/settings-meta";
 import { AdminHeader, flat, type SP } from "@/components/features/admin/ui";
+import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 import { settingPermission } from "@/lib/validators/access";
 
@@ -12,12 +14,18 @@ export default async function AdminSettings({ searchParams }: { searchParams: SP
     const sp = flat(await searchParams);
     const group = sp.group === "system" ? "system" : "store";
     const keys = SETTING_GROUPS[group].filter((k) => actor.permissions.has(settingPermission(k)));
+    // การ์ดอีเมลถึงลูกค้า (เฉพาะกลุ่มระบบ + สิทธิ์ settings.manage) → API GET /admin/email
+    const email =
+        group === "system" && actor.permissions.has("settings.manage")
+            ? await adminApi.emailStatus().catch(() => null)
+            : null;
     return (
         <>
             <AdminHeader
                 title={group === "system" ? "ตั้งค่าระบบ" : "ตั้งค่าหน้าร้าน"}
                 subtitle="แก้ได้โดยไม่ต้องแก้โค้ด · หน้าร้านอัปเดตทันทีหลังบันทึก"
             />
+            {email && <EmailSettings provider={email.provider} from={email.from} />}
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {keys.map((k) => (
                     <li key={k}>

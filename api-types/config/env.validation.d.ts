@@ -13,6 +13,10 @@ declare const schema: z.ZodObject<{
     REDIS_URL: z.ZodOptional<z.ZodString>;
     RESEND_API_KEY: z.ZodOptional<z.ZodString>;
     EMAIL_FROM: z.ZodDefault<z.ZodString>;
+    SMTP_HOST: z.ZodOptional<z.ZodString>;
+    SMTP_PORT: z.ZodDefault<z.ZodCoercedNumber<unknown>>;
+    SMTP_USER: z.ZodOptional<z.ZodString>;
+    SMTP_PASS: z.ZodOptional<z.ZodString>;
     INVENTORY_ENCRYPTION_KEY: z.ZodOptional<z.ZodString>;
     CRON_SECRET: z.ZodOptional<z.ZodString>;
     SLIP_PROVIDER: z.ZodDefault<z.ZodEnum<{

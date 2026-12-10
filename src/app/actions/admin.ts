@@ -266,6 +266,10 @@ export async function adjustBalanceForm(id: string, v: V) {
 export async function reviewTopup(topupId: string, decision: "approve" | "reject", note?: string) {
     return run(async () => done((await adminApi.reviewTopup({ topup_id: topupId, decision, note }), "/admin/wallet")));
 }
+/** ส่งอีเมลทดสอบ (การ์ด อีเมลถึงลูกค้า ในหน้าตั้งค่าระบบ) → API POST /admin/email/test */
+export async function testEmail(to: string) {
+    return run(() => adminApi.emailTest(to));
+}
 /** ตรวจคำขอใบกำกับภาษี: อนุมัติ (ออกเลขที่+ส่งอีเมล) / ขอแก้ไข / ปฏิเสธ → API /admin/tax/requests/:id/review */
 export async function reviewTaxRequest(
     id: string,

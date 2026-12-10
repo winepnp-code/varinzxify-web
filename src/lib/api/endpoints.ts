@@ -13,6 +13,7 @@ import type {
 // `npm run check:boundaries` fails the build if anything here becomes a runtime import.
 import type { MeView, Permission } from "@/lib/validators/access";
 import type { adminService, crudService, opsService, ResourceField } from "@api/modules/admin";
+import type { emailAdminService } from "@api/modules/admin/email-admin.service";
 import type { worklistService } from "@api/modules/admin/worklist.service";
 import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/game-delivery";
 import type { cartService } from "@api/modules/cart";
@@ -316,6 +317,9 @@ export const adminApi = {
     banCustomer: (id: string, reason: string) =>
         api.post<R<typeof memberService.ban>>(`/admin/customers/${seg(id)}/ban`, { reason }),
     unbanCustomer: (id: string) => api.post<R<typeof memberService.unban>>(`/admin/customers/${seg(id)}/unban`),
+    /** อีเมลถึงลูกค้า: ช่องทางที่ใช้ + ส่งทดสอบ (API admin/email-admin.service.ts) */
+    emailStatus: () => api.get<R<typeof emailAdminService.status>>("/admin/email"),
+    emailTest: (to: string) => api.post<R<typeof emailAdminService.test>>("/admin/email/test", { to }),
     /** ตั้ง/ยกเลิกตัวแทน → ราคาตัวแทน + โควตาแอปพรีเมียม (API users/member.service.ts setReseller) */
     setReseller: (id: string, reseller: boolean) =>
         api.post<R<typeof memberService.setReseller>>(`/admin/customers/${seg(id)}/reseller`, { reseller }),

@@ -1,3 +1,9 @@
+/** ช่องทางที่ใช้อยู่ตอนนี้ */
+export declare function emailProvider(): 'resend' | 'smtp' | null;
+/** ผู้ส่ง: EMAIL_FROM · ถ้ายังเป็นค่าตัวอย่างและใช้ SMTP → ใช้อีเมลที่ล็อกอิน SMTP (Gmail บังคับให้ตรงกัน) */
+export declare function emailFrom(): string;
+/** อีเมลทดสอบจากหลังบ้าน (ปุ่ม "ส่งอีเมลทดสอบ") */
+export declare function sendTestEmail(to: string): Promise<boolean>;
 export declare function sendOrderReceipt(input: {
     to: string;
     orderNo: string;
