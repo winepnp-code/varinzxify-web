@@ -216,6 +216,8 @@ export const SETTING_META: Record<
             on_delivery_failed: "งานส่งไม่สำเร็จ (ครบ 5 ครั้ง)",
             on_paid_no_stock: "เงินเข้าแต่ของไม่พอ",
             on_report: "รายงานประจำวัน/สัปดาห์",
+            on_tax_request: "คำขอใบกำกับภาษีใหม่ / แก้แล้วรอตรวจ",
+            on_topup: "สลิปเติมเงินรอตรวจ + เงินเข้ากระเป๋า",
         },
     },
     star_rules: {
