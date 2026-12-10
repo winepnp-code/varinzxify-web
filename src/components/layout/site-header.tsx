@@ -1,4 +1,4 @@
-import { ChevronDown, Search, ShoppingBag, UserRound, Wallet } from "lucide-react";
+import { ChevronDown, Search, ShoppingBag, Store, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { MobileNav } from "@/components/layout/mobile-nav";
@@ -68,7 +68,7 @@ export async function SiteHeader({ cartCount, balance = null }: { cartCount: num
                             aria-hidden="true"
                             className="grid size-9 place-items-center rounded-2xl bg-pastel-pink text-primary"
                         >
-                            ✦
+                            <Store className="size-5" />
                         </span>
                     )}
                     {settings.store.name}

@@ -1,9 +1,10 @@
-import { Star } from "lucide-react";
+import { Flame, Sparkles, Star, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Price } from "@/components/ui/price";
+import { ProductLogo } from "@/components/ui/product-logo";
 import { publicEnv } from "@/lib/env";
 import type { ProductListItem } from "@api/modules/products";
 
@@ -41,23 +42,29 @@ export function ProductCard({ product, priority = false }: { product: ProductLis
                         priority={priority}
                     />
                 ) : (
-                    <span
-                        aria-hidden="true"
-                        className="absolute inset-0 grid place-items-center font-display text-3xl font-semibold text-foreground/70"
-                    >
-                        {product.name.slice(0, 2)}
+                    // ไม่มีรูป → โลโก้แอป/ไอคอนหมวด (ui/product-logo.tsx)
+                    <span className="absolute inset-0 grid place-items-center">
+                        <ProductLogo
+                            icon={product.icon}
+                            categoryIcon={product.category?.icon}
+                            className="size-14 transition-transform duration-500 group-hover:scale-105"
+                        />
                     </span>
                 )}
                 <span className="absolute left-2 top-2 flex flex-col items-start gap-1">
                     {discount && <Badge tone="peach">-{discount}%</Badge>}
-                    {hot && <Badge tone="pink">🔥 ขายดี</Badge>}
-                    {isNew && !hot && <Badge tone="mint">✨ ใหม่</Badge>}
+                    {hot && <Badge tone="pink">
+                            <Flame className="size-3" aria-hidden="true" /> ขายดี
+                        </Badge>}
+                    {isNew && !hot && <Badge tone="mint">
+                            <Sparkles className="size-3" aria-hidden="true" /> ใหม่
+                        </Badge>}
                     {product.sale_badge === "preorder" && <Badge tone="lavender">พรีออเดอร์</Badge>}
                     {product.sale_badge === "made_to_order" && <Badge tone="lavender">สั่งทำ</Badge>}
                     {/* ของค้างสต๊อกที่ระบบดันขาย: ข้อความแอดมินตั้ง (api products/clearance.ts) */}
                     {product.clearance_badge && (
                         <Badge className="bg-primary text-primary-foreground shadow-sm">
-                            ⚡ {product.clearance_badge}
+                            <Zap className="size-3" aria-hidden="true" /> {product.clearance_badge}
                         </Badge>
                     )}
                 </span>

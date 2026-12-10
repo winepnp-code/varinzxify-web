@@ -83,6 +83,7 @@ export declare const productUpsert: z.ZodObject<{
     name: z.ZodString;
     short_description: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     description: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    icon: z.ZodOptional<z.ZodNullable<z.ZodUnion<readonly [z.ZodPipe<z.ZodLiteral<"">, z.ZodTransform<null, "">>, z.ZodString]>>>;
     kind: z.ZodDefault<z.ZodEnum<{
         app: "app";
         card: "card";

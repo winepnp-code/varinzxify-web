@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import PackagePicker from "@/components/features/products/package-picker";
 import { imageUrl } from "@/components/features/products/product-card";
 import { Badge } from "@/components/ui/badge";
+import { ProductLogo } from "@/components/ui/product-logo";
 import { accountApi, premiumApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { demoMode, getProduct, getSettings } from "@/lib/data";
@@ -81,11 +82,9 @@ export default async function ProductPage({ params }: { params: Params }) {
                         className="object-cover"
                     />
                 ) : (
-                    <span
-                        aria-hidden="true"
-                        className="absolute inset-0 grid place-items-center font-display text-6xl font-semibold text-foreground/60"
-                    >
-                        {product.name.slice(0, 2)}
+                    // ไม่มีรูป → โลโก้แอป/ไอคอนหมวด (ui/product-logo.tsx)
+                    <span className="absolute inset-0 grid place-items-center">
+                        <ProductLogo icon={product.icon} categoryIcon={product.category?.icon} className="size-28" />
                     </span>
                 )}
             </div>

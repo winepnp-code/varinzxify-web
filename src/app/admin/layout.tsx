@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -59,9 +60,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                 {settings.maintenance?.enabled && (
                     <Link
                         href="/admin/settings/maintenance"
-                        className="mb-4 block rounded-xl bg-destructive px-4 py-2 text-sm font-medium text-white"
+                        className="mb-4 flex items-center gap-2 rounded-xl bg-destructive px-4 py-2 text-sm font-medium text-white"
                     >
-                        ⚠ ร้านปิดปรับปรุงอยู่ — ลูกค้าเข้าหน้าร้านไม่ได้ · กดเพื่อเปิดร้าน
+                        <TriangleAlert className="size-4 shrink-0" aria-hidden="true" /> ร้านปิดปรับปรุงอยู่ — ลูกค้าเข้าหน้าร้านไม่ได้ · กดเพื่อเปิดร้าน
                     </Link>
                 )}
                 {settings.maintenance?.orders_paused && !settings.maintenance.enabled && (

@@ -8,7 +8,7 @@ import { fetchActivity } from "@/app/actions/shop";
 import type { ActivityItem } from "@/lib/data";
 import { timeAgo } from "@/lib/time-ago";
 
-import { ACTIVITY_STYLE, ActivityText } from "./activity-text";
+import { ACTIVITY_STYLE, ActivityIcon, ActivityText } from "./activity-text";
 
 /** แถบวิ่งใต้ header: คนซื้อ สินค้าใหม่ เติมสต๊อก — ดึงใหม่ทุก 20 วินาที (หยุดเมื่อแท็บซ่อน) */
 export default function LiveTicker({ initial }: { initial: ActivityItem[] }) {
@@ -38,7 +38,7 @@ export default function LiveTicker({ initial }: { initial: ActivityItem[] }) {
                 className="flex shrink-0 items-center gap-2 px-5"
             >
                 <span className={`grid size-6 place-items-center rounded-full text-xs ${ACTIVITY_STYLE[it.kind].tone}`}>
-                    {ACTIVITY_STYLE[it.kind].emoji}
+                    <ActivityIcon kind={it.kind} />
                 </span>
                 {it.product ? (
                     <Link

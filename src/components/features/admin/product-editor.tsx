@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDown, ArrowUp, ChevronDown, FileQuestion, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ClipboardList, FileQuestion, Plus, Save, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cloneElement, isValidElement, type ReactElement, type ReactNode, useId } from "react";
@@ -15,6 +15,7 @@ import { FIELD_KINDS, move, type TemplateField } from "@/lib/premium";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
+import IconPicker from "./icon-picker";
 import { StatusToggle } from "./status-toggle";
 
 /**
@@ -180,6 +181,7 @@ export default function ProductEditor({
         is_featured: initial?.is_featured === true,
         sort: str("sort") || "0",
         kind: str("kind") || "app",
+        icon: str("icon"),
         requires_uid: initial?.requires_uid === true,
         api_enabled: initial?.api_enabled === true,
     });
@@ -227,6 +229,7 @@ export default function ProductEditor({
                     short_description: p.short_description.trim() || null,
                     description: p.description.trim() || null,
                     kind: p.kind,
+                    icon: p.icon || null,
                     status: p.status,
                     requires_uid: p.requires_uid,
                     is_featured: p.is_featured,
@@ -337,6 +340,18 @@ export default function ProductEditor({
                                 value={p.short_description}
                                 placeholder="ข้อมูลเพิ่มเติมเกี่ยวกับสินค้า"
                                 onChange={(e) => setP({ ...p, short_description: e.target.value })}
+                            />
+                        </Field>
+                        <Field
+                            label="ไอคอน / โลโก้แอป"
+                            hint="แสดงบนการ์ดเมื่อยังไม่มีรูปสินค้า · ไม่มีแอปที่ต้องการ = อัปโหลดรูปโลโก้ที่ “รูปภาพสินค้า”"
+                        >
+                            {/* ชื่อไอคอน → products.icon (varinzxify-api migration 20261225000000_product_icon) */}
+                            <IconPicker
+                                value={p.icon}
+                                allowEmpty
+                                label="ไอคอนสินค้า"
+                                onChange={(v) => setP((cur) => ({ ...cur, icon: v }))}
                             />
                         </Field>
                         <Field label="หมวดหมู่ / Category" hint="หมวดหมู่จะไม่สามารถลบได้หากมีสินค้าอยู่ในหมวดหมู่นั้น">
@@ -958,8 +973,8 @@ function PremiumSetup({
                     {chosen
                         .filter((r) => r.phase !== "before")
                         .map((r) => (
-                            <p key={r.id} className="mt-1 text-xs">
-                                📋 {r.title}
+                            <p key={r.id} className="mt-1 flex items-center gap-1 text-xs">
+                                <ClipboardList className="size-3.5 shrink-0" aria-hidden="true" /> {r.title}
                             </p>
                         ))}
                 </section>

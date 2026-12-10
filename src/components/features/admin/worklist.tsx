@@ -78,7 +78,7 @@ export function Worklist({ sections }: { sections: WorkSection[] }) {
                 <p className="flex items-center gap-3 rounded-xl bg-pastel-mint p-4 text-success">
                     <CheckCircle2 className="size-6" aria-hidden="true" />
                     <span>
-                        <b className="block">งานเสร็จหมดแล้ว 🎉</b>
+                        <b className="block">งานเสร็จหมดแล้ว</b>
                         <span className="text-sm">ไม่มีรายการรออนุมัติ รอส่งมอบ หรือสต๊อกที่ต้องเติม</span>
                     </span>
                 </p>

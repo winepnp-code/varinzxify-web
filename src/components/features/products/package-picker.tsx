@@ -1,6 +1,6 @@
 "use client";
 
-import { Check } from "lucide-react";
+import { Check, Flame, Zap } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
@@ -159,8 +159,8 @@ export default function PackagePicker({
                                     <span className="text-xs text-muted-foreground">{v.account_type}</span>
                                 )}
                                 {v.clearance_badge && (
-                                    <span className="w-fit rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
-                                        ⚡ {v.clearance_badge}
+                                    <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
+                                        <Zap className="size-3" aria-hidden="true" /> {v.clearance_badge}
                                     </span>
                                 )}
                                 {v.sale_type === "preorder" && (
@@ -183,14 +183,19 @@ export default function PackagePicker({
                                     !(v.sale_type === "preorder" && v.available <= 0) && (
                                         <span
                                             className={cn(
-                                                "text-xs",
+                                                "inline-flex items-center gap-1 text-xs",
                                                 v.available <= 3 ? "text-warning" : "text-muted-foreground",
                                             )}
                                         >
                                             {soldOut
                                                 ? "สินค้าหมด"
                                                 : v.available <= 3
-                                                  ? `🔥 ใกล้หมด เหลือ ${v.available} ชิ้น`
+                                                  ? (
+                                                    <>
+                                                        <Flame className="size-3" aria-hidden="true" /> ใกล้หมด เหลือ{" "}
+                                                        {v.available} ชิ้น
+                                                    </>
+                                                  )
                                                   : `เหลือ ${v.available} ชิ้น`}
                                         </span>
                                     )}

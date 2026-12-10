@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, History, Plus, Save, Trash2 } from "lucide-react";
+import { Copy, History, Lock, Plus, Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -265,7 +265,9 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                                     <span>
                                         {x.label}
                                         {x.required && <span className="text-destructive"> *</span>}
-                                        {FIELD_KINDS[x.kind].secret && " 🔒"}
+                                        {FIELD_KINDS[x.kind].secret && (
+                                            <Lock className="ms-1 inline size-3.5 text-muted-foreground" aria-label="ค่าความลับ" />
+                                        )}
                                     </span>
                                     <Input
                                         type={

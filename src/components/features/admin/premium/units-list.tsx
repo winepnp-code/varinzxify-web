@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, BellRing, CheckCheck, Pause, Pencil, Play, X } from "lucide-react";
+import { Ban, BellRing, CheckCheck, Lock, Pause, Pencil, Play, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -370,7 +370,9 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
                                     <span>
                                         {x.label}
                                         {x.required && <span className="text-destructive"> *</span>}
-                                        {FIELD_KINDS[x.kind].secret && " 🔒"}
+                                        {FIELD_KINDS[x.kind].secret && (
+                                            <Lock className="ms-1 inline size-3.5 text-muted-foreground" aria-label="ค่าความลับ" />
+                                        )}
                                     </span>
                                     <Input
                                         type={isDateKind(x.kind) ? "datetime-local" : "text"}

@@ -1,11 +1,18 @@
+import { AppIcon } from "@/components/ui/app-icon";
 import type { ActivityItem } from "@/lib/data";
 
-export const ACTIVITY_STYLE: Record<ActivityItem["kind"], { emoji: string; tone: string }> = {
-    purchase: { emoji: "🛒", tone: "bg-pastel-mint" },
-    product_new: { emoji: "✨", tone: "bg-pastel-lavender" },
-    product_update: { emoji: "🏷️", tone: "bg-pastel-peach" },
-    restock: { emoji: "📦", tone: "bg-pastel-sky" },
+/** ไอคอน + สีพื้นของกิจกรรมแต่ละแบบ (ชื่อไอคอนจาก ui/app-icon.tsx) → ใช้ที่ live-ticker.tsx, activity-sections.tsx */
+export const ACTIVITY_STYLE: Record<ActivityItem["kind"], { icon: string; tone: string }> = {
+    purchase: { icon: "shopping-cart", tone: "bg-pastel-mint text-success" },
+    product_new: { icon: "sparkles", tone: "bg-pastel-lavender text-accent-foreground" },
+    product_update: { icon: "tag", tone: "bg-pastel-peach text-warning" },
+    restock: { icon: "package", tone: "bg-pastel-sky text-primary" },
 };
+
+/** ไอคอนของกิจกรรม (แทนอิโมจิเดิม) */
+export function ActivityIcon({ kind, className }: { kind: ActivityItem["kind"]; className?: string }) {
+    return <AppIcon name={ACTIVITY_STYLE[kind].icon} className={className ?? "size-3.5"} />;
+}
 
 /** ข้อความหนึ่งรายการ เช่น "wi***y ซื้อ Netflix Premium (จอนอก 7 วัน)" */
 export function ActivityText({ item }: { item: ActivityItem }) {

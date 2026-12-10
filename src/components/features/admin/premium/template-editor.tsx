@@ -191,7 +191,7 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
                                     {Object.entries(FIELD_KINDS).map(([k, v]) => (
                                         <option key={k} value={k}>
                                             {v.label}
-                                            {v.secret ? " 🔒" : ""}
+                                            {v.secret ? " (ความลับ)" : ""}
                                         </option>
                                     ))}
                                 </select>
@@ -338,7 +338,7 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
                             </div>
                         ))}
                     </dl>
-                    <p className="mt-2 text-xs text-muted-foreground">🔒 = ค่าความลับ แสดงเฉพาะเจ้าของออเดอร์และแอดมิน</p>
+                    <p className="mt-2 text-xs text-muted-foreground">"ความลับ" = เข้ารหัสเก็บ แสดงเฉพาะเจ้าของออเดอร์และแอดมิน</p>
                 </section>
                 {stock.length === 0 && <p className="text-sm text-warning">ต้องมีช่องที่แอดมินกรอกอย่างน้อย 1 ช่อง</p>}
             </aside>

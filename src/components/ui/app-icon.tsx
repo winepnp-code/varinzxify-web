@@ -58,7 +58,8 @@ import {
 } from "lucide-react";
 import type { ComponentType, SVGProps } from "react";
 
-import { BRAND_ICONS } from "./brand-icons";
+import { APP_LOGO_COLORS, APP_LOGOS } from "./app-logos";
+import { BRAND_COLORS, BRAND_ICONS } from "./brand-icons";
 
 /**
  * ชุดไอคอนที่หลังบ้านเลือกได้ (หมวดหมู่ ช่องทางติดต่อ เมนู) — เก็บเป็นชื่อในฐานข้อมูล
@@ -127,8 +128,26 @@ type IconComponent = ComponentType<SVGProps<SVGSVGElement> & { strokeWidth?: num
 export const ICON_SET: Record<string, IconComponent> = {
     ...LUCIDE,
     ...Object.fromEntries(Object.entries(BRAND_ICONS).map(([k, v]) => [`brand:${k}`, v])),
+    // โลโก้แอปสำหรับสินค้า (app-logos.tsx) เช่น brand:netflix
+    ...Object.fromEntries(Object.entries(APP_LOGOS).map(([k, v]) => [`brand:${k}`, v])),
 };
 export const ICON_NAMES = Object.keys(ICON_SET);
+/** ชื่อไอคอนเส้นทั่วไป (แท็บ "ไอคอน" ใน icon-picker) */
+export const LINE_ICON_NAMES = Object.keys(LUCIDE);
+/** ชื่อโลโก้แบรนด์/แอป (แท็บ "โลโก้แอป" ใน icon-picker) */
+export const BRAND_ICON_NAMES = ICON_NAMES.filter((n) => n.startsWith("brand:"));
+
+/** สีแบรนด์ของไอคอน brand:<ชื่อ> / null = ไอคอนทั่วไป (ใช้สีธีม) */
+export function brandColor(name: string | null | undefined): string | null {
+    if (!name?.startsWith("brand:")) return null;
+    const key = name.slice(6);
+    const hex = APP_LOGO_COLORS[key] ?? BRAND_COLORS[key] ?? null;
+    // โลโก้สีดำ/เทาเข้ม (Apple, Notion, Steam…) → ใช้สีตัวอักษรของธีม ไม่งั้นมองไม่เห็นในโหมดมืด
+    if (!hex) return null;
+    const n = Number.parseInt(hex.slice(1), 16);
+    const light = 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255);
+    return light < 60 ? null : hex;
+}
 
 export function AppIcon({
     name,

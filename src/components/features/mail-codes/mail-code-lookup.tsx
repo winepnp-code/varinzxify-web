@@ -9,7 +9,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
+import { ProductLogo } from "@/components/ui/product-logo";
 import { cn } from "@/lib/utils";
+
+/** บริการรับรหัส (key จาก varinzxify-api/src/modules/mail-codes/mail-code.registry.ts) → โลโก้แอป (ui/app-logos.tsx) */
+const SERVICE_LOGO: Record<string, string> = {
+    netflix: "brand:netflix",
+    disney_plus: "brand:disney-plus",
+    trueid: "brand:trueid",
+    chatgpt: "brand:chatgpt",
+    hbo_max: "brand:hbo-max",
+    prime_video: "brand:prime-video",
+};
 
 type Service = { key: string; label: string; hint: string };
 type Result =
@@ -132,11 +143,15 @@ export default function MailCodeLookup({
                                 <span
                                     aria-hidden
                                     className={cn(
-                                        "grid size-9 shrink-0 place-items-center rounded-lg text-sm font-semibold",
-                                        on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
+                                        "grid size-9 shrink-0 place-items-center rounded-lg",
+                                        on ? "bg-primary text-primary-foreground" : "bg-muted",
                                     )}
                                 >
-                                    {on ? <Check className="size-4" /> : s.label.slice(0, 1)}
+                                    {on ? (
+                                        <Check className="size-4" />
+                                    ) : (
+                                        <ProductLogo icon={SERVICE_LOGO[s.key] ?? "mail"} className="size-5" />
+                                    )}
                                 </span>
                                 <span className="font-medium">{s.label}</span>
                             </button>

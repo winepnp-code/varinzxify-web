@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Moon, RotateCcw, Sun } from "lucide-react";
+import { Check, Moon, RotateCcw, Store, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, useMemo, useState, useTransition } from "react";
 
@@ -152,7 +152,9 @@ export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
             >
                 <p className="text-xs text-muted-foreground">ตัวอย่างหน้าร้าน</p>
                 <div className="flex items-center justify-between rounded-[calc(var(--radius)-4px)] border border-border bg-card px-4 py-3">
-                    <span className="font-display text-lg font-semibold text-primary">✦ ร้านของคุณ</span>
+                    <span className="flex items-center gap-1.5 font-display text-lg font-semibold text-primary">
+                        <Store className="size-5" aria-hidden="true" /> ร้านของคุณ
+                    </span>
                     <span className="rounded-full bg-secondary px-3 py-1 text-xs text-secondary-foreground">
                         ฿1,250.00
                     </span>

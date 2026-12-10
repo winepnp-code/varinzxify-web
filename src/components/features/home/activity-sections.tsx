@@ -4,7 +4,7 @@ import Link from "next/link";
 import { getActivity, getStats } from "@/lib/data";
 import { timeAgo } from "@/lib/time-ago";
 
-import { ACTIVITY_STYLE, ActivityText } from "./activity-text";
+import { ACTIVITY_STYLE, ActivityIcon, ActivityText } from "./activity-text";
 import CountUp from "./count-up";
 import SectionHeading from "./section-heading";
 
@@ -54,7 +54,7 @@ export async function ActivityTimelineSection() {
                             className={`absolute -left-[15px] top-1 grid size-7 place-items-center rounded-full text-sm ring-4 ring-background ${ACTIVITY_STYLE[it.kind].tone}`}
                             aria-hidden="true"
                         >
-                            {ACTIVITY_STYLE[it.kind].emoji}
+                            <ActivityIcon kind={it.kind} className="size-4" />
                         </span>
                         <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm">
                             {it.product ? (

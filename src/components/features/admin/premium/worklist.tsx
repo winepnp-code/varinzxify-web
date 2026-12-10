@@ -240,7 +240,7 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
     return (
         <div className="flex flex-col gap-4">
             <p className="text-sm text-muted-foreground">
-                {total ? `งานค้างทั้งหมด ${total} รายการ · จัดการเสร็จแล้วหายจากรายการเอง` : "ไม่มีงานค้าง 🎉"}
+                {total ? `งานค้างทั้งหมด ${total} รายการ · จัดการเสร็จแล้วหายจากรายการเอง` : "ไม่มีงานค้าง เสร็จหมดแล้ว"}
             </p>
             <div className="grid gap-4 lg:grid-cols-2">
                 {waiting.length > 0 && (

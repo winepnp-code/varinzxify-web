@@ -120,9 +120,8 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                                 <option value="">— เลือกแพ็กเกจ —</option>
                                 {variants.map((v) => (
                                     <option key={v.id} value={v.id}>
-                                        {v.premium ? "★ " : ""}
                                         {v.product_name} · {v.name}
-                                        {v.premium ? ` (ว่าง ${v.available} จอ)` : ""}
+                                        {v.premium ? ` · พรีเมียม (ว่าง ${v.available} จอ)` : ""}
                                     </option>
                                 ))}
                             </select>
@@ -133,7 +132,7 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                     </form>
                     {!variant ? (
                         <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">
-                            เลือกแพ็กเกจก่อน (★ = ตั้งเป็นแอปพรีเมียมแล้ว)
+                            เลือกแพ็กเกจก่อน (ที่ต่อท้ายว่า “พรีเมียม” = ตั้งเป็นแอปพรีเมียมแล้ว)
                         </p>
                     ) : !fields ? (
                         <p className="rounded-xl bg-pastel-peach p-4 text-sm">
