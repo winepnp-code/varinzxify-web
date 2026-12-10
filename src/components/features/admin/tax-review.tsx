@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { resendTaxInvoice, reviewTaxRequest } from "@/app/actions/admin";
+import { resendTaxInvoice, reviewTaxRequest, voidTaxInvoice } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm, toast } from "@/components/ui/overlay";
@@ -114,6 +114,85 @@ export default function TaxReview({
                 </Button>
                 <Button size="sm" variant="ghost" disabled={pending} onClick={() => submit("reject")}>
                     ปฏิเสธ
+                </Button>
+            </div>
+        </div>
+    );
+}
+
+/**
+ * ยกเลิกใบกำกับที่ออกแล้ว (เช่น ลูกค้ากรอกชื่อ/เลขผู้เสียภาษีผิด)
+ *   กดแล้วเปิดช่องเหตุผล → ยืนยัน → voidTaxInvoice (app/actions/admin.ts) → API POST /admin/tax/requests/:id/void
+ *   ใบเดิมเก็บไว้ในระบบพร้อมเหตุผล · ลูกค้าเห็นเหตุผลและขอใบใหม่ได้ (เลขที่ใหม่)
+ */
+export function VoidTaxInvoice({ id, buyer, amountText }: { id: string; buyer: string; amountText: string }) {
+    const router = useRouter();
+    const [open, setOpen] = useState(false);
+    const [reason, setReason] = useState("");
+    const [pending, start] = useTransition();
+
+    function submit() {
+        start(async () => {
+            if (reason.trim().length < 3) {
+                toast.error("กรุณาใส่เหตุผลการยกเลิก (อย่างน้อย 3 ตัวอักษร)");
+                return;
+            }
+            if (
+                !(await confirm({
+                    title: "ยกเลิกใบกำกับภาษีใบนี้?",
+                    description: "ใบนี้จะใช้ไม่ได้ทันที (เลขที่เดิมเก็บไว้ในระบบ ไม่นำกลับมาใช้) ลูกค้าเห็นเหตุผลและขอใบใหม่ได้",
+                    confirmText: "ยกเลิกใบกำกับ",
+                    cancelText: "กลับ",
+                    danger: true,
+                    body: (
+                        <PreviewRows
+                            rows={[
+                                { label: "ผู้ขอ", value: buyer },
+                                { label: "ยอด", value: amountText },
+                                { label: "เหตุผล (ลูกค้าเห็น)", value: reason.trim() },
+                            ]}
+                        />
+                    ),
+                }))
+            )
+                return;
+            const r = await voidTaxInvoice(id, reason.trim());
+            toast.result(r, r.ok ? `ยกเลิกใบกำกับเลขที่ ${r.data.invoice_no} แล้ว` : "ยกเลิกใบกำกับแล้ว");
+            if (r.ok) router.refresh();
+        });
+    }
+
+    if (!open)
+        return (
+            <div className="border-t border-border pt-3">
+                <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>
+                    ยกเลิกใบกำกับ
+                </Button>
+            </div>
+        );
+    return (
+        <div className="space-y-2 rounded-lg border border-destructive/30 bg-pastel-peach/40 p-3">
+            <p className="text-sm font-medium">ยกเลิกใบกำกับภาษี</p>
+            <Input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="เหตุผล เช่น ชื่อบริษัทผิด ลูกค้าขอแก้"
+                aria-label="เหตุผลการยกเลิก"
+                maxLength={500}
+            />
+            <p className="text-xs text-muted-foreground">ลูกค้าจะเห็นเหตุผลนี้ในหน้าคำขอใบกำกับภาษี</p>
+            <div className="flex flex-wrap gap-2">
+                <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-destructive/40 text-destructive hover:bg-destructive/10"
+                    loading={pending}
+                    onClick={submit}
+                >
+                    ยืนยันยกเลิกใบกำกับ
+                </Button>
+                <Button size="sm" variant="ghost" disabled={pending} onClick={() => setOpen(false)}>
+                    ไม่ยกเลิก
                 </Button>
             </div>
         </div>

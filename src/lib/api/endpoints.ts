@@ -137,6 +137,9 @@ export const taxApi = {
     review: (id: string, input: { decision: "approve" | "changes" | "reject"; item?: string; note?: string }) =>
         api.post<R<typeof taxService.review>>(`/admin/tax/requests/${seg(id)}/review`, input),
     resend: (id: string) => api.post<R<typeof taxService.resend>>(`/admin/tax/requests/${seg(id)}/resend`, {}),
+    /** ยกเลิกใบกำกับที่ออกแล้ว (ต้องมีเหตุผล) → API taxService.void */
+    void: (id: string, reason: string) =>
+        api.post<R<typeof taxService.void>>(`/admin/tax/requests/${seg(id)}/void`, { reason }),
 };
 
 /**

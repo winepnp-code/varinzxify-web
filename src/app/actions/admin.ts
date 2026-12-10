@@ -277,6 +277,14 @@ export async function reviewTaxRequest(
         return r;
     });
 }
+/** ยกเลิกใบกำกับที่ออกแล้ว (ใบเดิมเก็บไว้ ลูกค้าขอใหม่ได้) → API POST /admin/tax/requests/:id/void */
+export async function voidTaxInvoice(id: string, reason: string) {
+    return run(async () => {
+        const r = await taxApi.void(id, reason);
+        revalidatePath("/admin/tax-requests");
+        return r;
+    });
+}
 export async function resendTaxInvoice(id: string) {
     return run(async () => done((await taxApi.resend(id), "/admin/tax-requests")));
 }

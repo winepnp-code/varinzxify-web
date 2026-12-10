@@ -1,14 +1,14 @@
 import Link from "next/link";
 
 import { AdminHeader, dt, flat, type SP, thb } from "@/components/features/admin/ui";
-import TaxReview, { ResendTaxInvoice } from "@/components/features/admin/tax-review";
+import TaxReview, { ResendTaxInvoice, VoidTaxInvoice } from "@/components/features/admin/tax-review";
 import { Badge } from "@/components/ui/badge";
 import { taxApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 import { TAX_ITEM_LABEL, TAX_STATUS } from "@/lib/tax";
 
 export const metadata = { title: "คำขอใบกำกับภาษี" };
-const TABS = ["pending", "needs_changes", "approved", "emailed", "rejected", "cancelled"] as const;
+const TABS = ["pending", "needs_changes", "approved", "emailed", "voided", "rejected", "cancelled"] as const;
 
 /**
  * คิวคำขอใบกำกับภาษี (สิทธิ์ payments.manage) — ลูกค้าขอจากยอดเติมเงินด้วยสลิป ≥ 1,000 บาท
@@ -107,7 +107,7 @@ export default async function AdminTaxRequests({ searchParams }: { searchParams:
                                 items={item_names}
                             />
                         )}
-                        {r.invoice_id && (
+                        {r.invoice_id && r.status !== "voided" && (
                             <div className="flex flex-wrap gap-2 border-t border-border pt-3">
                                 <Link
                                     href={`/account/tax-invoices/${r.invoice_id}`}
@@ -117,6 +117,9 @@ export default async function AdminTaxRequests({ searchParams }: { searchParams:
                                 </Link>
                                 {r.status === "approved" && <ResendTaxInvoice id={r.id} />}
                             </div>
+                        )}
+                        {r.invoice_id && ["approved", "generating", "emailed"].includes(r.status) && (
+                            <VoidTaxInvoice id={r.id} buyer={r.buyer_name} amountText={thb(r.amount_satang)} />
                         )}
                     </li>
                 ))}

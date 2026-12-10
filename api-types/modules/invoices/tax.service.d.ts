@@ -1,7 +1,7 @@
 import { type Actor } from '../../common/guards/actor.guard';
 import { z } from 'zod';
 import { type TaxItemCode } from './tax-items';
-export type TaxRequestStatus = 'pending' | 'needs_changes' | 'approved' | 'generating' | 'emailed' | 'rejected' | 'cancelled';
+export type TaxRequestStatus = 'pending' | 'needs_changes' | 'approved' | 'generating' | 'emailed' | 'rejected' | 'cancelled' | 'voided';
 export interface TaxRequestRow {
     id: string;
     topup_id: string;
@@ -39,6 +39,10 @@ export declare const taxReview: z.ZodObject<{
         software_subscription: "software_subscription";
     }>>;
     note: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodTransform<string | null, string | null | undefined>>;
+}, z.core.$strip>;
+/** ยกเลิกใบกำกับที่ออกแล้ว: ต้องมีเหตุผล (เก็บในใบ + ลูกค้าเห็นในหน้าคำขอ) */
+export declare const taxVoid: z.ZodObject<{
+    reason: z.ZodString;
 }, z.core.$strip>;
 export declare const taxService: {
     /** รายการเติมเงินที่ขอใบกำกับได้ (อนุมัติแล้ว · ยอดถึงขั้นต่ำ · ยังอยู่ในระยะเวลาขอ) + สถานะคำขอล่าสุด */
@@ -151,6 +155,15 @@ export declare const taxService: {
     } | {
         status: string;
         invoice_id: null;
+    }>;
+    /**
+     * ยกเลิกใบกำกับที่ออกแล้ว (ปุ่ม "ยกเลิกใบกำกับ" ที่ /admin/tax-requests)
+     *   ใบเดิมไม่ลบ: เก็บเลขที่ + ผู้ยกเลิก + เหตุผล (DB void_tax_invoice) · ลูกค้าดูใบเดิมไม่ได้แล้ว
+     *   คำขอ → voided · ลูกค้าขอใบใหม่จากรายการเติมเงินเดิมได้ (ได้เลขที่ใหม่)
+     */
+    void(actor: Actor | null, id: string, input: unknown): Promise<{
+        status: 'voided';
+        invoice_no: string;
     }>;
     /** ส่งอีเมลใบกำกับซ้ำ (เช่น ตอนอนุมัติยังไม่ได้ตั้งค่าอีเมล) */
     resend(actor: Actor | null, id: string): Promise<{

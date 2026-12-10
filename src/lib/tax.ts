@@ -15,6 +15,7 @@ export const TAX_STATUS: Record<
     emailed: { label: "ส่งอีเมลแล้ว", tone: "mint", hint: "ส่งเอกสารไปที่อีเมลแล้ว ดาวน์โหลดได้" },
     rejected: { label: "ปฏิเสธ", tone: "neutral", hint: "ไม่สามารถออกเอกสารได้ ดูเหตุผลในหมายเหตุ" },
     cancelled: { label: "ยกเลิก", tone: "neutral", hint: "ยกเลิกคำขอแล้ว" },
+    voided: { label: "ยกเลิกใบกำกับ", tone: "peach", hint: "ร้านยกเลิกใบกำกับใบนี้แล้ว (ใช้ไม่ได้) ขอใบใหม่จากรายการเติมเงินเดิมได้" },
 };
 
 /** ชื่อรายการในใบกำกับ 6 แบบ (สำเนาจาก API modules/invoices/tax-items.ts — หน้าเว็บ import โค้ด API ตรงไม่ได้) */
