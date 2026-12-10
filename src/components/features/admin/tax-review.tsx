@@ -140,7 +140,7 @@ export function VoidTaxInvoice({ id, buyer, amountText }: { id: string; buyer: s
             if (
                 !(await confirm({
                     title: "ยกเลิกใบกำกับภาษีใบนี้?",
-                    description: "ใบนี้จะใช้ไม่ได้ทันที (เลขที่เดิมเก็บไว้ในระบบ ไม่นำกลับมาใช้) ลูกค้าเห็นเหตุผลและขอใบใหม่ได้",
+                    description: "ใบนี้จะใช้ไม่ได้ทันที (เลขที่เดิมเก็บไว้ในระบบ ไม่นำกลับมาใช้) ระบบส่งอีเมลแจ้งลูกค้าพร้อมเหตุผล และลูกค้าขอใบใหม่ได้",
                     confirmText: "ยกเลิกใบกำกับ",
                     cancelText: "กลับ",
                     danger: true,
@@ -157,7 +157,14 @@ export function VoidTaxInvoice({ id, buyer, amountText }: { id: string; buyer: s
             )
                 return;
             const r = await voidTaxInvoice(id, reason.trim());
-            toast.result(r, r.ok ? `ยกเลิกใบกำกับเลขที่ ${r.data.invoice_no} แล้ว` : "ยกเลิกใบกำกับแล้ว");
+            toast.result(
+                r,
+                r.ok
+                    ? r.data.emailed
+                        ? `ยกเลิกใบกำกับเลขที่ ${r.data.invoice_no} และแจ้งลูกค้าทางอีเมลแล้ว`
+                        : `ยกเลิกใบกำกับเลขที่ ${r.data.invoice_no} แล้ว (ยังไม่ได้ส่งอีเมล — ตรวจการตั้งค่าอีเมล ลูกค้ายังเห็นในหน้าคำขอ)`
+                    : "",
+            );
             if (r.ok) router.refresh();
         });
     }

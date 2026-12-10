@@ -35,6 +35,19 @@ export declare function sendTaxInvoiceEmail(inv: {
     issued_at: string;
 }): Promise<boolean>;
 /**
+ * แจ้งลูกค้าว่าใบกำกับภาษีถูกยกเลิก (เรียกจาก taxService.void → modules/invoices/tax.service.ts)
+ * บอกเลขที่ เหตุผลจากร้าน และลิงก์ไปขอใบใหม่ · ไม่ส่งเลขผู้เสียภาษี/ที่อยู่ซ้ำในอีเมล
+ * คืน false = ยังไม่ตั้งค่าอีเมล (ไม่ได้ส่งจริง)
+ */
+export declare function sendTaxInvoiceVoidedEmail(input: {
+    invoiceId: string;
+    invoiceNo: string;
+    to: string;
+    buyerName: string;
+    amountSatang: number;
+    reason: string;
+}): Promise<boolean>;
+/**
  * แจ้งลูกค้าว่าสิทธิ์แอปพรีเมียมใกล้หมด (คิว outbox 'unit_expiring' → premium/premium.outbox.ts)
  * ไม่มีค่าความลับ: บอกแค่ชื่อสินค้า จอ และวันหมดอายุ แล้วลิงก์ไปหน้าสินค้าของฉันเพื่อต่ออายุ/ซื้อซ้ำ
  */

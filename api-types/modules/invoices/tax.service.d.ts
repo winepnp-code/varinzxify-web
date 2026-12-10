@@ -164,6 +164,7 @@ export declare const taxService: {
     void(actor: Actor | null, id: string, input: unknown): Promise<{
         status: 'voided';
         invoice_no: string;
+        emailed: boolean;
     }>;
     /** ส่งอีเมลใบกำกับซ้ำ (เช่น ตอนอนุมัติยังไม่ได้ตั้งค่าอีเมล) */
     resend(actor: Actor | null, id: string): Promise<{
