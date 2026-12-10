@@ -24,6 +24,7 @@ declare const schema: z.ZodObject<{
     SLIPOK_API_KEY: z.ZodOptional<z.ZodString>;
     RDCW_CLIENT_ID: z.ZodOptional<z.ZodString>;
     RDCW_CLIENT_SECRET: z.ZodOptional<z.ZodString>;
+    TELEGRAM_BOT_TOKEN: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 export type ServerEnv = z.infer<typeof schema>;
 export declare function env(): ServerEnv;

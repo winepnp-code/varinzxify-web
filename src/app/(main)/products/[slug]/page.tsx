@@ -27,9 +27,12 @@ export default async function ProductPage({ params }: { params: Params }) {
     const [product, settings] = await Promise.all([getProduct((await params).slug), getSettings()]);
     if (!product) notFound();
     // แพ็กเกจแบบพรีเมียม (ซื้อทันทีด้วยยอดเงิน) + ยอดเงินของคนที่ล็อกอิน → API premium/*, /wallet
-    const [premium, actor] = demoMode
+    const [premiumBase, actor] = demoMode
         ? [[], null]
         : await Promise.all([premiumApi.product(product.id).catch(() => []), getActor().catch(() => null)]);
+    // ราคาของคนนี้ (ตัวแทน = ราคาตัวแทน + โควตา · VIP = ส่วนลด) → API GET /premium/products/:id/me
+    const mine = actor && premiumBase.length ? await premiumApi.myPrices(product.id).catch(() => []) : [];
+    const premium = premiumBase.map((p) => ({ ...p, my: mine.find((m) => m.variant_id === p.variant_id) ?? null }));
     const balance =
         actor && premium.length
             ? await accountApi

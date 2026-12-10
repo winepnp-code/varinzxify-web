@@ -15,7 +15,7 @@ export const SETTING_GROUPS = {
         "home_text",
         "legal",
     ],
-    system: ["slip_verify", "tax", "game_topup", "mail_codes", "star_rules"],
+    system: ["slip_verify", "tax", "game_topup", "mail_codes", "premium", "premium_ops", "telegram", "star_rules"],
 } as const;
 
 export const SETTING_META: Record<
@@ -181,6 +181,41 @@ export const SETTING_META: Record<
             enabled: "เปิดขายเติมเกมจริง",
             markup_percent: "% กำไรจากราคาทุน (ใช้ตอนนำเข้า/อัปเดตเกม)",
             review_after_minutes: "รอผลจาก wePAY นานเกิน (นาที) → ส่งให้ทีมงานตรวจ",
+        },
+    },
+    // แอปพรีเมียม ระยะ 3 (API modules/premium/README.md)
+    premium: {
+        title: "แอปพรีเมียม: จ่ายตรง QR/บัตร",
+        hint: "เปิดให้ลูกค้าจ่ายรายออเดอร์โดยไม่ใช้ยอดเงิน · ต้องตั้ง OMISE_SECRET_KEY ที่ API (บัตรต้องมี NEXT_PUBLIC_OMISE_PUBLIC_KEY ที่หน้าเว็บด้วย) · ตัดสต๊อกตอนเงินเข้า ของไม่พอ = ขึ้นงานค้างให้ส่งเมื่อเติมของหรือคืนเงิน",
+        fields: {
+            direct_promptpay: "เปิดจ่ายด้วย QR พร้อมเพย์",
+            direct_card: "เปิดจ่ายด้วยบัตรเครดิต/เดบิต",
+        },
+    },
+    premium_ops: {
+        title: "แอปพรีเมียม: แจ้งหมดอายุ + รายงาน",
+        hint: "แจ้งลูกค้าก่อนสิทธิ์หมด (ในเว็บ + อีเมล) ให้ต่ออายุหรือซื้อซ้ำ · รายงานยอดขาย/ต้นทุน/กำไรส่งทางอีเมลและ Telegram เวลา 08:00 · ดูรายงานเต็มที่ /admin/premium?tab=report",
+        fields: {
+            remind_days: "แจ้งลูกค้าก่อนสิทธิ์หมด (วัน)",
+            remind_email: "ส่งอีเมลแจ้งด้วย (ปิด = แจ้งในเว็บอย่างเดียว)",
+            report_enabled: "ส่งรายงานอัตโนมัติ",
+            report_emails: "อีเมลผู้รับรายงาน (คั่นด้วย ,)",
+            report_frequency: "ความถี่ (daily = ทุกวัน · weekly = ทุกวันจันทร์)",
+        },
+        options: { report_frequency: ["daily", "weekly"] },
+    },
+    telegram: {
+        title: "แจ้งร้านผ่าน Telegram",
+        hint: "สร้างบอทกับ @BotFather แล้วตั้ง TELEGRAM_BOT_TOKEN ที่ API (ไม่เก็บในหน้าเว็บ) · เพิ่มบอทเข้ากลุ่ม/ช่อง แล้วใส่ chat id · ข้อความไม่มีรหัสผ่าน/โค้ด/ลิงก์ของลูกค้า",
+        fields: {
+            enabled: "เปิดแจ้งเตือน Telegram",
+            chat_id: "Chat id (ตัวเลข เช่น -100123… หรือ @ชื่อช่อง)",
+            on_order_paid: "ขายแล้ว",
+            on_low_stock: "สต๊อกใกล้หมด/หมด",
+            on_claim: "ลูกค้าแจ้งเคลม",
+            on_delivery_failed: "งานส่งไม่สำเร็จ (ครบ 5 ครั้ง)",
+            on_paid_no_stock: "เงินเข้าแต่ของไม่พอ",
+            on_report: "รายงานประจำวัน/สัปดาห์",
         },
     },
     star_rules: {

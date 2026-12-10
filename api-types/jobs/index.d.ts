@@ -26,6 +26,26 @@ export declare const jobs: {
     readonly 'premium-expire': () => Promise<{
         expired: number;
     }>;
+    /** แอปพรีเมียม: แจ้งลูกค้าก่อนสิทธิ์หมด (ในเว็บ + คิวอีเมล) — ทุกชั่วโมง (premium/premium.ops.ts) */
+    readonly 'premium-reminders': () => Promise<{
+        reminded: number;
+    }>;
+    /** แอปพรีเมียม: รายงานทางอีเมล/Telegram (ค่าตั้ง premium_ops) — วันละครั้ง 08:00 เวลาไทย */
+    readonly 'premium-report': () => Promise<{
+        skipped: string;
+        from?: undefined;
+        to?: undefined;
+        emailed?: undefined;
+    } | {
+        skipped?: undefined;
+        from: string;
+        to: string;
+        emailed: boolean;
+    }>;
+    /** แอปพรีเมียม: ส่งรายการที่จ่ายแล้วแต่รอของ เมื่อมีของ — ทุก 5 นาที (กันพลาดกรณีเติมของทางอื่น) */
+    readonly 'premium-fulfil': () => Promise<{
+        delivered: number;
+    }>;
     /** ตัดดาวหมดอายุ — วันละครั้ง */
     readonly 'expire-stars': () => Promise<{
         expired: number;
@@ -55,12 +75,26 @@ export declare function runJob(name: string): Promise<{
     enabled: number;
     errors: number;
 } | {
+    reminded: number;
+} | {
+    skipped: string;
+    from?: undefined;
+    to?: undefined;
+    emailed?: undefined;
+} | {
+    skipped?: undefined;
+    from: string;
+    to: string;
+    emailed: boolean;
+} | {
     done: number;
     failed: number;
 } | {
     released: number;
 } | {
     expired: number;
+} | {
+    delivered: number;
 } | {
     checked: number;
     approved: number;

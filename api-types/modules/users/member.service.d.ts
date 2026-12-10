@@ -19,4 +19,11 @@ export declare const memberService: {
     }>;
     ban(actor: Actor | null, id: string, input: unknown): Promise<null>;
     unban(actor: Actor | null, id: string): Promise<null>;
+    /**
+     * ตั้ง/ยกเลิกตัวแทน (role reseller) → ใช้ราคาตัวแทน + โควตาของแอปพรีเมียม (migration 20261223000100_premium_phase3.sql)
+     * เรียกจาก: POST /admin/customers/:id/reseller { reseller } (admin.controller.ts) · หน้าสมาชิกหลังบ้าน
+     */
+    setReseller(actor: Actor | null, id: string, input: unknown): Promise<{
+        reseller: boolean;
+    }>;
 };

@@ -1,14 +1,16 @@
 "use client";
 
-import { CalendarClock, Copy, Eye, EyeOff, History, LifeBuoy } from "lucide-react";
-import { useState, useTransition } from "react";
+import { CalendarClock, Copy, Eye, EyeOff, History, LifeBuoy, RefreshCw, ShoppingBag } from "lucide-react";
+import Link from "next/link";
+import { useRef, useState, useTransition } from "react";
 
-import { premiumClaim, premiumDelivery } from "@/app/actions/premium";
+import { premiumClaim, premiumDelivery, premiumRenew } from "@/app/actions/premium";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Modal, toast } from "@/components/ui/overlay";
+import { confirm, Modal, toast } from "@/components/ui/overlay";
 import { isDateKind } from "@/lib/premium";
 import { cn } from "@/lib/utils";
+import { formatTHB } from "@/lib/validators";
 
 /** ข้อมูลรับสินค้าของออเดอร์ ← API GET /premium/orders/:id/delivery (premium.service.ts delivery) */
 interface Field {
@@ -27,6 +29,8 @@ interface Unit {
     /** ชิ้นที่ทีมงานส่งแทนชิ้นที่แจ้งเคลม */
     replacement?: boolean;
     account_expires_at: string | null;
+    /** ต่ออายุจอนี้: ok = ต่อได้ · set_ends = บัญชีหมดก่อนวันใหม่ → ซื้อซ้ำแทน · null = แพ็กเกจไม่เปิดต่ออายุ */
+    renew?: { status: "ok" | "set_ends"; until: string; price_satang: number } | null;
     fields: Field[];
 }
 /** ประวัติเคลม: สิทธิ์เดิม (จอ) → สิทธิ์ใหม่ (จอ) */
@@ -49,7 +53,22 @@ interface Item {
     can_claim: boolean;
     rules: { title: string; body: string }[];
     claims?: Claim[];
+    /** รอส่ง: จ่ายแล้วของไม่พอ · รอผู้ให้บริการ · คืนเงินแล้ว (null = ส่งแล้ว) */
+    waiting?: "paid_no_stock" | "provider_pending" | "refunded" | null;
+    /** รายการต่ออายุ (ข้อมูลใช้งานอยู่ที่ออเดอร์เดิม) */
+    renewal?: { slot: number | null; until: string | null } | null;
+    /** ซื้อซ้ำ → หน้าสินค้า */
+    buy_again_href?: string | null;
     units: Unit[];
+}
+
+/** ป้ายสถานะของรายการ */
+function itemBadge(it: Item) {
+    if (it.renewal) return { tone: "lavender" as const, text: "ต่ออายุ" };
+    if (it.waiting === "paid_no_stock") return { tone: "peach" as const, text: "ชำระแล้ว · รอของเข้า" };
+    if (it.waiting === "provider_pending") return { tone: "peach" as const, text: "ชำระแล้ว · กำลังออกสิทธิ์" };
+    if (it.waiting === "refunded") return { tone: "neutral" as const, text: "คืนเงินเข้ายอดเงินแล้ว" };
+    return { tone: "mint" as const, text: "รับทันที" };
 }
 interface Delivery {
     order_no: string;
@@ -138,6 +157,32 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
     // แจ้งเคลม: ชิ้นที่เลือก + อาการ → ทีมงานตรวจแล้วส่งชุดใหม่ให้ (API POST /premium/units/:id/claim)
     const [claiming, setClaiming] = useState<Unit | null>(null);
     const [reason, setReason] = useState("");
+    // ต่ออายุ: key ต่อจอ (กดซ้ำ/เน็ตหลุด = ออเดอร์เดิม ไม่หักซ้ำ) → API POST /premium/units/:id/renew
+    const renewKeys = useRef(new Map<string, string>());
+
+    async function renew(it: Item, u: Unit) {
+        if (!u.renew) return;
+        const ok = await confirm({
+            title: `ต่ออายุ${slotText(u.slot)}`,
+            description: `${it.product_name} · ${it.variant_name}\nใช้ได้ถึง ${thaiTime(u.renew.until)} · ตัดยอดเงิน ${formatTHB(u.renew.price_satang)}`,
+            confirmText: "ต่ออายุ",
+        });
+        if (!ok) return;
+        if (!renewKeys.current.has(u.unit_id)) renewKeys.current.set(u.unit_id, crypto.randomUUID());
+        start(async () => {
+            const res = await premiumRenew(u.unit_id, renewKeys.current.get(u.unit_id)!);
+            if (!res.ok) {
+                renewKeys.current.delete(u.unit_id);
+                return void toast.error(res.message);
+            }
+            renewKeys.current.delete(u.unit_id);
+            toast.success("ต่ออายุสำเร็จ", {
+                description: res.data.account_expires_at ? `ใช้ได้ถึง ${thaiTime(res.data.account_expires_at)}` : undefined,
+            });
+            const again = await premiumDelivery(orderId);
+            if (again.ok) setData(again.data as Delivery);
+        });
+    }
 
     const load = () =>
         start(async () => {
@@ -247,8 +292,21 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
                             {it.product_name} · {it.variant_name}
                         </h3>
                         <Badge tone="lavender">× {it.quantity}</Badge>
-                        <Badge tone="mint">รับทันที</Badge>
+                        <Badge tone={itemBadge(it).tone}>{itemBadge(it).text}</Badge>
                     </div>
+                    {it.renewal && (
+                        <p className="text-sm text-muted-foreground">
+                            ต่ออายุ{slotText(it.renewal.slot)}
+                            {it.renewal.until ? ` ถึง ${thaiTime(it.renewal.until)}` : ""} · ข้อมูลใช้งานอยู่ที่คำสั่งซื้อเดิม
+                        </p>
+                    )}
+                    {(it.waiting === "paid_no_stock" || it.waiting === "provider_pending") && (
+                        <p className="rounded-xl bg-pastel-peach/50 p-3 text-sm">
+                            {it.waiting === "paid_no_stock"
+                                ? "ได้รับเงินแล้ว แต่ของหมดระหว่างชำระ ทีมงานจะส่งให้ทันทีที่เติมของ หรือคืนเงินเข้ายอดเงินในเว็บ (แจ้งเตือนให้ทราบ)"
+                                : "ได้รับเงินแล้ว ระบบกำลังขอสิทธิ์จากผู้ให้บริการ ข้อมูลจะแสดงที่นี่เมื่อพร้อม"}
+                        </p>
+                    )}
                     {it.buyer_inputs.length > 0 && (
                         <p className="text-sm text-muted-foreground">
                             ข้อมูลที่คุณกรอก: {it.buyer_inputs.map((b) => `${b.label} ${b.value}`).join(" · ")}
@@ -291,6 +349,8 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
                                         )
                                     }
                                     onClaim={it.can_claim ? () => setClaiming(u) : undefined}
+                                    onRenew={u.renew?.status === "ok" ? () => void renew(it, u) : undefined}
+                                    buyAgainHref={u.renew?.status === "set_ends" ? (it.buy_again_href ?? null) : null}
                                 />
                             ),
                         )}
@@ -370,12 +430,18 @@ function UnitCard({
     onPick,
     onCopy,
     onClaim,
+    onRenew,
+    buyAgainHref,
 }: {
     u: Unit;
     picked: boolean;
     onPick: () => void;
     onCopy: () => void;
     onClaim?: () => void;
+    /** ต่ออายุจอเดิม (ชุดยังใช้ได้ถึงวันใหม่) */
+    onRenew?: () => void;
+    /** บัญชีหมดก่อน → ซื้อซ้ำที่หน้าสินค้า */
+    buyAgainHref?: string | null;
 }) {
     const d = datesOf(u);
     return (
@@ -433,12 +499,28 @@ function UnitCard({
                 <Button size="sm" variant="soft" onClick={onCopy}>
                     <Copy aria-hidden="true" /> คัดลอกรายการนี้
                 </Button>
+                {onRenew && (
+                    <Button size="sm" variant="soft" onClick={onRenew}>
+                        <RefreshCw aria-hidden="true" /> ต่ออายุ {u.renew ? formatTHB(u.renew.price_satang) : ""}
+                    </Button>
+                )}
+                {buyAgainHref && (
+                    <Link
+                        href={buyAgainHref}
+                        className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm text-primary hover:bg-primary/10"
+                    >
+                        <ShoppingBag aria-hidden="true" className="size-4" /> ซื้อซ้ำ
+                    </Link>
+                )}
                 {onClaim && (
                     <Button size="sm" variant="ghost" onClick={onClaim}>
                         <LifeBuoy aria-hidden="true" /> ใช้งานไม่ได้? แจ้งเคลม
                     </Button>
                 )}
             </div>
+            {buyAgainHref && (
+                <p className="text-xs text-muted-foreground">บัญชีของจอนี้ใช้ได้ไม่ถึงรอบใหม่ จึงต่ออายุไม่ได้ กดซื้อซ้ำเพื่อรับจอใหม่</p>
+            )}
         </li>
     );
 }

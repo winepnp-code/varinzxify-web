@@ -69,6 +69,13 @@ export declare const variantInput: z.ZodObject<{
         none: "none";
     }>>;
     claim_days: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    reseller_price_satang: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    reseller_quota: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    reseller_quota_period: z.ZodOptional<z.ZodEnum<{
+        day: "day";
+        month: "month";
+    }>>;
+    provider_connector_id: z.ZodOptional<z.ZodNullable<z.ZodUUID>>;
 }, z.core.$strip>;
 export declare const productUpsert: z.ZodObject<{
     category_id: z.ZodUUID;
@@ -140,6 +147,13 @@ export declare const productUpsert: z.ZodObject<{
             none: "none";
         }>>;
         claim_days: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        reseller_price_satang: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        reseller_quota: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+        reseller_quota_period: z.ZodOptional<z.ZodEnum<{
+            day: "day";
+            month: "month";
+        }>>;
+        provider_connector_id: z.ZodOptional<z.ZodNullable<z.ZodUUID>>;
     }, z.core.$strip>>;
 }, z.core.$strip>;
 export type ProductUpsert = z.infer<typeof productUpsert>;

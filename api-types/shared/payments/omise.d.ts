@@ -63,6 +63,16 @@ export declare function createOmiseClient({ secretKey, fetch: doFetch, }: OmiseC
         charge: OmiseCharge;
         authorizeUri: string;
     }>;
+    /**
+     * บัตรเครดิต/เดบิต: card token จาก Omise.js หน้าเว็บ (เลขบัตรไม่ผ่านเซิร์ฟเวอร์เรา)
+     * บัตรที่ต้องยืนยัน 3-D Secure → มี authorize_uri ให้พาลูกค้าไป · ไม่ต้องยืนยัน = สำเร็จ/ล้มเหลวทันที
+     * ใช้โดย: แอปพรีเมียมจ่ายตรง (modules/premium/premium.service.ts buyDirect)
+     */
+    createCardCharge(input: ChargeTarget & {
+        amountSatang: number;
+        cardToken: string;
+        returnUri: string;
+    }): Promise<OmiseCharge>;
     /** คืนเงิน (ทั้งหมดหรือบางส่วน) — PromptPay บางกรณีต้องคืนนอกระบบ ให้ตรวจเงื่อนไข Omise ก่อนเปิดใช้ */
     refund(chargeId: string, amountSatang: number): Promise<{
         object: 'refund';

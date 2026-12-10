@@ -1,6 +1,8 @@
 import Link from "next/link";
 
 import { AdminHeader } from "@/components/features/admin/ui";
+import PremiumProviders, { type Provider } from "@/components/features/admin/premium/providers";
+import PremiumReport, { type ReportData } from "@/components/features/admin/premium/report";
 import StockIntake from "@/components/features/admin/premium/stock-intake";
 import TemplateEditor, { type Template } from "@/components/features/admin/premium/template-editor";
 import UnitsList, { type SetRow } from "@/components/features/admin/premium/units-list";
@@ -18,6 +20,8 @@ const TABS = [
     { key: "stock", label: "เพิ่มสต๊อก" },
     { key: "units", label: "รายการสต๊อก" },
     { key: "templates", label: "แม่แบบฟอร์ม" },
+    { key: "report", label: "รายงาน" },
+    { key: "providers", label: "ผู้ให้บริการ" },
 ] as const;
 
 type Search = Promise<Record<string, string | undefined>>;
@@ -25,6 +29,7 @@ type Search = Promise<Record<string, string | undefined>>;
 /**
  * หลังบ้านแอปพรีเมียม → API /admin/premium/* (varinzxify-api/src/modules/premium/README.md)
  *   ตั้งแม่แบบ/กฎของตัวเลือกสินค้าที่หน้าสินค้า /admin/products/[id] (product-editor.tsx)
+ *   ?tab=report&from=&to= (ระยะ 3: ต้นทุน/กำไรตามรอบรับเข้า) · ?tab=providers (ตัวเชื่อมผู้ให้บริการ)
  *   ?tab=work|stock|units|templates (work = งานค้าง: เคลมรอตรวจ · ส่งมีปัญหา · สต๊อกใกล้หมด · ชุดใกล้หมดอายุ)  &variant=<แพ็กเกจ>  (+ ตัวกรอง status, receipt, expires_before ของแท็บรายการสต๊อก)
  */
 export default async function AdminPremium({ searchParams }: { searchParams: Search }) {
@@ -44,9 +49,13 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
 
     // งานค้าง: ไม่ต้องเลือกแพ็กเกจ
     const work = tab === "work" ? ((await premiumApi.worklist()) as unknown as WorkData) : null;
+    // ระยะ 3: รายงาน (ช่วงวันที่จาก URL) · ผู้ให้บริการ
+    const report =
+        tab === "report" ? ((await premiumApi.report({ from: q.from, to: q.to })) as unknown as ReportData) : null;
+    const providers = tab === "providers" ? ((await premiumApi.providers()) as Provider[]) : null;
     // ข้อมูลตามแท็บ (ต้องเลือกแพ็กเกจก่อน ยกเว้นแท็บแม่แบบ/งานค้าง)
     const setup =
-        variant && tab !== "templates" && tab !== "work"
+        variant && !["templates", "work", "report", "providers"].includes(tab)
             ? await premiumApi.variantSetup(variant.id).catch(() => null)
             : null;
     const fields = ((setup?.templates ?? templates) as Template[]).find((t) => t.id === setup?.variant.form_template_id)
@@ -65,7 +74,7 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
         <>
             <AdminHeader
                 title="แอปพรีเมียม (สต๊อกรายจอ)"
-                subtitle="ลูกค้าซื้อทันทีด้วยยอดเงิน ไม่มีการจองสต๊อก · ค่าความลับเข้ารหัสก่อนบันทึก แสดงเฉพาะเจ้าของออเดอร์และแอดมิน"
+                subtitle="ลูกค้าซื้อทันทีด้วยยอดเงิน (หรือจ่ายตรง QR/บัตร) ไม่มีการจองสต๊อก · ค่าความลับเข้ารหัสก่อนบันทึก แสดงเฉพาะเจ้าของออเดอร์และแอดมิน"
                 actions={
                     <Link href="/admin/r/rule_sets" className="text-sm text-primary hover:underline">
                         คลังกฎและวิธีใช้งาน →
@@ -90,6 +99,10 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
 
             {work ? (
                 <PremiumWorklist data={work} />
+            ) : report ? (
+                <PremiumReport data={report} />
+            ) : providers ? (
+                <PremiumProviders providers={providers} />
             ) : tab === "templates" ? (
                 <TemplateEditor templates={templates as Template[]} />
             ) : (

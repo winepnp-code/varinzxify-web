@@ -6,6 +6,7 @@ import {
     adjustBalanceForm,
     adjustStarsForm,
     banCustomerForm,
+    setCustomerReseller,
     customerPasswordForm,
     unbanCustomer,
     updateCustomerForm,
@@ -110,6 +111,21 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
                                         hint: "อย่างน้อย 10 ตัว มีทั้งตัวอักษรและตัวเลข",
                                     },
                                 ]}
+                            />
+                        </Card>
+                        {/* ตัวแทน: ซื้อแอปพรีเมียมด้วยราคาตัวแทน + โควตาที่ตั้งในแพ็กเกจ (ไม่ได้สิทธิ์หลังบ้าน) */}
+                        <Card title="ตัวแทน (ราคาตัวแทน)">
+                            <p className="mb-3 text-sm text-muted-foreground">
+                                {c.roles.includes("reseller")
+                                    ? "บัญชีนี้เป็นตัวแทน: ซื้อแอปพรีเมียมด้วยราคาตัวแทนและโควตาที่ตั้งในแต่ละแพ็กเกจ"
+                                    : "ตั้งเป็นตัวแทนเพื่อใช้ราคาตัวแทนของแอปพรีเมียม (ไม่ได้สิทธิ์เข้าหลังบ้าน)"}
+                            </p>
+                            <ActionButton
+                                action={setCustomerReseller.bind(null, id, !c.roles.includes("reseller"))}
+                                label={c.roles.includes("reseller") ? "ยกเลิกตัวแทน" : "ตั้งเป็นตัวแทน"}
+                                confirm={c.roles.includes("reseller") ? "ยกเลิกสถานะตัวแทน?" : "ตั้งบัญชีนี้เป็นตัวแทน?"}
+                                variant="soft"
+                                done="บันทึกแล้ว"
                             />
                         </Card>
                         <Card title={p.banned_at ? "ปลดการระงับบัญชี" : "ระงับบัญชี (แบน)"}>

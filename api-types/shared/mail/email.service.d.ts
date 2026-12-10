@@ -34,3 +34,22 @@ export declare function sendTaxInvoiceEmail(inv: {
     total_satang: number;
     issued_at: string;
 }): Promise<boolean>;
+/**
+ * แจ้งลูกค้าว่าสิทธิ์แอปพรีเมียมใกล้หมด (คิว outbox 'unit_expiring' → premium/premium.outbox.ts)
+ * ไม่มีค่าความลับ: บอกแค่ชื่อสินค้า จอ และวันหมดอายุ แล้วลิงก์ไปหน้าสินค้าของฉันเพื่อต่ออายุ/ซื้อซ้ำ
+ */
+export declare function sendExpiryReminder(input: {
+    to: string;
+    unitId: string;
+    product: string;
+    variant: string;
+    slot: number | null;
+    expiresAt: string;
+}): Promise<boolean>;
+/** รายงานแอปพรีเมียมทางอีเมล (premium/premium.ops.ts) — ตัวเลขสรุป ไม่มีข้อมูลลูกค้าหรือค่าความลับ */
+export declare function sendPremiumReport(input: {
+    to: string[];
+    title: string;
+    lines: [string, string][];
+    key: string;
+}): Promise<boolean>;

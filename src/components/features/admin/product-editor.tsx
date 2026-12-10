@@ -53,7 +53,19 @@ type Variant = {
     rule_set_ids: string[];
     expiry_mode: "none" | "fixed" | "from_paid";
     claim_days: string;
+    // แอปพรีเมียม ระยะ 3: ราคาตัวแทน (บาท) + โควตาตัวแทน + ผู้ให้บริการ (ว่าง = ส่งจากสต๊อกร้าน)
+    reseller_price: string;
+    reseller_quota: string;
+    reseller_quota_period: "day" | "month";
+    provider_connector_id: string;
 };
+/** ตัวเชื่อมผู้ให้บริการ ← API GET /admin/premium/providers */
+export interface ProviderOption {
+    id: string;
+    name: string;
+    test_mode: boolean;
+    active: boolean;
+}
 export interface RuleOption {
     id: string;
     title: string;
@@ -118,6 +130,10 @@ function fromRow(v: Record<string, unknown>): Variant {
         rule_set_ids: (v.rule_set_ids as string[] | null) ?? [],
         expiry_mode: (v.expiry_mode as Variant["expiry_mode"]) ?? "none",
         claim_days: opt(v.claim_days),
+        reseller_price: fromSatang(v.reseller_price_satang),
+        reseller_quota: opt(v.reseller_quota),
+        reseller_quota_period: v.reseller_quota_period === "month" ? "month" : "day",
+        provider_connector_id: opt(v.provider_connector_id),
     };
 }
 const blank = (): Variant => fromRow({ delivery_mode: "inventory", low_stock_threshold: 3 });
@@ -136,6 +152,7 @@ export default function ProductEditor({
     id,
     templates,
     rules,
+    providers = [],
     images,
     actions,
 }: {
@@ -144,6 +161,7 @@ export default function ProductEditor({
     id?: string;
     templates: TemplateOption[];
     rules: RuleOption[];
+    providers?: ProviderOption[];
     /** ส่วนรูปภาพ (product-images.tsx) — สินค้าใหม่ต้องบันทึกก่อนจึงอัปโหลดได้ */
     images: ReactNode;
     /** ปุ่มเสริมข้างปุ่มบันทึก (ดูหน้าร้าน · เก็บถาวร) */
@@ -250,6 +268,10 @@ export default function ProductEditor({
                             rule_set_ids: v.rule_set_ids,
                             expiry_mode: v.expiry_mode,
                             claim_days: toInt(v.claim_days),
+                            reseller_price_satang: toSatang(v.reseller_price),
+                            reseller_quota: toInt(v.reseller_quota),
+                            reseller_quota_period: v.reseller_quota_period,
+                            provider_connector_id: premium ? v.provider_connector_id || null : null,
                         };
                     }),
                 },
@@ -453,6 +475,7 @@ export default function ProductEditor({
                                         onRemove={() => void removeVariant(i)}
                                         templates={templates}
                                         rules={rules}
+                                        providers={providers}
                                     />
                                 ))}
                             </ol>
@@ -475,6 +498,7 @@ function VariantCard({
     onRemove,
     templates,
     rules,
+    providers,
 }: {
     index: number;
     v: Variant;
@@ -485,6 +509,7 @@ function VariantCard({
     onRemove: () => void;
     templates: TemplateOption[];
     rules: RuleOption[];
+    providers: ProviderOption[];
 }) {
     const price =
         v.sale_price.trim() && Number.isFinite(Number(v.sale_price))
@@ -608,7 +633,14 @@ function VariantCard({
                     </Field>
 
                     {v.delivery === "premium" ? (
-                        <PremiumSetup v={v} set={set} template={template} templates={templates} rules={rules} />
+                        <PremiumSetup
+                            v={v}
+                            set={set}
+                            template={template}
+                            templates={templates}
+                            rules={rules}
+                            providers={providers}
+                        />
                     ) : (
                         <LegacyDelivery v={v} set={set} />
                     )}
@@ -682,12 +714,14 @@ function PremiumSetup({
     template,
     templates,
     rules,
+    providers,
 }: {
     v: Variant;
     set: (patch: Partial<Variant>) => void;
     template: TemplateOption | undefined;
     templates: TemplateOption[];
     rules: RuleOption[];
+    providers: ProviderOption[];
 }) {
     const [drag, setDrag] = useState<number | null>(null);
     const chosen = v.rule_set_ids.map((rid) => rules.find((r) => r.id === rid)).filter(Boolean) as RuleOption[];
@@ -749,6 +783,64 @@ function PremiumSetup({
                     />
                 </Field>
             </div>
+
+            {/* ระยะ 3: ราคาตัวแทน + โควตา (สมาชิกที่ตั้งเป็นตัวแทนที่หน้าสมาชิก) */}
+            <div className="grid gap-3 sm:grid-cols-3">
+                <Field label="ราคาตัวแทน (บาท)" hint="ว่าง = ตัวแทนจ่ายราคาปลีก">
+                    <Input
+                        type="number"
+                        min={0}
+                        step="0.01"
+                        value={v.reseller_price}
+                        onChange={(e) => set({ reseller_price: e.target.value })}
+                    />
+                </Field>
+                <Field label="โควตาตัวแทน (ชิ้น)" hint="ว่าง = ไม่จำกัด">
+                    <Input
+                        type="number"
+                        min={1}
+                        value={v.reseller_quota}
+                        onChange={(e) => set({ reseller_quota: e.target.value })}
+                    />
+                </Field>
+                <Field label="นับโควตาต่อ">
+                    <select
+                        value={v.reseller_quota_period}
+                        onChange={(e) => set({ reseller_quota_period: e.target.value as Variant["reseller_quota_period"] })}
+                        className="h-11 rounded-md border border-input bg-card px-3"
+                    >
+                        <option value="day">วัน (เวลาไทย)</option>
+                        <option value="month">เดือน</option>
+                    </select>
+                </Field>
+            </div>
+
+            <Field
+                label="ส่งของจาก"
+                hint={
+                    <>
+                        ผู้ให้บริการ = หลังชำระ ระบบขอโค้ด/ลิงก์จากผู้ให้บริการแล้วส่งให้ลูกค้าเอง (ไม่ต้องเพิ่มสต๊อก) ·{" "}
+                        <Link href="/admin/premium?tab=providers" className="text-primary hover:underline" target="_blank">
+                            จัดการผู้ให้บริการ
+                        </Link>
+                    </>
+                }
+            >
+                <select
+                    value={v.provider_connector_id}
+                    onChange={(e) => set({ provider_connector_id: e.target.value })}
+                    className="h-11 rounded-md border border-input bg-card px-3"
+                >
+                    <option value="">สต๊อกของร้าน (เพิ่มสต๊อกที่เมนู แอปพรีเมียม)</option>
+                    {providers.map((c) => (
+                        <option key={c.id} value={c.id}>
+                            ผู้ให้บริการ: {c.name}
+                            {c.test_mode ? " (ทดลอง)" : ""}
+                            {c.active ? "" : " · ปิดอยู่"}
+                        </option>
+                    ))}
+                </select>
+            </Field>
 
             <fieldset className="flex flex-col gap-2">
                 <legend className="mb-1 text-sm font-medium">

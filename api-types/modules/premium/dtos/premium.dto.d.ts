@@ -125,6 +125,13 @@ export declare const variantSetupInput: z.ZodObject<{
         none: "none";
     }>>;
     claim_days: z.ZodDefault<z.ZodNullable<z.ZodNumber>>;
+    reseller_price_satang: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    reseller_quota: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    reseller_quota_period: z.ZodOptional<z.ZodEnum<{
+        day: "day";
+        month: "month";
+    }>>;
+    provider_connector_id: z.ZodOptional<z.ZodNullable<z.ZodUUID>>;
 }, z.core.$strip>;
 /** 1 ฟอร์ม = 1 ชุด · slots ว่าง = "ไม่มีหมายเลขจอ" (สร้าง 1 หน่วย) */
 export declare const stockFormInput: z.ZodObject<{
@@ -205,6 +212,26 @@ export declare const buyNowInput: z.ZodObject<{
     quantity: z.ZodNumber;
     inputs: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
     idempotency_key: z.ZodString;
+}, z.core.$strip>;
+/** ระยะ 3: จ่ายตรง QR/บัตร (ไม่ใช้ยอดเงิน) — card_token จาก Omise.js หน้าเว็บ (ไม่มีเลขบัตรผ่าน API เรา) */
+export declare const directBuyInput: z.ZodObject<{
+    variant_id: z.ZodUUID;
+    quantity: z.ZodNumber;
+    inputs: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
+    idempotency_key: z.ZodString;
+    method: z.ZodEnum<{
+        card: "card";
+        promptpay: "promptpay";
+    }>;
+    card_token: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+/** ระยะ 3: ต่ออายุจอเดิมด้วยยอดเงิน */
+export declare const renewInput: z.ZodObject<{
+    idempotency_key: z.ZodString;
+}, z.core.$strip>;
+/** ระยะ 3: คืนเงินเป็นยอดเงินให้รายการที่ส่งไม่ได้ (หลังบ้าน) */
+export declare const itemRefundInput: z.ZodObject<{
+    note: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 /** ค่าที่เข้ารหัสเก็บในแต่ละหน่วย (inventory.secret_ciphertext) — ใช้รูปแบบ version 1 เดิม + key/kind/slot */
 export declare const premiumUnitPayload: z.ZodObject<{

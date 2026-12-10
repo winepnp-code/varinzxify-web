@@ -5,7 +5,11 @@ import { notFound } from "next/navigation";
 import { archiveProduct, productImageRemove } from "@/app/actions/admin";
 import { ActionButton } from "@/components/features/admin/controls";
 import CopyProductButton from "@/components/features/admin/copy-product-button";
-import ProductEditor, { type RuleOption, type TemplateOption } from "@/components/features/admin/product-editor";
+import ProductEditor, {
+    type ProviderOption,
+    type RuleOption,
+    type TemplateOption,
+} from "@/components/features/admin/product-editor";
 import ProductImages from "@/components/features/admin/product-images";
 import { adminApi, premiumApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
@@ -20,11 +24,13 @@ export const metadata = { title: "สินค้า" };
 export default async function AdminProductEdit({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
     await requireStaff("products.manage");
-    const [product, cats, templates, rules] = await Promise.all([
+    const [product, cats, templates, rules, providers] = await Promise.all([
         id === "new" ? Promise.resolve(null) : adminApi.product(id).catch(() => null),
         adminApi.resources("categories", { pageSize: 100 }),
         premiumApi.templates().catch(() => []),
         adminApi.resources("rule_sets", { pageSize: 100 }).catch(() => ({ items: [] })),
+        // ตัวเชื่อมผู้ให้บริการ (แอปพรีเมียม ระยะ 3) ← API /admin/premium/providers
+        premiumApi.providers().catch(() => [] as ProviderOption[]),
     ]);
     if (id !== "new" && !product) notFound();
     const categories = cats.items.map((c) => ({ value: String(c.id), label: String(c.name) }));
@@ -44,6 +50,7 @@ export default async function AdminProductEdit({ params }: { params: Promise<{ i
             id={product ? id : undefined}
             templates={templates as TemplateOption[]}
             rules={ruleOptions}
+            providers={providers}
             actions={
                 product && (
                     <>

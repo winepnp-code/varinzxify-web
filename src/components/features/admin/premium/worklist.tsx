@@ -7,6 +7,8 @@ import {
     CalendarClock,
     CheckCheck,
     Hand,
+    HandCoins,
+    PackageCheck,
     LifeBuoy,
     Pause,
     RefreshCw,
@@ -20,8 +22,10 @@ import { type ReactNode, useState, useTransition } from "react";
 
 import {
     bulkPremiumUnits,
+    fulfilPremiumItem,
     loadPremiumUnits,
     pausePremiumSet,
+    refundPremiumItem,
     rejectPremiumClaim,
     replacePremiumClaim,
     retryPremiumOutbox,
@@ -34,7 +38,9 @@ import { confirm, Modal, Sheet, toast } from "@/components/ui/overlay";
 export interface WorkData {
     problems: {
         id: string;
-        order_id: string;
+        /** ชนิดงานคิว: order_paid · telegram · provider_allocate · unit_expiring */
+        kind?: string;
+        order_id: string | null;
         order_no: string;
         status: string;
         attempts: number;
@@ -52,6 +58,20 @@ export interface WorkData {
         variant_name: string;
         variant_id: string | null;
         old_slot: number | null;
+    }[];
+    /** ระยะ 3: จ่ายแล้วแต่ยังส่งไม่ได้ (ของไม่พอหลังเงินเข้า / รอผู้ให้บริการ) */
+    waiting?: {
+        item_id: string;
+        order_id: string;
+        order_no: string;
+        paid_at: string | null;
+        payment_method: string;
+        reason: "paid_no_stock" | "provider_pending";
+        name: string;
+        variant_id: string;
+        quantity: number;
+        can_refund: boolean;
+        error: string | null;
     }[];
     review_units: { id: string; slot: number | null; set_id: string; variant_id: string; name: string }[];
     low_stock: { variant_id: string; product_id: string; name: string; available: number; threshold: number }[];
@@ -75,6 +95,13 @@ const age = (iso: string) => {
     return h < 1 ? "เพิ่งแจ้ง" : h < 24 ? `รอ ${h} ชม.` : `รอ ${Math.floor(h / 24)} วัน`;
 };
 const slotText = (s: number | null) => (s ? `จอ ${s}` : "ไม่มีหมายเลขจอ");
+/** ชื่องานคิวที่อ่านง่าย */
+const JOB: Record<string, string> = {
+    order_paid: "อีเมล/แจ้งเตือนออเดอร์",
+    telegram: "แจ้งร้านทาง Telegram",
+    provider_allocate: "ขอสิทธิ์จากผู้ให้บริการ",
+    unit_expiring: "อีเมลแจ้งใกล้หมดอายุ",
+};
 
 /**
  * หน้ารวมงานค้างของแอปพรีเมียม (แท็บแรกของ /admin/premium) — จัดการเสร็จแล้วหายจากรายการเอง
@@ -147,6 +174,34 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
         });
     }
 
+    /** ส่งรายการที่รอของ/รอผู้ให้บริการตอนนี้ → API POST /admin/premium/items/:id/fulfil */
+    function fulfil(itemId: string) {
+        start(async () => {
+            const res = await fulfilPremiumItem(itemId);
+            toast.result(res, "ส่งให้ลูกค้าแล้ว");
+            done(res.ok);
+        });
+    }
+
+    /** คืนเป็นยอดเงินในเว็บ → API POST /admin/premium/items/:id/refund */
+    async function refund(w: NonNullable<WorkData["waiting"]>[number]) {
+        if (
+            !(await confirm({
+                title: `คืนเงิน ${w.order_no}?`,
+                description: `${w.name} ×${w.quantity} · คืนเข้ายอดเงินในเว็บของลูกค้า และแจ้งเตือนลูกค้า`,
+                confirmText: "คืนเงิน",
+                danger: true,
+            }))
+        )
+            return;
+        start(async () => {
+            const res = await refundPremiumItem(w.item_id);
+            if (!res.ok) return void toast.error(res.message);
+            toast.success(`คืนเงิน ฿${(res.data.refunded_satang / 100).toLocaleString("th-TH")} แล้ว`);
+            done(true);
+        });
+    }
+
     async function reviewUnit(id: string, action: "reviewed" | "void") {
         if (action === "void" && !(await confirm({ title: "ยกเลิกจอนี้?", description: "จอนี้จะไม่ถูกขายอีก", danger: true })))
             return;
@@ -173,7 +228,9 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
         });
     }
 
+    const waiting = data.waiting ?? [];
     const total =
+        waiting.length +
         data.problems.length +
         data.claims.length +
         data.review_units.length +
@@ -186,6 +243,62 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
                 {total ? `งานค้างทั้งหมด ${total} รายการ · จัดการเสร็จแล้วหายจากรายการเอง` : "ไม่มีงานค้าง 🎉"}
             </p>
             <div className="grid gap-4 lg:grid-cols-2">
+                {waiting.length > 0 && (
+                    <WorkCard
+                        icon={<HandCoins aria-hidden="true" />}
+                        title="จ่ายแล้ว · รอส่ง"
+                        hint="เงินเข้าแล้ว (QR/บัตร) แต่ของหมดระหว่างจ่าย หรือรอผู้ให้บริการออกสิทธิ์ · เติมสต๊อกแล้วระบบส่งให้เอง"
+                        count={waiting.length}
+                        tone="danger"
+                        className="lg:col-span-2"
+                    >
+                        {waiting.map((w) => (
+                            <li key={w.item_id} className="flex flex-col gap-2 rounded-xl bg-muted/50 p-3 text-sm">
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <Link href={`/admin/orders/${w.order_id}`} className="font-medium hover:underline">
+                                        {w.order_no}
+                                    </Link>
+                                    <span>
+                                        {w.name} ×{w.quantity}
+                                    </span>
+                                    <Badge tone={w.reason === "paid_no_stock" ? "peach" : "lavender"}>
+                                        {w.reason === "paid_no_stock" ? "ของไม่พอ" : "รอผู้ให้บริการ"}
+                                    </Badge>
+                                    {w.paid_at && (
+                                        <span className="ms-auto text-xs text-muted-foreground" suppressHydrationWarning>
+                                            จ่ายเมื่อ {fmt(w.paid_at)}
+                                        </span>
+                                    )}
+                                </div>
+                                {w.error && <span className="truncate text-xs text-muted-foreground">{w.error}</span>}
+                                <div className="flex flex-wrap gap-2">
+                                    <Button size="sm" disabled={pending} onClick={() => fulfil(w.item_id)}>
+                                        <PackageCheck aria-hidden="true" /> ส่งตอนนี้
+                                    </Button>
+                                    {w.reason === "paid_no_stock" && (
+                                        <Link
+                                            href={`/admin/premium?tab=stock&variant=${w.variant_id}`}
+                                            className="inline-flex items-center rounded-full px-3 text-sm text-primary hover:bg-primary/10"
+                                        >
+                                            เติมสต๊อก →
+                                        </Link>
+                                    )}
+                                    {w.can_refund && (
+                                        <Button
+                                            size="sm"
+                                            variant="ghost"
+                                            className="text-destructive"
+                                            disabled={pending}
+                                            onClick={() => void refund(w)}
+                                        >
+                                            <HandCoins aria-hidden="true" /> คืนเป็นยอดเงิน
+                                        </Button>
+                                    )}
+                                </div>
+                            </li>
+                        ))}
+                    </WorkCard>
+                )}
                 <WorkCard
                     icon={<LifeBuoy aria-hidden="true" />}
                     title="เคลมรอตรวจ"
@@ -265,15 +378,18 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
                 <WorkCard
                     icon={<AlertTriangle aria-hidden="true" />}
                     title="รายการส่งมีปัญหา"
-                    hint="อีเมล/แจ้งเตือนหลังซื้อส่งไม่สำเร็จ · ลูกค้ายังเปิดดูข้อมูลในเว็บได้ตามปกติ"
+                    hint="งานเบื้องหลังส่งไม่สำเร็จ (อีเมล · Telegram · ผู้ให้บริการ) · ไม่กระทบเงินหรือสต๊อก"
                     count={data.problems.length}
                     tone="warning"
                 >
                     {data.problems.map((p) => (
                         <li key={p.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-3 text-sm">
-                            <Link href={`/admin/orders/${p.order_id}`} className="font-medium hover:underline">
-                                {p.order_no || "ออเดอร์"}
-                            </Link>
+                            {p.order_id ? (
+                                <Link href={`/admin/orders/${p.order_id}`} className="font-medium hover:underline">
+                                    {p.order_no || "ออเดอร์"}
+                                </Link>
+                            ) : null}
+                            <span className="text-muted-foreground">{JOB[p.kind ?? "order_paid"] ?? p.kind}</span>
                             <Badge tone={p.status === "failed" ? "peach" : "neutral"}>
                                 {p.status === "failed" ? "ส่งไม่สำเร็จ" : `กำลังลองใหม่ (ครั้งที่ ${p.attempts})`}
                             </Badge>
@@ -287,7 +403,7 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
                                 disabled={pending}
                                 onClick={() => retry(p.id)}
                             >
-                                <RefreshCw aria-hidden="true" /> ส่งแจ้งเตือนใหม่
+                                <RefreshCw aria-hidden="true" /> ลองส่งใหม่
                             </Button>
                         </li>
                     ))}

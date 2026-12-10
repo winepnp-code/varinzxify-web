@@ -7,6 +7,7 @@ import FeaturesEditor from "@/components/features/admin/features-editor";
 import PaymentInfoEditor from "@/components/features/admin/payment-info-editor";
 import SettingForm from "@/components/features/admin/setting-form";
 import { SETTING_META } from "@/components/features/admin/settings-meta";
+import TelegramTest from "@/components/features/admin/telegram-test";
 import ThemeEditor from "@/components/features/admin/theme-editor";
 import UiEditor from "@/components/features/admin/ui-editor";
 import { PreviewPlacement } from "@/components/features/admin/admin-preview";
@@ -64,6 +65,8 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
             <AdminHeader title={meta.title} subtitle={meta.hint} />
             {SETTING_DESTINATIONS[key] && <PreviewPlacement destinations={SETTING_DESTINATIONS[key]} />}
             {editor}
+            {/* ปุ่มส่งข้อความทดสอบ (API POST /admin/telegram/test) */}
+            {key === "telegram" && <TelegramTest />}
         </div>
     );
 }

@@ -27,7 +27,7 @@ import type { membershipService } from "@api/modules/memberships";
 import type { notificationService } from "@api/modules/notifications";
 import type { orderService } from "@api/modules/orders";
 import type { paymentService } from "@api/modules/payments";
-import type { premiumService } from "@api/modules/premium";
+import type { premiumOps, premiumService, providerService } from "@api/modules/premium";
 import type { ProductListQuery, productService } from "@api/modules/products";
 import type { reviewService } from "@api/modules/reviews";
 import type { rewardService } from "@api/modules/rewards";
@@ -244,6 +244,34 @@ export const premiumApi = {
         api.post<R<typeof premiumService.bulkUnits>>("/admin/premium/units/bulk", input),
     retryOutbox: (id: string) =>
         api.post<R<typeof premiumService.retryOutbox>>(`/admin/premium/outbox/${seg(id)}/retry`, {}),
+    /* ระยะ 3: ราคาตัวแทน · จ่ายตรง QR/บัตร · ต่ออายุ · รายการรอส่ง · รายงาน · ผู้ให้บริการ · Telegram */
+    myPrices: (productId: string) =>
+        api.get<R<typeof premiumService.myPrices>>(`/premium/products/${seg(productId)}/me`),
+    buyDirect: (input: {
+        variant_id: string;
+        quantity: number;
+        inputs: Record<string, string>;
+        idempotency_key: string;
+        method: "promptpay" | "card";
+        card_token?: string;
+    }) => api.post<R<typeof premiumService.buyDirect>>("/premium/buy-direct", input),
+    renew: (unitId: string, idempotencyKey: string) =>
+        api.post<R<typeof premiumService.renew>>(`/premium/units/${seg(unitId)}/renew`, {
+            idempotency_key: idempotencyKey,
+        }),
+    fulfilItem: (itemId: string) =>
+        api.post<R<typeof premiumService.fulfilItem>>(`/admin/premium/items/${seg(itemId)}/fulfil`, {}),
+    refundItem: (itemId: string, note?: string) =>
+        api.post<R<typeof premiumService.refundItem>>(`/admin/premium/items/${seg(itemId)}/refund`, { note }),
+    report: (query: { from?: string; to?: string }) =>
+        api.get<R<typeof premiumOps.report>>("/admin/premium/report", query),
+    providers: () => api.get<R<typeof providerService.list>>("/admin/premium/providers"),
+    createProvider: (input: unknown) =>
+        api.post<R<typeof providerService.save>>("/admin/premium/providers", input),
+    updateProvider: (id: string, input: unknown) =>
+        api.put<R<typeof providerService.save>>(`/admin/premium/providers/${seg(id)}`, input),
+    deleteProvider: (id: string) => api.delete(`/admin/premium/providers/${seg(id)}`),
+    telegramTest: () => api.post<{ ok: boolean }>("/admin/telegram/test", {}),
 };
 
 /* ---------- back office ---------- */
@@ -285,6 +313,9 @@ export const adminApi = {
     banCustomer: (id: string, reason: string) =>
         api.post<R<typeof memberService.ban>>(`/admin/customers/${seg(id)}/ban`, { reason }),
     unbanCustomer: (id: string) => api.post<R<typeof memberService.unban>>(`/admin/customers/${seg(id)}/unban`),
+    /** ตั้ง/ยกเลิกตัวแทน → ราคาตัวแทน + โควตาแอปพรีเมียม (API users/member.service.ts setReseller) */
+    setReseller: (id: string, reseller: boolean) =>
+        api.post<R<typeof memberService.setReseller>>(`/admin/customers/${seg(id)}/reseller`, { reseller }),
     adjustBalance: (id: string, deltaSatang: number, note: string) =>
         api.post<R<typeof walletService.adjust>>(`/admin/customers/${seg(id)}/balance`, {
             delta_satang: deltaSatang,

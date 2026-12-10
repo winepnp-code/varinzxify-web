@@ -141,3 +141,64 @@ export async function retryPremiumOutbox(id: string) {
         return r;
     });
 }
+
+/* ---------- ระยะ 3: จ่ายตรง QR/บัตร · ต่ออายุ · รายการรอส่ง · ผู้ให้บริการ · Telegram ---------- */
+
+/** จ่ายตรงด้วย QR พร้อมเพย์ / บัตร (Omise) → API POST /premium/buy-direct · ไม่จองสต๊อก ตัดตอนเงินเข้า */
+export async function premiumBuyDirect(input: Parameters<typeof premiumApi.buyDirect>[0]) {
+    return demo<Awaited<ReturnType<typeof premiumApi.buyDirect>>>() ?? run(() => premiumApi.buyDirect(input));
+}
+
+/** ต่ออายุจอเดิมด้วยยอดเงิน → API POST /premium/units/:id/renew (key เดิม = ไม่หักซ้ำ) */
+export async function premiumRenew(unitId: string, idempotencyKey: string) {
+    return run(async () => {
+        const r = await premiumApi.renew(unitId, idempotencyKey);
+        revalidatePath("/account/packages");
+        return r;
+    });
+}
+
+/** หลังบ้าน: ส่งรายการที่จ่ายแล้วแต่รอของ/รอผู้ให้บริการ "ตอนนี้" */
+export async function fulfilPremiumItem(itemId: string) {
+    return run(async () => {
+        const r = await premiumApi.fulfilItem(itemId);
+        revalidatePath("/admin/premium");
+        return r;
+    });
+}
+
+/** หลังบ้าน: คืนเป็นยอดเงินให้รายการที่ส่งไม่ได้ */
+export async function refundPremiumItem(itemId: string, note?: string) {
+    return run(async () => {
+        const r = await premiumApi.refundItem(itemId, note);
+        revalidatePath("/admin/premium");
+        return r;
+    });
+}
+
+/** หลังบ้าน: ตัวเชื่อมผู้ให้บริการ (สร้าง/แก้/ลบ) */
+export async function savePremiumProvider(id: string | null, input: unknown) {
+    return run(async () => {
+        const r = id ? await premiumApi.updateProvider(id, input) : await premiumApi.createProvider(input);
+        revalidatePath("/admin/premium");
+        return r;
+    });
+}
+
+export async function deletePremiumProvider(id: string) {
+    return run(async () => {
+        await premiumApi.deleteProvider(id);
+        revalidatePath("/admin/premium");
+        return undefined;
+    });
+}
+
+/** หลังบ้าน: รายงานช่วงวันที่เลือก (แท็บ รายงาน) */
+export async function loadPremiumReport(query: { from?: string; to?: string }) {
+    return run(() => premiumApi.report(query));
+}
+
+/** ปุ่ม "ส่งข้อความทดสอบ" ที่ /admin/settings/telegram */
+export async function testTelegram() {
+    return run(() => premiumApi.telegramTest());
+}

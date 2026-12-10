@@ -251,6 +251,10 @@ export async function banCustomerForm(id: string, v: V) {
 export async function unbanCustomer(id: string) {
     return run(async () => done((await adminApi.unbanCustomer(id), customerPath(id))));
 }
+/** ตั้ง/ยกเลิกตัวแทน (ราคาตัวแทน + โควตาแอปพรีเมียม) → API POST /admin/customers/:id/reseller */
+export async function setCustomerReseller(id: string, reseller: boolean) {
+    return run(async () => done((await adminApi.setReseller(id, reseller), customerPath(id))));
+}
 export async function adjustBalanceForm(id: string, v: V) {
     const sign = v.direction === "minus" ? -1 : 1;
     return run(async () => {

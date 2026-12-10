@@ -10,6 +10,11 @@ type Variant = {
     duration_days: number | null;
     delivery_mode: string;
     sale_type: string;
+    renewable: boolean;
+    reseller_price_satang: number | null;
+    reseller_quota: number | null;
+    reseller_quota_period: 'day' | 'month';
+    provider_connector_id: string | null;
 };
 type Rule = {
     id: string;
@@ -25,6 +30,21 @@ type Duplicate = {
     label: string;
     value: string;
     where: 'batch' | 'stock';
+};
+/**
+ * ส่งรายการที่จ่ายแล้วแต่รอของ (DB premium_fulfil_waiting) — เรียกหลังเพิ่มสต๊อก, cron 'premium-fulfil' และปุ่ม "ส่งตอนนี้"
+ * ล้มเหลว = แค่ log (ไม่ทำให้การบันทึกสต๊อกล้ม) · ลูกค้าได้แจ้งเตือนในเว็บจาก DB
+ */
+export declare function fulfilWaiting(variantId?: string | null, itemId?: string | null): Promise<number>;
+type PaymentNext = {
+    type: 'qr';
+    qr_url: string;
+    expires_at: string | null;
+} | {
+    type: 'redirect';
+    url: string;
+} | {
+    type: 'paid';
 };
 export declare const premiumService: {
     templates(actor: Actor | null): Promise<{
@@ -88,6 +108,7 @@ export declare const premiumService: {
             duplicates: Duplicate[];
         };
         saved?: undefined;
+        fulfilled?: undefined;
     } | {
         dry_run: boolean;
         summary: {
@@ -102,6 +123,7 @@ export declare const premiumService: {
             duplicates: Duplicate[];
         };
         saved: Record<string, unknown>;
+        fulfilled: number;
     }>;
     /** รอบรับเข้าของแพ็กเกจ (ใช้กรอง + คัดลอกรอบรับเข้า) */
     receipts(actor: Actor | null, variantId: string): Promise<{
@@ -175,13 +197,22 @@ export declare const premiumService: {
         slug: string;
         variants: number;
     }>;
-    /** GET /premium/products/:id — ข้อมูลก่อนซื้อของแพ็กเกจพรีเมียม (ช่องที่ลูกค้ากรอก + กฎก่อนซื้อ + จำนวนพร้อมขาย) */
+    /**
+     * GET /premium/products/:id — ข้อมูลก่อนซื้อของแพ็กเกจพรีเมียม (ช่องที่ลูกค้ากรอก + กฎก่อนซื้อ + จำนวนพร้อมขาย)
+     *   available = null → แพ็กเกจผูกผู้ให้บริการ (ไม่ใช้สต๊อกร้าน ไม่จำกัดจำนวน)
+     *   direct    = ช่องทางจ่ายตรงที่เปิด (ค่าตั้ง premium + ต้องตั้ง Omise ที่ API)
+     */
     productInfo(productId: string): Promise<{
         variant_id: string;
-        available: number;
+        available: number | null;
         expiry_mode: "fixed" | "from_paid" | "none";
         duration_days: number | null;
         claim_days: number | null;
+        renewable: boolean;
+        direct: {
+            promptpay: boolean;
+            card: boolean;
+        };
         buyer_fields: {
             key: string;
             kind: "code" | "email" | "expires_at" | "invite_link" | "link_expires_at" | "note" | "password" | "pin" | "slot" | "text";
@@ -197,6 +228,18 @@ export declare const premiumService: {
             body: string;
         }[];
     }[]>;
+    /**
+     * GET /premium/products/:id/me — ราคาของผู้ซื้อคนนี้ (ตัวแทน = ราคาตัวแทน · ลูกค้า = ราคาปลีก − VIP) + โควตาที่เหลือ
+     *   ใช้แสดงราคาในปุ่มซื้อ (premium-buy.tsx) · ราคาจริงคิดใหม่ในฐานข้อมูลตอนซื้อเสมอ
+     */
+    myPrices(actor: Actor | null, productId: string): Promise<{
+        variant_id: string;
+        tier: 'retail' | 'reseller';
+        unit_price_satang: number;
+        vip_percent: number;
+        final_unit_satang: number;
+        quota_left: number | null;
+    }[]>;
     /** POST /premium/buy — ซื้อทันที (ทุกขั้นในฐานข้อมูล buy_now ธุรกรรมเดียว) */
     buy(actor: Actor | null, input: unknown, ip: string): Promise<{
         order_id: string;
@@ -204,6 +247,28 @@ export declare const premiumService: {
         status: string;
         amount_satang: number;
         existing: boolean;
+    }>;
+    /**
+     * POST /premium/buy-direct — จ่ายตรง QR พร้อมเพย์ / บัตร (Omise) ไม่ใช้ยอดเงิน
+     *   DB premium_place_direct สร้างออเดอร์รอจ่าย (ไม่จอง ไม่ตัดสต๊อก) → สร้างชาร์จ Omise
+     *   เงินเข้า (webhook omise → mark_order_paid) = ตัดสต๊อกตอนนั้น · ของไม่พอ = "จ่ายแล้วแต่ของไม่พอ" ในงานค้าง
+     */
+    buyDirect(actor: Actor | null, input: unknown, ip: string): Promise<{
+        order_id: string;
+        order_no: string;
+        status: string;
+        next: PaymentNext;
+    }>;
+    /**
+     * POST /premium/units/:id/renew — ต่ออายุจอเดิมด้วยยอดเงิน (DB premium_renew_unit ธุรกรรมเดียว)
+     *   ต่อได้เมื่อชุด (บัญชี) ยังใช้ได้ถึงวันใหม่ ไม่งั้นตอบ renew_set_ends → หน้าเว็บเสนอ "ซื้อซ้ำ"
+     */
+    renew(actor: Actor | null, unitId: string, input: unknown, ip: string): Promise<{
+        order_id: string;
+        order_no: string;
+        amount_satang: number;
+        existing: boolean;
+        account_expires_at: string | null;
     }>;
     /** GET /admin/premium/claims?status= — รายการเคลม + สิทธิ์เดิม/ใหม่ (ไม่มีค่าความลับ) */
     claims(actor: Actor | null, status?: string): Promise<{
@@ -243,6 +308,17 @@ export declare const premiumService: {
         attempts: number;
     }>;
     /**
+     * POST /admin/premium/items/:id/fulfil — ส่งรายการที่จ่ายแล้วแต่รอของ/รอผู้ให้บริการ "ตอนนี้"
+     *   paid_no_stock = หยิบจากสต๊อก (DB premium_fulfil_waiting) · provider_pending = ขอสิทธิ์จากผู้ให้บริการใหม่
+     */
+    fulfilItem(actor: Actor | null, itemId: string): Promise<{
+        delivered: boolean;
+    }>;
+    /** POST /admin/premium/items/:id/refund — คืนเงินเป็นยอดเงินให้รายการที่ส่งไม่ได้ (DB premium_refund_item) */
+    refundItem(actor: Actor | null, itemId: string, input: unknown): Promise<{
+        refunded_satang: number;
+    }>;
+    /**
      * GET /admin/premium/worklist — หน้ารวมงานค้าง 4 หมวด (คำนวณสดทุกครั้ง จัดการเสร็จแล้วหายเอง)
      *   problems = ส่งแจ้งเตือนไม่สำเร็จ / ลองใหม่อยู่ · claims = เคลมรอตรวจ + จอเดิมรอตรวจ
      *   low_stock = จอว่าง ≤ เกณฑ์ · expiring = ชุดหมดอายุใน 7 วัน
@@ -250,7 +326,8 @@ export declare const premiumService: {
     worklist(actor: Actor | null): Promise<{
         problems: {
             id: string;
-            order_id: string;
+            kind: string;
+            order_id: string | null;
             order_no: string;
             status: string;
             attempts: number;
@@ -273,6 +350,19 @@ export declare const premiumService: {
             variant_id: string | null;
             old_slot: number | null;
             new_slot: number | null;
+        }[];
+        waiting: {
+            item_id: string;
+            order_id: string;
+            order_no: string;
+            paid_at: string | null;
+            payment_method: string;
+            reason: "paid_no_stock" | "provider_pending";
+            name: string;
+            variant_id: string;
+            quantity: number;
+            can_refund: boolean;
+            error: string | null;
         }[];
         review_units: {
             id: string;
@@ -312,6 +402,12 @@ export declare const premiumService: {
         paid_at: string | null;
         items: {
             order_item_id: string;
+            waiting: "paid_no_stock" | "provider_pending" | "refunded" | null;
+            renewal: {
+                slot: number | null;
+                until: string | null;
+            } | null;
+            buy_again_href: string | null;
             product_name: string;
             variant_name: string;
             quantity: number;
@@ -344,6 +440,11 @@ export declare const premiumService: {
                 under_review: boolean;
                 replacement: boolean;
                 account_expires_at: string | null;
+                renew: {
+                    status: "ok" | "set_ends";
+                    until: string;
+                    price_satang: number;
+                } | null;
                 fields: {
                     key: string;
                     kind: string;

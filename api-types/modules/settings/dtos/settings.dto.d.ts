@@ -458,6 +458,30 @@ export declare const settingSchemas: {
         hbo_max: z.ZodDefault<z.ZodBoolean>;
         prime_video: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
+    readonly premium: z.ZodObject<{
+        direct_promptpay: z.ZodDefault<z.ZodBoolean>;
+        direct_card: z.ZodDefault<z.ZodBoolean>;
+    }, z.core.$strip>;
+    readonly premium_ops: z.ZodObject<{
+        remind_days: z.ZodDefault<z.ZodNumber>;
+        remind_email: z.ZodDefault<z.ZodBoolean>;
+        report_enabled: z.ZodDefault<z.ZodBoolean>;
+        report_emails: z.ZodDefault<z.ZodString>;
+        report_frequency: z.ZodDefault<z.ZodEnum<{
+            daily: "daily";
+            weekly: "weekly";
+        }>>;
+    }, z.core.$strip>;
+    readonly telegram: z.ZodObject<{
+        enabled: z.ZodDefault<z.ZodBoolean>;
+        chat_id: z.ZodDefault<z.ZodString>;
+        on_order_paid: z.ZodDefault<z.ZodBoolean>;
+        on_low_stock: z.ZodDefault<z.ZodBoolean>;
+        on_claim: z.ZodDefault<z.ZodBoolean>;
+        on_delivery_failed: z.ZodDefault<z.ZodBoolean>;
+        on_paid_no_stock: z.ZodDefault<z.ZodBoolean>;
+        on_report: z.ZodDefault<z.ZodBoolean>;
+    }, z.core.$strip>;
 };
 export declare const sectionsUpdate: z.ZodArray<z.ZodObject<{
     key: z.ZodEnum<{

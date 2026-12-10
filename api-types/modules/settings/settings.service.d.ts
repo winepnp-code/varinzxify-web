@@ -196,6 +196,24 @@ export declare const settingsService: {
         chatgpt: boolean;
         hbo_max: boolean;
         prime_video: boolean;
+    } | {
+        direct_promptpay: boolean;
+        direct_card: boolean;
+    } | {
+        remind_days: number;
+        remind_email: boolean;
+        report_enabled: boolean;
+        report_emails: string;
+        report_frequency: "daily" | "weekly";
+    } | {
+        enabled: boolean;
+        chat_id: string;
+        on_order_paid: boolean;
+        on_low_stock: boolean;
+        on_claim: boolean;
+        on_delivery_failed: boolean;
+        on_paid_no_stock: boolean;
+        on_report: boolean;
     }>;
     updateSections(actor: Actor | null, input: unknown): Promise<{
         key: "activity_timeline" | "announcement" | "best_sellers" | "clearance" | "contact_footer" | "faq" | "featured" | "header" | "hero" | "live_ticker" | "mobile_nav" | "new_arrivals" | "popular_categories" | "promo_banner" | "quick_actions" | "reviews" | "shop_stats" | "special_offers" | "star_rewards" | "vip_membership";

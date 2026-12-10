@@ -40,7 +40,7 @@ export interface WorkCounts {
     tax_requests: number;
     /** งานเติมเกมที่ต้องให้ทีมงานตรวจ (game_delivery_jobs.status = review ← modules/game-topup) */
     game_review: number;
-    /** แอปพรีเมียม: เคลมรอตรวจ + ส่งแจ้งเตือนล้มเหลว (← modules/premium worklist) */
+    /** แอปพรีเมียม: เคลมรอตรวจ + งานคิวล้มเหลว + จ่ายแล้วรอส่ง (← modules/premium worklist) */
     premium: number;
 }
 export declare const worklistService: {
