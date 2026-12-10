@@ -81,7 +81,7 @@ export default function PremiumReport({ data }: { data: ReportData }) {
 
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
                 {tiles.map((x) => (
-                    <li key={x.label} className="rounded-xl border border-border bg-card p-3">
+                    <li key={x.label} className="rounded-2xl border border-border bg-card shadow-sm p-3">
                         <p className="text-xs text-muted-foreground">{x.label}</p>
                         <p
                             className={cn(
@@ -104,7 +104,7 @@ export default function PremiumReport({ data }: { data: ReportData }) {
                 {data.receipts.length === 0 ? (
                     <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">ไม่มีรอบรับเข้าในช่วงนี้</p>
                 ) : (
-                    <div className="overflow-x-auto rounded-xl border border-border bg-card">
+                    <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
                         <table className="w-full min-w-[760px] text-sm">
                             <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
                                 <tr>

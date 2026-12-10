@@ -41,7 +41,7 @@ export default function SettingForm({
 
     return (
         <form
-            className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6"
+            className="flex flex-col gap-5 rounded-2xl border border-border bg-card shadow-sm p-6"
             action={(fd) =>
                 start(async () => {
                     const out: Record<string, unknown> = { ...value };

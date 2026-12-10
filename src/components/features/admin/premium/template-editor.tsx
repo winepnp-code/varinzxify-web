@@ -97,7 +97,7 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
             <div className="flex flex-col gap-3">
                 <ul className="grid gap-3 sm:grid-cols-2">
                     {templates.map((t) => (
-                        <li key={t.id} className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+                        <li key={t.id} className="flex flex-col gap-2 rounded-2xl border border-border bg-card shadow-sm p-4">
                             <p className="font-medium">{t.name}</p>
                             <p className="text-xs text-muted-foreground">{t.fields.map((f) => f.label).join(" · ")}</p>
                             <div className="flex gap-2">
@@ -136,7 +136,7 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
 
     return (
         <div className="grid gap-6 xl:grid-cols-[1fr_340px]">
-            <div className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4">
+            <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card shadow-sm p-4">
                 <label className="flex flex-col gap-1 text-sm">
                     ชื่อแม่แบบ
                     <Input
@@ -311,7 +311,7 @@ export default function TemplateEditor({ templates }: { templates: Template[] })
 
             {/* ตัวอย่าง: หน้าร้าน (ช่องที่ลูกค้ากรอก) + การ์ดส่งมอบ (ค่าตัวอย่าง ไม่ใช่ข้อมูลจริง) */}
             <aside className="flex flex-col gap-4">
-                <section className="rounded-xl border border-border bg-card p-4 text-sm">
+                <section className="rounded-2xl border border-border bg-card shadow-sm p-4 text-sm">
                     <h3 className="mb-2 font-medium">ตัวอย่างหน้าร้าน</h3>
                     {buyer.length ? (
                         buyer.map((f) => (

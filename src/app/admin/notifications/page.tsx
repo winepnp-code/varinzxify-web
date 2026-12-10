@@ -13,7 +13,7 @@ export default async function AdminNotifications() {
                 title="ส่งการแจ้งเตือน"
                 subtitle="แสดงในกระดิ่งแจ้งเตือนของลูกค้า · แจ้งเตือนคำสั่งซื้อ/สลิป/เคลมระบบส่งให้อัตโนมัติอยู่แล้ว"
             />
-            <div className="rounded-xl border border-border bg-card p-6">
+            <div className="rounded-2xl border border-border bg-card shadow-sm p-6">
                 <ActionForm
                     action={broadcastForm}
                     submit="ส่งแจ้งเตือน"

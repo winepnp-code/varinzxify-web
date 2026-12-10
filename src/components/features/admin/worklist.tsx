@@ -117,7 +117,7 @@ export function Worklist({ sections }: { sections: WorkSection[] }) {
                         key={s.key}
                         id={`work-${s.key}`}
                         aria-labelledby={`work-${s.key}-title`}
-                        className="flex scroll-mt-6 flex-col overflow-hidden rounded-xl border border-border bg-card"
+                        className="flex scroll-mt-6 flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm"
                     >
                         <header className={cn("flex items-center gap-3 px-4 py-3", ACCENT[s.key])}>
                             <AppIcon name={s.icon} className="size-5 shrink-0" />

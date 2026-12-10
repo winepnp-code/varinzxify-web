@@ -166,7 +166,7 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
         <>
             <ul className="flex flex-col gap-3">
                 {sets.map((s) => (
-                    <li key={s.id} className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4">
+                    <li key={s.id} className="flex flex-col gap-2 rounded-2xl border border-border bg-card shadow-sm p-4">
                         <div className="flex flex-wrap items-center gap-2 text-sm">
                             <b>ชุดฟอร์ม {s.form_no}</b>
                             {s.receipt && (

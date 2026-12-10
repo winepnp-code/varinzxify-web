@@ -51,7 +51,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                     brand={{ name: settings.store.name, logo: publicImageUrl(settings.store.logo_path) }}
                 />
             </aside>
-            <main id="main" className="min-w-0 flex-1 p-4 sm:p-8">
+            <main id="main" className="vz-dash min-w-0 flex-1 p-4 sm:p-8">
                 {settings.maintenance?.enabled && (
                     <Link
                         href="/admin/settings/maintenance"

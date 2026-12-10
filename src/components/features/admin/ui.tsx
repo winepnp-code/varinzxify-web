@@ -7,17 +7,26 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
+/**
+ * ชิ้นส่วนกลางของทุกหน้าหลังบ้าน (app/admin/**) — หน้าตาชุดเดียวกับ Dashboard (components/features/admin/dashboard/)
+ * การ์ด = rounded-2xl + เงาบาง · หัวหน้าบรรทัดเดียว · ปุ่ม/ช่องค้นหาแบบเม็ดยาสูง 40px
+ */
+
+/** หัวหน้าของแต่ละหน้า: ชื่อ (ตัวหนา) + คำอธิบายสั้น | ปุ่มด้านขวา — แบบเดียวกับหัว Dashboard */
 export function AdminHeader({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
     return (
-        <header className="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-                <h1 className="text-3xl">{title}</h1>
-                {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+        <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0">
+                <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+                {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
             </div>
-            {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+            {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
     );
 }
+
+/** กรอบการ์ดมาตรฐานของหลังบ้าน (ใช้ซ้ำในหน้าที่ไม่ได้ใช้ DashCard) */
+export const ADMIN_CARD = "rounded-2xl border border-border bg-card shadow-sm";
 
 export function NewButton({ href, label = "เพิ่มใหม่" }: { href: string; label?: string }) {
     return (
@@ -48,7 +57,7 @@ export function SearchBar({
     children?: ReactNode;
 }) {
     return (
-        <form className="mb-4 flex flex-wrap gap-2" role="search">
+        <form className="mb-4 flex flex-wrap items-center gap-2" role="search">
             <label className="relative min-w-60 flex-1">
                 <span className="sr-only">{placeholder}</span>
                 <Search
@@ -59,11 +68,11 @@ export function SearchBar({
                     name="q"
                     defaultValue={q}
                     placeholder={placeholder}
-                    className="h-11 w-full rounded-full border border-input bg-card ps-10 pe-4 text-sm"
+                    className="h-10 w-full rounded-full border border-input bg-card ps-10 pe-4 text-sm shadow-sm"
                 />
             </label>
             {children}
-            <button type="submit" className={buttonVariants({ size: "sm", variant: "dark" })}>
+            <button type="submit" className={buttonVariants({ size: "sm" })}>
                 ค้นหา
             </button>
         </form>
@@ -87,7 +96,7 @@ export function Select({
             <select
                 name={name}
                 defaultValue={value ?? ""}
-                className="h-11 rounded-full border border-input bg-card px-4"
+                className="h-10 rounded-full border border-input bg-card px-4 shadow-sm"
             >
                 <option value="">{label}: ทั้งหมด</option>
                 {options.map((o) => (
@@ -119,17 +128,17 @@ export function DataTable<T>({
 }) {
     if (!rows.length)
         return (
-            <p className="rounded-xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+            <p className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
                 {empty}
             </p>
         );
     return (
-        <div className="overflow-x-auto rounded-xl border border-border bg-card">
+        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
             <table className="w-full min-w-[640px] text-sm">
-                <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+                <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
                     <tr>
                         {columns.map((c) => (
-                            <th key={c.label} scope="col" className={cn("px-4 py-3 font-medium", c.className)}>
+                            <th key={c.label} scope="col" className={cn("px-4 py-2.5 font-medium", c.className)}>
                                 {c.label}
                             </th>
                         ))}
@@ -137,9 +146,9 @@ export function DataTable<T>({
                 </thead>
                 <tbody className="divide-y divide-border">
                     {rows.map((row, i) => (
-                        <tr key={i} className="hover:bg-muted/30">
+                        <tr key={i} className="transition hover:bg-muted/40">
                             {columns.map((c, j) => (
-                                <td key={c.label} className={cn("px-4 py-3 align-top", c.className)}>
+                                <td key={c.label} className={cn("px-4 py-2.5 align-top", c.className)}>
                                     {j === 0 && rowHref ? (
                                         <Link href={rowHref(row)} className="font-medium text-primary hover:underline">
                                             {c.cell(row)}
@@ -169,9 +178,9 @@ export function Pager({
     const href = (page: number) =>
         `?${new URLSearchParams(Object.entries({ ...params, page: String(page) }).filter(([, v]) => v) as [string, string][])}`;
     return (
-        <nav aria-label="แบ่งหน้า" className="mt-4 flex items-center gap-2 text-sm">
+        <nav aria-label="แบ่งหน้า" className="mt-3 flex flex-wrap items-center gap-2 text-sm">
             {meta.page > 1 && (
-                <Link href={href(meta.page - 1)} className="rounded-full border border-border px-4 py-2 hover:bg-muted">
+                <Link href={href(meta.page - 1)} className="rounded-full border border-border bg-card px-4 py-1.5 shadow-sm transition hover:border-primary/50 hover:text-primary">
                     ก่อนหน้า
                 </Link>
             )}
@@ -179,7 +188,7 @@ export function Pager({
                 หน้า {meta.page}/{meta.totalPages} · {meta.total.toLocaleString("th-TH")} รายการ
             </span>
             {meta.page < meta.totalPages && (
-                <Link href={href(meta.page + 1)} className="rounded-full border border-border px-4 py-2 hover:bg-muted">
+                <Link href={href(meta.page + 1)} className="rounded-full border border-border bg-card px-4 py-1.5 shadow-sm transition hover:border-primary/50 hover:text-primary">
                     ถัดไป
                 </Link>
             )}

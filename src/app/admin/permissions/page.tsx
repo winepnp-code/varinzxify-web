@@ -14,7 +14,7 @@ export default async function AdminPermissions() {
     return (
         <>
             <AdminHeader title="กำหนดสิทธิ์" subtitle="สิทธิ์ถูกตรวจที่ Backend และ RLS ทุกครั้ง · Super Admin มีทุกสิทธิ์เสมอ" />
-            <div className="overflow-x-auto rounded-xl border border-border bg-card">
+            <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
                 <table className="w-full text-sm">
                     <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
                         <tr>

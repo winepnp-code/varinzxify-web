@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-import GameCatalog, { TAB_TEXT } from "@/components/features/admin/game-topup-catalog";
+import GameCatalog from "@/components/features/admin/game-topup-catalog";
+import { TAB_TEXT } from "@/components/features/admin/game-topup-text";
 import TopupPricingCard from "@/components/features/admin/topup-pricing-card";
 import { AdminHeader } from "@/components/features/admin/ui";
 import WepayConnection from "@/components/features/admin/wepay-connection";
@@ -59,7 +60,7 @@ export default async function AdminGameTopup({
             />
 
             <section aria-labelledby="conn" className="mb-6 grid gap-4 md:grid-cols-3">
-                <div className="space-y-2 rounded-xl border border-border bg-card p-4">
+                <div className="space-y-2 rounded-2xl border border-border bg-card shadow-sm p-4">
                     <h2 id="conn" className="font-medium">
                         การเชื่อมต่อ
                     </h2>
@@ -86,7 +87,7 @@ export default async function AdminGameTopup({
                         </Link>
                     </p>
                 </div>
-                <div className="space-y-1 rounded-xl border border-border bg-card p-4">
+                <div className="space-y-1 rounded-2xl border border-border bg-card shadow-sm p-4">
                     <h2 className="font-medium">ยอดเงินใน wePAY</h2>
                     <p className="text-2xl font-semibold">
                         {p.balance_baht !== null
@@ -98,7 +99,7 @@ export default async function AdminGameTopup({
                         ยอดไม่พอ งานจะค้างตรวจ — เติมเงิน wePAY แล้วกด “ลองใหม่” ที่คิวเติมเกม
                     </p>
                 </div>
-                <div className="space-y-1 rounded-xl border border-border bg-card p-4">
+                <div className="space-y-1 rounded-2xl border border-border bg-card shadow-sm p-4">
                     <h2 className="font-medium">Callback URL</h2>
                     <p className="text-sm break-all text-muted-foreground">{p.callback_url}</p>
                     <p className="text-xs text-muted-foreground">

@@ -31,7 +31,7 @@ export default async function AdminSettings({ searchParams }: { searchParams: SP
                     <li key={k}>
                         <Link
                             href={`/admin/settings/${k}`}
-                            className="block h-full rounded-xl border border-border bg-card p-5 hover:border-primary"
+                            className="block h-full rounded-2xl border border-border bg-card shadow-sm p-5 hover:border-primary"
                         >
                             <p className="font-medium">{SETTING_META[k]?.title ?? k}</p>
                             {SETTING_META[k]?.hint && (

@@ -46,7 +46,7 @@ export default async function AdminPayments({ searchParams }: { searchParams: SP
                     const mismatch =
                         s.verified_amount_satang !== null && s.verified_amount_satang !== s.payment.amount_satang;
                     return (
-                        <li key={s.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+                        <li key={s.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-card shadow-sm p-5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                                 <Link
                                     href={`/admin/orders/${s.payment.order.id}`}

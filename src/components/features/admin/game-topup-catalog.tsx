@@ -14,6 +14,7 @@ import type { WepayTab } from "@/lib/api/endpoints";
 import { formatTHB } from "@/lib/validators";
 
 import { PreviewRows } from "./admin-preview";
+import { TAB_TEXT } from "./game-topup-text";
 
 type Game = {
     company_id: string;
@@ -28,12 +29,7 @@ type Game = {
     imported: { slug: string; status: string } | null;
 };
 
-// ชื่อ/หน้าร้านของแต่ละประเภท (แท็บใน /admin/game-topup)
-export const TAB_TEXT: Record<WepayTab, { noun: string; store: string; search: string }> = {
-    gtopup: { noun: "เกม", store: "/games", search: "ชื่อหรือรหัส เช่น ROV" },
-    mtopup: { noun: "ค่ายมือถือ", store: "/mobile", search: "เช่น TRMV, 12CALL, AOP" },
-    cashcard: { noun: "บัตร", store: "/cards", search: "เช่น TMN, STEAM" },
-};
+// ชื่อ/หน้าร้านของแต่ละประเภท (แท็บใน /admin/game-topup) → game-topup-text.ts
 
 /** ค่ายที่มีเกิน 30 ยอด: เลือกยอดที่จะขาย (ค่าที่เลือกเก็บใน ref ให้ปุ่มยืนยันอ่าน) */
 function AmountPicker({
@@ -169,7 +165,7 @@ export default function GameCatalog({
             <h2 id="catalog" className="text-lg font-medium">
                 {text.noun}จาก wePAY ({games.length})
             </h2>
-            <div className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-3">
+            <div className="grid gap-3 rounded-2xl border border-border bg-card shadow-sm p-4 sm:grid-cols-3">
                 <div className="space-y-1.5">
                     <Label htmlFor="cat">หมวดหมู่ (นำเข้าครั้งแรก)</Label>
                     <select
@@ -194,7 +190,7 @@ export default function GameCatalog({
                     <Input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={text.search} />
                 </div>
             </div>
-            <div className="overflow-x-auto rounded-xl border border-border bg-card">
+            <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
                 <table className="w-full text-sm">
                     <thead className="text-left text-muted-foreground">
                         <tr className="border-b border-border">

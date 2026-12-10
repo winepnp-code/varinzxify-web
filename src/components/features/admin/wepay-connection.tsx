@@ -102,7 +102,7 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
     }
 
     return (
-        <section aria-labelledby="wepay-conn" className="mb-6 space-y-4 rounded-xl border border-border bg-card p-4">
+        <section aria-labelledby="wepay-conn" className="mb-6 space-y-4 rounded-2xl border border-border bg-card shadow-sm p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="wepay-conn" className="flex items-center gap-2 font-medium">
                     <PlugZap className="size-4 text-primary" aria-hidden />

@@ -60,7 +60,7 @@ export default function EffectsDesign({
                             aria-pressed={sample === key}
                             onClick={() => onSample(key)}
                             className={cn(
-                                "grid min-h-20 place-items-center content-center gap-2 rounded-xl border border-border bg-card p-2 text-center text-xs hover:bg-muted",
+                                "grid min-h-20 place-items-center content-center gap-2 rounded-2xl border border-border bg-card shadow-sm p-2 text-center text-xs hover:bg-muted",
                                 sample === key && "border-primary bg-primary/10",
                             )}
                         >

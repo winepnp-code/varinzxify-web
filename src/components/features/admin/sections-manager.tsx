@@ -68,7 +68,7 @@ export default function SectionsManager({
                     <Reorder.Item
                         key={row.key}
                         value={row}
-                        className="flex cursor-grab items-center gap-3 rounded-xl border border-border bg-card p-3 active:cursor-grabbing"
+                        className="flex cursor-grab items-center gap-3 rounded-2xl border border-border bg-card shadow-sm p-3 active:cursor-grabbing"
                     >
                         <label className="flex flex-1 items-center gap-3 text-sm">
                             <input
@@ -108,7 +108,7 @@ export default function SectionsManager({
             </Reorder.Group>
             <AdminPreview title="พรีวิวลำดับหน้าแรก" caption="แสดงตามลำดับจากบนลงล่าง ส่วนหัว ท้ายเว็บ และแถบมือถืออยู่ตำแหน่งประจำ">
                 {redirectLabel && <p className="text-sm text-muted-foreground">หน้าแรกตั้งให้พาไปที่ {redirectLabel}</p>}
-                <div className="space-y-2 rounded-xl border border-border bg-card p-3 text-sm">
+                <div className="space-y-2 rounded-2xl border border-border bg-card shadow-sm p-3 text-sm">
                     {enabled("header") && <p className="rounded-lg bg-secondary p-2">ส่วนหัว · โลโก้และเมนู</p>}
                     {content.length > 0 ? (
                         <ol className="list-decimal space-y-1 ps-6">

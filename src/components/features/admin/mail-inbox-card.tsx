@@ -105,7 +105,7 @@ export default function MailInboxCard({ c }: { c: MailInboxView }) {
     }
 
     return (
-        <section aria-labelledby="inbox" className="mb-6 space-y-4 rounded-xl border border-border bg-card p-4">
+        <section aria-labelledby="inbox" className="mb-6 space-y-4 rounded-2xl border border-border bg-card shadow-sm p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="inbox" className="flex items-center gap-2 font-medium">
                     <Mail className="size-4 text-primary" aria-hidden /> กล่องอีเมลรับรหัส (IMAP)

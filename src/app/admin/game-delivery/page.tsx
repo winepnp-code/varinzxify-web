@@ -58,7 +58,7 @@ export default async function GameDeliveryPage({ searchParams }: { searchParams:
                     </Link>
                 ))}
             </nav>
-            <div className="divide-y divide-border rounded-xl border border-border bg-card px-4">
+            <div className="divide-y divide-border rounded-2xl border border-border bg-card shadow-sm px-4">
                 {jobs.length === 0 && <p className="py-4 text-sm text-muted-foreground">ไม่มีรายการ</p>}
                 {jobs.map((job) => {
                     const s = STATUS[job.status];

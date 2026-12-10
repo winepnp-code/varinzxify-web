@@ -152,7 +152,7 @@ export default function TopupPricingCard({
     }
 
     return (
-        <section aria-labelledby="pricing" className="mb-6 space-y-4 rounded-xl border border-border bg-card p-4">
+        <section aria-labelledby="pricing" className="mb-6 space-y-4 rounded-2xl border border-border bg-card shadow-sm p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="pricing" className="text-lg font-medium">
                     กฎกำไร

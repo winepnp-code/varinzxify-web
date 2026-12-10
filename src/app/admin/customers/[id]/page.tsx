@@ -335,7 +335,7 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
 
 function Card({ title, children }: { title: string; children: ReactNode }) {
     return (
-        <section className="rounded-xl border border-border bg-card p-5">
+        <section className="rounded-2xl border border-border bg-card shadow-sm p-5">
             <h2 className="mb-3 text-lg">{title}</h2>
             {children}
         </section>
@@ -344,7 +344,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 
 function Stat({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
     return (
-        <div className="rounded-xl border border-border bg-card p-4">
+        <div className="rounded-2xl border border-border bg-card shadow-sm p-4">
             <p className="text-xs text-muted-foreground">{label}</p>
             <p className={strong ? "mt-1 text-xl font-semibold text-primary" : "mt-1 font-medium"}>{value}</p>
         </div>

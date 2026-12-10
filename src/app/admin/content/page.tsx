@@ -23,7 +23,7 @@ export default async function AdminContent() {
                     <li key={l.href}>
                         <Link
                             href={l.href}
-                            className="block h-full rounded-xl border border-border bg-card p-5 hover:border-primary"
+                            className="block h-full rounded-2xl border border-border bg-card shadow-sm p-5 hover:border-primary"
                         >
                             <p className="font-medium">{l.title}</p>
                             <p className="mt-1 text-xs text-muted-foreground">{l.hint}</p>

@@ -20,7 +20,7 @@ export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
 
     return (
         <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
-            <div className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6">
+            <div className="flex flex-col gap-6 rounded-2xl border border-border bg-card shadow-sm p-6">
                 <section>
                     <h2 className="mb-3 text-lg">ชุดสีสำเร็จรูป</h2>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">

@@ -6,7 +6,7 @@ import type { Destination } from "./preview-destinations";
 export function PreviewPlacement({ destinations }: { destinations: Destination[] }) {
     return (
         <aside
-            className="mb-5 grid gap-3 rounded-xl border border-border bg-card p-4 text-sm sm:grid-cols-2"
+            className="mb-5 grid gap-3 rounded-2xl border border-border bg-card shadow-sm p-4 text-sm sm:grid-cols-2"
             aria-label="ตำแหน่งที่แสดงหลังบันทึก"
         >
             {destinations.map((item) => (

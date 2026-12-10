@@ -42,7 +42,7 @@ export default function ContactEditor({ value }: { value: ContactValue }) {
         });
 
     return (
-        <div className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6">
+        <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card shadow-sm p-6">
             <AdminPreview
                 title="พรีวิวช่องทางติดต่อ"
                 caption={

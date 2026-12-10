@@ -186,7 +186,7 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
 
     return (
         <div className="flex flex-col gap-4">
-            <section className="grid gap-3 rounded-xl border border-border bg-card p-4 sm:grid-cols-3">
+            <section className="grid gap-3 rounded-2xl border border-border bg-card shadow-sm p-4 sm:grid-cols-3">
                 <h3 className="font-medium sm:col-span-3">รอบรับเข้า</h3>
                 <label className="flex flex-col gap-1 text-sm">
                     วันที่รับเข้า
@@ -236,7 +236,7 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
             </section>
 
             {forms.map((f, i) => (
-                <section key={f.client_key} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4">
+                <section key={f.client_key} className="flex flex-col gap-3 rounded-2xl border border-border bg-card shadow-sm p-4">
                     <div className="flex items-center gap-2">
                         <h3 className="font-medium">ฟอร์ม {i + 1}</h3>
                         <span className="text-xs text-muted-foreground">

@@ -17,7 +17,7 @@ export type TaxItemNames = Queue["item_names"];
  */
 export default function TaxRequestCard({ r, itemNames }: { r: TaxQueueItem; itemNames: TaxItemNames }) {
     return (
-        <li className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+        <li className="flex flex-col gap-3 rounded-2xl border border-border bg-card shadow-sm p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <Link href={`/admin/customers/${r.user.id}`} className="font-medium text-primary hover:underline">
                     {r.user.display_name ?? r.user.customer_code}

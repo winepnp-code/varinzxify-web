@@ -90,7 +90,7 @@ export default function ResourceForm({
 
     return (
         <form
-            className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6"
+            className="flex flex-col gap-5 rounded-2xl border border-border bg-card shadow-sm p-6"
             onChange={(event) => {
                 const field = event.nativeEvent.target;
                 if (!(
@@ -207,7 +207,7 @@ export default function ResourceForm({
                         </p>
                     </details>
                 ) : (
-                    <div className="rounded-xl border border-border bg-card p-4">
+                    <div className="rounded-2xl border border-border bg-card shadow-sm p-4">
                         {previewImage && (
                             <Image
                                 src={previewImage}

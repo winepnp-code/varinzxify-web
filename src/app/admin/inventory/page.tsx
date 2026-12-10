@@ -26,7 +26,7 @@ export default async function AdminInventory() {
             )}
             <ul className="flex flex-col gap-3">
                 {rows.map((r) => (
-                    <li key={r.variant_id} className="rounded-xl border border-border bg-card p-5">
+                    <li key={r.variant_id} className="rounded-2xl border border-border bg-card shadow-sm p-5">
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <div>
                                 <p className="font-medium">

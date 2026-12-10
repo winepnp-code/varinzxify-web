@@ -102,7 +102,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
     }
 
     return (
-        <div className="flex flex-col gap-6 rounded-xl border border-border bg-card p-6">
+        <div className="flex flex-col gap-6 rounded-2xl border border-border bg-card shadow-sm p-6">
             <fieldset className="flex flex-col gap-2">
                 <legend className="mb-2 text-sm font-medium">ช่องทางที่เปิดให้ลูกค้าเลือก</legend>
                 {(

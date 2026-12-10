@@ -25,7 +25,7 @@ export default function EmailSettings({ provider, from }: { provider: "resend" |
     const p = provider ? PROVIDER[provider] : null;
 
     return (
-        <section className="mb-6 rounded-xl border border-border bg-card p-5">
+        <section className="mb-6 rounded-2xl border border-border bg-card shadow-sm p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-lg">
                     <Mail aria-hidden="true" className="size-5 text-primary" /> อีเมลถึงลูกค้า

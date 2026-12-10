@@ -62,7 +62,7 @@ export default function EffectsEditor({
         setCfg((c) => ({ ...c, schedule: c.schedule.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
 
     return (
-        <div className="flex flex-col gap-5 rounded-xl border border-border bg-card p-6">
+        <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card shadow-sm p-6">
             <label className="flex items-center gap-3 text-sm font-medium">
                 <input
                     type="checkbox"

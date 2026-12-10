@@ -82,7 +82,7 @@ export default function PremiumProviders({ providers }: { providers: Provider[] 
             ) : (
                 <ul className="grid gap-3 md:grid-cols-2">
                     {providers.map((p) => (
-                        <li key={p.id} className="flex flex-col gap-2 rounded-xl border border-border bg-card p-4 text-sm">
+                        <li key={p.id} className="flex flex-col gap-2 rounded-2xl border border-border bg-card shadow-sm p-4 text-sm">
                             <div className="flex flex-wrap items-center gap-2">
                                 <Plug aria-hidden="true" className="size-4 text-primary" />
                                 <span className="font-medium">{p.name}</span>

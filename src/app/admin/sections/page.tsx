@@ -11,8 +11,10 @@ export default async function SectionsPage() {
     const [sections, settings] = await Promise.all([getSections(), getSettings()]);
     return (
         <div className="flex max-w-2xl flex-col gap-4">
-            <h1 className="text-3xl">ลำดับ Section หน้าแรก</h1>
-            <p className="text-muted-foreground">เปิด/ปิด และจัดลำดับการแสดงผล — บันทึกแล้วหน้าร้านอัปเดตทันที</p>
+            <header>
+                <h1 className="text-2xl font-semibold tracking-tight">ลำดับ Section หน้าแรก</h1>
+                <p className="text-sm text-muted-foreground">เปิด/ปิด และจัดลำดับการแสดงผล — บันทึกแล้วหน้าร้านอัปเดตทันที</p>
+            </header>
             <SectionsManager
                 initial={sections.map((s) => ({ key: s.key, enabled: s.enabled, sort: s.sort }))}
                 hidden={hiddenHomeSections(settings.features)}

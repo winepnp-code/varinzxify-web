@@ -67,7 +67,7 @@ export default async function AdminTicket({ params }: { params: Promise<{ id: st
                         </li>
                     ))}
             </ol>
-            <div className="grid gap-6 rounded-xl border border-border bg-card p-5 md:grid-cols-2">
+            <div className="grid gap-6 rounded-2xl border border-border bg-card shadow-sm p-5 md:grid-cols-2">
                 <ActionForm
                     action={replyTicketForm.bind(null, t.id)}
                     submit="ตอบกลับ"

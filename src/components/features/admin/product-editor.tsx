@@ -299,7 +299,7 @@ export default function ProductEditor({
             <header className="flex flex-wrap items-end justify-between gap-3">
                 <div>
                     <p className="text-xs font-medium text-primary">{id ? "Edit Product" : "Create Product"}</p>
-                    <h1 className="text-2xl">{id ? p.name || "แก้ไขสินค้า" : "สร้างสินค้า"}</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight">{id ? p.name || "แก้ไขสินค้า" : "สร้างสินค้า"}</h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                     {actions}
@@ -1161,7 +1161,7 @@ function LegacyDelivery({ v, set }: { v: Variant; set: (patch: Partial<Variant>)
 
 function Card({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
     return (
-        <section className="rounded-xl border border-border bg-card">
+        <section className="rounded-2xl border border-border bg-card shadow-sm">
             <header className="flex items-center justify-between gap-2 border-b border-border px-5 py-3">
                 <h2 className="text-base font-medium">{title}</h2>
                 {action}

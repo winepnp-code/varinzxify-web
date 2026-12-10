@@ -95,7 +95,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                 }
             />
 
-            <section className="mb-6 rounded-xl border border-border bg-card p-5">
+            <section className="mb-6 rounded-2xl border border-border bg-card shadow-sm p-5">
                 <h2 className="mb-3 text-lg">รายการสินค้า</h2>
                 <ul className="divide-y divide-border">
                     {o.items.map((it) => (
@@ -165,7 +165,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                 </dl>
             </section>
 
-            <section className="mb-6 rounded-xl border border-border bg-card p-5">
+            <section className="mb-6 rounded-2xl border border-border bg-card shadow-sm p-5">
                 <h2 className="mb-3 text-lg">การชำระเงิน</h2>
                 {o.payments.length === 0 && <p className="text-sm text-muted-foreground">ยังไม่มีการชำระเงิน</p>}
                 {o.payments.map((p) => (
@@ -222,7 +222,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                 ))}
             </section>
 
-            <section className="rounded-xl border border-border bg-card p-5">
+            <section className="rounded-2xl border border-border bg-card shadow-sm p-5">
                 <h2 className="mb-3 text-lg">ประวัติสถานะ</h2>
                 <ol className="flex flex-col gap-2 text-sm">
                     {o.history

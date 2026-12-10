@@ -44,7 +44,7 @@ export default async function AdminWallet({ searchParams }: { searchParams: SP }
             )}
             <ul className="grid gap-4 lg:grid-cols-2">
                 {rows.map((t) => (
-                    <li key={t.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
+                    <li key={t.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-card shadow-sm p-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <Link
                                 href={`/admin/customers/${t.user.id}`}

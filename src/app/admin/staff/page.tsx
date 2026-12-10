@@ -13,7 +13,7 @@ export default async function AdminStaff() {
     return (
         <>
             <AdminHeader title="ผู้ดูแลหลังบ้าน" subtitle="ให้หรือถอนสิทธิ์ Admin ด้วยรหัสลูกค้า ผู้ดูแลต้องยืนยัน 2FA เพื่อเข้าหลังบ้าน" />
-            <section className="mb-6 rounded-xl border border-border bg-card p-5">
+            <section className="mb-6 rounded-2xl border border-border bg-card shadow-sm p-5">
                 <ActionForm
                     action={grantRoleForm}
                     submit="บันทึก"

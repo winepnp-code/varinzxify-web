@@ -83,7 +83,7 @@ export default function SettingPreview({
             const logo = publicImageUrl(text("logo_path"));
             const favicon = publicImageUrl(text("favicon_path"));
             body = (
-                <div className="overflow-hidden rounded-xl border border-border bg-card">
+                <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
                     <div className="flex items-center gap-2 bg-muted px-3 py-2 text-xs">
                         {favicon && <Image src={favicon} width={16} height={16} unoptimized alt="" />}
                         <span className="truncate">
@@ -162,7 +162,7 @@ export default function SettingPreview({
                             : "ซ่อนส่วนแนะนำบนหน้าร้าน"}
                     </p>
                     {on("enabled") && (
-                        <div className="space-y-2 rounded-xl border border-border bg-card p-4">
+                        <div className="space-y-2 rounded-2xl border border-border bg-card shadow-sm p-4">
                             <h3 className="break-words font-display text-xl">{text("title", "หัวข้อส่วนแนะนำ")}</h3>
                             <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
                                 {text("subtitle")}
@@ -180,7 +180,7 @@ export default function SettingPreview({
             break;
         case "product_display":
             body = (
-                <div className="space-y-3 rounded-xl border border-border bg-card p-4 text-sm">
+                <div className="space-y-3 rounded-2xl border border-border bg-card shadow-sm p-4 text-sm">
                     <h3 className="font-display text-xl">สินค้าทั้งหมด</h3>
                     <p>
                         เรียงแบบ {SORT_LABELS[text("default_sort")] ?? "ยอดนิยม"} · {text("page_size", "24")} สินค้าต่อหน้า
@@ -195,7 +195,7 @@ export default function SettingPreview({
             break;
         case "tax":
             body = (
-                <div className="space-y-3 rounded-xl border border-border bg-card p-4">
+                <div className="space-y-3 rounded-2xl border border-border bg-card shadow-sm p-4">
                     <h3 className="font-display text-xl">ตัวอย่างใบกำกับภาษี</h3>
                     <PreviewRows
                         rows={[
@@ -219,7 +219,7 @@ export default function SettingPreview({
             break;
         case "slip_verify":
             body = (
-                <div className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm">
+                <div className="space-y-2 rounded-2xl border border-border bg-card shadow-sm p-4 text-sm">
                     <h3 className="font-display text-xl">ผลหลังลูกค้าแนบสลิป</h3>
                     <p>{text("provider") === "none" ? "ส่งรายการให้ทีมงานตรวจ" : `ส่งตรวจด้วย ${text("provider")}`}</p>
                     {text("provider") !== "none" && (
@@ -232,7 +232,7 @@ export default function SettingPreview({
         case "star_rules": {
             const step = Number(text("satang_per_star", "0"));
             body = (
-                <div className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm">
+                <div className="space-y-2 rounded-2xl border border-border bg-card shadow-sm p-4 text-sm">
                     <h3 className="font-display text-xl">การ์ดสะสมดาว</h3>
                     <p>{step > 0 ? `ยอดซื้อที่เข้าเงื่อนไข ${formatTHB(step)} ได้ 1 ดาว` : "กรอกยอดที่ใช้แลก 1 ดาว"}</p>
                     <PreviewRows
@@ -248,7 +248,7 @@ export default function SettingPreview({
         case "mail_codes": {
             const providers = ["netflix", "disney_plus", "trueid", "chatgpt", "hbo_max", "prime_video"].filter(on);
             body = (
-                <div className="space-y-2 rounded-xl border border-border bg-card p-4 text-sm">
+                <div className="space-y-2 rounded-2xl border border-border bg-card shadow-sm p-4 text-sm">
                     <h3 className="font-display text-xl">รับรหัสยืนยันจากอีเมล</h3>
                     <p>
                         {on("enabled")
