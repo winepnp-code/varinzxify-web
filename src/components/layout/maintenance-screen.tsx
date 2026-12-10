@@ -1,4 +1,4 @@
-import { Wrench } from "lucide-react";
+import { Pause, Wrench } from "lucide-react";
 
 import { AppIcon } from "@/components/ui/app-icon";
 import { BRAND_COLORS } from "@/components/ui/brand-icons";
@@ -52,8 +52,11 @@ export function MaintenanceScreen({
 /** งดรับออเดอร์ชั่วคราว: แถบแจ้งใต้ header (ดูสินค้าได้ปกติ) */
 export function OrdersPausedBar({ message }: { message: string }) {
     return (
-        <p role="status" className="bg-warning/15 px-4 py-2 text-center text-sm font-medium text-warning">
-            ⏸ {message || "งดรับออเดอร์ชั่วคราว"}
+        <p
+            role="status"
+            className="flex items-center justify-center gap-2 bg-warning/15 px-4 py-2 text-center text-sm font-medium text-warning"
+        >
+            <Pause className="size-4 shrink-0" aria-hidden="true" /> {message || "งดรับออเดอร์ชั่วคราว"}
         </p>
     );
 }

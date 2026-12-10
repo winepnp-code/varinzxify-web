@@ -9,11 +9,19 @@ export const metadata = { title: "เลขาส่วนตัว" };
 export default async function SecretaryPage() {
     const actor = await requireStaff();
     const initial = await secretaryApi.admin();
+    // ลิงก์ให้เลขาแนะนำ: แตกแท็บเป็นรายการ (ชื่อรายการ · ชื่อแท็บ) ตามสิทธิ์ของผู้ใช้ ← admin-menu.ts
     const groups = ADMIN_MENU.map(({ group, items }) => ({
         group,
-        items: items
-            .filter(({ permission }) => actor.permissions.has(permission))
-            .map(({ href, label }) => ({ href, label })),
+        items: items.flatMap((i) => {
+            if (i.soon) return [];
+            if (i.tabs)
+                return i.tabs
+                    .filter((t) => actor.permissions.has(t.permission))
+                    .map((t) => ({ href: t.href, label: `${i.label} · ${t.label}` }));
+            return i.href && (!i.permission || actor.permissions.has(i.permission))
+                ? [{ href: i.href, label: i.label }]
+                : [];
+        }),
     })).filter(({ items }) => items.length > 0);
 
     return (
