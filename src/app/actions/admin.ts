@@ -267,10 +267,15 @@ export async function unbanCustomer(id: string) {
 export async function setCustomerReseller(id: string, reseller: boolean) {
     return run(async () => done((await adminApi.setReseller(id, reseller), customerPath(id))));
 }
+/**
+ * ฟอร์มปรับยอดเงินในหน้าลูกค้า (/admin/customers/[id]) → API POST /admin/customers/:id/balance
+ * direction: plus = เพิ่มจำนวนเงิน · credit = คืนเครดิต (บันทึกเป็น refund) · minus = หักเงิน · หมายเหตุไม่บังคับ
+ */
 export async function adjustBalanceForm(id: string, v: V) {
     const sign = v.direction === "minus" ? -1 : 1;
+    const kind = v.direction === "credit" ? "refund" : "adjust";
     return run(async () => {
-        const r = await adminApi.adjustBalance(id, sign * Math.round(Number(v.amount) * 100), v.note ?? "");
+        const r = await adminApi.adjustBalance(id, sign * Math.round(Number(v.amount) * 100), v.note, kind);
         revalidatePath(customerPath(id));
         return { balance_baht: r.balance_satang / 100 };
     });

@@ -235,7 +235,7 @@ export default async function AccountSectionPage({
             const REASON: Record<string, string> = {
                 topup: "เติมเงิน",
                 purchase: "ซื้อสินค้า",
-                refund: "คืนเงิน",
+                refund: "คืนเครดิต",
                 adjust: "ร้านปรับยอด",
             };
             const TOPUP: Record<string, string> = { pending: "รอตรวจ", approved: "สำเร็จ", rejected: "ไม่ผ่าน" };

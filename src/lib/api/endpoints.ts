@@ -346,10 +346,12 @@ export const adminApi = {
     /** ตั้ง/ยกเลิกตัวแทน → ราคาตัวแทน + โควตาแอปพรีเมียม (API users/member.service.ts setReseller) */
     setReseller: (id: string, reseller: boolean) =>
         api.post<R<typeof memberService.setReseller>>(`/admin/customers/${seg(id)}/reseller`, { reseller }),
-    adjustBalance: (id: string, deltaSatang: number, note: string) =>
+    /** ปรับยอดเงินลูกค้า: kind adjust = เพิ่ม/หักเงิน · refund = คืนเครดิต · note ไม่บังคับ (API wallet.service adjust) */
+    adjustBalance: (id: string, deltaSatang: number, note?: string, kind: "adjust" | "refund" = "adjust") =>
         api.post<R<typeof walletService.adjust>>(`/admin/customers/${seg(id)}/balance`, {
             delta_satang: deltaSatang,
-            note,
+            kind,
+            note: note || undefined,
         }),
     customerWallet: (id: string, query: Query) =>
         api.page<Item<typeof walletService.history>>(`/admin/customers/${seg(id)}/wallet`, query),

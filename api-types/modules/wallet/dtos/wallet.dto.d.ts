@@ -12,7 +12,16 @@ export declare const topupReview: z.ZodObject<{
     }>;
     note: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
+/**
+ * แอดมินปรับยอดเงินลูกค้า (หน้า /admin/customers/[id])
+ * kind: adjust = เพิ่ม/หักเงิน · refund = คืนเครดิต (ต้องเป็นยอดบวก) → บันทึกใน wallet_transactions.reason
+ * note = หมายเหตุ ไม่บังคับ (เว้นว่างได้)
+ */
 export declare const balanceAdjust: z.ZodObject<{
     delta_satang: z.ZodNumber;
-    note: z.ZodString;
+    kind: z.ZodDefault<z.ZodEnum<{
+        adjust: "adjust";
+        refund: "refund";
+    }>>;
+    note: z.ZodPipe<z.ZodOptional<z.ZodString>, z.ZodTransform<string | undefined, string | undefined>>;
 }, z.core.$strip>;

@@ -227,8 +227,16 @@ export function StatusBadge({ value, label }: { value: string | boolean | null |
     return <Badge tone={TONES[v] ?? "neutral"}>{label ?? (value === true ? "เปิด" : value === false ? "ปิด" : v)}</Badge>;
 }
 
+/**
+ * สตางค์ → "฿1,234" สำหรับตารางหลังบ้าน · รองรับค่าติดลบ ("-฿205") เช่น ยอดหักในประวัติกระเป๋าเงิน/กำไรติดลบ
+ * (formatTHB รับแค่ค่าบวก — เดิมเจอยอดติดลบแล้วหน้าลูกค้าพังทั้งหน้า)
+ */
 export const thb = (satang: number | null | undefined) =>
-    satang === null || satang === undefined ? "—" : formatTHB(satang);
+    satang === null || satang === undefined
+        ? "—"
+        : satang < 0
+          ? `-${formatTHB(-satang)}`
+          : formatTHB(satang);
 export const dt = (iso: string | null | undefined) =>
     iso
         ? new Date(iso).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Bangkok" })

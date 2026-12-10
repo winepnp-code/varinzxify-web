@@ -22,7 +22,7 @@ import { requireStaff } from "@/lib/auth";
 import { avatarUrl } from "@/lib/storage-url";
 import { GENDER_LABEL } from "@/lib/validators/profile";
 
-const REASON: Record<string, string> = { topup: "เติมเงิน", purchase: "ซื้อสินค้า", refund: "คืนเงิน", adjust: "แอดมินปรับ" };
+const REASON: Record<string, string> = { topup: "เติมเงิน", purchase: "ซื้อสินค้า", refund: "คืนเครดิต", adjust: "แอดมินปรับ" };
 
 export default async function AdminCustomer({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -222,22 +222,24 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
 
             <div className="mb-6 grid gap-4 lg:grid-cols-2">
                 {manage && !self && (
-                    <Card title="ปรับยอดเงินในกระเป๋า">
+                    <Card title="เพิ่มจำนวนเงิน / คืนเครดิต">
                         <ActionForm
                             action={adjustBalanceForm.bind(null, id)}
-                            submit="ปรับยอด"
+                            submit="บันทึกยอดเงิน"
+                            done="บันทึกยอดเงินแล้ว"
                             fields={[
                                 {
                                     name: "direction",
                                     label: "ประเภท",
                                     type: "select",
                                     options: [
-                                        { value: "plus", label: "เพิ่มเงิน (+)" },
+                                        { value: "plus", label: "เพิ่มจำนวนเงิน (+)" },
+                                        { value: "credit", label: "คืนเครดิต (+)" },
                                         { value: "minus", label: "หักเงิน (−)" },
                                     ],
                                 },
                                 { name: "amount", label: "จำนวนเงิน (บาท)", type: "number", required: true },
-                                { name: "note", label: "เหตุผล", required: true, placeholder: "ชดเชย / โอนผิด" },
+                                { name: "note", label: "หมายเหตุ (ไม่บังคับ)", placeholder: "เว้นว่างได้" },
                             ]}
                         />
                     </Card>
