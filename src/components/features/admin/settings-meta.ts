@@ -8,6 +8,7 @@ export const SETTING_GROUPS = {
         "theme",
         "ui",
         "effects",
+        "music",
         "contact",
         "payment_info",
         "product_display",
@@ -48,6 +49,11 @@ export const SETTING_META: Record<
     ui: {
         title: "หน้าตา & การเคลื่อนไหว",
         hint: "เลือกตัวโหลด 20 แบบ ตำแหน่งการแจ้งเตือน ความนุ่มของแอนิเมชัน · สีตามธีมอัตโนมัติ · ลองก่อนบันทึก",
+        fields: {},
+    },
+    music: {
+        title: "เพลงประจำร้าน",
+        hint: "วางลิงก์ YouTube ได้หลายเพลง · เปิดหน้าร้านแล้วเล่นทันที (ถ้าเบราว์เซอร์บล็อกเสียง จะเปิดเสียงเมื่อลูกค้าแตะหน้าเว็บครั้งแรก) · ลูกค้ากดหยุดเองได้",
         fields: {},
     },
     effects: {

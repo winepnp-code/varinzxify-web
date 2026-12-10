@@ -1,6 +1,6 @@
 import type { HomeSectionKey, SiteSection } from '../../../database';
 import type { ChannelKey } from '../../channels/channel.registry';
-import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, EffectsSettings, MOTION_LEVELS, MENU_ICONS, MENU_MOTIONS, TOAST_POSITIONS } from '../dtos/settings.dto';
+import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, EffectsSettings, MOTION_LEVELS, MUSIC_POSITIONS, MENU_ICONS, MENU_MOTIONS, TOAST_POSITIONS } from '../dtos/settings.dto';
 export type ToastPosition = (typeof TOAST_POSITIONS)[number];
 export type MotionLevel = (typeof MOTION_LEVELS)[number];
 /** หน้าตา & การเคลื่อนไหว (ดู settingSchemas.ui) */
@@ -15,6 +15,26 @@ export interface UiSettings {
     menu_motion: (typeof MENU_MOTIONS)[number];
     route_progress: boolean;
     overlay_blur: boolean;
+}
+/** เพลงหนึ่งเพลง: รหัสวิดีโอ YouTube + ชื่อที่แสดง */
+export interface MusicTrack {
+    video_id: string;
+    title: string;
+}
+/** กล่องเพลงประจำร้าน (ดู settingSchemas.music) → หน้าเว็บ components/layout/music-box.tsx */
+export interface MusicSettings {
+    enabled: boolean;
+    position: (typeof MUSIC_POSITIONS)[number];
+    default_volume: number;
+    loop: boolean;
+    shuffle: boolean;
+    playlist: MusicTrack[];
+    festive: {
+        label: string;
+        from: string;
+        to: string;
+        playlist: MusicTrack[];
+    }[];
 }
 /** ช่องทางขาย / โหมดหน้าเว็บ (ดู settingSchemas.channels และ modules/channels/channel.registry.ts) */
 export type ChannelSettings = {
@@ -77,6 +97,7 @@ export interface StoreSettings {
     effects?: EffectsSettings;
     ui?: UiSettings;
     stock_push?: StockPushSettings;
+    music?: MusicSettings;
     channels?: ChannelSettings;
     payment_info: {
         bank_name: string;

@@ -28,14 +28,6 @@ export declare const settingsService: {
     /** อ่านค่าตั้งค่าหนึ่งคีย์ (รวมคีย์ที่ไม่สาธารณะ) — หลังบ้านเท่านั้น */
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
-        enabled: boolean;
-        min_units: number;
-        discount_percent: number;
-        title: string;
-        subtitle: string;
-        badge: string;
-        max_items: number;
-    } | {
         loader: string;
         toast_position: "bottom" | "bottom-right" | "top" | "top-right";
         toast_duration: number;
@@ -46,6 +38,33 @@ export declare const settingsService: {
         menu_motion: "fold" | "pop" | "slide" | "stagger";
         route_progress: boolean;
         overlay_blur: boolean;
+    } | {
+        enabled: boolean;
+        position: "bottom-left" | "bottom-right";
+        default_volume: number;
+        loop: boolean;
+        shuffle: boolean;
+        playlist: {
+            video_id: string;
+            title: string;
+        }[];
+        festive: {
+            label: string;
+            from: string;
+            to: string;
+            playlist: {
+                video_id: string;
+                title: string;
+            }[];
+        }[];
+    } | {
+        enabled: boolean;
+        min_units: number;
+        discount_percent: number;
+        title: string;
+        subtitle: string;
+        badge: string;
+        max_items: number;
     } | {
         home: "cards" | "fonts" | "games" | "mobile" | "shop" | "topup";
         shop: boolean;

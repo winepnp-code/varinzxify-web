@@ -211,9 +211,9 @@ export const ADMIN_MENU: MenuGroup[] = [
             },
             { href: "/admin/content", icon: "file-text", label: "เนื้อหาเว็บไซต์ / FAQ", permission: "content.manage" },
             { href: "/admin/notifications", icon: "bell", label: "การแจ้งเตือน", permission: "notifications.manage" },
-            // ระบบอนาคต (ROADMAP หัวข้อ 3, 4)
+            // ระบบอนาคต (ROADMAP หัวข้อ 3) · เพลงประจำร้าน (ROADMAP หัวข้อ 4) → /admin/settings/music
             { icon: "sparkles", label: "ตกแต่งร้าน (เอฟเฟกต์)", permission: "settings.manage", soon: true },
-            { icon: "music", label: "เพลงประจำร้าน", permission: "settings.manage", soon: true },
+            { href: "/admin/settings/music", icon: "music", label: "เพลงประจำร้าน", permission: "settings.manage" },
         ],
     },
     {

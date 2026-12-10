@@ -11,12 +11,13 @@ const localApi = localSupabaseOrigin ? ` ${localSupabaseOrigin}` : isDev ? " htt
 
 const csp = [
     "default-src 'self'",
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://cdn.omise.co`,
+    // youtube = กล่องเพลงประจำร้าน (components/layout/music-box.tsx โหลด iframe_api)
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://cdn.omise.co https://www.youtube.com https://s.ytimg.com`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: https://*.supabase.co https://*.omise.co https://lh3.googleusercontent.com${localApi}`,
+    `img-src 'self' data: blob: https://*.supabase.co https://*.omise.co https://lh3.googleusercontent.com https://i.ytimg.com${localApi}`,
     "font-src 'self'",
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.omise.co${localApi}`,
-    "frame-src https://*.omise.co",
+    "frame-src https://*.omise.co https://www.youtube-nocookie.com https://www.youtube.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self' https://accounts.google.com",

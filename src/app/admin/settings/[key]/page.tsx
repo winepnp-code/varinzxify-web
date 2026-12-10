@@ -4,6 +4,7 @@ import ChannelsEditor from "@/components/features/admin/channels-editor";
 import ContactEditor from "@/components/features/admin/contact-editor";
 import EffectsEditor from "@/components/features/admin/effects-editor";
 import FeaturesEditor from "@/components/features/admin/features-editor";
+import MusicEditor from "@/components/features/admin/music-editor";
 import PaymentInfoEditor from "@/components/features/admin/payment-info-editor";
 import SettingForm from "@/components/features/admin/setting-form";
 import { SETTING_META } from "@/components/features/admin/settings-meta";
@@ -42,6 +43,9 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
         ) : key === "channels" ? (
             // ช่องทางขาย / โหมดหน้าเว็บ: เปิดปิด + เลือกหน้าแรก (components/features/admin/channels-editor.tsx)
             <ChannelsEditor value={value} walletOn={isOn((await getSettings()).features, "wallet")} />
+        ) : key === "music" ? (
+            // เพลงประจำร้าน: วางลิงก์ YouTube + ตัวอย่างกล่องเพลง (components/features/admin/music-editor.tsx)
+            <MusicEditor value={value as never} />
         ) : key === "ui" ? (
             // หน้าตา & การเคลื่อนไหว: ตัวโหลด, toast, overlay (components/features/admin/ui-editor.tsx)
             <UiEditor value={value} />
@@ -57,7 +61,8 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
                         key === "effects" ||
                         key === "features" ||
                         key === "payment_info" ||
-                        key === "channels"
+                        key === "channels" ||
+                        key === "music"
                       ? "max-w-4xl"
                       : "max-w-2xl"
             }

@@ -16,6 +16,8 @@ export declare const BUTTON_EFFECTS: readonly ['classic', 'lift', 'shine', 'pres
 export declare const CHECK_EFFECTS: readonly ['native', 'rounded', 'outline', 'bounce'];
 export declare const MENU_ICONS: readonly ['classic', 'cross', 'offset', 'compact'];
 export declare const MENU_MOTIONS: readonly ['slide', 'fold', 'pop', 'stagger'];
+/** กล่องเพลงประจำร้าน (setting key "music") → หน้าเว็บ components/layout/music-box.tsx */
+export declare const MUSIC_POSITIONS: readonly ['bottom-left', 'bottom-right'];
 export declare const settingSchemas: {
     readonly ui: z.ZodObject<{
         loader: z.ZodDefault<z.ZodString>;
@@ -61,6 +63,29 @@ export declare const settingSchemas: {
         }>>;
         route_progress: z.ZodDefault<z.ZodBoolean>;
         overlay_blur: z.ZodDefault<z.ZodBoolean>;
+    }, z.core.$strip>;
+    readonly music: z.ZodObject<{
+        enabled: z.ZodDefault<z.ZodBoolean>;
+        position: z.ZodDefault<z.ZodEnum<{
+            "bottom-left": "bottom-left";
+            "bottom-right": "bottom-right";
+        }>>;
+        default_volume: z.ZodDefault<z.ZodNumber>;
+        loop: z.ZodDefault<z.ZodBoolean>;
+        shuffle: z.ZodDefault<z.ZodBoolean>;
+        playlist: z.ZodDefault<z.ZodArray<z.ZodObject<{
+            video_id: z.ZodString;
+            title: z.ZodDefault<z.ZodString>;
+        }, z.core.$strip>>>;
+        festive: z.ZodDefault<z.ZodArray<z.ZodObject<{
+            label: z.ZodDefault<z.ZodString>;
+            from: z.ZodString;
+            to: z.ZodString;
+            playlist: z.ZodDefault<z.ZodArray<z.ZodObject<{
+                video_id: z.ZodString;
+                title: z.ZodDefault<z.ZodString>;
+            }, z.core.$strip>>>;
+        }, z.core.$strip>>>;
     }, z.core.$strip>;
     readonly stock_push: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;
