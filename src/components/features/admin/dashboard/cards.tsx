@@ -40,7 +40,7 @@ export function DashCard({
         >
             <header className="mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
                 <div className="min-w-0">
-                    <h2 className="text-[15px] font-semibold tracking-tight">{title}</h2>
+                    <h2 className="text-base font-semibold tracking-tight">{title}</h2>
                     {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
                 </div>
                 <div className="flex items-center gap-3">
@@ -177,7 +177,7 @@ export function KpiCard({
             </p>
             {/* ตัวเลขซ้าย · กราฟเส้นเล็กขวา */}
             <div className="flex min-w-0 items-end justify-between gap-2">
-                <p className="truncate font-display text-xl font-semibold leading-tight tabular-nums sm:text-2xl">{value}</p>
+                <p className="truncate py-0.5 font-display text-xl font-semibold leading-snug tabular-nums sm:text-2xl">{value}</p>
                 {spark && <Sparkline id={id} data={spark} />}
             </div>
             <Delta pct={delta} label={deltaLabel} inverse={inverse} />

@@ -26,6 +26,7 @@ import { demoMode } from "@/lib/data";
  * กราฟ/การ์ด: components/features/admin/dashboard/
  */
 const RANGES = [7, 14, 30];
+const DEFAULT_RANGE = 30; // เปิดหน้าครั้งแรกดู 30 วันก่อน (เลือก 7/14 วันได้ที่ปุ่มด้านบน)
 const iso = (d: Date) => d.toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" });
 const DAY = 86_400_000;
 
@@ -40,7 +41,7 @@ export default async function AdminDashboard({
     if (demoMode) return <EmptyState title="โหมดตัวอย่าง" hint="ตั้งค่า Supabase เพื่อดูข้อมูลจริง" />;
     const can = (p: Parameters<typeof actor.permissions.has>[0]) => actor.permissions.has(p);
     const reports = can("reports.read");
-    const range = RANGES.includes(Number(rangeParam)) ? Number(rangeParam) : 14;
+    const range = RANGES.includes(Number(rangeParam)) ? Number(rangeParam) : DEFAULT_RANGE;
     const TAX_SHOW = 4; // แสดงการ์ดรอตรวจบน Dashboard สูงสุดกี่ใบ
 
     const now = new Date();
@@ -96,7 +97,7 @@ export default async function AdminDashboard({
     });
 
     return (
-        <div className="vz-dash flex flex-col gap-4">
+        <div className="vz-dash vz-font flex flex-col gap-4">
             {denied && (
                 <p role="alert" className="rounded-xl bg-warning/15 px-4 py-2 text-sm text-warning">
                     บัญชีนี้ไม่มีสิทธิ์เข้าเมนูนั้น หากต้องการสิทธิ์เพิ่มให้ติดต่อ Super Admin
@@ -190,30 +191,35 @@ export default async function AdminDashboard({
                         <DashCard
                             title={`ยอดขาย ${range} วันล่าสุด`}
                             hint="นับเฉพาะคำสั่งซื้อที่ชำระแล้ว · ชี้ที่กราฟเพื่อดูยอดรายวัน"
-                            extra={<TrendLegend />}
                             action={{ href: "/admin/reports", label: "รายงาน →" }}
                             order={4}
                             className={recent.items.length > 0 ? undefined : "xl:col-span-2"}
                         >
-                            <dl className="mb-2 flex flex-wrap items-end gap-x-6 gap-y-1">
-                                <div>
-                                    <dt className="text-xs text-muted-foreground">รวม</dt>
-                                    <dd className="flex flex-wrap items-center gap-x-2 font-display text-xl font-semibold tabular-nums">
-                                        {money(curTotal)}
+                            <dl className="mb-2 flex flex-wrap items-end gap-x-8 gap-y-2">
+                                <div className="flex flex-col gap-0.5">
+                                    <dt className="text-xs text-muted-foreground">ยอดรวม</dt>
+                                    <dd className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                                        <span className="font-display text-2xl font-semibold leading-snug tabular-nums">
+                                            {money(curTotal)}
+                                        </span>
                                         <Delta pct={changePct(curTotal, prevTotal)} label={`จาก ${range} วันก่อนหน้า`} />
                                     </dd>
                                 </div>
                                 <div>
                                     <dt className="text-xs text-muted-foreground">เฉลี่ย/วัน</dt>
-                                    <dd className="font-semibold tabular-nums">
+                                    <dd className="text-lg font-semibold tabular-nums">
                                         {money(Math.round(curTotal / Math.max(cur.length, 1)))}
                                     </dd>
                                 </div>
                                 <div>
                                     <dt className="text-xs text-muted-foreground">ออเดอร์</dt>
-                                    <dd className="font-semibold tabular-nums">
+                                    <dd className="text-lg font-semibold tabular-nums">
                                         {cur.reduce((n, d) => n + d.orders, 0).toLocaleString("th-TH")}
                                     </dd>
+                                </div>
+                                {/* คำอธิบายเส้น อยู่ขวาสุดของแถวสรุป (ไม่เบียดหัวการ์ด) */}
+                                <div className="ms-auto self-end">
+                                    <TrendLegend />
                                 </div>
                             </dl>
                             <TrendChart data={cur} prev={prev.length === cur.length ? prev : undefined} />
@@ -260,10 +266,12 @@ export default async function AdminDashboard({
                     )}
                     <DashCard title="ยอดขายรายเดือน" hint="6 เดือนล่าสุด" order={8}>
                         {/* เดือนนี้ เทียบช่วงเดียวกันของเดือนก่อน (วันที่ 1 ถึงวันนี้) */}
-                        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-muted/60 px-3 py-1.5">
-                            <span className="text-xs text-muted-foreground">เดือนนี้ (1–{dayOfMonth})</span>
-                            <b className="font-display tabular-nums">{money(thisMonth)}</b>
-                            <Delta pct={changePct(thisMonth, lastMonthSame)} label="จากเดือนก่อน" />
+                        <div className="mb-2.5 rounded-xl bg-muted/60 px-3 py-1.5">
+                            <p className="text-xs text-muted-foreground">เดือนนี้ (วันที่ 1–{dayOfMonth})</p>
+                            <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                                <b className="font-display text-base tabular-nums">{money(thisMonth)}</b>
+                                <Delta pct={changePct(thisMonth, lastMonthSame)} label="จากเดือนก่อน" />
+                            </p>
                         </div>
                         <MonthBars data={monthly} />
                     </DashCard>

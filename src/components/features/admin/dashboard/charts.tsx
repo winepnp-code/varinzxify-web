@@ -87,21 +87,20 @@ export function MonthBars({ data }: { data: { month: string; sales_satang: numbe
     );
 }
 
-/** สินค้าขายดี (รายการกะทัดรัด) — อันดับ + ชื่อ + จำนวนชิ้น + ยอดขาย · ใต้ชื่อ = แถบบางเทียบกับอันดับ 1 */
+/** สินค้าขายดี (รายการกะทัดรัด) — อันดับ + ชื่อสินค้า/แพ็กเกจ 2 บรรทัด + ยอดขาย/จำนวนชิ้น */
 export function TopProducts({
     items,
 }: {
     items: { product_name: string; variant_name: string; quantity: number; sales_satang: number }[];
 }) {
     if (!items.length) return <p className="py-6 text-center text-sm text-muted-foreground">ยังไม่มียอดขายในช่วงนี้</p>;
-    const max = Math.max(items[0]?.sales_satang ?? 0, 1);
     return (
-        <ol className="flex flex-col gap-2">
+        <ol className="flex flex-col gap-2.5">
             {items.map((p, i) => (
-                <li key={`${p.product_name}-${p.variant_name}`} className="flex items-center gap-2.5 text-sm">
+                <li key={`${p.product_name}-${p.variant_name}`} className="flex items-start gap-2.5 text-sm">
                     <span
                         className={cn(
-                            "grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums",
+                            "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold tabular-nums",
                             i === 0 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
                         )}
                         aria-label={`อันดับ ${i + 1}`}
@@ -109,31 +108,18 @@ export function TopProducts({
                         {i + 1}
                     </span>
                     <span className="min-w-0 flex-1">
+                        {/* บรรทัด 1: ชื่อสินค้า | ยอดขาย · บรรทัด 2: แพ็กเกจ | จำนวนชิ้น (ชื่อเต็มไม่ถูกตัดกลางคำ) */}
                         <span className="flex items-baseline gap-2">
-                            <span className="min-w-0 flex-1 truncate font-medium">
+                            <span className="min-w-0 flex-1 truncate font-medium" title={p.product_name}>
                                 {p.product_name}
-                                {p.variant_name && (
-                                    <span className="font-normal text-muted-foreground"> · {p.variant_name}</span>
-                                )}
                             </span>
-                            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                                {p.quantity.toLocaleString("th-TH")} ชิ้น
-                            </span>
-                            <b className="w-16 shrink-0 text-right tabular-nums">{money(p.sales_satang)}</b>
+                            <b className="shrink-0 tabular-nums">{money(p.sales_satang)}</b>
                         </span>
-                        <span className="mt-1 flex">
-                            <span className="h-1 flex-1 overflow-hidden rounded-full bg-muted">
-                                <span
-                                    className="vz-dash-bar block h-full rounded-full"
-                                    style={
-                                        {
-                                            "--i": i,
-                                            width: `${Math.max(3, (p.sales_satang / max) * 100)}%`,
-                                            background: "var(--vz-c1)",
-                                        } as CSSProperties
-                                    }
-                                />
+                        <span className="flex items-baseline gap-2 text-xs text-muted-foreground">
+                            <span className="min-w-0 flex-1 truncate" title={p.variant_name}>
+                                {p.variant_name || "—"}
                             </span>
+                            <span className="shrink-0 tabular-nums">{p.quantity.toLocaleString("th-TH")} ชิ้น</span>
                         </span>
                     </span>
                 </li>

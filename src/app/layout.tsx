@@ -1,7 +1,7 @@
 import "@/styles/globals.css";
 
 import type { Metadata, Viewport } from "next";
-import { Kanit, Prompt } from "next/font/google";
+import { IBM_Plex_Sans_Thai, Kanit, Prompt } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { getSettings } from "@/lib/data";
@@ -18,6 +18,15 @@ const prompt = Prompt({
     weight: ["300", "400", "500", "600", "700"],
     variable: "--font-prompt",
     display: "swap",
+});
+// ฟอนต์หน้าตัวเลข/ข้อมูลของหลังบ้าน (Dashboard + รายงาน ผ่านคลาส .vz-font ใน dashboard.css)
+// แคบและอ่านตัวเลขง่ายกว่า Prompt → ข้อความไม่ล้นในการ์ดเล็ก · preload: false = โหลดเฉพาะหน้าที่ใช้จริง (หน้าร้านไม่โหลด)
+const plex = IBM_Plex_Sans_Thai({
+    subsets: ["thai", "latin"],
+    weight: ["300", "400", "500", "600", "700"],
+    variable: "--font-plex",
+    display: "swap",
+    preload: false,
 });
 const kanit = Kanit({
     subsets: ["thai", "latin"],
@@ -65,7 +74,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     return (
         <html
             lang="th"
-            className={`${prompt.variable} ${kanit.variable}${dark ? " dark" : ""}`}
+            className={`${prompt.variable} ${kanit.variable} ${plex.variable}${dark ? " dark" : ""}`}
             // data-motion: CSS ใช้ปรับความเร็ว/ปิดแอนิเมชัน (loaders.css, overlay)
             data-motion={ui.motion}
             data-button-effect={ui.button_effect}

@@ -95,3 +95,18 @@
         }
     }
 }
+
+/*
+ * ฟอนต์ของ Dashboard/รายงาน (ใส่คลาส vz-font ที่กรอบนอกของหน้า) — IBM Plex Sans Thai โหลดใน app/layout.tsx
+ * อยู่ใน @layer utilities เพื่อชนะคลาส font-display/หัวข้อ h1–h4 (เดิมเป็น Kanit/Prompt ที่กว้าง ทำให้ข้อความล้น)
+ */
+@layer utilities {
+    .vz-font,
+    .vz-font :is(h1, h2, h3, h4, .font-display, .font-sans) {
+        font-family: var(--font-plex), var(--font-prompt), ui-sans-serif, system-ui, sans-serif;
+    }
+    .vz-font :is(h1, h2, h3, h4) {
+        font-weight: 600;
+        letter-spacing: -0.01em;
+    }
+}

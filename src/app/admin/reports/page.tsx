@@ -107,7 +107,7 @@ export default async function AdminReports({ searchParams }: { searchParams: SP 
     const num = "text-right tabular-nums";
 
     return (
-        <div className="vz-dash flex flex-col gap-4">
+        <div className="vz-dash vz-font flex flex-col gap-4">
             {/* 1) หัวหน้า: ชื่อหน้า + ช่วงที่ดู | ส่งออก */}
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-baseline gap-x-3">
