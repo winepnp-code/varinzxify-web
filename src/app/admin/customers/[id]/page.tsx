@@ -8,14 +8,19 @@ import {
     banCustomerForm,
     setCustomerReseller,
     customerPasswordForm,
+    removeCustomerAvatar,
     unbanCustomer,
     updateCustomerForm,
 } from "@/app/actions/admin";
+import { Avatar } from "@/components/features/account/account-nav";
 import { ORDER_STATUS } from "@/components/features/account/order-list";
+import { ProfileHistoryList } from "@/components/features/account/profile-history";
 import { ActionButton, ActionForm } from "@/components/features/admin/controls";
 import { AdminHeader, DataTable, dt, StatusBadge, thb } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { avatarUrl } from "@/lib/storage-url";
+import { GENDER_LABEL } from "@/lib/validators/profile";
 
 const REASON: Record<string, string> = { topup: "เติมเงิน", purchase: "ซื้อสินค้า", refund: "คืนเงิน", adjust: "แอดมินปรับ" };
 
@@ -24,10 +29,21 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
     const actor = await requireStaff("customers.read");
     const c = await adminApi.customer(id).catch(() => null);
     if (!c) notFound();
-    const wallet = await adminApi.customerWallet(id, { pageSize: 20 }).catch(() => null);
+    const [wallet, history] = await Promise.all([
+        adminApi.customerWallet(id, { pageSize: 20 }).catch(() => null),
+        adminApi.customerHistory(id).catch(() => []),
+    ]);
     const p = c.profile as {
         customer_code: string;
+        username: string | null;
         display_name: string | null;
+        first_name: string | null;
+        last_name: string | null;
+        birth_date: string | null;
+        gender: string | null;
+        line_id: string | null;
+        facebook_url: string | null;
+        avatar_path: string | null;
         email: string | null;
         phone: string | null;
         stars: number;
@@ -40,10 +56,15 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
     const self = actor.userId === id;
     return (
         <div className="max-w-5xl">
-            <AdminHeader
-                title={p.display_name ?? p.customer_code}
-                subtitle={`${p.customer_code} · ${p.email ?? "ไม่มีอีเมล"} · สมัคร ${dt(p.created_at)}`}
-            />
+            <div className="flex items-center gap-4">
+                <Avatar src={avatarUrl(p.avatar_path)} name={p.display_name ?? p.customer_code} className="mb-6 size-16 text-2xl" />
+                <div className="min-w-0 flex-1">
+                    <AdminHeader
+                        title={p.display_name ?? p.customer_code}
+                        subtitle={`${p.username ? `@${p.username} · ` : ""}${p.customer_code} · ${p.email ?? "ไม่มีอีเมล"} · สมัคร ${dt(p.created_at)}`}
+                    />
+                </div>
+            </div>
             {p.banned_at && (
                 <div
                     role="alert"
@@ -75,11 +96,20 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
                             reset={false}
                             fields={[
                                 {
+                                    name: "username",
+                                    label: "ชื่อผู้ใช้",
+                                    defaultValue: p.username ?? "",
+                                    placeholder: "a-z, 0-9, _ (4–20 ตัว)",
+                                    hint: "ลูกค้าเปลี่ยนเองไม่ได้ — แก้ที่นี่เมื่อจำเป็นเท่านั้น (บันทึกในประวัติ)",
+                                },
+                                {
                                     name: "display_name",
                                     label: "ชื่อที่แสดง",
                                     required: true,
                                     defaultValue: p.display_name ?? "",
                                 },
+                                { name: "first_name", label: "ชื่อจริง", defaultValue: p.first_name ?? "" },
+                                { name: "last_name", label: "นามสกุล", defaultValue: p.last_name ?? "" },
                                 {
                                     name: "email",
                                     label: "อีเมล (ใช้เข้าสู่ระบบ)",
@@ -93,10 +123,42 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
                                     placeholder: "0812345678",
                                     defaultValue: p.phone ?? "",
                                 },
+                                { name: "birth_date", label: "วันเกิด", type: "date", defaultValue: p.birth_date ?? "" },
+                                {
+                                    name: "gender",
+                                    label: "เพศ",
+                                    type: "select",
+                                    defaultValue: p.gender ?? "",
+                                    options: [
+                                        { value: "", label: "— ไม่ระบุ —" },
+                                        ...Object.entries(GENDER_LABEL).map(([value, label]) => ({ value, label })),
+                                    ],
+                                },
+                                { name: "line_id", label: "LINE ID", defaultValue: p.line_id ?? "" },
+                                {
+                                    name: "facebook_url",
+                                    label: "Facebook",
+                                    placeholder: "https://facebook.com/...",
+                                    defaultValue: p.facebook_url ?? "",
+                                },
                             ]}
                         />
                     </Card>
                     <div className="flex flex-col gap-4">
+                        {p.avatar_path && (
+                            <Card title="รูปโปรไฟล์">
+                                <div className="flex items-center gap-4">
+                                    <Avatar src={avatarUrl(p.avatar_path)} name={p.display_name ?? "?"} className="size-16" />
+                                    <ActionButton
+                                        action={removeCustomerAvatar.bind(null, id)}
+                                        label="ลบรูปโปรไฟล์"
+                                        confirm="ลบรูปโปรไฟล์ของลูกค้า? (เช่น รูปไม่เหมาะสม)"
+                                        variant="soft"
+                                        done="ลบรูปแล้ว"
+                                    />
+                                </div>
+                            </Card>
+                        )}
                         <Card title="ตั้งรหัสผ่านใหม่">
                             <ActionForm
                                 action={customerPasswordForm.bind(null, id)}
@@ -226,6 +288,31 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
                     </div>
                 </>
             )}
+
+            {/* ข้อมูลส่วนตัว (อ่านอย่างเดียว — ผู้มีสิทธิ์ customers.read ทุกคนเห็น) + ประวัติการแก้ไข (ตาราง profile_history) */}
+            <div className="mb-6 grid gap-4 lg:grid-cols-2">
+                <Card title="ข้อมูลส่วนตัว">
+                    <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-2 text-sm">
+                        {[
+                            ["ชื่อผู้ใช้", p.username ? `@${p.username}` : "ยังไม่ได้ตั้ง"],
+                            ["ชื่อ-นามสกุล", [p.first_name, p.last_name].filter(Boolean).join(" ") || "—"],
+                            ["เบอร์โทร", p.phone ?? "—"],
+                            ["วันเกิด", p.birth_date ? new Date(`${p.birth_date}T00:00:00`).toLocaleDateString("th-TH") : "—"],
+                            ["เพศ", p.gender ? (GENDER_LABEL[p.gender] ?? p.gender) : "—"],
+                            ["LINE ID", p.line_id ?? "—"],
+                            ["Facebook", p.facebook_url ?? "—"],
+                        ].map(([k, v]) => (
+                            <div key={k} className="contents">
+                                <dt className="text-muted-foreground">{k}</dt>
+                                <dd className="min-w-0 break-all">{v}</dd>
+                            </div>
+                        ))}
+                    </dl>
+                </Card>
+                <Card title="ประวัติการแก้ไขบัญชี">
+                    <ProfileHistoryList items={history} showActor />
+                </Card>
+            </div>
 
             <h2 className="mb-3 text-lg">คำสั่งซื้อล่าสุด</h2>
             <DataTable

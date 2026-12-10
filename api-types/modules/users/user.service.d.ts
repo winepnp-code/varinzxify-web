@@ -1,18 +1,86 @@
-import { z } from 'zod';
 import { type Actor } from '../../common/guards/actor.guard';
-export declare const profileUpdate: z.ZodObject<{
-    display_name: z.ZodString;
-    phone: z.ZodOptional<z.ZodNullable<z.ZodString>>;
-    marketing_consent: z.ZodDefault<z.ZodBoolean>;
-}, z.core.$strip>;
+/** ช่องข้อมูลบัญชีที่หน้าเว็บอ่านได้ (ของตัวเองเท่านั้น) */
+export declare const PROFILE_COLUMNS = "id, customer_code, username, display_name, first_name, last_name, email, phone, birth_date, gender, line_id, facebook_url, avatar_path, stars, balance_satang, referral_code, marketing_consent, created_at, updated_at";
+/** ข้อมูลบัญชีที่ GET /me/profile คืน (หน้าเว็บใช้ชนิดนี้ผ่าน api-types) */
+export interface ProfileView {
+    id: string;
+    customer_code: string;
+    username: string | null;
+    display_name: string | null;
+    first_name: string | null;
+    last_name: string | null;
+    email: string | null;
+    phone: string | null;
+    birth_date: string | null;
+    gender: 'male' | 'female' | 'other' | 'unspecified' | null;
+    line_id: string | null;
+    facebook_url: string | null;
+    avatar_path: string | null;
+    stars: number;
+    balance_satang: number;
+    referral_code: string;
+    marketing_consent: boolean;
+    created_at: string;
+    updated_at: string;
+    /** false = สมัครด้วย Google อย่างเดียว (ไม่มีรหัสผ่านให้เปลี่ยน) */
+    has_password: boolean;
+}
+/** ลบรูปโปรไฟล์เก่า (ไม่สำเร็จไม่เป็นไร แค่บันทึก log) */
+export declare function removeAvatar(path: string | null | undefined): Promise<void>;
+/** ชื่อผู้ใช้นี้มีคนใช้แล้วหรือยัง (ไม่สนตัวพิมพ์) — ยกเว้นบัญชี exceptId */
+export declare function usernameTaken(username: string, exceptId?: string): Promise<boolean>;
+/** unique index ชนกันตอนบันทึกพร้อมกัน → ตอบ 409 แทน 500 */
+export declare function usernameConflict(error: {
+    code?: string;
+    message?: string;
+}): boolean;
 /** ยอดซื้อที่ชำระแล้วต่อคน (เฉพาะคนในหน้านั้น) */
 export declare function spentByUser(ids: string[]): Promise<Map<string, {
     total: number;
     count: number;
 }>>;
 export declare const userService: {
-    me(actor: Actor | null): Promise<null>;
-    updateMe(actor: Actor | null, input: unknown): Promise<null>;
+    /** GET /me/profile — ข้อมูลบัญชีของตัวเอง + has_password (บัญชี Google ล้วนไม่มีรหัสผ่าน) */
+    me(actor: Actor | null): Promise<ProfileView>;
+    /** PATCH /me/profile — ลูกค้าแก้ข้อมูลเอง (ยกเว้นชื่อผู้ใช้/อีเมล) + บันทึกประวัติ */
+    updateMe(actor: Actor | null, input: unknown): Promise<{
+        id: string;
+    } | null>;
+    /** POST /me/username — ตั้งชื่อผู้ใช้ได้ครั้งเดียว (มีแล้ว = 409 username_locked) */
+    setUsername(actor: Actor | null, input: unknown): Promise<{
+        username: string;
+    }>;
+    /** GET /users/username-available — ใช้ตอนสมัคร (สาธารณะ จำกัดความถี่ต่อ IP) */
+    usernameAvailable(params: Record<string, unknown>, ip: string): Promise<{
+        available: boolean;
+        reason: string | null;
+    }>;
+    /** POST /me/avatar/upload — ออก signed upload URL ไปโฟลเดอร์ของตัวเองใน bucket avatars */
+    createAvatarUpload(actor: Actor | null, input: unknown): Promise<{
+        path: string;
+        token: string;
+        signed_url: string;
+    }>;
+    /**
+     * POST /me/password — ลูกค้าเปลี่ยนรหัสผ่านเอง ต้องใส่รหัสเดิมให้ถูก
+     * ตรวจรหัสเดิมด้วย client ตัวใหม่ที่ทิ้งหลังใช้ (ห้ามใช้ db() ตัวกลาง เพราะ session จะติดไปกับทุก query)
+     */
+    changePassword(actor: Actor | null, input: unknown): Promise<{
+        ok: boolean;
+    }>;
+    /** GET /me/profile/history — ประวัติการแก้ไขบัญชีของตัวเอง 20 รายการล่าสุด */
+    myHistory(actor: Actor | null): Promise<{
+        id: number;
+        field: string;
+        old_value: string | null;
+        new_value: string | null;
+        source: import("./profile-history").HistorySource;
+        created_at: string;
+        actor: {
+            display_name: string | null;
+            customer_code: string;
+        } | null;
+    }[]>;
     /** สินค้าที่ชอบของผู้ใช้ปัจจุบัน */
     favorites(actor: Actor | null): Promise<{
         product: {

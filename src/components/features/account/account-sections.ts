@@ -16,5 +16,5 @@ export const ACCOUNT_SECTIONS = [
     { slug: "reviews", label: "รีวิวของฉัน" },
     { slug: "claims", label: "แจ้งเคลมสินค้า" },
     { slug: "notifications", label: "การแจ้งเตือน" },
-    { slug: "settings", label: "ตั้งค่าบัญชี" },
+    { slug: "settings", label: "ความปลอดภัย" },
 ] as const;

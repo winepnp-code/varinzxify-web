@@ -7,6 +7,8 @@ import MarkReadButton from "@/components/features/account/mark-read";
 import MfaSettings from "@/components/features/account/mfa-settings";
 import { MyProducts } from "@/components/features/account/my-products";
 import { OrderList } from "@/components/features/account/order-list";
+import { ProfileHistoryList } from "@/components/features/account/profile-history";
+import { EmailChangeForm, PasswordChangeForm } from "@/components/features/account/security-forms";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
@@ -474,7 +476,9 @@ export default async function AccountSectionPage({
                 </>
             );
         }
-        case "settings":
+        case "settings": {
+            // ความปลอดภัย: รหัสผ่าน / อีเมล / 2FA / ประวัติการแก้ไขบัญชี (API /me/profile, /me/profile/history)
+            const [me, history] = await Promise.all([accountApi.profile(), accountApi.profileHistory()]);
             return (
                 <>
                     {title}
@@ -484,9 +488,26 @@ export default async function AccountSectionPage({
                             แล้วออกจากระบบและเข้าสู่ระบบใหม่
                         </p>
                     )}
-                    <MfaSettings />
+                    <div className="flex flex-col gap-5">
+                        <PasswordChangeForm hasPassword={me.has_password} />
+                        <EmailChangeForm current={me.email} />
+                        <MfaSettings />
+                        <section
+                            aria-labelledby="history-title"
+                            className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"
+                        >
+                            <h2 id="history-title" className="text-lg">
+                                ประวัติการเปลี่ยนแปลงบัญชี
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                20 รายการล่าสุด — ถ้าเห็นรายการที่ไม่ได้ทำเอง ให้เปลี่ยนรหัสผ่านและติดต่อร้านทันที
+                            </p>
+                            <ProfileHistoryList items={history} />
+                        </section>
+                    </div>
                 </>
             );
+        }
         default:
             notFound();
     }

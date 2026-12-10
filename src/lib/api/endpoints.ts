@@ -98,6 +98,15 @@ export const accountApi = {
     me: () => api.get<MeView>("/me"),
     profile: () => api.get<R<typeof userService.me>>("/me/profile"),
     updateProfile: (input: unknown) => api.patch<R<typeof userService.updateMe>>("/me/profile", input),
+    // ข้อมูลส่วนตัว v2 → varinzxify-api/src/modules/users/user.service.ts
+    setUsername: (username: string) => api.post<R<typeof userService.setUsername>>("/me/username", { username }),
+    usernameAvailable: (username: string) =>
+        api.get<R<typeof userService.usernameAvailable>>("/users/username-available", { username }),
+    avatarUpload: (contentType: string) =>
+        api.post<R<typeof userService.createAvatarUpload>>("/me/avatar/upload", { content_type: contentType }),
+    changePassword: (input: { current_password: string; new_password: string }) =>
+        api.post<R<typeof userService.changePassword>>("/me/password", input),
+    profileHistory: () => api.get<R<typeof userService.myHistory>>("/me/profile/history"),
     orders: (query: Query) => api.page<Item<typeof orderService.listMine>>("/orders", query),
     order: (id: string) => api.get<R<typeof orderService.getForActor>>(`/orders/${seg(id)}`),
     reveal: (orderItemId: string) =>
@@ -317,6 +326,10 @@ export const adminApi = {
         api.post<R<typeof opsService.adjustStars>>(`/admin/customers/${seg(userId)}/stars`, { delta, note }),
     updateCustomer: (id: string, input: unknown) =>
         api.patch<R<typeof memberService.update>>(`/admin/customers/${seg(id)}`, input),
+    /** ประวัติการแก้ไขบัญชี / ลบรูปโปรไฟล์ (API users/member.service.ts) */
+    customerHistory: (id: string) => api.get<R<typeof memberService.history>>(`/admin/customers/${seg(id)}/history`),
+    removeCustomerAvatar: (id: string) =>
+        api.delete(`/admin/customers/${seg(id)}/avatar`),
     customerPassword: (id: string, password: string) =>
         api.post<R<typeof memberService.setPassword>>(`/admin/customers/${seg(id)}/password`, { password }),
     banCustomer: (id: string, reason: string) =>

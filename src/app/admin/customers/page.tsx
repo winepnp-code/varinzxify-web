@@ -17,6 +17,7 @@ export const metadata = { title: "สมาชิก" };
 type Row = {
     id: string;
     customer_code: string;
+    username: string | null;
     display_name: string | null;
     email: string | null;
     phone: string | null;
@@ -38,7 +39,7 @@ export default async function AdminCustomers({ searchParams }: { searchParams: S
                 title="รายชื่อสมาชิก"
                 subtitle={`ทั้งหมด ${meta.total.toLocaleString("th-TH")} คน · กดที่แถวเพื่อดู แก้ไข ปรับยอดเงิน หรือระงับบัญชี`}
             />
-            <SearchBar q={sp.q} placeholder="VZX-000123 / ชื่อ / อีเมล / เบอร์">
+            <SearchBar q={sp.q} placeholder="VZX-000123 / @ชื่อผู้ใช้ / ชื่อ / อีเมล / เบอร์">
                 <Select
                     name="status"
                     value={sp.status}
@@ -58,7 +59,10 @@ export default async function AdminCustomers({ searchParams }: { searchParams: S
                         label: "สมาชิก",
                         cell: (r) => (
                             <span className="flex flex-col">
-                                <span className="font-medium">{r.display_name ?? "—"}</span>
+                                <span className="font-medium">
+                                    {r.display_name ?? "—"}
+                                    {r.username && <span className="ml-1.5 text-xs text-primary">@{r.username}</span>}
+                                </span>
                                 <span className="text-xs text-muted-foreground">{r.email ?? r.phone ?? "—"}</span>
                             </span>
                         ),

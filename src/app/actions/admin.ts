@@ -233,14 +233,26 @@ const customerPath = (id: string) => `/admin/customers/${id}`;
 export async function updateCustomerForm(id: string, v: V) {
     return run(async () =>
         done(
+            // แอดมินแก้ได้ทุกช่อง รวมชื่อผู้ใช้ (API profileAdminUpdate · บันทึกประวัติ source admin)
             (await adminApi.updateCustomer(id, {
+                username: v.username || null,
                 display_name: v.display_name,
+                first_name: v.first_name || null,
+                last_name: v.last_name || null,
                 email: v.email,
                 phone: v.phone || null,
+                birth_date: v.birth_date || null,
+                gender: v.gender || null,
+                line_id: v.line_id || null,
+                facebook_url: v.facebook_url || null,
             }),
             customerPath(id)),
         ),
     );
+}
+/** ลบรูปโปรไฟล์ลูกค้า (รูปไม่เหมาะสม) → DELETE /admin/customers/:id/avatar */
+export async function removeCustomerAvatar(id: string) {
+    return run(async () => done((await adminApi.removeCustomerAvatar(id), customerPath(id))));
 }
 export async function customerPasswordForm(id: string, v: V) {
     return run(async () => done((await adminApi.customerPassword(id, v.password ?? ""), customerPath(id))));

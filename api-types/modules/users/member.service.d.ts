@@ -1,10 +1,5 @@
 import { z } from 'zod';
 import { type Actor } from '../../common/guards/actor.guard';
-export declare const memberUpdate: z.ZodObject<{
-    display_name: z.ZodString;
-    email: z.ZodEmail;
-    phone: z.ZodUnion<[z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodPipe<z.ZodLiteral<"">, z.ZodTransform<null, "">>]>;
-}, z.core.$strip>;
 export declare const memberPassword: z.ZodObject<{
     password: z.ZodString;
 }, z.core.$strip>;
@@ -13,7 +8,43 @@ export declare const memberBan: z.ZodObject<{
 }, z.core.$strip>;
 /** หลังบ้าน: แก้ข้อมูล เปลี่ยนรหัสผ่าน ระงับ/ปลดระงับบัญชีสมาชิก */
 export declare const memberService: {
-    update(actor: Actor | null, id: string, input: unknown): Promise<null>;
+    /**
+     * PATCH /admin/customers/:id — แอดมินแก้ได้ทุกช่อง รวมชื่อผู้ใช้และอีเมล + บันทึกประวัติ (source admin)
+     * อีเมล: อัปเดต profiles ก่อน แล้วค่อยเปลี่ยนใน auth → trigger sync อีเมล (migration 20261230000000) เห็นค่าตรงกันจึงไม่บันทึกซ้ำ
+     */
+    update(actor: Actor | null, id: string, input: unknown): Promise<{
+        avatar_path: any;
+        birth_date: any;
+        display_name: any;
+        email: any;
+        facebook_url: any;
+        first_name: any;
+        gender: any;
+        id: any;
+        last_name: any;
+        line_id: any;
+        phone: any;
+        username: any;
+    } | {
+        id: string;
+    }>;
+    /** DELETE /admin/customers/:id/avatar — ลบรูปโปรไฟล์ที่ไม่เหมาะสม */
+    removeAvatar(actor: Actor | null, id: string): Promise<{
+        ok: boolean;
+    }>;
+    /** GET /admin/customers/:id/history — ใครแก้อะไรในบัญชีนี้ */
+    history(actor: Actor | null, id: string): Promise<{
+        id: number;
+        field: string;
+        old_value: string | null;
+        new_value: string | null;
+        source: import("./profile-history").HistorySource;
+        created_at: string;
+        actor: {
+            display_name: string | null;
+            customer_code: string;
+        } | null;
+    }[]>;
     setPassword(actor: Actor | null, id: string, input: unknown): Promise<{
         ok: boolean;
     }>;

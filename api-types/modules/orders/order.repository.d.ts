@@ -26,7 +26,7 @@ export declare const orderRepository: {
     listForUser(userId: string, page: {
         page: number;
         pageSize: number;
-    }): Promise<{
+    }, kind?: 'app' | 'game' | 'font'): Promise<{
         items: Row[];
         total: number;
     }>;

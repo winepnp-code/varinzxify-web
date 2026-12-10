@@ -1,17 +1,42 @@
 import type { ReactNode } from "react";
 
-import { AccountNav } from "@/components/features/account/account-nav";
+import { type AccountCard, AccountNav } from "@/components/features/account/account-nav";
+import { accountApi } from "@/lib/api/endpoints";
 import { canAccessBackOffice, requireActor } from "@/lib/auth";
-import { getSettings } from "@/lib/data";
-import { hiddenAccountSections } from "@/lib/features";
+import { demoMode, getSettings } from "@/lib/data";
+import { hiddenAccountSections, isOn } from "@/lib/features";
+import { avatarUrl } from "@/lib/storage-url";
 
 /** Customer Dashboard — ลูกค้าเข้าถึงเฉพาะข้อมูลของตนเอง (ตรวจที่ service + RLS) */
 export default async function AccountLayout({ children }: { children: ReactNode }) {
     const [actor, settings] = await Promise.all([requireActor("/account"), getSettings()]);
     return (
-        <div className="container-page flex flex-wrap gap-8 pb-10 pt-8">
-            <AccountNav hidden={hiddenAccountSections(settings.features)} showBackOffice={canAccessBackOffice(actor)} />
+        <div className="container-page flex flex-wrap gap-6 pb-10 pt-8 lg:flex-nowrap lg:items-start">
+            <AccountNav
+                hidden={hiddenAccountSections(settings.features)}
+                showBackOffice={canAccessBackOffice(actor)}
+                card={demoMode ? null : await profileCard(isOn(settings.features, "membership"))}
+            />
             <div className="min-w-0 flex-[999_1_560px]">{children}</div>
         </div>
     );
+}
+
+/** การ์ดโปรไฟล์ด้านบนเมนู → GET /me/profile + /memberships/current (โหลดไม่ได้ = ไม่แสดงการ์ด หน้าอื่นยังใช้ได้) */
+async function profileCard(membership: boolean): Promise<AccountCard | null> {
+    try {
+        const [p, vip] = await Promise.all([
+            accountApi.profile(),
+            membership ? accountApi.membership() : Promise.resolve(null),
+        ]);
+        return {
+            name: p.display_name || p.username || "สมาชิก",
+            username: p.username,
+            email: p.email,
+            avatar: avatarUrl(p.avatar_path),
+            tier: membership ? { label: vip ? `สมาชิก ${vip.plan.name}` : "สมาชิกทั่วไป", vip: !!vip } : null,
+        };
+    } catch {
+        return null;
+    }
 }

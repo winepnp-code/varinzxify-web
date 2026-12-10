@@ -15,10 +15,43 @@ export async function mergeGuestCart() {
     await clearCartToken();
 }
 
+/* ---------- ข้อมูลส่วนตัว (หน้า /account → API /me/... ใน varinzxify-api/src/modules/users/user.service.ts) ---------- */
+// การ์ดโปรไฟล์อยู่ใน layout ของ /account → revalidate ทั้ง layout
+const accountDone = () => {
+    revalidatePath("/account", "layout");
+    return undefined;
+};
+
 export async function updateProfile(input: unknown) {
     return run(async () => {
         await accountApi.updateProfile(input);
-        revalidatePath("/account");
+        return accountDone();
+    });
+}
+
+/** ตั้งชื่อผู้ใช้ครั้งแรก (ครั้งเดียว ตั้งแล้วเปลี่ยนเองไม่ได้) */
+export async function setUsername(username: string) {
+    return run(async () => {
+        await accountApi.setUsername(username);
+        return accountDone();
+    });
+}
+
+/** หน้าสมัคร: เช็กว่าชื่อผู้ใช้ว่างไหม (ไม่ต้องเข้าสู่ระบบ) */
+export async function checkUsername(username: string) {
+    return run(() => accountApi.usernameAvailable(username));
+}
+
+/** ขอลิงก์อัปโหลดรูปโปรไฟล์ → อัปโหลดเสร็จแล้วเรียก updateProfile({ avatar_path }) */
+export async function requestAvatarUpload(contentType: string) {
+    return run(() => accountApi.avatarUpload(contentType));
+}
+
+/** เปลี่ยนรหัสผ่านเอง (ต้องใส่รหัสเดิม) */
+export async function changePassword(input: { current_password: string; new_password: string }) {
+    return run(async () => {
+        await accountApi.changePassword(input);
+        revalidatePath("/account/settings");
         return undefined;
     });
 }

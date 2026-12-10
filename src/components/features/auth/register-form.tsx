@@ -7,18 +7,22 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
+import { checkUsername } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { SuccessState } from "@/components/ui/states";
 import { googleSignInEnabled } from "@/lib/env";
 import { getBrowserClient } from "@/lib/supabase/client";
+import { usernameRule } from "@/lib/validators/profile";
 
 import GoogleButton from "./google-button";
 import { PasswordStrength, passwordRule } from "./password-strength";
 
 const schema = z
     .object({
+        // ชื่อผู้ใช้: ตั้งครั้งเดียว (DB trigger handle_new_user บันทึกจาก metadata → migration 20261230000000_profile_v2.sql)
+        username: usernameRule,
         display_name: z.string().trim().min(1, "กรุณากรอกชื่อ").max(60),
         email: z.email("อีเมลไม่ถูกต้อง"),
         password: passwordRule,
@@ -33,12 +37,33 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
     const router = useRouter();
     const [sent, setSent] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    // ผลเช็กชื่อผู้ใช้ว่าง (เช็กตอนออกจากช่อง และก่อนส่ง) → checkUsername → GET /users/username-available
+    const [nameStatus, setNameStatus] = useState<{ ok: boolean; text: string } | null>(null);
     const {
         register,
         control,
         handleSubmit,
+        setError: setFieldError,
         formState: { errors, isSubmitting },
     } = useForm<Form>({ resolver: zodResolver(schema) });
+
+    async function usernameFree(raw: string) {
+        setNameStatus(null);
+        const parsed = usernameRule.safeParse(raw);
+        if (!parsed.success) {
+            // กรอกแล้วแต่รูปแบบผิด/คำสงวน → บอกทันทีตอนออกจากช่อง
+            if (raw.trim()) setNameStatus({ ok: false, text: parsed.error.issues[0]?.message ?? "ชื่อผู้ใช้ไม่ถูกต้อง" });
+            return false;
+        }
+        const res = await checkUsername(parsed.data);
+        if (!res.ok) return true; // เช็กไม่ได้ ปล่อยให้สมัครต่อ (trigger ในฐานข้อมูลกันชื่อซ้ำอีกชั้น)
+        setNameStatus(
+            res.data.available
+                ? { ok: true, text: `@${parsed.data} ใช้ได้` }
+                : { ok: false, text: res.data.reason ?? "ชื่อผู้ใช้นี้มีคนใช้แล้ว" },
+        );
+        return res.data.available;
+    }
     const password = useWatch({ control, name: "password", defaultValue: "" });
 
     if (sent) return <SuccessState title="ตรวจสอบอีเมลของคุณ" hint={`ส่งลิงก์ยืนยันไปที่ ${sent} แล้ว กดลิงก์เพื่อเปิดใช้งานบัญชี`} />;
@@ -62,12 +87,15 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
                 className="flex flex-col gap-4"
                 onSubmit={handleSubmit(async (data) => {
                     setError(null);
+                    if (!(await usernameFree(data.username)))
+                        return setFieldError("username", { message: "ชื่อผู้ใช้นี้มีคนใช้แล้ว เลือกชื่ออื่น" });
                     const { data: result, error: err } = await getBrowserClient().auth.signUp({
                         email: data.email,
                         password: data.password,
                         options: {
                             data: {
                                 display_name: data.display_name,
+                                username: data.username,
                                 ...(referralCode ? { referral_code: referralCode } : {}),
                             },
                             emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`,
@@ -83,6 +111,28 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
                     setSent(data.email);
                 })}
             >
+                <div className="flex flex-col gap-2">
+                    <Label htmlFor="username">ชื่อผู้ใช้</Label>
+                    <Input
+                        id="username"
+                        autoComplete="username"
+                        placeholder="a-z, 0-9, _ (4–20 ตัว)"
+                        maxLength={20}
+                        {...register("username", {
+                            onBlur: (e: React.FocusEvent<HTMLInputElement>) => void usernameFree(e.target.value),
+                            onChange: () => setNameStatus(null),
+                        })}
+                        aria-invalid={Boolean(errors.username) || nameStatus?.ok === false}
+                        aria-describedby="username-hint"
+                    />
+                    <p id="username-hint" className="text-xs text-muted-foreground">
+                        ตั้งได้ครั้งเดียว เปลี่ยนเองไม่ได้
+                        {nameStatus && (
+                            <span className={nameStatus.ok ? " text-success" : " text-destructive"}> · {nameStatus.text}</span>
+                        )}
+                    </p>
+                    <FieldError>{errors.username?.message}</FieldError>
+                </div>
                 {[
                     { id: "display_name", label: "ชื่อที่แสดง", type: "text", auto: "nickname" },
                     { id: "email", label: "อีเมล", type: "email", auto: "email" },
@@ -104,7 +154,7 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
                     </div>
                 ))}
                 <label className="flex items-start gap-3 text-sm">
-                    <input type="checkbox" {...register("accept")} className="mt-0.5 size-4 accent-[var(--primary)]" />
+                    <input type="checkbox" {...register("accept")} className="mt-0.5 size-4 accent-primary" />
                     <span>
                         ยอมรับ{" "}
                         <Link href="/terms" className="text-primary hover:underline">
