@@ -14,6 +14,7 @@ import type {
 import type { MeView, Permission } from "@/lib/validators/access";
 import type { adminService, crudService, opsService, ResourceField } from "@api/modules/admin";
 import type { emailAdminService } from "@api/modules/admin/email-admin.service";
+import type { storageService } from "@api/modules/admin/storage.service";
 import type { worklistService } from "@api/modules/admin/worklist.service";
 import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/game-delivery";
 import type { cartService } from "@api/modules/cart";
@@ -320,6 +321,8 @@ export const adminApi = {
     /** อีเมลถึงลูกค้า: ช่องทางที่ใช้ + ส่งทดสอบ (API admin/email-admin.service.ts) */
     emailStatus: () => api.get<R<typeof emailAdminService.status>>("/admin/email"),
     emailTest: (to: string) => api.post<R<typeof emailAdminService.test>>("/admin/email/test", { to }),
+    // พื้นที่เก็บข้อมูล ใช้ไป/เหลือ/เพดาน → varinzxify-api/src/modules/admin/storage.service.ts
+    storage: () => api.get<R<typeof storageService.usage>>("/admin/storage"),
     /** ตั้ง/ยกเลิกตัวแทน → ราคาตัวแทน + โควตาแอปพรีเมียม (API users/member.service.ts setReseller) */
     setReseller: (id: string, reseller: boolean) =>
         api.post<R<typeof memberService.setReseller>>(`/admin/customers/${seg(id)}/reseller`, { reseller }),

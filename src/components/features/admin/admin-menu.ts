@@ -187,6 +187,8 @@ export const ADMIN_MENU: {
                 label: "ตั้งค่าระบบ",
                 permission: "settings.manage",
             },
+            // ใช้ไป/เหลือ/เพดานพื้นที่ (app/admin/storage/page.tsx)
+            { href: "/admin/storage", icon: "cloud", label: "พื้นที่เก็บข้อมูล", permission: "settings.manage" },
         ],
     },
 ];

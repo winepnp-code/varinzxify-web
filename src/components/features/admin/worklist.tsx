@@ -22,6 +22,7 @@ const ACCENT: Record<WorkSection["key"], string> = {
     low_stock: "bg-pastel-peach",
     stuck_stock: "bg-pastel-lavender",
     best_sellers: "bg-pastel-mint",
+    storage: "bg-pastel-peach",
 };
 
 const ago = (iso: string | null) => {

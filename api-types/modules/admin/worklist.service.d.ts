@@ -22,7 +22,7 @@ export interface WorkSection {
     total: number;
     items: WorkItem[];
 }
-export type WorkSectionKey = 'approvals' | 'to_deliver' | 'made_to_order' | 'preorder' | 'low_stock' | 'stuck_stock' | 'best_sellers';
+export type WorkSectionKey = 'approvals' | 'to_deliver' | 'made_to_order' | 'preorder' | 'low_stock' | 'stuck_stock' | 'best_sellers' | 'storage';
 export interface WorkCounts {
     slips: number;
     topups: number;

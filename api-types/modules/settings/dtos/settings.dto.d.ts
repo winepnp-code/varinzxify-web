@@ -483,6 +483,7 @@ export declare const settingSchemas: {
         on_report: z.ZodDefault<z.ZodBoolean>;
         on_tax_request: z.ZodDefault<z.ZodBoolean>;
         on_topup: z.ZodDefault<z.ZodBoolean>;
+        on_storage: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
 };
 export declare const sectionsUpdate: z.ZodArray<z.ZodObject<{

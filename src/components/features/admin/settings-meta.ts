@@ -218,6 +218,7 @@ export const SETTING_META: Record<
             on_report: "รายงานประจำวัน/สัปดาห์",
             on_tax_request: "คำขอใบกำกับภาษีใหม่ / แก้แล้วรอตรวจ",
             on_topup: "สลิปเติมเงินรอตรวจ + เงินเข้ากระเป๋า",
+            on_storage: "พื้นที่เก็บข้อมูลใกล้เต็ม (≥ 80%)",
         },
     },
     star_rules: {
