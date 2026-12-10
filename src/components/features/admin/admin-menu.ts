@@ -11,7 +11,16 @@ export const ADMIN_MENU: {
 }[] = [
     {
         group: "ภาพรวม",
-        items: [{ href: "/admin", icon: "layout-dashboard", label: "Dashboard", permission: "reports.read" }],
+        items: [
+            // ป้ายตัวเลข = คำขอใบกำกับภาษีรอตรวจ (ตรวจได้ในหน้า Dashboard · ทุกสถานะที่ /admin/tax-requests)
+            {
+                href: "/admin",
+                icon: "layout-dashboard",
+                label: "Dashboard",
+                permission: "reports.read",
+                count: ["tax_requests"],
+            },
+        ],
     },
     {
         group: "ร้านค้า",
@@ -79,14 +88,6 @@ export const ADMIN_MENU: {
                 label: "เติมเงินกระเป๋า",
                 permission: "payments.manage",
                 count: ["topups"],
-            },
-            {
-                // คำขอใบกำกับภาษีจากยอดเติมเงิน ≥ 1,000 บาท (app/admin/tax-requests)
-                href: "/admin/tax-requests",
-                icon: "receipt",
-                label: "คำขอใบกำกับภาษี",
-                permission: "payments.manage",
-                count: ["tax_requests"],
             },
         ],
     },

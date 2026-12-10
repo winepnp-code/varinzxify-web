@@ -1,24 +1,31 @@
 import { ORDER_STATUS } from "@/components/features/account/order-list";
 import AutoRefresh from "@/components/features/admin/auto-refresh";
 import SalesChart from "@/components/features/admin/sales-chart";
+import TaxRequestCard from "@/components/features/admin/tax-request-card";
 import { Worklist, WorkSummary } from "@/components/features/admin/worklist";
 import { EmptyState } from "@/components/ui/states";
-import { adminApi } from "@/lib/api/endpoints";
+import { adminApi, taxApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 import { demoMode } from "@/lib/data";
 import { formatTHB } from "@/lib/validators";
 
-/** Dashboard: งานค้างทุกเรื่อง (กดไปจัดการได้ทันที จัดการเสร็จแล้วหายเอง) + ภาพรวมยอดขาย */
+/**
+ * Dashboard: งานค้างทุกเรื่อง (กดไปจัดการได้ทันที จัดการเสร็จแล้วหายเอง) + คำขอใบกำกับภาษีรอตรวจ + ภาพรวมยอดขาย
+ *   ใบกำกับภาษี: ตรวจได้ในหน้านี้เลย (การ์ด tax-request-card.tsx) · ทุกสถานะ/ประวัติที่ /admin/tax-requests
+ */
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
     const actor = await requireStaff();
     const { denied } = await searchParams;
     if (demoMode) return <EmptyState title="โหมดตัวอย่าง" hint="ตั้งค่า Supabase เพื่อดูข้อมูลจริง" />;
     const reports = actor.permissions.has("reports.read");
-    const [sections, stats, series, recent] = await Promise.all([
+    const TAX_SHOW = 4; // แสดงการ์ดรอตรวจบน Dashboard สูงสุดกี่ใบ
+    const [sections, stats, series, recent, tax] = await Promise.all([
         adminApi.worklist(),
         reports ? adminApi.dashboard() : Promise.resolve(null),
         reports ? adminApi.salesSeries(14) : Promise.resolve(null),
         actor.permissions.has("orders.manage") ? adminApi.orders({ pageSize: 6 }) : Promise.resolve({ items: [] }),
+        // คำขอใบกำกับภาษีรอตรวจ → API GET /admin/tax/requests?status=pending (สิทธิ์ payments.manage)
+        actor.permissions.has("payments.manage") ? taxApi.queue("pending") : Promise.resolve(null),
     ]);
     const cards = stats && [
         { label: "ยอดขายวันนี้", value: formatTHB(stats.sales_satang) },
@@ -51,6 +58,34 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
                 </>
             ) : (
                 <EmptyState title="ยินดีต้อนรับสู่หลังบ้าน" hint="เลือกเมนูด้านซ้ายที่บัญชีของคุณมีสิทธิ์ใช้งาน" />
+            )}
+
+            {tax && tax.items.length > 0 && (
+                <section aria-labelledby="tax-requests" className="flex flex-col gap-3">
+                    <div className="flex flex-wrap items-end justify-between gap-2">
+                        <div>
+                            <h2 id="tax-requests" className="text-xl">
+                                คำขอใบกำกับภาษี <span className="text-primary">({tax.items.length} รอตรวจ)</span>
+                            </h2>
+                            <p className="text-sm text-muted-foreground">
+                                ตรวจชื่อ เลขผู้เสียภาษี และที่อยู่ แล้วกดอนุมัติได้เลย — อนุมัติแล้วออกเลขที่จริงทันที
+                            </p>
+                        </div>
+                        <a href="/admin/tax-requests?status=approved" className="text-sm text-primary hover:underline">
+                            ดูทั้งหมด / ประวัติ →
+                        </a>
+                    </div>
+                    <ul className="grid gap-4 lg:grid-cols-2">
+                        {tax.items.slice(0, TAX_SHOW).map((r) => (
+                            <TaxRequestCard key={r.id} r={r} itemNames={tax.item_names} />
+                        ))}
+                    </ul>
+                    {tax.items.length > TAX_SHOW && (
+                        <a href="/admin/tax-requests?status=pending" className="self-start text-sm text-primary hover:underline">
+                            ดูอีก {tax.items.length - TAX_SHOW} รายการที่รอตรวจ →
+                        </a>
+                    )}
+                </section>
             )}
 
             {cards && (

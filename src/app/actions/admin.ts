@@ -274,6 +274,7 @@ export async function reviewTaxRequest(
     return run(async () => {
         const r = await taxApi.review(id, input);
         revalidatePath("/admin/tax-requests");
+        revalidatePath("/admin");
         return r;
     });
 }
@@ -282,6 +283,7 @@ export async function voidTaxInvoice(id: string, reason: string) {
     return run(async () => {
         const r = await taxApi.void(id, reason);
         revalidatePath("/admin/tax-requests");
+        revalidatePath("/admin");
         return r;
     });
 }
