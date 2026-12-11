@@ -148,6 +148,8 @@ export const taxApi = {
     profiles: () => api.get<R<typeof taxService.profiles>>("/tax/profiles"),
     deleteProfile: (id: string) => api.delete(`/tax/profiles/${seg(id)}`),
     invoice: (id: string) => api.get<R<typeof taxService.invoice>>(`/tax/invoices/${seg(id)}`),
+    /** ลิงก์ดาวน์โหลด PDF ต้นฉบับ อายุ 5 นาที ← app/(main)/account/tax-invoices/[id]/pdf/route.ts */
+    invoicePdf: (id: string) => api.get<R<typeof taxService.pdf>>(`/tax/invoices/${seg(id)}/pdf`),
     /* หลังบ้าน (payments.manage) */
     queue: (status: string) => api.get<R<typeof taxService.queue>>("/admin/tax/requests", { status }),
     review: (id: string, input: { decision: "approve" | "changes" | "reject"; item?: string; note?: string }) =>

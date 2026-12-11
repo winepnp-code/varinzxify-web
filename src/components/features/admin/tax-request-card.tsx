@@ -71,7 +71,12 @@ export default function TaxRequestCard({ r, itemNames }: { r: TaxQueueItem; item
                     <Link href={`/account/tax-invoices/${r.invoice_id}`} className="text-sm text-primary hover:underline">
                         ดูเอกสาร
                     </Link>
-                    {r.status === "approved" && <ResendTaxInvoice id={r.id} />}
+                    {/* PDF ต้นฉบับตัวเดียวกับที่แนบอีเมล (app/(main)/account/tax-invoices/[id]/pdf/route.ts) */}
+                    <a href={`/account/tax-invoices/${r.invoice_id}/pdf`} className="text-sm text-primary hover:underline">
+                        ดาวน์โหลด PDF
+                    </a>
+                    {/* ส่งซ้ำได้ทั้งตอนยังไม่ส่ง และส่งแล้ว (ลูกค้าขอใหม่) · API นับจำนวนครั้งที่ลองใหม่ให้ */}
+                    {["approved", "emailed"].includes(r.status) && <ResendTaxInvoice id={r.id} />}
                 </div>
             )}
             {r.invoice_id && ["approved", "generating", "emailed"].includes(r.status) && (

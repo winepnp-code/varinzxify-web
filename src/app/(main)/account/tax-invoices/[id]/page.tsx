@@ -1,8 +1,10 @@
+import { FileDown } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { PrintButton } from "@/components/features/account/print-button";
+import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { taxApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
@@ -15,10 +17,10 @@ const money = (satang: number) =>
     (satang / 100).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /**
- * เอกสารใบเสร็จรับเงิน/ใบกำกับภาษี (ฉบับที่ออกแล้ว) — แสดงบนเว็บ + พิมพ์/บันทึกเป็น PDF (A4)
+ * เอกสารใบเสร็จรับเงิน/ใบกำกับภาษี (ฉบับที่ออกแล้ว) — แสดงบนเว็บ + ดาวน์โหลด PDF ต้นฉบับ + พิมพ์ (A4)
  *   ข้อมูล: API GET /tax/invoices/:id (เจ้าของหรือทีมการเงินเท่านั้น คนอื่นได้ 404)
+ *   PDF ต้นฉบับ: ไฟล์เดียวกับที่แนบอีเมล สร้างฝั่ง API (modules/invoices/tax-pdf.ts) ← ลิงก์ ./pdf/route.ts
  *   ตอนพิมพ์ซ่อนทุกอย่างยกเว้น #tax-doc (CSS ด้านล่าง)
- *   ในอนาคต: สร้าง PDF ฝั่งเซิร์ฟเวอร์แนบอีเมล (docs/ROADMAP.md ระยะที่ 2)
  */
 export default async function TaxInvoiceDocument({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -50,8 +52,15 @@ export default async function TaxInvoiceDocument({ params }: { params: Promise<{
                 <Link href="/account/tax-invoices" className="text-sm text-primary hover:underline">
                     กลับรายการคำขอ
                 </Link>
-                <span className="ms-auto">
-                    <PrintButton />
+                <span className="ms-auto flex flex-wrap gap-2">
+                    {/* ไฟล์ PDF ต้นฉบับจากระบบ (ตัวเดียวกับที่แนบอีเมล) */}
+                    <Button asChild>
+                        <a href={`/account/tax-invoices/${encodeURIComponent(id)}/pdf`}>
+                            <FileDown aria-hidden="true" />
+                            ดาวน์โหลด PDF ต้นฉบับ
+                        </a>
+                    </Button>
+                    <PrintButton label="พิมพ์" variant="soft" />
                 </span>
             </div>
 

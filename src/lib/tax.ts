@@ -34,10 +34,9 @@ export const hasDocument = (status: string) => ["approved", "generating", "email
 const DIGITS = ["ศูนย์", "หนึ่ง", "สอง", "สาม", "สี่", "ห้า", "หก", "เจ็ด", "แปด", "เก้า"];
 const PLACES = ["", "สิบ", "ร้อย", "พัน", "หมื่น", "แสน"];
 
-/** อ่านจำนวนเต็มเป็นภาษาไทย (รองรับหลักล้านซ้อน เช่น 1,000,000,000) */
-function readInt(n: number): string {
+/** อ่านเลขไม่เกิน 6 หลัก · tail = ส่วนท้ายของเลขที่ยาวกว่า (1 ตัวท้ายอ่าน "เอ็ด" เช่น 1,000,001) */
+function readGroup(n: number, tail: boolean): string {
     if (n === 0) return "";
-    if (n >= 1_000_000) return readInt(Math.floor(n / 1_000_000)) + "ล้าน" + readInt(n % 1_000_000);
     let out = "";
     const s = String(n);
     for (let i = 0; i < s.length; i++) {
@@ -46,10 +45,16 @@ function readInt(n: number): string {
         if (d === 0) continue;
         if (place === 1 && d === 1) out += "สิบ";
         else if (place === 1 && d === 2) out += "ยี่สิบ";
-        else if (place === 0 && d === 1 && s.length > 1) out += "เอ็ด";
+        else if (place === 0 && d === 1 && (s.length > 1 || tail)) out += "เอ็ด";
         else out += (DIGITS[d] ?? "") + (PLACES[place] ?? "");
     }
     return out;
+}
+
+/** อ่านจำนวนเต็มเป็นภาษาไทย (รองรับหลักล้านซ้อน เช่น 1,000,000,000) · ชุดเดียวกับ API modules/invoices/tax-pdf.ts */
+function readInt(n: number): string {
+    if (n >= 1_000_000) return readInt(Math.floor(n / 1_000_000)) + "ล้าน" + readGroup(n % 1_000_000, true);
+    return readGroup(n, false);
 }
 
 /** จำนวนเงินเป็นตัวอักษร เช่น 100000 สตางค์ → "หนึ่งพันบาทถ้วน" (ใช้ในใบกำกับภาษี) */

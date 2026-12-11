@@ -81,6 +81,13 @@ export declare const jobs: {
         issues: string[];
         alerted: boolean;
     }>;
+    /** ใบกำกับภาษี: สร้าง PDF + ส่งอีเมลแนบไฟล์ที่ยังค้าง (ลองสูงสุด 3 ครั้ง) — ทุก 5 นาที (invoices/tax-document.ts) */
+    readonly 'tax-invoice-pdf': () => Promise<{
+        reset: number;
+        emailed: number;
+        pdf_only: number;
+        failed: number;
+    }>;
 };
 export type JobName = keyof typeof jobs;
 export declare function runJob(name: string): Promise<{
@@ -104,6 +111,11 @@ export declare function runJob(name: string): Promise<{
     disabled: number;
     enabled: number;
     errors: number;
+} | {
+    reset: number;
+    emailed: number;
+    pdf_only: number;
+    failed: number;
 } | {
     reminded: number;
 } | {

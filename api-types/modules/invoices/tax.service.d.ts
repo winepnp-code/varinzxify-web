@@ -94,6 +94,12 @@ export declare const taxService: {
     invoice(actor: Actor | null, id: string): Promise<import(".").TaxInvoice & {
         user_id?: string;
     }>;
+    /** ลิงก์ดาวน์โหลด PDF ต้นฉบับ (signed URL อายุ 5 นาที) — เจ้าของหรือทีมงานสิทธิ์การเงิน · ใบที่ยกเลิกแล้ว = ไม่พบ */
+    pdf(actor: Actor | null, id: string): Promise<{
+        url: string;
+        filename: string;
+        expires_in: number;
+    }>;
     profiles(actor: Actor | null): Promise<({
         buyer_type: "company" | "person";
         buyer_name: string;
@@ -166,7 +172,7 @@ export declare const taxService: {
         invoice_no: string;
         emailed: boolean;
     }>;
-    /** ส่งอีเมลใบกำกับซ้ำ (เช่น ตอนอนุมัติยังไม่ได้ตั้งค่าอีเมล) */
+    /** ส่งอีเมลใบกำกับซ้ำพร้อมแนบ PDF (เช่น ตอนอนุมัติยังไม่ได้ตั้งค่าอีเมล / ลองอัตโนมัติครบ 3 ครั้งแล้ว) → นับครั้งใหม่ */
     resend(actor: Actor | null, id: string): Promise<{
         ok: boolean;
     }>;

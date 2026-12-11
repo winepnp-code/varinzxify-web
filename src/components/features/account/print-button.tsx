@@ -1,14 +1,14 @@
 "use client";
 
-import { Download } from "lucide-react";
+import { Printer } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-/** ปุ่มบันทึกเอกสารเป็น PDF ผ่านหน้าต่างพิมพ์ของเบราว์เซอร์ (เลือก "บันทึกเป็น PDF") — ใช้ในหน้า /account/tax-invoices/[id] */
-export function PrintButton({ label = "ดาวน์โหลด PDF" }: { label?: string }) {
+/** ปุ่มพิมพ์เอกสารผ่านหน้าต่างพิมพ์ของเบราว์เซอร์ — ใช้ในหน้า /account/tax-invoices/[id] (PDF ต้นฉบับใช้ปุ่มดาวน์โหลดแยก) */
+export function PrintButton({ label = "พิมพ์", variant = "default" }: { label?: string; variant?: "default" | "soft" }) {
     return (
-        <Button type="button" onClick={() => window.print()}>
-            <Download aria-hidden="true" />
+        <Button type="button" variant={variant} onClick={() => window.print()}>
+            <Printer aria-hidden="true" />
             {label}
         </Button>
     );
