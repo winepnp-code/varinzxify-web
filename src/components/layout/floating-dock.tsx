@@ -23,8 +23,6 @@ import { cn } from "@/lib/utils";
 const HIDDEN_KEY = "vzx-floating-hidden";
 const EVENT = "vzx-floating";
 const DESKTOP = "(min-width: 1024px)"; // ตรงกับ breakpoint lg ของ Tailwind (แถบเมนูล่างซ่อนที่ lg)
-// จอแคบมาก (เช่น หน้าต่างเบราว์เซอร์ที่ย่อเล็ก / แผงข้างใน VS Code) → ซ้าย-ขวาชนกัน → รวมเป็นคอลัมน์เดียวฝั่งขวา
-const NARROW = "(max-width: 359px)";
 
 // ลูกค้าซ่อนปุ่มลอยไว้ไหม (แจ้งทุกจุดในหน้าเดียวกันด้วย event · ข้ามแท็บด้วย storage)
 const subscribeHidden = (cb: () => void) => {
@@ -52,14 +50,13 @@ function setHidden(hidden: boolean) {
     window.dispatchEvent(new Event(EVENT));
 }
 
-// ขนาดจอตอนนี้: "desktop" / "mobile" / "narrow" (มือถือจอแคบมาก) · ฝั่งเซิร์ฟเวอร์ = null (ยังไม่รู้ → ยังไม่แสดงปุ่ม กันกะพริบผิดอุปกรณ์)
+// ขนาดจอตอนนี้: "desktop" / "mobile" · ฝั่งเซิร์ฟเวอร์ = null (ยังไม่รู้ → ยังไม่แสดงปุ่ม กันกะพริบผิดอุปกรณ์)
 const subscribeScreen = (cb: () => void) => {
-    const queries = [window.matchMedia(DESKTOP), window.matchMedia(NARROW)];
-    queries.forEach((mq) => mq.addEventListener("change", cb));
-    return () => queries.forEach((mq) => mq.removeEventListener("change", cb));
+    const mq = window.matchMedia(DESKTOP);
+    mq.addEventListener("change", cb);
+    return () => mq.removeEventListener("change", cb);
 };
-const readScreen = () =>
-    window.matchMedia(DESKTOP).matches ? "desktop" : window.matchMedia(NARROW).matches ? "narrow" : "mobile";
+const readScreen = () => (window.matchMedia(DESKTOP).matches ? "desktop" : "mobile");
 
 export default function FloatingDock({
     left,
@@ -76,16 +73,12 @@ export default function FloatingDock({
     const ui = useUi();
     const screen = useSyncExternalStore(subscribeScreen, readScreen, () => null);
     const hiddenByCustomer = useSyncExternalStore(subscribeHidden, readHidden, () => false);
-    let leftItems = left.filter(Boolean);
-    let rightItems = right.filter(Boolean);
-    // จอแคบมาก: ย้ายปุ่มฝั่งซ้ายมาต่อด้านบนของฝั่งขวา (คอลัมน์เดียว ไม่ชนกัน)
-    if (screen === "narrow") {
-        rightItems = [...leftItems, ...rightItems];
-        leftItems = [];
-    }
+    // ซ้าย = เอฟเฟค/เพลง · ขวา = ติดต่อ (แยกฝั่งชัดเจนทุกขนาดจอ ไม่ย้ายข้าม)
+    const leftItems = left.filter(Boolean);
+    const rightItems = right.filter(Boolean);
 
     if (!screen || leftItems.length + rightItems.length === 0) return null;
-    const allowed = screen === "desktop" ? ui.floating_desktop !== false : ui.floating_mobile !== false; // narrow = มือถือ
+    const allowed = screen === "desktop" ? ui.floating_desktop !== false : ui.floating_mobile !== false;
     if (!allowed) return null;
     // แอดมินปิดสิทธิ์ซ่อน → แสดงเสมอ (ค่าเก่าที่ลูกค้าเคยซ่อนไว้ไม่มีผล)
     const canHide = ui.floating_hide !== false;
@@ -132,7 +125,10 @@ export default function FloatingDock({
                 <div
                     role="group"
                     aria-label="ปุ่มลอยซ้าย"
-                    className={cn(column, "left-[max(1rem,env(safe-area-inset-left))] items-start")}
+                    className={cn(
+                        column, // จอแคบกว่า 360px ชิดขอบเข้าไปอีก (0.5rem) ให้ 2 ฝั่งห่างกัน
+                        "left-[max(0.5rem,env(safe-area-inset-left))] items-start min-[360px]:left-[max(1rem,env(safe-area-inset-left))]",
+                    )}
                 >
                     {!hidden && leftItems}
                     {toggleSide === "left" && toggle}
@@ -142,7 +138,10 @@ export default function FloatingDock({
                 <div
                     role="group"
                     aria-label="ปุ่มลอยขวา"
-                    className={cn(column, "right-[max(1rem,env(safe-area-inset-right))] items-end")}
+                    className={cn(
+                        column,
+                        "right-[max(0.5rem,env(safe-area-inset-right))] items-end min-[360px]:right-[max(1rem,env(safe-area-inset-right))]",
+                    )}
                 >
                     {!hidden && rightItems}
                     {toggle}

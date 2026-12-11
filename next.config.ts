@@ -29,6 +29,8 @@ const csp = [
 const config: NextConfig = {
     reactStrictMode: true,
     poweredByHeader: false,
+    // ปิดปุ่ม "N" ของ Next.js (ขึ้นเฉพาะตอน npm run dev) ที่ทับปุ่มลอยของร้าน · error ยังเด้งขึ้นจอตามปกติ
+    devIndicators: false,
     images: {
         formats: ["image/avif", "image/webp"],
         minimumCacheTTL: 86_400,
