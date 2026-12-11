@@ -38,7 +38,7 @@ const groups = [
                 hint: "ตั้งหัวข้อ รูป และปลายทาง เช่น /promotions",
                 permission: "content.manage",
             },
-            setting("home_text", "ข้อความหน้าแรก", "ตั้งข้อความสำรองเมื่อแบนเนอร์หลักไม่มีข้อความ"),
+            setting("home_text", "แบบแบนเนอร์หลัก", "เลือกแบบสไลด์เห็นภาพข้างๆ / เต็มกว้าง / คลาสสิก"),
             {
                 href: "/admin/sections",
                 label: "จัดส่วนต่าง ๆ บนหน้าแรก",

@@ -150,7 +150,11 @@ export const SETTING_META: Record<
             flash_sale: "Flash Sale",
         },
     },
-    home_text: { title: "ข้อความหน้าแรก", fields: { hero_title: "หัวข้อหลัก", hero_subtitle: "ข้อความรอง" } },
+    home_text: {
+        title: "แบนเนอร์หลัก & ข้อความหน้าแรก",
+        hint: "เลือกแบบแบนเนอร์ (คลาสสิก / สไลด์เห็นภาพข้างๆ / เต็มกว้าง) พร้อมพรีวิว",
+        fields: { hero_title: "หัวข้อหลัก", hero_subtitle: "ข้อความรอง" },
+    },
     legal: {
         title: "ข้อกำหนดและนโยบาย",
         fields: { terms_md: "ข้อกำหนดการใช้งาน (Markdown)", privacy_md: "นโยบายความเป็นส่วนตัว (Markdown)" },

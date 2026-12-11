@@ -12,6 +12,8 @@ export declare const EFFECTS: readonly ['snow', 'christmas_tree', 'sakura', 'hea
 /** ตำแหน่ง toast และระดับการเคลื่อนไหว (ใช้ใน setting key "ui") */
 export declare const TOAST_POSITIONS: readonly ['top', 'bottom', 'top-right', 'bottom-right'];
 export declare const MOTION_LEVELS: readonly ['full', 'calm', 'off'];
+/** แบบแบนเนอร์หลักหน้าแรก (setting "home_text".hero_style) */
+export declare const HERO_STYLES: readonly ['classic', 'carousel', 'fullwidth'];
 export declare const BUTTON_EFFECTS: readonly ['classic', 'lift', 'shine', 'press', 'trace', 'icon', 'tint', 'pulse'];
 export declare const CHECK_EFFECTS: readonly ['native', 'rounded', 'outline', 'bounce'];
 export declare const MENU_ICONS: readonly ['classic', 'cross', 'offset', 'compact'];
@@ -478,6 +480,14 @@ export declare const settingSchemas: {
     readonly home_text: z.ZodObject<{
         hero_title: z.ZodString;
         hero_subtitle: z.ZodString;
+        hero_style: z.ZodDefault<z.ZodEnum<{
+            carousel: "carousel";
+            classic: "classic";
+            fullwidth: "fullwidth";
+        }>>;
+        hero_autoplay: z.ZodDefault<z.ZodBoolean>;
+        hero_interval: z.ZodDefault<z.ZodNumber>;
+        hero_caption: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly slip_verify: z.ZodObject<{
         provider: z.ZodEnum<{

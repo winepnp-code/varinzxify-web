@@ -10,9 +10,11 @@ import { Reveal } from "@/components/ui/reveal";
 import { getCategories, getContent, getHomeShelves, getReviews, getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
 import { cn } from "@/lib/utils";
+import { heroLook } from "@/lib/hero-style";
 import { formatTHB } from "@/lib/validators";
 
 import BannerArtwork from "./banner-artwork";
+import HeroCarousel from "./hero-carousel";
 import SectionHeading from "./section-heading";
 
 /* ทุก Section เป็น component ของตัวเอง — ลำดับ/เปิดปิดมาจาก site_sections (ดู registry.tsx) */
@@ -37,10 +39,26 @@ export async function AnnouncementSection() {
     );
 }
 
-/** 03 Hero Banner */
+/** 03 Hero Banner — แบบที่แอดมินเลือก (lib/hero-style.ts): classic = ด้านล่างนี้ · carousel/fullwidth = hero-carousel.tsx */
 export async function HeroSection() {
     const [{ banners }, settings] = await Promise.all([getContent(), getSettings()]);
-    const hero = banners.find((b) => b.placement === "hero");
+    const heroes = banners.filter((b) => b.placement === "hero");
+    const hero = heroes[0];
+    const look = heroLook(settings.home_text);
+    // แบบสไลด์: ต้องมีแบนเนอร์ hero อย่างน้อย 1 อัน (ไม่มีเลย = กลับไปแบบคลาสสิกที่ใช้ข้อความสำรอง)
+    if (look.style !== "classic" && heroes.length > 0)
+        return (
+            <div className={look.style === "carousel" ? "mx-auto max-w-[1600px] pt-6 sm:pt-10" : "container-page pt-6 sm:pt-10"}>
+                <h1 className="sr-only">{hero?.title ?? settings.home_text.hero_title}</h1>
+                <HeroCarousel
+                    slides={heroes}
+                    variant={look.style}
+                    autoplay={look.autoplay}
+                    interval={look.interval}
+                    caption={look.caption}
+                />
+            </div>
+        );
     return (
         <section className="container-page pt-6 sm:pt-10" aria-labelledby="hero-title">
             <div className="relative overflow-hidden rounded-[2rem] bg-pastel-pink px-6 py-12 sm:px-12 sm:py-20">

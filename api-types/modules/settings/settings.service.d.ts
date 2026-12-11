@@ -217,6 +217,10 @@ export declare const settingsService: {
     } | {
         hero_title: string;
         hero_subtitle: string;
+        hero_style: "carousel" | "classic" | "fullwidth";
+        hero_autoplay: boolean;
+        hero_interval: number;
+        hero_caption: boolean;
     } | {
         provider: "none" | "rdcw" | "slipok";
         auto_approve: boolean;

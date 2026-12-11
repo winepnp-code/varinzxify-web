@@ -6,7 +6,7 @@ import { requireStaff } from "@/lib/auth";
 export const metadata = { title: "เนื้อหาเว็บไซต์" };
 const LINKS = [
     { href: "/admin/r/faqs", title: "คำถามที่พบบ่อย (FAQ)", hint: "เพิ่ม/แก้/เรียงลำดับคำถาม" },
-    { href: "/admin/settings/home_text", title: "ข้อความหน้าแรก", hint: "หัวข้อ Hero และข้อความรอง" },
+    { href: "/admin/settings/home_text", title: "แบบแบนเนอร์หลัก", hint: "เลือกแบบสไลด์/คลาสสิก + ข้อความหน้าแรก" },
     { href: "/admin/settings/legal", title: "ข้อกำหนดและนโยบายความเป็นส่วนตัว", hint: "เขียนด้วย Markdown" },
     { href: "/admin/sections", title: "Section หน้าแรก", hint: "เปิด/ปิดและลากเรียงลำดับ" },
     { href: "/admin/r/banners", title: "แบนเนอร์", hint: "Hero และ Promotional Banner" },

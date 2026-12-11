@@ -4,6 +4,7 @@ import ChannelsEditor from "@/components/features/admin/channels-editor";
 import ContactEditor from "@/components/features/admin/contact-editor";
 import EffectsEditor from "@/components/features/admin/effects-editor";
 import FeaturesEditor from "@/components/features/admin/features-editor";
+import HeroBannerEditor from "@/components/features/admin/hero-banner-editor";
 import MusicEditor from "@/components/features/admin/music-editor";
 import PaymentInfoEditor from "@/components/features/admin/payment-info-editor";
 import SettingForm from "@/components/features/admin/setting-form";
@@ -48,6 +49,9 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
         ) : key === "music" ? (
             // เพลงประจำร้าน: ไฟล์เสียง (เครื่องดนตรี 6 แบบ) หรือ YouTube + พรีวิวกดเล่นได้ (components/features/admin/music-editor.tsx)
             <MusicEditor value={value as never} />
+        ) : key === "home_text" ? (
+            // แบนเนอร์หลัก: เลือกแบบ (คลาสสิก/สไลด์เห็นภาพข้างๆ/เต็มกว้าง) + พรีวิว (components/features/admin/hero-banner-editor.tsx)
+            await heroEditor(value)
         ) : key === "ui" ? (
             // หน้าตา & การเคลื่อนไหว: ตัวโหลด, toast, overlay (components/features/admin/ui-editor.tsx)
             <UiEditor value={value} />
@@ -57,7 +61,7 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
     return (
         <div
             className={
-                key === "store" || key === "theme" || key === "ui" || key === "music"
+                key === "store" || key === "theme" || key === "ui" || key === "music" || key === "home_text"
                     ? "max-w-6xl"
                     : key === "contact" ||
                         key === "effects" ||
@@ -91,6 +95,18 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
                 </>
             )}
         </div>
+    );
+}
+
+/** หน้าแบนเนอร์หลัก: ส่งแบนเนอร์ hero ที่เปิดอยู่ไปพรีวิว + บอกว่าส่วน hero เปิดอยู่ไหม */
+async function heroEditor(value: Record<string, unknown>) {
+    const [{ banners }, sections] = await Promise.all([getContent(), getSections()]);
+    return (
+        <HeroBannerEditor
+            value={value}
+            slides={banners.filter((b) => b.placement === "hero")}
+            sectionOn={sections.some((s) => s.key === "hero" && s.enabled)}
+        />
     );
 }
 
