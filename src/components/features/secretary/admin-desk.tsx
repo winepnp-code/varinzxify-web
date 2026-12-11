@@ -107,8 +107,9 @@ export default function SecretaryDesk({
         });
     }
 
-    function previewFinancial() {
-        if (!window.confirm("ยืนยันเปิดตัวอย่างยอดขายและกำไรในหน้านี้หรือไม่")) return;
+    // ถามยืนยันด้วย confirm ของชุด UI (กฎ client/CLAUDE.md ห้ามใช้ window.confirm)
+    async function previewFinancial() {
+        if (!(await confirm({ title: "เปิดตัวอย่างยอดขายและกำไรในหน้านี้?", confirmText: "เปิดดู" }))) return;
         run(async () => {
             setError("");
             const result = await readSecretaryFinancial();
