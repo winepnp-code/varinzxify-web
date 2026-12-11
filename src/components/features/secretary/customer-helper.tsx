@@ -23,6 +23,7 @@ export default async function CustomerSecretary({ page }: { page: "/support" | "
                     name={config.name}
                     canAskAi={config.ai}
                     external={config.external}
+                    dailyLimit={config.user_daily_limit}
                     supportHref={
                         isOn(settings.features, "support")
                             ? page === "/support"

@@ -5,6 +5,11 @@ export interface SecretarySettings {
     provider: Provider;
     customer_enabled: boolean;
     customer_ai: boolean;
+    /** เพดานใช้ AI ต่อบัญชี/ต่อร้าน ต่อวัน (API secretary-quota.ts) */
+    user_daily_limit: number;
+    store_daily_limit: number;
+    /** ร้านยืนยันแล้วว่า Gemini อาจมีค่าใช้จ่าย (ต้องเป็น true ก่อนเลือก Gemini) */
+    paid_confirmed: boolean;
 }
 
 export interface SecretaryAdmin {
@@ -13,6 +18,8 @@ export interface SecretaryAdmin {
     canConfigure: boolean;
     geminiModel?: string | null;
     canReadFinancial: boolean;
+    /** ยอดใช้ AI วันนี้: ของบัญชีนี้ และทั้งร้าน */
+    usage: { mine: number; user_limit: number; store: number; store_limit: number };
 }
 
 export interface SecretaryCustomer {
@@ -20,6 +27,7 @@ export interface SecretaryCustomer {
     enabled: boolean;
     ai: boolean;
     external: boolean;
+    user_daily_limit: number;
 }
 
 export interface SecretaryReply {
@@ -27,6 +35,10 @@ export interface SecretaryReply {
     sources: string[];
     mode: "guide" | "ai" | "work";
     unavailable?: boolean;
+    /** ครบโควตาวันนี้ → ตอบจากคู่มือ: user = บัญชีนี้ครบ, store = ทั้งร้านครบ */
+    quota?: "user" | "store";
+    /** จำนวนครั้งที่ใช้ AI ได้อีกวันนี้ (มีเมื่อขอใช้ AI) */
+    remaining?: number;
 }
 
 export interface SecretaryMessage {

@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { readSecretaryFinancial, readSecretaryWork, saveSecretary, testSecretaryGemini } from "@/app/actions/secretary";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { confirm } from "@/components/ui/overlay";
 import { type Provider, PROVIDER_LABEL, type SecretaryAdmin, type SecretaryFinancial } from "@/lib/secretary";
 import { formatTHB } from "@/lib/validators";
 import { AdminPreview } from "@/components/features/admin/admin-preview";
@@ -41,6 +42,16 @@ export default function SecretaryDesk({
     const [geminiPending, runGeminiTest] = useTransition();
     const [geminiTest, setGeminiTest] = useState<{ ok: boolean; message: string }>();
     const accessibleLinks = new Set(groups.flatMap((group) => group.items.map((item) => item.href)));
+    const usage = initial.usage;
+
+    // Gemini เป็นบริการภายนอกที่อาจคิดเงินเมื่อเกิน Free tier → ถามยืนยันครั้งแรก (API ตอบ 422 paid_confirm_required ถ้าไม่ยืนยัน)
+    async function confirmPaid() {
+        return confirm({
+            title: "ยืนยันใช้ Google Gemini",
+            description: `Gemini เป็นบริการของ Google อาจมีค่าใช้จ่ายเมื่อใช้เกินโควตาฟรี และ Free tier อาจนำข้อความไปปรับปรุงบริการ · ร้านจำกัดไว้บัญชีละ ${draft.user_daily_limit} ครั้ง/วัน รวมทั้งร้าน ${draft.store_daily_limit} ครั้ง/วัน ครบแล้วตอบจากคู่มือร้านเอง`,
+            confirmText: "ยืนยัน ใช้ Gemini",
+        });
+    }
 
     function connectGemini() {
         runGeminiTest(async () => {
@@ -52,14 +63,18 @@ export default function SecretaryDesk({
                 setGeminiTest({ ok: false, message: test.error });
                 return;
             }
-            if (saved.provider !== "gemini") {
-                const result = await saveSecretary({ ...saved, provider: "gemini" });
+            if (saved.provider !== "gemini" || !saved.paid_confirmed) {
+                if (!saved.paid_confirmed && !(await confirmPaid())) {
+                    setGeminiTest({ ok: true, message: "Gemini ตอบได้ แต่ยังไม่ได้เปิดใช้ (ยังไม่ยืนยันค่าใช้จ่าย)" });
+                    return;
+                }
+                const result = await saveSecretary({ ...saved, provider: "gemini", paid_confirmed: true });
                 if (!result.ok) {
                     setGeminiTest({ ok: false, message: result.error });
                     return;
                 }
                 setSaved(result.data);
-                setDraft((current) => ({ ...current, provider: "gemini" }));
+                setDraft((current) => ({ ...current, provider: "gemini", paid_confirmed: true }));
             }
             setGeminiTest({ ok: true, message: "Gemini ตอบกลับสำเร็จและพร้อมใช้ในแชต" });
         });
@@ -69,7 +84,12 @@ export default function SecretaryDesk({
         run(async () => {
             setError("");
             setStatus("");
-            const result = await saveSecretary(draft);
+            let input = draft;
+            if (draft.provider === "gemini" && !draft.paid_confirmed) {
+                if (!(await confirmPaid())) return;
+                input = { ...draft, paid_confirmed: true };
+            }
+            const result = await saveSecretary(input);
             if (result.ok) {
                 setDraft(result.data);
                 setSaved(result.data);
@@ -103,7 +123,12 @@ export default function SecretaryDesk({
                 <SecretaryChat
                     key={saved.provider}
                     name={saved.name}
-                    canAskAi={saved.provider !== "guide" && initial.available[saved.provider]}
+                    canAskAi={
+                        saved.provider !== "guide" &&
+                        initial.available[saved.provider] &&
+                        (saved.provider !== "gemini" || saved.paid_confirmed)
+                    }
+                    dailyLimit={saved.user_daily_limit}
                     external={saved.provider === "gemini"}
                     admin
                     avatarOwnerId={ownerId}
@@ -279,6 +304,41 @@ export default function SecretaryDesk({
                                     />{" "}
                                     ให้ลูกค้าเลือกเปิดใช้โมเดล AI
                                 </label>
+                                {/* เพดาน AI ต่อวัน (API secretary-quota.ts) ครบแล้วตอบจากคู่มือร้านเอง */}
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    <label className="block text-sm">
+                                        ใช้ AI ได้ต่อบัญชี (ครั้ง/วัน)
+                                        <Input
+                                            className="mt-1"
+                                            type="number"
+                                            min={1}
+                                            max={200}
+                                            required
+                                            value={draft.user_daily_limit}
+                                            onChange={(event) =>
+                                                setDraft({ ...draft, user_daily_limit: Number(event.target.value) })
+                                            }
+                                        />
+                                    </label>
+                                    <label className="block text-sm">
+                                        รวมทั้งร้าน (ครั้ง/วัน)
+                                        <Input
+                                            className="mt-1"
+                                            type="number"
+                                            min={1}
+                                            max={10000}
+                                            required
+                                            value={draft.store_daily_limit}
+                                            onChange={(event) =>
+                                                setDraft({ ...draft, store_daily_limit: Number(event.target.value) })
+                                            }
+                                        />
+                                    </label>
+                                </div>
+                                <p className="text-xs text-muted-foreground">
+                                    วันนี้ใช้ AI ไปแล้ว: ทั้งร้าน {usage.store}/{usage.store_limit} ครั้ง · บัญชีคุณ{" "}
+                                    {usage.mine}/{usage.user_limit} ครั้ง (นับเฉพาะครั้งที่ส่งให้โมเดล เริ่มนับใหม่เที่ยงคืน)
+                                </p>
                                 <AdminPreview caption="หัวข้อและตัวเลือกที่ลูกค้าจะเห็นในหน้าแจ้งปัญหาและคำถามที่พบบ่อย">
                                     {draft.customer_enabled ? (
                                         <>

@@ -21,9 +21,12 @@ export default function SecretaryChat({
     admin = false,
     supportHref,
     avatarOwnerId,
+    dailyLimit,
 }: {
     name: string;
     canAskAi: boolean;
+    /** เพดานใช้ AI ต่อวันของบัญชี (แสดงในช่องอนุญาต) */
+    dailyLimit?: number;
     external?: boolean;
     admin?: boolean;
     supportHref?: string;
@@ -116,10 +119,14 @@ export default function SecretaryChat({
                                 <span className="sr-only">{name}: </span>
                                 <p className="whitespace-pre-wrap">{reply.answer}</p>
                                 <p className="mt-2 text-xs text-muted-foreground">
-                                    {reply.unavailable
+                                    {reply.quota === "user"
+                                        ? "วันนี้ใช้ AI ครบโควตาของบัญชีแล้ว จึงตอบจากคู่มือร้าน (เริ่มนับใหม่เที่ยงคืน)"
+                                        : reply.quota === "store"
+                                          ? "AI ของร้านใช้ครบโควตาวันนี้แล้ว จึงตอบจากคู่มือร้าน"
+                                          : reply.unavailable
                                         ? "ผู้ให้บริการยังตอบไม่ได้ จึงใช้คู่มือร้าน"
                                         : reply.mode === "ai"
-                                          ? "คำตอบจาก AI"
+                                          ? `คำตอบจาก AI${reply.remaining !== undefined ? ` · ใช้ได้อีก ${reply.remaining} ครั้งวันนี้` : ""}`
                                           : reply.mode === "work"
                                             ? "ข้อมูลล่าสุด"
                                             : "คำแนะนำจากคู่มือร้าน"}
@@ -181,6 +188,7 @@ export default function SecretaryChat({
                         {external
                             ? "อนุญาตให้ส่งคำถามและข้อความก่อนหน้าไปยัง Google Gemini กรุณาละเว้นข้อมูลส่วนตัว รหัสผ่าน และ OTP"
                             : "ใช้โมเดล Ollama ที่ร้านตั้งค่าไว้เพื่อช่วยตอบ"}
+                        {dailyLimit ? ` (ใช้ได้วันละ ${dailyLimit} ครั้ง ครบแล้วตอบจากคู่มือร้าน)` : ""}
                     </label>
                 )}
                 {error && (
