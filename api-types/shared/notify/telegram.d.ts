@@ -1,6 +1,14 @@
+export declare function telegramTokenStatus(): Promise<{
+    source: "admin" | "environment" | "none";
+    canStore: boolean;
+}>;
+export declare function saveTelegramToken(input: unknown, actorId: string): Promise<{
+    source: 'admin';
+    canStore: boolean;
+}>;
 /**
  * ส่งข้อความเข้า Telegram ของร้าน (Bot API sendMessage)
- *   token = env TELEGRAM_BOT_TOKEN (ฝั่ง API เท่านั้น) · chat id = ค่าตั้ง telegram (/admin/settings/telegram)
+ *   ใช้โทเคนที่บันทึกจากหลังบ้านก่อน แล้วจึงใช้ TELEGRAM_BOT_TOKEN จาก environment
  *   เรียกจาก: คิว outbox ชนิด 'telegram' (premium/premium.outbox.ts) และปุ่มทดสอบ POST /admin/telegram/test
  * ข้อความทุกอันสร้างในฐานข้อมูล/รายงานโดยไม่มีค่าความลับ (รหัสผ่าน PIN โค้ด ลิงก์)
  */

@@ -1,6 +1,7 @@
-import { ChevronDown, Search, ShoppingBag, Store, UserRound, Wallet } from "lucide-react";
+import { ChevronDown, Search, Store, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 
+import CartDrawer, { type CartDrawerData } from "@/components/features/cart/cart-drawer";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { MusicRestore } from "@/components/music/music-restore";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
@@ -36,7 +37,7 @@ function navLinks(settings: Awaited<ReturnType<typeof getSettings>>): NavLink[] 
     return [...rest.slice(0, shopOn ? 1 : 0), ...channels, ...rest.slice(shopOn ? 1 : 0)];
 }
 
-export async function SiteHeader({ cartCount, balance = null }: { cartCount: number; balance?: number | null }) {
+export async function SiteHeader({ cart, balance = null }: { cart: CartDrawerData; balance?: number | null }) {
     const settings = await getSettings();
     const links = navLinks(settings);
     const logo = publicImageUrl(settings.store.logo_path);
@@ -145,18 +146,7 @@ export async function SiteHeader({ cartCount, balance = null }: { cartCount: num
                     >
                         <Search className="size-5" aria-hidden="true" />
                     </Link>
-                    <Link
-                        href="/cart"
-                        className="relative grid size-11 place-items-center rounded-full hover:bg-muted"
-                        aria-label={`ตะกร้าสินค้า ${cartCount} ชิ้น`}
-                    >
-                        <ShoppingBag className="size-5" aria-hidden="true" />
-                        {cartCount > 0 && (
-                            <span className="absolute right-1 top-1 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-semibold text-primary-foreground">
-                                {cartCount}
-                            </span>
-                        )}
-                    </Link>
+                    <CartDrawer cart={cart} />
                     <Link
                         href="/account"
                         className="hidden size-11 place-items-center rounded-full hover:bg-muted sm:grid"

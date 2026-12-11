@@ -4,7 +4,7 @@ import { ClipboardList, LockKeyhole, Settings, ShieldCheck } from "lucide-react"
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { readSecretaryFinancial, readSecretaryWork, saveSecretary } from "@/app/actions/secretary";
+import { readSecretaryFinancial, readSecretaryWork, saveSecretary, testSecretaryGemini } from "@/app/actions/secretary";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { type Provider, PROVIDER_LABEL, type SecretaryAdmin, type SecretaryFinancial } from "@/lib/secretary";
@@ -38,7 +38,32 @@ export default function SecretaryDesk({
     const [status, setStatus] = useState("");
     const [error, setError] = useState("");
     const [pending, run] = useTransition();
+    const [geminiPending, runGeminiTest] = useTransition();
+    const [geminiTest, setGeminiTest] = useState<{ ok: boolean; message: string }>();
     const accessibleLinks = new Set(groups.flatMap((group) => group.items.map((item) => item.href)));
+
+    function connectGemini() {
+        runGeminiTest(async () => {
+            setGeminiTest(undefined);
+            setStatus("");
+            setError("");
+            const test = await testSecretaryGemini();
+            if (!test.ok) {
+                setGeminiTest({ ok: false, message: test.error });
+                return;
+            }
+            if (saved.provider !== "gemini") {
+                const result = await saveSecretary({ ...saved, provider: "gemini" });
+                if (!result.ok) {
+                    setGeminiTest({ ok: false, message: result.error });
+                    return;
+                }
+                setSaved(result.data);
+                setDraft((current) => ({ ...current, provider: "gemini" }));
+            }
+            setGeminiTest({ ok: true, message: "Gemini ตอบกลับสำเร็จและพร้อมใช้ในแชต" });
+        });
+    }
 
     function save() {
         run(async () => {
@@ -156,6 +181,44 @@ export default function SecretaryDesk({
                                 การแก้ไขต้องมีสิทธิ์ตั้งค่าร้านและยืนยัน 2FA
                             </p>
                         )}
+                        {initial.canConfigure && (
+                            <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3 text-sm">
+                                <h3 className="font-medium">เชื่อม Google Gemini ของเจ้าของร้าน</h3>
+                                {initial.available.gemini ? (
+                                    <p className="text-muted-foreground">
+                                        ตั้งค่า API แล้ว{initial.geminiModel && ` · ${initial.geminiModel}`}
+                                    </p>
+                                ) : (
+                                    <p className="text-muted-foreground">
+                                        สร้างคีย์ด้วยบัญชี Google ของเจ้าของร้าน แล้วใส่ <code>GEMINI_API_KEY</code> และ{" "}
+                                        <code>GEMINI_MODEL</code> ใน environment ของ API จากนั้นเริ่ม API ใหม่
+                                        และเปิดหน้านี้อีกครั้ง
+                                    </p>
+                                )}
+                                {initial.available.gemini ? (
+                                    <Button
+                                        type="button"
+                                        size="sm"
+                                        disabled={pending}
+                                        loading={geminiPending}
+                                        onClick={connectGemini}
+                                    >
+                                        {saved.provider === "gemini" ? "ทดสอบการเชื่อมต่อ Gemini" : "เชื่อม Google Gemini"}
+                                    </Button>
+                                ) : (
+                                    <Button asChild size="sm">
+                                        <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noreferrer">
+                                            เชื่อม Google Gemini
+                                        </a>
+                                    </Button>
+                                )}
+                                {geminiTest && (
+                                    <p role="status" className={geminiTest.ok ? "text-primary" : "text-destructive"}>
+                                        {geminiTest.message}
+                                    </p>
+                                )}
+                            </div>
+                        )}
                         <form
                             className="space-y-3"
                             onSubmit={(event) => {
@@ -164,7 +227,7 @@ export default function SecretaryDesk({
                             }}
                         >
                             <fieldset
-                                disabled={pending || !initial.canConfigure}
+                                disabled={pending || geminiPending || !initial.canConfigure}
                                 className="space-y-3 disabled:opacity-70"
                             >
                                 <label className="block text-sm">

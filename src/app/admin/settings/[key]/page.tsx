@@ -7,6 +7,7 @@ import FeaturesEditor from "@/components/features/admin/features-editor";
 import MusicEditor from "@/components/features/admin/music-editor";
 import PaymentInfoEditor from "@/components/features/admin/payment-info-editor";
 import SettingForm from "@/components/features/admin/setting-form";
+import StorefrontHub from "@/components/features/admin/storefront-hub";
 import { SETTING_META } from "@/components/features/admin/settings-meta";
 import TelegramTest from "@/components/features/admin/telegram-test";
 import ThemeEditor from "@/components/features/admin/theme-editor";
@@ -14,7 +15,7 @@ import UiEditor from "@/components/features/admin/ui-editor";
 import { PreviewPlacement } from "@/components/features/admin/admin-preview";
 import { SETTING_DESTINATIONS } from "@/components/features/admin/preview-destinations";
 import { AdminHeader } from "@/components/features/admin/ui";
-import { adminApi } from "@/lib/api/endpoints";
+import { adminApi, premiumApi } from "@/lib/api/endpoints";
 import { getContent, getSections, getSettings } from "@/lib/data";
 import { homeChannel } from "@/lib/channels";
 import { isOn } from "@/lib/features";
@@ -24,10 +25,11 @@ import { isSettingKey, settingPermission } from "@/lib/validators/access";
 export default async function AdminSettingKey({ params }: { params: Promise<{ key: string }> }) {
     const { key } = await params;
     if (!isSettingKey(key) || !SETTING_META[key]) notFound();
-    await requireStaff(settingPermission(key));
+    const actor = await requireStaff(settingPermission(key));
     const value = (await adminApi.setting(key)) as Record<string, unknown>;
     const meta = SETTING_META[key]!;
     const home = key === "home_text" ? await loadHomeContext() : undefined;
+    const telegram = key === "telegram" ? await premiumApi.telegramToken() : undefined;
     const editor =
         key === "theme" ? (
             <ThemeEditor value={value} />
@@ -55,7 +57,7 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
     return (
         <div
             className={
-                key === "theme" || key === "ui" || key === "music"
+                key === "store" || key === "theme" || key === "ui" || key === "music"
                     ? "max-w-6xl"
                     : key === "contact" ||
                         key === "effects" ||
@@ -66,11 +68,28 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
                       : "max-w-2xl"
             }
         >
-            <AdminHeader title={meta.title} subtitle={meta.hint} />
-            {SETTING_DESTINATIONS[key] && <PreviewPlacement destinations={SETTING_DESTINATIONS[key]} />}
-            {editor}
-            {/* ปุ่มส่งข้อความทดสอบ (API POST /admin/telegram/test) */}
-            {key === "telegram" && <TelegramTest />}
+            <AdminHeader title={meta.title} subtitle={key === "store" ? "จัดการสิ่งที่ลูกค้าเห็นบนเว็บได้จากหน้านี้" : meta.hint} />
+            {key === "store" ? (
+                <>
+                    <StorefrontHub permissions={actor.permissions} />
+                    <section
+                        id="store-identity"
+                        className="max-w-3xl scroll-mt-24"
+                        aria-labelledby="store-identity-title"
+                    >
+                        <h2 id="store-identity-title" className="mb-3 text-lg font-semibold">
+                            ชื่อร้าน คำโปรย และโลโก้
+                        </h2>
+                        {editor}
+                    </section>
+                </>
+            ) : (
+                <>
+                    {SETTING_DESTINATIONS[key] && <PreviewPlacement destinations={SETTING_DESTINATIONS[key]} />}
+                    {telegram && <TelegramTest initial={telegram} />}
+                    {editor}
+                </>
+            )}
         </div>
     );
 }

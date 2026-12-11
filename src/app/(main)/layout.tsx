@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import FestiveEffects from "@/components/effects/festive-effects";
 import LiveTicker from "@/components/features/home/live-ticker";
+import { imageUrl } from "@/components/features/products/product-card";
 import AnnouncementPopup from "@/components/layout/announcement-popup";
 import FloatingContact from "@/components/layout/floating-contact";
 import { MaintenanceScreen, OrdersPausedBar } from "@/components/layout/maintenance-screen";
@@ -28,13 +29,28 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
         getContent(),
     ]);
     const on = (key: string) => sections.find((s) => s.key === key)?.enabled !== false;
-    const cartCount =
-        demoMode || !cart
-            ? 0
-            : await shopApi.cart().then(
-                  (c) => c.count,
-                  () => 0,
-              );
+    const currentCart = demoMode || !cart ? null : await shopApi.cart().catch(() => null);
+    const cartDrawer = {
+        count: currentCart?.count ?? 0,
+        subtotal: currentCart?.subtotal_satang ?? 0,
+        lines: (currentCart?.lines ?? []).map(({ id, quantity, player_uid, player_server, variant }) => {
+            const product = variant.product;
+            const cover = product.images?.toSorted((a, b) => a.sort - b.sort)[0];
+            return {
+                id,
+                quantity,
+                player_uid,
+                player_server,
+                quantityLimit: variant.delivery_mode === "provider" ? 1 : 10,
+                name: product.name,
+                slug: product.slug,
+                variant: variant.name,
+                unit_price_satang: variant.sale_price_satang,
+                unavailable: !variant.active || product.status !== "active",
+                image: cover ? imageUrl(cover.storage_path) : undefined,
+            };
+        }),
+    };
 
     const balance =
         demoMode || !actor || !isOn(settings.features, "wallet")
@@ -68,7 +84,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             >
                 ข้ามไปยังเนื้อหาหลัก
             </a>
-            {on("header") && <SiteHeader cartCount={cartCount} balance={balance} />}
+            {on("header") && <SiteHeader cart={cartDrawer} balance={balance} />}
             {maintenance?.orders_paused && !maintenance.enabled && (
                 <OrdersPausedBar message={maintenance.orders_message} />
             )}
@@ -78,7 +94,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                 {children}
             </main>
             {on("contact_footer") && <SiteFooter />}
-            {on("mobile_nav") && <MobileBottomNav cartCount={cartCount} rewards={isOn(settings.features, "rewards")} />}
+            {on("mobile_nav") && <MobileBottomNav cart={cartDrawer} rewards={isOn(settings.features, "rewards")} />}
             {settings.contact.floating !== false && <FloatingContact channels={contactChannels(settings.contact)} />}
             {/* กล่องเพลงประจำร้าน (ตั้งที่ /admin/settings/music) → components/music/music-dock.tsx (ปุ่มขึ้นหลังหน้าโหลดเสร็จ · แหล่ง file/melody = ปุ่มเครื่องดนตรี) */}
             {settings.music?.enabled &&

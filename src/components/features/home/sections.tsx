@@ -12,6 +12,7 @@ import { isOn, routeOff } from "@/lib/features";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
+import BannerArtwork from "./banner-artwork";
 import SectionHeading from "./section-heading";
 
 /* ทุก Section เป็น component ของตัวเอง — ลำดับ/เปิดปิดมาจาก site_sections (ดู registry.tsx) */
@@ -51,26 +52,29 @@ export async function HeroSection() {
                     aria-hidden="true"
                     className="pointer-events-none absolute -bottom-24 right-24 size-60 rounded-full bg-pastel-mint/70 blur-2xl"
                 />
-                <div className="relative flex max-w-xl flex-col items-start gap-4">
-                    <span className="rounded-full bg-card/80 px-3 py-1 text-xs font-medium text-secondary-foreground">
-                        ส่งอัตโนมัติ · มีประกันทุกแพ็กเกจ
-                    </span>
-                    <h1 id="hero-title" className="text-4xl leading-tight sm:text-5xl">
-                        {hero?.title ?? settings.home_text.hero_title}
-                    </h1>
-                    <p className="text-base text-muted-foreground sm:text-lg">
-                        {hero?.subtitle ?? settings.home_text.hero_subtitle}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                        <Link href={hero?.link ?? "/products"} className={buttonVariants({ size: "lg" })}>
-                            เลือกซื้อเลย
-                        </Link>
-                        {isOn(settings.features, "membership") && (
-                            <Link href="/membership" className={buttonVariants({ variant: "outline", size: "lg" })}>
-                                สมัคร VIP
+                <div className={cn("relative grid items-center gap-6", hero?.image_path && "lg:grid-cols-2")}>
+                    <div className="flex max-w-xl flex-col items-start gap-4">
+                        <span className="rounded-full bg-card/80 px-3 py-1 text-xs font-medium text-secondary-foreground">
+                            ส่งอัตโนมัติ · มีประกันทุกแพ็กเกจ
+                        </span>
+                        <h1 id="hero-title" className="text-4xl leading-tight sm:text-5xl">
+                            {hero?.title ?? settings.home_text.hero_title}
+                        </h1>
+                        <p className="text-base text-muted-foreground sm:text-lg">
+                            {hero?.subtitle ?? settings.home_text.hero_subtitle}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                            <Link href={hero?.link ?? "/products"} className={buttonVariants({ size: "lg" })}>
+                                เลือกซื้อเลย
                             </Link>
-                        )}
+                            {isOn(settings.features, "membership") && (
+                                <Link href="/membership" className={buttonVariants({ variant: "outline", size: "lg" })}>
+                                    สมัคร VIP
+                                </Link>
+                            )}
+                        </div>
                     </div>
+                    <BannerArtwork path={hero?.image_path} sizes="(min-width: 1024px) 45vw, 90vw" />
                 </div>
             </div>
         </section>
@@ -88,9 +92,14 @@ export async function PromoBannerSection() {
                 href={promo.link ?? "/promotions"}
                 className="flex items-center justify-between gap-4 rounded-xl bg-pastel-peach px-5 py-4 transition-transform hover:-translate-y-0.5 sm:px-8"
             >
-                <div>
+                <div className="min-w-0">
                     <p className="font-display text-lg">{promo.title}</p>
                     {promo.subtitle && <p className="text-sm text-muted-foreground">{promo.subtitle}</p>}
+                    <BannerArtwork
+                        path={promo.image_path}
+                        sizes="(min-width: 640px) 480px, 70vw"
+                        className={promo.image_path ? "mt-2 max-w-lg" : undefined}
+                    />
                 </div>
                 <span className={cn(buttonVariants({ variant: "dark", size: "sm" }), "shrink-0")}>ดูโปร</span>
             </Link>

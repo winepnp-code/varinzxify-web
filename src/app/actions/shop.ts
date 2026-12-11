@@ -47,6 +47,21 @@ export async function updateCartItem(input: { item_id: string; quantity: number 
     );
 }
 
+// ล้างตะกร้าทั้งหมด (ปุ่มในลิ้นชักตะกร้า cart-drawer.tsx) → ตั้งจำนวน 0 ทีละรายการผ่าน API /cart
+export async function clearCart() {
+    return (
+        demoGuard() ??
+        run(async () => {
+            const { lines } = await shopApi.cart();
+            try {
+                for (const { id } of lines) await shopApi.updateCart({ item_id: id, quantity: 0 });
+            } finally {
+                revalidatePath("/", "layout");
+            }
+        })
+    );
+}
+
 export async function previewCoupon(input: { code: string; subtotal_satang: number }) {
     return demoGuard<{ valid: boolean; discount_satang: number }>() ?? run(() => shopApi.previewCoupon(input));
 }

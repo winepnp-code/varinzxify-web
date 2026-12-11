@@ -24,6 +24,10 @@ export async function saveSecretary(input: SecretarySettings) {
     return result(secretaryApi.update(input));
 }
 
+export async function testSecretaryGemini() {
+    return result(secretaryApi.testGemini());
+}
+
 export async function readSecretaryWork() {
     return result(secretaryApi.work());
 }

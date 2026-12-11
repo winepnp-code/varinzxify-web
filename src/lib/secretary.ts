@@ -11,6 +11,7 @@ export interface SecretaryAdmin {
     config: SecretarySettings;
     available: Record<Provider, boolean>;
     canConfigure: boolean;
+    geminiModel?: string | null;
     canReadFinancial: boolean;
 }
 

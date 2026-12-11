@@ -289,6 +289,10 @@ export const premiumApi = {
         api.put<R<typeof providerService.save>>(`/admin/premium/providers/${seg(id)}`, input),
     deleteProvider: (id: string) => api.delete(`/admin/premium/providers/${seg(id)}`),
     telegramTest: () => api.post<{ ok: boolean }>("/admin/telegram/test", {}),
+    telegramToken: () =>
+        api.get<{ source: "admin" | "environment" | "none"; canStore: boolean }>("/admin/telegram/token"),
+    saveTelegramToken: (token: string) =>
+        api.put<{ source: "admin" | "environment" | "none"; canStore: boolean }>("/admin/telegram/token", { token }),
 };
 
 /* ---------- back office ---------- */
@@ -465,6 +469,7 @@ export const secretaryApi = {
     customer: () => api.get<SecretaryCustomer>("/secretary"),
     customerChat: (input: SecretaryMessage) => api.post<SecretaryReply>("/secretary/chat", input),
     admin: () => api.get<SecretaryAdmin>("/admin/secretary"),
+    testGemini: () => api.post<{ connected: boolean }>("/admin/secretary/gemini/test", {}),
     adminChat: (input: SecretaryMessage) => api.post<SecretaryReply>("/admin/secretary/chat", input),
     update: (input: SecretarySettings) => api.put<SecretarySettings>("/admin/secretary", input),
     work: () => api.get<R<typeof worklistService.counts>>("/admin/secretary/work"),

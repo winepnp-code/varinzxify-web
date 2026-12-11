@@ -1,13 +1,16 @@
 "use client";
 
 import { Minus, Plus, Trash2 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
-import { useOptimistic, useTransition } from "react";
+import { Dialog } from "radix-ui";
+import { useOptimistic, useState, useTransition } from "react";
 
 import { updateCartItem } from "@/app/actions/shop";
 import { formatTHB } from "@/lib/validators";
 
-interface Line {
+export interface Line {
+    image?: string;
     id: string;
     quantity: number;
     player_uid: string;
@@ -20,8 +23,9 @@ interface Line {
     unavailable: boolean;
 }
 
-export default function CartLines({ lines }: { lines: Line[] }) {
+export default function CartLines({ lines, compact = false }: { lines: Line[]; compact?: boolean }) {
     const [pending, start] = useTransition();
+    const [error, setError] = useState("");
     const [optimistic, setQty] = useOptimistic(lines, (state, { id, quantity }: { id: string; quantity: number }) =>
         state.flatMap((l) => (l.id !== id ? [l] : quantity === 0 ? [] : [{ ...l, quantity }])),
     );
@@ -29,60 +33,115 @@ export default function CartLines({ lines }: { lines: Line[] }) {
     const change = (id: string, quantity: number) =>
         start(async () => {
             setQty({ id, quantity });
-            await updateCartItem({ item_id: id, quantity });
+            setError("");
+            const result = await updateCartItem({ item_id: id, quantity });
+            if (!result.ok) setError(result.message);
         });
 
     return (
-        <ul
-            className="flex flex-col divide-y divide-border rounded-xl border border-border bg-card"
-            aria-busy={pending}
-        >
-            {optimistic.map((l) => (
-                <li key={l.id} className="flex flex-wrap items-center gap-4 p-4">
-                    <div className="min-w-0 flex-1">
+        <>
+            {error && (
+                <p role="alert" className="mb-2 text-sm text-destructive">
+                    {error}
+                </p>
+            )}
+            <ul
+                className={
+                    compact
+                        ? "flex flex-col gap-2"
+                        : "flex flex-col divide-y divide-border rounded-xl border border-border bg-card"
+                }
+                aria-busy={pending}
+            >
+                {optimistic.map((l) => {
+                    const name = (
                         <Link href={`/products/${l.slug}`} className="font-medium hover:underline">
                             {l.name}
                         </Link>
-                        <p className="text-sm text-muted-foreground">
-                            {l.variant}
-                            {l.player_uid && ` · UID ${l.player_uid}`}
-                            {l.player_server && ` · เซิร์ฟเวอร์ ${l.player_server}`}
-                        </p>
-                        {l.unavailable && <p className="text-sm text-destructive">แพ็กเกจนี้ปิดขายแล้ว กรุณาลบออก</p>}
-                    </div>
-                    <div className="flex items-center gap-1 rounded-full border border-border">
-                        <button
-                            type="button"
-                            className="grid size-10 place-items-center rounded-full hover:bg-muted"
-                            aria-label={`ลดจำนวน ${l.name}`}
-                            onClick={() => change(l.id, l.quantity - 1)}
+                    );
+                    return (
+                        <li
+                            key={l.id}
+                            className={
+                                compact
+                                    ? "flex items-center gap-2.5 rounded-[1.25rem] border border-border bg-card p-3 shadow-sm"
+                                    : "flex flex-wrap items-center gap-4 p-4"
+                            }
                         >
-                            <Minus className="size-4" aria-hidden="true" />
-                        </button>
-                        <span className="w-6 text-center tabular-nums" aria-live="polite">
-                            {l.quantity}
-                        </span>
-                        <button
-                            type="button"
-                            className="grid size-10 place-items-center rounded-full hover:bg-muted disabled:opacity-40"
-                            aria-label={`เพิ่มจำนวน ${l.name}`}
-                            disabled={l.quantity >= l.quantityLimit}
-                            onClick={() => change(l.id, l.quantity + 1)}
-                        >
-                            <Plus className="size-4" aria-hidden="true" />
-                        </button>
-                    </div>
-                    <b className="w-24 text-right tabular-nums">{formatTHB(l.unit_price_satang * l.quantity)}</b>
-                    <button
-                        type="button"
-                        className="grid size-10 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive"
-                        aria-label={`ลบ ${l.name}`}
-                        onClick={() => change(l.id, 0)}
-                    >
-                        <Trash2 className="size-4" aria-hidden="true" />
-                    </button>
-                </li>
-            ))}
-        </ul>
+                            {compact && l.image && (
+                                <Image
+                                    src={l.image}
+                                    width={40}
+                                    height={40}
+                                    alt=""
+                                    className="size-10 shrink-0 rounded-xl object-cover"
+                                />
+                            )}
+                            <div className="min-w-0 flex-1">
+                                {compact ? <Dialog.Close asChild>{name}</Dialog.Close> : name}
+                                <p className="text-sm text-muted-foreground">
+                                    {l.variant}
+                                    {l.player_uid && ` · UID ${l.player_uid}`}
+                                    {l.player_server && ` · เซิร์ฟเวอร์ ${l.player_server}`}
+                                </p>
+                                {compact && (
+                                    <p className="text-sm text-primary">
+                                        {formatTHB(l.unit_price_satang * l.quantity)}
+                                    </p>
+                                )}
+                                {l.unavailable && <p className="text-sm text-destructive">แพ็กเกจนี้ปิดขายแล้ว กรุณาลบออก</p>}
+                            </div>
+                            <div className="flex shrink-0 items-center gap-1 rounded-full border border-border p-1">
+                                <button
+                                    type="button"
+                                    className={
+                                        compact
+                                            ? "grid size-7 place-items-center rounded-full bg-primary/10 text-primary"
+                                            : "grid size-10 place-items-center rounded-full hover:bg-muted"
+                                    }
+                                    disabled={pending}
+                                    aria-label={`ลดจำนวน ${l.name}`}
+                                    onClick={() => change(l.id, l.quantity - 1)}
+                                >
+                                    <Minus className="size-4" aria-hidden="true" />
+                                </button>
+                                <span className="w-6 text-center tabular-nums" aria-live="polite">
+                                    {l.quantity}
+                                </span>
+                                <button
+                                    type="button"
+                                    className={
+                                        compact
+                                            ? "grid size-7 place-items-center rounded-full bg-primary/15 text-primary disabled:opacity-40"
+                                            : "grid size-10 place-items-center rounded-full hover:bg-muted disabled:opacity-40"
+                                    }
+                                    aria-label={`เพิ่มจำนวน ${l.name}`}
+                                    disabled={pending || l.unavailable || l.quantity >= l.quantityLimit}
+                                    onClick={() => change(l.id, l.quantity + 1)}
+                                >
+                                    <Plus className="size-4" aria-hidden="true" />
+                                </button>
+                            </div>
+                            {!compact && (
+                                <>
+                                    <b className="w-24 text-right tabular-nums">
+                                        {formatTHB(l.unit_price_satang * l.quantity)}
+                                    </b>
+                                    <button
+                                        type="button"
+                                        className="grid size-10 place-items-center rounded-full text-muted-foreground hover:bg-muted hover:text-destructive"
+                                        aria-label={`ลบ ${l.name}`}
+                                        disabled={pending}
+                                        onClick={() => change(l.id, 0)}
+                                    >
+                                        <Trash2 className="size-4" aria-hidden="true" />
+                                    </button>
+                                </>
+                            )}
+                        </li>
+                    );
+                })}
+            </ul>
+        </>
     );
 }

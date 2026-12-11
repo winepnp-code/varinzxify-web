@@ -4,6 +4,7 @@ import { House, LayoutGrid, Package, ShoppingBag, Star, UserRound } from "lucide
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import CartDrawer, { type CartDrawerData } from "@/components/features/cart/cart-drawer";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
@@ -15,7 +16,7 @@ const ITEMS = [
 ];
 
 /** Section 16: Mobile Bottom Navigation — แสดงเฉพาะจอเล็ก, เว้นพื้นที่ safe-area ของ iOS */
-export default function MobileBottomNav({ cartCount, rewards = true }: { cartCount: number; rewards?: boolean }) {
+export default function MobileBottomNav({ cart, rewards = true }: { cart: CartDrawerData; rewards?: boolean }) {
     const path = usePathname();
     const items = rewards
         ? ITEMS
@@ -27,6 +28,12 @@ export default function MobileBottomNav({ cartCount, rewards = true }: { cartCou
         >
             <ul className="grid grid-cols-5">
                 {items.map(({ href, label, icon: Icon }) => {
+                    if (href === "/cart")
+                        return (
+                            <li key={href}>
+                                <CartDrawer cart={cart} mobile />
+                            </li>
+                        );
                     const active = href === "/" ? path === "/" : path.startsWith(href);
                     return (
                         <li key={href}>
@@ -40,11 +47,6 @@ export default function MobileBottomNav({ cartCount, rewards = true }: { cartCou
                             >
                                 <Icon className="size-5" aria-hidden="true" strokeWidth={active ? 2.25 : 1.75} />
                                 {label}
-                                {href === "/cart" && cartCount > 0 && (
-                                    <span className="absolute right-[22%] top-1.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
-                                        {cartCount}
-                                    </span>
-                                )}
                             </Link>
                         </li>
                     );

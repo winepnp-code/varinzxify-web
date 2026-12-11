@@ -70,17 +70,17 @@ export function InstrumentWidget({
                 <button
                     type="button"
                     aria-label={open ? "ย่อกล่องเพลง" : `เปิดกล่องเพลง: ${title}`}
-                    className="vz-instr-btn group relative grid size-[58px] place-items-center rounded-[1.35rem] transition active:scale-95"
+                    className="vz-instr-btn group relative grid size-[58px] place-items-center transition active:scale-95"
                 >
                     {/* บรรทัดห้าเส้นพลิ้วด้านหลัง (ขึ้นเฉพาะตอนเล่น) */}
                     <span
-                        className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]"
+                        className="pointer-events-none absolute inset-0 overflow-hidden"
                         aria-hidden="true"
                     >
                         <StaffWave className="absolute inset-x-0 top-1/2 h-7 w-full -translate-y-1/2" />
                     </span>
                     <span className="vz-instr-art relative">
-                        <InstrumentArt k={info.key} size={48} />
+                        <InstrumentArt k={info.key} size={54} />
                     </span>
                     {notes && (
                         <span className="pointer-events-none absolute inset-0" aria-hidden="true">

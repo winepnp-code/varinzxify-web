@@ -177,7 +177,7 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
                             )}
                         </Section>
 
-                        <Section title="เครื่องดนตรี" hint="ลายเส้นวินเทจพื้นโปร่งใส · ขยับทีละชิ้นตอนเพลงเล่น · ปุ่มบนหน้าร้าน 58px">
+                        <Section title="เครื่องดนตรี" hint="สีพาสเทลผสมสีธีมร้าน · ไอคอนหน้าร้านพื้นโปร่งใส">
                             <div
                                 className="grid grid-cols-2 gap-3 sm:grid-cols-3"
                                 role="radiogroup"
@@ -195,10 +195,8 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
                                             data-playing={on}
                                             style={musicColors(state)}
                                             className={cn(
-                                                "vz-music group relative flex flex-col items-center gap-1.5 rounded-xl border p-3 text-center transition",
-                                                on
-                                                    ? "border-primary bg-primary/5 ring-2 ring-primary/25"
-                                                    : "border-border hover:border-primary/40 hover:bg-muted/40",
+                                                "vz-music group relative flex flex-col items-center gap-1.5 rounded-xl px-3 py-4 text-center transition focus-visible:outline-2 focus-visible:outline-ring",
+                                                on ? "text-primary" : "text-foreground hover:text-primary",
                                             )}
                                         >
                                             {on && (
@@ -208,8 +206,8 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
                                                 />
                                             )}
                                             {/* การ์ดที่เลือกอยู่ = ขยับให้ดูท่าตอนเล่น */}
-                                            <span className="vz-instr-art transition group-hover:-translate-y-0.5">
-                                                <InstrumentArt k={ins.key} size={72} />
+                                            <span className="vz-instr-art grid size-20 place-items-center transition group-hover:-translate-y-0.5">
+                                                <InstrumentArt k={ins.key} size={74} />
                                             </span>
                                             <span className="text-sm font-medium">{ins.label}</span>
                                             <span className="text-[11px] leading-snug text-muted-foreground">

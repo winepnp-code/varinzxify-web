@@ -1,6 +1,6 @@
 /**
  * ทะเบียนเครื่องดนตรี (แหล่งเพลง file / melody) — setting music.instrument เก็บ key ของที่นี่
- * ภาพเป็น SVG ลายเส้นวินเทจแยกชิ้น ขยับได้ตอนเล่น → components/music/art/instrument-art.tsx
+ * ภาพเป็น SVG พาสเทลแยกชิ้น ขยับได้ตอนเล่น → components/music/art/instrument-art.tsx
  * เพิ่มแบบใหม่: วาดใน instrument-art.tsx + เพิ่ม 1 รายการที่นี่ + ทำนองคู่ใน melodies.ts (ไม่ต้องแก้ API)
  * ใช้ที่: components/music/instrument-widget.tsx (หน้าร้าน + พรีวิว) · features/admin/music-editor.tsx (การ์ดเลือกแบบ)
  */

@@ -202,3 +202,7 @@ export async function loadPremiumReport(query: { from?: string; to?: string }) {
 export async function testTelegram() {
     return run(() => premiumApi.telegramTest());
 }
+
+export async function updateTelegramToken(token: string) {
+    return run(() => premiumApi.saveTelegramToken(token));
+}

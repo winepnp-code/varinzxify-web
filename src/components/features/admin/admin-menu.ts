@@ -190,6 +190,7 @@ export const ADMIN_MENU: MenuGroup[] = [
         group: "หน้าเว็บ",
         icon: "globe",
         items: [
+            { href: "/admin/settings/store", icon: "store", label: "ข้อมูลร้าน", permission: "settings.manage" },
             {
                 icon: "store",
                 label: "โหมดหน้าเว็บ",

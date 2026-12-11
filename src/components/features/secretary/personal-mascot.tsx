@@ -6,6 +6,7 @@ import { useEffect, useId, useState } from "react";
 import styles from "./mascot.module.css";
 
 const avatars = [
+    { id: "06", name: "แมวขาวหมวกสตรอว์เบอร์รี", src: "/secretary-avatars/strawberry-kitten.png" },
     { id: "01", name: "กระต่ายสตรอว์เบอร์รี–แครอต" },
     { id: "02", name: "จิ้งจอกส้มแมนดาริน–ถั่วลันเตา" },
     { id: "03", name: "หมีบลูเบอร์รี–บรอกโคลี" },
@@ -54,6 +55,7 @@ export function PersonalMascot({
     mood: "idle" | "thinking" | "happy";
 }) {
     const selectId = useId();
+    const src = "src" in avatar ? avatar.src : `/secretary-avatars/${avatar.id}.webp`;
 
     return (
         <div className="flex max-w-full flex-col gap-2">
@@ -62,11 +64,11 @@ export function PersonalMascot({
                 <div className={styles.bounce}>
                     <Image
                         key={avatar.id}
-                        src={`/secretary-avatars/${avatar.id}.webp`}
+                        src={src}
                         alt={avatar.name}
                         width={128}
                         height={128}
-                        unoptimized
+                        unoptimized={!("src" in avatar)}
                         className={styles.personalImage}
                     />
                 </div>

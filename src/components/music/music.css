@@ -65,22 +65,21 @@
         animation: vz-music-ring 1.8s ease-out infinite;
     }
 
-    /* ===== แบบเครื่องดนตรี (instrument-widget.tsx + panels/) =====
-       ปุ่ม 58px พื้นกระจกอ่อนๆ ผสมสี --vz-tint · ใช้ได้ทั้งโหมดสว่าง/มืด (ผสมกับ --card) */
+    /* ===== แบบเครื่องดนตรี (instrument-widget.tsx + panels/) ===== */
     .vz-music {
         --vz-tint: var(--primary);
     }
     .vz-instr-btn {
-        background: color-mix(in oklab, var(--vz-tint) 16%, var(--card));
-        border: 1px solid color-mix(in oklab, var(--vz-tint) 30%, var(--border));
-        box-shadow:
-            0 10px 24px -12px color-mix(in oklab, var(--vz-tint) 55%, transparent),
-            0 2px 6px rgb(0 0 0 / 0.08);
-        backdrop-filter: blur(10px);
+        appearance: none;
+        background: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        backdrop-filter: none;
     }
-    .vz-instr-btn:hover,
-    .vz-instr-btn[data-state="open"] {
-        background: color-mix(in oklab, var(--vz-tint) 26%, var(--card));
+    .vz-instr-btn:hover .vz-art,
+    .vz-instr-btn[data-state="open"] .vz-art {
+        translate: 0 -2px;
     }
     .vz-instr-btn:focus-visible {
         outline: 3px solid color-mix(in oklab, var(--vz-tint) 70%, var(--ring));
@@ -100,81 +99,64 @@
     }
 
     /* ===== ภาพเครื่องดนตรี SVG (art/instrument-art.tsx) =====
-       สีทั้งหมดผสมจาก token ธีม: เส้น = foreground+tint · ไม้/ทองเหลือง = warning · พื้น = tint+card */
+       ไล่สีตัวเครื่องจากธีม และจับคู่กับสีพาสเทลประจำเครื่อง */
     .vz-art {
         --vz-t: var(--vz-tint, var(--primary));
-        --vz-ink: color-mix(in oklab, var(--vz-t) 28%, var(--foreground));
+        --vz-accent: #a8dccc;
+        --vz-ink: color-mix(in oklab, var(--vz-t) 22%, #af8bc9);
+        --vz-body-light: color-mix(in oklab, var(--vz-t) 20%, #fff6fc);
+        --vz-body-deep: color-mix(in oklab, var(--vz-t) 48%, #f8d8f2);
+        --vz-detail-light: color-mix(in oklab, var(--vz-accent) 45%, white);
+        --vz-detail-deep: var(--vz-accent);
         overflow: visible;
         fill: none;
-        stroke: var(--vz-ink);
-        stroke-width: 1.5;
-        stroke-linecap: round;
-        stroke-linejoin: round;
-        filter: drop-shadow(0 1.5px 1px rgb(40 20 30 / 0.16));
+        stroke: none;
+        transition: translate 180ms ease-out;
     }
-    .vz-art .vz-thin {
-        stroke-width: 0.8;
+    .vz-art[data-instrument="gramophone"] {
+        --vz-accent: #f4bd94;
     }
-    .vz-art .vz-thick {
-        stroke-width: 2.2;
+    .vz-art[data-instrument="piano"] {
+        --vz-accent: #accdf5;
+    }
+    .vz-art[data-instrument="violin"] {
+        --vz-accent: #c5b2ee;
+    }
+    .vz-art[data-instrument="radio"] {
+        --vz-accent: #f2ce8d;
+    }
+    .vz-art[data-instrument="musicbox"] {
+        --vz-accent: #efb4cf;
+    }
+    .vz-art[data-instrument="clef"] {
+        --vz-accent: #aacaf1;
+        --vz-ink: color-mix(in oklab, var(--vz-t) 30%, #797ab6);
     }
     .vz-art .vz-f-wood {
-        fill: color-mix(in oklab, color-mix(in oklab, var(--warning) 62%, var(--foreground)) 58%, var(--card));
+        fill: var(--vz-body-paint);
     }
     .vz-art .vz-f-brass {
-        fill: color-mix(in oklab, var(--warning) 48%, var(--card));
+        fill: color-mix(in oklab, #ffd3a4 58%, var(--vz-accent));
     }
     .vz-art .vz-f-brass-deep {
-        fill: color-mix(in oklab, var(--warning) 70%, var(--foreground));
+        fill: color-mix(in oklab, #efaa9b 62%, var(--vz-accent));
     }
     .vz-art .vz-f-tint {
-        fill: color-mix(in oklab, var(--vz-t) 36%, var(--card));
+        fill: var(--vz-detail-paint);
     }
     .vz-art .vz-f-tint-deep {
-        fill: color-mix(in oklab, var(--vz-t) 62%, var(--card));
-    }
-    .vz-art .vz-f-soft {
-        fill: color-mix(in oklab, var(--vz-t) 14%, var(--card));
+        fill: color-mix(in oklab, var(--vz-accent) 68%, var(--vz-t));
     }
     .vz-art .vz-f-paper {
-        fill: var(--card);
+        fill: #fffaf4;
     }
     .vz-art .vz-f-ink {
-        fill: var(--vz-ink);
-    }
-    .vz-art .vz-groove {
-        stroke: color-mix(in oklab, var(--card) 38%, transparent);
-        stroke-width: 0.5;
-    }
-    .vz-art .vz-shine {
-        stroke: color-mix(in oklab, var(--card) 75%, transparent);
-        stroke-width: 1;
-    }
-    .vz-art .vz-string {
-        stroke: color-mix(in oklab, var(--vz-ink) 70%, transparent);
-        stroke-width: 0.35;
-    }
-    .vz-art .vz-hair {
-        stroke: color-mix(in oklab, var(--warning) 30%, var(--card));
-        stroke-width: 0.7;
-    }
-    .vz-art .vz-staff-line {
-        stroke-width: 0.7;
-    }
-    .vz-art .vz-needle {
-        stroke: var(--destructive);
-        stroke-width: 1;
-    }
-    .vz-art .vz-clef {
-        stroke-width: 3.2;
+        fill: color-mix(in oklab, var(--vz-ink) 68%, var(--vz-accent));
     }
     .vz-art .vz-pt-glow {
         fill: var(--warning);
         stroke: none;
         opacity: 0;
-    }
-    .vz-art .vz-pt-groove {
-        stroke-dasharray: 4 3;
     }
     /* ชิ้นที่ขยับ: จุดหมุนอิงพิกัด viewBox (ตั้งใน style ของแต่ละชิ้น) */
     .vz-art [class*="vz-pt-"] {
@@ -184,12 +166,6 @@
     /* ท่าขยับของแต่ละชิ้น: ทำงานเฉพาะตอนเล่น (data-playing) */
     .vz-music[data-playing="true"] .vz-pt-horn {
         animation: vz-p-horn 0.55s ease-in-out infinite alternate;
-    }
-    .vz-music[data-playing="true"] .vz-pt-groove {
-        animation: vz-p-flow 0.8s linear infinite;
-    }
-    .vz-music[data-playing="true"] .vz-pt-crank {
-        animation: vz-p-spin 2s linear infinite;
     }
     .vz-music[data-playing="true"] .vz-pt-spin {
         animation: vz-p-spin 2.2s linear infinite;
@@ -219,14 +195,8 @@
     .vz-music[data-playing="true"] .vz-pt-needle {
         animation: vz-p-needle 6s ease-in-out infinite alternate;
     }
-    .vz-music[data-playing="true"] .vz-pt-knob {
-        animation: vz-p-knob 3s ease-in-out infinite alternate;
-    }
     .vz-music[data-playing="true"] .vz-pt-twirl {
         animation: vz-p-twirl 1.6s linear infinite;
-    }
-    .vz-music[data-playing="true"] .vz-pt-wind {
-        animation: vz-p-wind 1.4s linear infinite;
     }
     .vz-music[data-playing="true"] .vz-pt-staff {
         animation: vz-p-staff 1.4s ease-in-out infinite alternate;
@@ -370,11 +340,6 @@
             transform: scale(1.07) rotate(-2deg);
         }
     }
-    @keyframes vz-p-flow {
-        to {
-            stroke-dashoffset: -14;
-        }
-    }
     @keyframes vz-p-flow-long {
         to {
             stroke-dashoffset: -38;
@@ -446,11 +411,6 @@
             transform: translateX(13px);
         }
     }
-    @keyframes vz-p-knob {
-        to {
-            transform: rotate(50deg);
-        }
-    }
     @keyframes vz-p-twirl {
         0%,
         100% {
@@ -462,15 +422,6 @@
         }
         50% {
             transform: scaleX(-1);
-        }
-    }
-    @keyframes vz-p-wind {
-        0%,
-        100% {
-            transform: scaleY(1);
-        }
-        50% {
-            transform: scaleY(-1);
         }
     }
     @keyframes vz-p-staff {

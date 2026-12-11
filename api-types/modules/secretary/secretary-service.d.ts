@@ -13,7 +13,11 @@ export declare const secretaryService: {
             ollama: boolean;
         };
         canConfigure: boolean;
+        geminiModel: string | null;
         canReadFinancial: boolean;
+    }>;
+    testGemini(actor: Actor | null): Promise<{
+        connected: boolean;
     }>;
     update(actor: Actor | null, input: unknown): Promise<{
         name: string;

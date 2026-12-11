@@ -220,7 +220,7 @@ export const SETTING_META: Record<
     },
     telegram: {
         title: "แจ้งร้านผ่าน Telegram",
-        hint: "สร้างบอทกับ @BotFather แล้วตั้ง TELEGRAM_BOT_TOKEN ที่ API (ไม่เก็บในหน้าเว็บ) · เพิ่มบอทเข้ากลุ่ม/ช่อง แล้วใส่ chat id · ข้อความไม่มีรหัสผ่าน/โค้ด/ลิงก์ของลูกค้า",
+        hint: "ใส่ Bot Token จาก BotFather เพิ่มบอตเข้ากลุ่มหรือช่อง แล้วบันทึก Chat ID เพื่อส่งทดสอบ",
         fields: {
             enabled: "เปิดแจ้งเตือน Telegram",
             chat_id: "Chat id (ตัวเลข เช่น -100123… หรือ @ชื่อช่อง)",
