@@ -3,10 +3,12 @@ import type { Metadata } from "next";
 import { OrderHistoryCard, type OrderTab } from "@/components/features/account/order-history-card";
 import ProfileForm from "@/components/features/account/profile-form";
 import { UsernameSetup } from "@/components/features/account/username-setup";
+import { CopyButton } from "@/components/ui/copy-button";
 import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { channelOn } from "@/lib/channels";
 import { demoMode, getSettings } from "@/lib/data";
+import { publicEnv } from "@/lib/env";
 import { isOn } from "@/lib/features";
 
 export const metadata: Metadata = { title: "บัญชีของฉัน", robots: { index: false } };
@@ -14,7 +16,7 @@ export const metadata: Metadata = { title: "บัญชีของฉัน", 
 type Search = Promise<{ tab?: string; page?: string }>;
 
 /**
- * หน้า "บัญชีของฉัน": ตั้งชื่อผู้ใช้ (ถ้ายังไม่มี) → ข้อมูลบัญชี → ประวัติสั่งซื้อ (แท็บ + แบ่งหน้า)
+ * หน้า "บัญชีของฉัน": ตั้งชื่อผู้ใช้ (ถ้ายังไม่มี) → ข้อมูลบัญชี → ประวัติสั่งซื้อ (แท็บ + แบ่งหน้า) → แก้ไขโปรไฟล์
  * การ์ดโปรไฟล์/เมนูซ้ายอยู่ใน layout.tsx · API: /me/profile, /orders?kind= (varinzxify-api/src/modules/users, orders)
  */
 export default async function AccountPage({ searchParams }: { searchParams: Search }) {
@@ -39,6 +41,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
         isOn(features, "membership") ? accountApi.membership() : Promise.resolve(null),
         accountApi.orders({ pageSize: 5, page, ...(tab ? { kind: tab } : {}) }),
     ]);
+
+    const referralLink = `${publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")}/register?ref=${p.referral_code}`;
 
     return (
         <div className="flex flex-col gap-6">
@@ -65,12 +69,24 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
                     </div>
                 )}
             </dl>
+            {/* ลิงก์ชวนเพื่อนแบบเต็ม (โดเมนจริงจาก NEXT_PUBLIC_SITE_URL) + ปุ่มคัดลอก */}
             {isOn(features, "referrals") && (
-                <p className="text-sm text-muted-foreground">
-                    ลิงก์ชวนเพื่อน:{" "}
-                    <code className="rounded bg-muted px-2 py-1">/register?ref={p.referral_code}</code>
-                </p>
+                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3 text-sm">
+                    <span className="text-muted-foreground">ลิงก์ชวนเพื่อน</span>
+                    <code className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1">{referralLink}</code>
+                    <CopyButton text={referralLink} label="คัดลอกลิงก์ชวนเพื่อน" done="คัดลอกลิงก์ชวนเพื่อนแล้ว" />
+                </div>
             )}
+
+            {/* ประวัติสั่งซื้ออยู่ก่อนฟอร์มโปรไฟล์: ลูกค้าส่วนใหญ่เข้ามาดูออเดอร์/รหัส ไม่ได้มาแก้ข้อมูล (ROADMAP ระยะกลาง ข้อ 5) */}
+            <OrderHistoryCard
+                orders={orders.items}
+                total={orders.meta.total}
+                page={orders.meta.page}
+                totalPages={orders.meta.totalPages}
+                tab={tab}
+                tabs={tabs}
+            />
 
             <ProfileForm
                 defaults={{
@@ -87,15 +103,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
                     marketing_consent: p.marketing_consent,
                     avatar_path: p.avatar_path,
                 }}
-            />
-
-            <OrderHistoryCard
-                orders={orders.items}
-                total={orders.meta.total}
-                page={orders.meta.page}
-                totalPages={orders.meta.totalPages}
-                tab={tab}
-                tabs={tabs}
             />
         </div>
     );

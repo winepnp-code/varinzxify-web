@@ -74,3 +74,10 @@ export async function getProduct(slug: string) {
 export const getReviews = cache((limit = 12) =>
     demoMode ? Promise.resolve(demoReviews) : storefrontApi.reviews(limit),
 );
+
+/** รีวิวของสินค้าชิ้นเดียว (หน้า /products/[slug]) → API GET /reviews?product_id= · โหมดตัวอย่าง = กรองจาก slug */
+export const getProductReviews = cache((productId: string, slug: string, limit = 4) =>
+    demoMode
+        ? Promise.resolve(demoReviews.filter((r) => r.product?.slug === slug).slice(0, limit))
+        : storefrontApi.reviews(limit, productId),
+);

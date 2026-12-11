@@ -1,9 +1,11 @@
 import { ShieldCheck, Star, Zap } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import PackagePicker from "@/components/features/products/package-picker";
+import { ProductFaq, ProductReviews } from "@/components/features/products/product-help";
 import { imageUrl } from "@/components/features/products/product-card";
 import { Badge } from "@/components/ui/badge";
 import { ProductLogo } from "@/components/ui/product-logo";
@@ -71,7 +73,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
             />
-            <div className="relative aspect-square overflow-hidden rounded-[2rem] bg-pastel-lavender">
+            {/* จอคอม: รูปค้างอยู่ด้านซ้ายระหว่างเลื่อนอ่านรีวิว/คำถามฝั่งขวา */}
+            <div className="relative aspect-square self-start overflow-hidden rounded-[2rem] bg-pastel-lavender lg:sticky lg:top-24">
                 {product.images[0] ? (
                     <Image
                         src={imageUrl(product.images[0].storage_path)}
@@ -95,10 +98,14 @@ export default async function ProductPage({ params }: { params: Params }) {
                     <h1 className="text-3xl sm:text-4xl">{product.name}</h1>
                     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         {product.rating_count > 0 && (
-                            <span className="flex items-center gap-1">
+                            // กดแล้วเลื่อนลงไปส่วนรีวิวใต้ปุ่มซื้อ (product-help.tsx)
+                            <Link
+                                href="#reviews"
+                                className="flex items-center gap-1 underline-offset-4 hover:text-foreground hover:underline"
+                            >
                                 <Star className="size-4 fill-current text-warning" aria-hidden="true" />
                                 {product.rating_avg.toFixed(1)} ({product.rating_count} รีวิว)
-                            </span>
+                            </Link>
                         )}
                         {settings.product_display.show_sold && product.sold_count > 0 && (
                             <span>ขายแล้ว {product.sold_count.toLocaleString("th-TH")}</span>
@@ -149,6 +156,15 @@ export default async function ProductPage({ params }: { params: Params }) {
                         clearance_badge: v.clearance ? (product.clearance_badge ?? null) : null,
                     }))}
                 />
+
+                {/* รีวิว + คำถามที่พบบ่อย ใกล้ปุ่มซื้อ (components/features/products/product-help.tsx) */}
+                <ProductReviews
+                    productId={product.id}
+                    slug={product.slug}
+                    ratingAvg={product.rating_avg}
+                    ratingCount={product.rating_count}
+                />
+                <ProductFaq />
 
                 {product.description && (
                     <section aria-labelledby="desc" className="rounded-xl bg-muted/50 p-5">

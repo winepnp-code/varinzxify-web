@@ -1,38 +1,8 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
-import { useState } from "react";
-
 import { BankBadge } from "@/components/ui/bank-badge";
-import { Button } from "@/components/ui/button";
-import { toast } from "@/components/ui/overlay";
+import { CopyButton } from "@/components/ui/copy-button";
 import { BANKS, formatAccountNo, type PaymentAccount } from "@/lib/banks";
-
-/** คัดลอกข้อความลงคลิปบอร์ด + แจ้งผลด้วย toast (ใช้กับเลขบัญชีและโน้ตสลิป) */
-function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
-    const [copied, setCopied] = useState(false);
-    return (
-        <Button
-            type="button"
-            variant={copied ? "soft" : "default"}
-            size="sm"
-            aria-label={label}
-            onClick={async () => {
-                try {
-                    await navigator.clipboard.writeText(text);
-                    setCopied(true);
-                    toast.success(done);
-                    setTimeout(() => setCopied(false), 2000);
-                } catch {
-                    toast.error("คัดลอกไม่ได้ กรุณากดค้างที่ข้อความแล้วคัดลอกเอง");
-                }
-            }}
-        >
-            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            {copied ? "คัดลอกแล้ว" : "คัดลอก"}
-        </Button>
-    );
-}
 
 /**
  * รายการบัญชีรับโอน + โน้ตกำกับสลิป พร้อมปุ่มคัดลอก
