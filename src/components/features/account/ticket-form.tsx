@@ -25,7 +25,10 @@ export default function TicketForm({ items }: { items: { id: string; order_id: s
     } = useForm<Form>({
         resolver: zodResolver(ticketInput),
         // มีรายการเคลมได้รายการเดียว → เลือกให้เลย ลูกค้าไม่ต้องกดเลือกเอง
-        defaultValues: { type: items.length ? "warranty" : "support", order_item_id: items.length === 1 ? items[0]!.id : undefined },
+        defaultValues: {
+            type: items.length ? "warranty" : "support",
+            order_item_id: items.length === 1 ? items[0]!.id : undefined,
+        },
     });
     const type = watch("type");
 
@@ -71,7 +74,11 @@ export default function TicketForm({ items }: { items: { id: string; order_id: s
                             </option>
                         ))}
                     </select>
-                    {!items.length && <p className="text-sm text-muted-foreground">ยังไม่มีรายการที่เคลมได้</p>}
+                    {!items.length && (
+                        <p className="text-sm text-muted-foreground">
+                            ยังไม่มีรายการที่อยู่ในระยะประกัน · มีปัญหาอื่นเลือก «สอบถาม / แจ้งปัญหา» ได้
+                        </p>
+                    )}
                     <FieldError>{errors.order_item_id?.message}</FieldError>
                 </div>
             )}

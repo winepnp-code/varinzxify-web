@@ -12,7 +12,8 @@ const PASSWORD = "e2e-Customer-pass-99";
 
 test("สมัคร → ใส่ตะกร้า → โอน+แนบสลิป → แอดมินอนุมัติ → ลูกค้าได้ของ", async ({ page, browser, request }) => {
     const admin = await adminToken(request);
-    const product = await createStockedProduct(request, admin);
+    // สินค้าไม่มีประกัน → ซื้อได้ แต่ต้องไม่ขึ้นให้เลือกในหน้าแจ้งเคลม (ROADMAP §10 ข้อ 3.1)
+    const product = await createStockedProduct(request, admin, 4900, 0);
     const id = uniq();
     const email = `buyer-${id}@e2e.local`;
 
@@ -56,6 +57,12 @@ test("สมัคร → ใส่ตะกร้า → โอน+แนบส
     await page.goto(`/account/orders/${orderId}`);
     await page.getByRole("button", { name: "ดูข้อมูลการใช้งาน" }).click();
     await expect(page.getByText(/E2E-CODE-/)).toBeVisible();
+
+    // 6) ไม่มีประกัน = ไม่มีรายการให้เคลม (ไม่ให้ลูกค้าเลือกแล้วโดน API ปฏิเสธทีหลัง)
+    await page.goto("/support");
+    await page.getByText("เคลมตามประกัน").click();
+    await expect(page.getByText("ยังไม่มีรายการที่อยู่ในระยะประกัน")).toBeVisible();
+    await expect(page.getByLabel("รายการที่ต้องการเคลม").getByRole("option")).toHaveCount(1); // เหลือแค่ "เลือกรายการ"
 });
 
 test("จ่ายด้วยกระเป๋าเงิน → ได้ของทันที → แจ้งเคลม → แอดมินเห็นเรื่อง", async ({ page, browser, request }) => {
@@ -94,7 +101,10 @@ test("จ่ายด้วยกระเป๋าเงิน → ได้ข
     const subject = `เคลมทดสอบ ${id}`;
     await page.goto("/support");
     await page.getByText("เคลมตามประกัน").click();
-    await page.getByLabel("รายการที่ต้องการเคลม").selectOption({ index: 1 });
+    // มีประกัน 30 วัน → ขึ้นให้เลือกพร้อมวันสุดท้ายที่เคลมได้ และถูกเลือกให้อัตโนมัติ (มีรายการเดียว)
+    const claimable = page.getByLabel("รายการที่ต้องการเคลม");
+    await expect(claimable.getByRole("option", { name: /เคลมได้ถึง/ })).toHaveCount(1);
+    await expect(claimable).not.toHaveValue("");
     await page.getByLabel("หัวข้อ").fill(subject);
     await page.getByLabel("รายละเอียด").fill("ทดสอบระบบเคลมอัตโนมัติ ใช้งานไม่ได้");
     await page.getByRole("button", { name: "ส่งเรื่อง" }).click();

@@ -7,6 +7,7 @@ import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { demoMode } from "@/lib/data";
 import { requireFeature } from "@/lib/feature-guard";
+import { warrantyUntil } from "@/lib/warranty";
 
 export const metadata: Metadata = { title: "แจ้งเคลมสินค้า", robots: { index: false } };
 
@@ -14,14 +15,22 @@ export default async function SupportPage() {
     await requireFeature("support");
     await requireActor("/support");
     const orders = demoMode ? { items: [] } : await accountApi.orders({ pageSize: 20 });
+    // รายการที่เคลมได้ = ส่งมอบแล้ว + ยังอยู่ในประกัน (lib/warranty.ts สูตรเดียวกับ API) → ไม่ให้ลูกค้าเลือกของที่ API จะปฏิเสธ
+    const now = Date.now();
     const items = orders.items
         .filter((o) => o.status === "delivered" || o.status === "processing")
         .flatMap((o) =>
-            o.items.map((i) => ({
-                id: i.id,
-                order_id: o.id,
-                label: `${o.order_no} · ${i.variant.product.name} ${i.variant.name}`,
-            })),
+            o.items.flatMap((i) => {
+                const until = warrantyUntil(i.delivered_at, i.variant.warranty_days);
+                if (!until || until.getTime() < now) return [];
+                return [
+                    {
+                        id: i.id,
+                        order_id: o.id,
+                        label: `${o.order_no} · ${i.variant.product.name} ${i.variant.name} · เคลมได้ถึง ${until.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit", timeZone: "Asia/Bangkok" })}`,
+                    },
+                ];
+            }),
         );
 
     return (

@@ -58,7 +58,12 @@ export const adminToken = (request: APIRequestContext) => signIn(request, FLOW.a
  * สร้างสินค้าเปิดขาย 1 แพ็กเกจ (ส่งจากสต๊อกอัตโนมัติ) + นำเข้าสต๊อก
  * → { slug, name, variant, secrets } ใช้ตรวจว่าลูกค้าได้ของจริง
  */
-export async function createStockedProduct(request: APIRequestContext, token: string, priceSatang = 4900) {
+export async function createStockedProduct(
+    request: APIRequestContext,
+    token: string,
+    priceSatang = 4900,
+    warrantyDays = 30,
+) {
     const id = uniq();
     const slug = `e2e-${id}`;
     const name = `สินค้าทดสอบ ${id}`;
@@ -70,13 +75,13 @@ export async function createStockedProduct(request: APIRequestContext, token: st
         name,
         status: "active",
         variants: [
-            // ประกัน 30 วัน → เคลมได้ (ไม่มีประกัน API ตอบ warranty_expired)
+            // มีประกัน (ค่าเริ่มต้น 30 วัน) → เคลมได้ · 0 = ไม่มีประกัน ไม่ขึ้นในหน้า /support
             {
                 code: "e2e",
                 name: variant,
                 sale_price_satang: priceSatang,
                 delivery_mode: "inventory",
-                warranty_days: 30,
+                warranty_days: warrantyDays,
             },
         ],
     });
