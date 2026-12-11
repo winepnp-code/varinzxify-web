@@ -44,6 +44,8 @@ export const ADMIN_MENU: MenuGroup[] = [
             { href: "/admin/reports", icon: "chart-bar", label: "รายงานยอดขาย", permission: "reports.read" },
             // ไม่ใส่ permission = พนักงานหลังบ้านทุกคนเห็น (หน้าเลขากรองข้อมูลตามสิทธิ์เอง)
             { href: "/admin/secretary", icon: "message-circle", label: "เลขาส่วนตัว" },
+            // คู่มือทุกหน้า (app/admin/help ← page-guides.ts) · พนักงานทุกคนเห็น
+            { href: "/admin/help", icon: "book-open", label: "คู่มือการใช้งาน" },
         ],
     },
     {
@@ -99,7 +101,12 @@ export const ADMIN_MENU: MenuGroup[] = [
                 icon: "boxes",
                 label: "สต๊อก",
                 tabs: [
-                    { href: "/admin/inventory", label: "สต๊อกและนำเข้า", permission: "inventory.manage", count: ["low_stock"] },
+                    {
+                        href: "/admin/inventory",
+                        label: "สต๊อกและนำเข้า",
+                        permission: "inventory.manage",
+                        count: ["low_stock"],
+                    },
                     // ของค้างสต๊อก (เติมแล้วขายไม่หมดภายในเที่ยงคืน) → ดันขาย/ลดราคาอัตโนมัติ
                     {
                         href: "/admin/settings/stock_push",
@@ -295,7 +302,16 @@ export function resolveMenu(
                 ];
             }
             if (!item.href || (item.permission && !can(item.permission))) return [];
-            return [{ href: item.href, icon: item.icon, label: item.label, badge: badge(item.count), soon: false, tabs: [] }];
+            return [
+                {
+                    href: item.href,
+                    icon: item.icon,
+                    label: item.label,
+                    badge: badge(item.count),
+                    soon: false,
+                    tabs: [],
+                },
+            ];
         });
         // กลุ่มที่มีแต่ "เร็ว ๆ นี้" ไม่ต้องแสดง
         return visible.some((i) => !i.soon) ? [{ label: group, icon, items: visible }] : [];

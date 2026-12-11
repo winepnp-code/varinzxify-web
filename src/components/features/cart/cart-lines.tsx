@@ -4,9 +4,10 @@ import { Minus, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
-import { useOptimistic, useState, useTransition } from "react";
+import { useOptimistic, useTransition } from "react";
 
 import { updateCartItem } from "@/app/actions/shop";
+import { toast } from "@/components/ui/overlay";
 import { formatTHB } from "@/lib/validators";
 
 export interface Line {
@@ -25,7 +26,6 @@ export interface Line {
 
 export default function CartLines({ lines, compact = false }: { lines: Line[]; compact?: boolean }) {
     const [pending, start] = useTransition();
-    const [error, setError] = useState("");
     const [optimistic, setQty] = useOptimistic(lines, (state, { id, quantity }: { id: string; quantity: number }) =>
         state.flatMap((l) => (l.id !== id ? [l] : quantity === 0 ? [] : [{ ...l, quantity }])),
     );
@@ -33,18 +33,12 @@ export default function CartLines({ lines, compact = false }: { lines: Line[]; c
     const change = (id: string, quantity: number) =>
         start(async () => {
             setQty({ id, quantity });
-            setError("");
             const result = await updateCartItem({ item_id: id, quantity });
-            if (!result.ok) setError(result.message);
+            if (!result.ok) toast.error(result.message);
         });
 
     return (
         <>
-            {error && (
-                <p role="alert" className="mb-2 text-sm text-destructive">
-                    {error}
-                </p>
-            )}
             <ul
                 className={
                     compact

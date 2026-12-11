@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { clearCart } from "@/app/actions/shop";
-import { Sheet, SheetClose } from "@/components/ui/overlay";
+import { confirm, Sheet, SheetClose, toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
@@ -24,21 +24,13 @@ export interface CartDrawerData {
 export default function CartDrawer({ cart, mobile = false }: { cart: CartDrawerData; mobile?: boolean }) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
-    const [confirmClear, setConfirmClear] = useState(false);
-    const [error, setError] = useState("");
     const [clearing, startClear] = useTransition();
     const hasLines = cart.lines.length > 0;
 
     return (
         <Sheet
             open={open}
-            onOpenChange={(next) => {
-                setOpen(next);
-                if (!next) {
-                    setConfirmClear(false);
-                    setError("");
-                }
-            }}
+            onOpenChange={setOpen}
             className="!inset-y-3 !right-3 !h-auto !w-[min(calc(100vw-1.5rem),390px)] !rounded-[1.75rem] !bg-card shadow-2xl sm:!top-20"
             title={
                 <span className="flex items-center justify-between gap-2">
@@ -95,30 +87,27 @@ export default function CartDrawer({ cart, mobile = false }: { cart: CartDrawerD
                                 </Link>
                             </SheetClose>
                             <p className="text-xs text-muted-foreground">ใช้คูปองและรับส่วนลดสมาชิกที่หน้าชำระเงิน</p>
-                            {error && (
-                                <p role="alert" className="text-sm text-destructive">
-                                    {error}
-                                </p>
-                            )}
                             <button
                                 type="button"
                                 disabled={clearing}
                                 className="flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border text-sm text-muted-foreground hover:bg-muted disabled:opacity-50"
-                                onClick={() => {
-                                    if (!confirmClear) {
-                                        setConfirmClear(true);
+                                onClick={async () => {
+                                    // ถามยืนยันด้วยกล่องกลาง (ui/overlay confirm) ก่อนล้างทั้งตะกร้า
+                                    if (
+                                        !(await confirm({
+                                            title: "ล้างตะกร้าทั้งหมด?",
+                                            description: "สินค้าทุกชิ้นในตะกร้าจะถูกนำออก",
+                                            danger: true,
+                                        }))
+                                    )
                                         return;
-                                    }
                                     startClear(async () => {
-                                        setError("");
-                                        const result = await clearCart();
-                                        if (!result.ok) setError(result.message);
-                                        setConfirmClear(false);
+                                        toast.result(await clearCart(), "ล้างตะกร้าแล้ว");
                                     });
                                 }}
                             >
                                 <Trash2 className="size-4" aria-hidden="true" />
-                                {clearing ? "กำลังล้างตะกร้า…" : confirmClear ? "ยืนยันล้างตะกร้า" : "ล้างตะกร้า"}
+                                {clearing ? "กำลังล้างตะกร้า…" : "ล้างตะกร้า"}
                             </button>
                         </>
                     )}
