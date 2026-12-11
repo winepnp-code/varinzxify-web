@@ -1,6 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("หน้าร้าน (demo mode)", () => {
+    // ป๊อปอัปประกาศร้าน (layout/announcement-popup.tsx) บังหน้าจอ → เจอเมื่อไหร่กด "รับทราบ" ให้เอง
+    test.beforeEach(async ({ page }) => {
+        await page.addLocatorHandler(page.getByRole("dialog", { name: "ประกาศจากร้าน" }), async (dialog) => {
+            await dialog.getByRole("button", { name: "รับทราบ" }).click();
+        });
+    });
+
     test("หน้าแรกแสดง Section หลักและเมนู", async ({ page }) => {
         await page.goto("/");
         await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -21,13 +28,14 @@ test.describe("หน้าร้าน (demo mode)", () => {
         await expect(page.getByRole("heading", { level: 1, name: "Netflix" })).toBeVisible();
         await page.getByText("หาร 5 จอ 30 วัน").click();
         await page.getByRole("button", { name: "ใส่ตะกร้า" }).click();
-        await expect(page.getByRole("alert")).toContainText("โหมดตัวอย่าง");
+        // ผลแจ้งเป็น toast (ui/overlay) · getByRole("alert") เฉย ๆ จะชนกับตัวประกาศเปลี่ยนหน้าของ Next
+        await expect(page.getByRole("region", { name: "การแจ้งเตือน" }).getByRole("alert")).toContainText("โหมดตัวอย่าง");
     });
 
     test("สินค้าเกมต้องกรอก UID", async ({ page }) => {
         await page.goto("/products/free-fire");
         await page.getByRole("button", { name: "ซื้อเลย" }).click();
-        await expect(page.getByRole("alert")).toBeVisible();
+        await expect(page.getByText("UID สั้นเกินไป")).toBeVisible();
     });
 
     // เมนูมือถือ = Drawer (components/layout/mobile-nav.tsx) เปิดได้ ปิดด้วย Esc ได้

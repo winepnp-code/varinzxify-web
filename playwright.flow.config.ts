@@ -1,0 +1,79 @@
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * e2e ครบวงจรแบบ "ของจริง" (npm run e2e:flow) — ต่างจาก playwright.config.ts ที่เป็นโหมดตัวอย่างไม่มีฐานข้อมูล
+ *   เปิด API (varinzxify-api) + หน้าเว็บ เป็น production build บนพอร์ตแยก 3201 / 3200
+ *   ฐานข้อมูล = Supabase จำลอง (PGlite) ในโฟลเดอร์ชั่วคราว ลบทิ้งทุกครั้งที่เริ่ม → ไม่แตะข้อมูลของ npm run dev (3000/3001)
+ *   เทสต์อยู่ใน e2e-flow/ · ตัวช่วยเรียก API ตรง (สร้างสินค้า/สต๊อก) อยู่ใน e2e-flow/helpers.ts
+ * หมายเหตุ: คำสั่งนี้ build หน้าเว็บใหม่ด้วยพอร์ต 3201 → ก่อน deploy ให้รัน npm run build ปกติอีกครั้ง
+ */
+export const FLOW = {
+    web: 3200,
+    api: 3201,
+    adminEmail: "admin@e2e.local",
+    adminPassword: "e2e-admin-pass-1234",
+};
+const apiUrl = `http://localhost:${FLOW.api}`;
+const webUrl = `http://localhost:${FLOW.web}`;
+const dataDir = join(tmpdir(), "varinzxify-e2e-db");
+
+export default defineConfig({
+    testDir: "./e2e-flow",
+    // ทุกเทสต์ใช้ฐานข้อมูลเดียวกัน → รันทีละไฟล์ให้ผลคงที่
+    workers: 1,
+    timeout: 90_000,
+    expect: { timeout: 15_000 },
+    forbidOnly: Boolean(process.env.CI),
+    retries: process.env.CI ? 1 : 0,
+    reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
+    use: {
+        baseURL: webUrl,
+        trace: "retain-on-failure",
+        screenshot: "only-on-failure",
+        locale: "th-TH",
+        ...devices["Desktop Chrome"],
+    },
+    webServer: [
+        {
+            // API + Supabase จำลอง (ล้างฐานข้อมูลเดิมก่อน แล้วสร้างแอดมินแรกจาก LOCAL_ADMIN_*)
+            cwd: "../varinzxify-api",
+            command: `node -e "require('fs').rmSync(process.env.LOCAL_DATA_DIR,{recursive:true,force:true})" && npm run build && npx next start --port ${FLOW.api}`,
+            url: `${apiUrl}/api/v1/health`,
+            timeout: 300_000,
+            reuseExistingServer: false,
+            env: {
+                // ใช้ Supabase จำลองแม้เป็น production build (database/supabase-admin.ts isLocalSupabase)
+                LOCAL_SUPABASE: "true",
+                LOCAL_DATA_DIR: dataDir,
+                LOCAL_ADMIN_EMAIL: FLOW.adminEmail,
+                LOCAL_ADMIN_PASSWORD: FLOW.adminPassword,
+                STAFF_REQUIRE_MFA: "false",
+                SUPABASE_URL: "",
+                SITE_URL: webUrl,
+                API_URL: apiUrl,
+                SLIP_PROVIDER: "none",
+                REDIS_URL: "",
+                TELEGRAM_BOT_TOKEN: "",
+            },
+        },
+        {
+            // หน้าเว็บ: ค่า NEXT_PUBLIC_* ฝังตอน build จึงต้อง build ใหม่ให้ชี้ไปที่ API พอร์ต 3201
+            command: `npm run build && npx next start --port ${FLOW.web}`,
+            url: webUrl,
+            timeout: 300_000,
+            reuseExistingServer: false,
+            env: {
+                NEXT_PUBLIC_SITE_URL: webUrl,
+                NEXT_PUBLIC_API_URL: apiUrl,
+                API_URL: apiUrl,
+                NEXT_PUBLIC_SUPABASE_URL: `${apiUrl}/local-supabase`,
+                NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "local-anon",
+                STAFF_REQUIRE_MFA: "false",
+                REDIS_URL: "",
+            },
+        },
+    ],
+});

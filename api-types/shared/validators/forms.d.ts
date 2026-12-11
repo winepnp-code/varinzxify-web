@@ -25,7 +25,7 @@ export declare const ticketInput: z.ZodObject<{
         warranty: "warranty";
     }>;
     order_id: z.ZodOptional<z.ZodUUID>;
-    order_item_id: z.ZodOptional<z.ZodUUID>;
+    order_item_id: z.ZodPreprocess<z.ZodOptional<z.ZodUUID>, unknown>;
     subject: z.ZodString;
     body: z.ZodString;
     attachment_path: z.ZodOptional<z.ZodString>;

@@ -20,5 +20,8 @@ export default defineConfig({
         url: `http://localhost:${PORT}`,
         timeout: 240_000,
         reuseExistingServer: !process.env.CI,
+        // บังคับโหมดตัวอย่าง: ล้างค่า Supabase ที่ .env.local ใส่ไว้ (lib/env.ts isSupabaseConfigured = false)
+        // e2e แบบมีฐานข้อมูลจริงอยู่ที่ playwright.flow.config.ts (npm run e2e:flow)
+        env: { NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "" },
     },
 });
