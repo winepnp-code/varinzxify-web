@@ -7,6 +7,7 @@
  * ใช้ระบบเดิมทั้งหมด: สินค้า (kind game), place_order, กระเป๋าเงิน, คิว game_delivery_jobs
  */
 import { type Actor } from '../../common/guards/actor.guard';
+import { gameTopupReport } from './game-topup.report';
 import { type WepayType } from './topup-pricing';
 export declare function typeOfKind(kind: string | undefined): WepayType;
 export declare const gameTopupService: {
@@ -178,6 +179,8 @@ export declare const gameTopupService: {
         enabled: number;
         errors: number;
     }>;
+    /** GET /admin/game-topup/report?days= — กำไร/ต้นทุนรายวัน (game-topup.report.ts) */
+    report: typeof gameTopupReport;
     /** GET /admin/game-topup/sync-log — ประวัติการเปลี่ยนราคา 100 รายการล่าสุด */
     syncLog(actor: Actor | null): Promise<{
         active: any;

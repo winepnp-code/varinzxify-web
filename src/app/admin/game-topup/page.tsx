@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import GameCatalog from "@/components/features/admin/game-topup-catalog";
+import GameTopupReport from "@/components/features/admin/game-topup-report";
 import { TAB_TEXT } from "@/components/features/admin/game-topup-text";
 import TopupPricingCard from "@/components/features/admin/topup-pricing-card";
 import { AdminHeader } from "@/components/features/admin/ui";
@@ -26,7 +27,8 @@ const TABS: { key: WepayTab; label: string; kind: string }[] = [
  *   ตั้ง ชื่อผู้ใช้/รหัสผ่าน/IP wePAY เอง (บันทึกแล้วล็อก): GET/PUT /admin/game-topup/connection → wepay-connection.tsx
  *   แท็บ ?tab=gtopup|mtopup|cashcard: รายชื่อจาก wePAY + นำเข้าเป็นสินค้า: GET /admin/game-topup/catalog?type= · POST /admin/game-topup/import
  *   กฎกำไร/ส่วนลด/ซิงก์ราคา: GET/PUT /admin/game-topup/pricing, PUT /rates, POST /sync, GET /sync-log → topup-pricing-card.tsx
- *   เปิด/ปิดขายจริง + % กำไร: /admin/settings/game_topup · งานค้างตรวจ: /admin/game-delivery
+ *   กำไรรายวัน (?days=7|30|90, สิทธิ์ reports.financial): GET /admin/game-topup/report → game-topup-report.tsx
+ *   เปิด/ปิดขายจริง + % กำไร + แจ้งยอด wePAY ต่ำ: /admin/settings/game_topup · งานค้างตรวจ: /admin/game-delivery
  * คู่มือเชื่อมต่อ: varinzxify-api/src/modules/game-topup/README.md
  */
 export default async function AdminGameTopup({
@@ -38,13 +40,16 @@ export default async function AdminGameTopup({
     const canImport = actor.permissions.has("products.manage");
     const sp = await searchParams;
     const tab = TABS.find((t) => t.key === sp.tab) ?? TABS[0]!;
-    const [p, conn, catalog, categories, pricing, log] = await Promise.all([
+    const canSeeProfit = actor.permissions.has("reports.financial");
+    const days = [7, 30, 90].includes(Number(sp.days)) ? Number(sp.days) : 30;
+    const [p, conn, catalog, categories, pricing, log, report] = await Promise.all([
         gameTopupApi.provider(),
         gameTopupApi.connection(),
         canImport ? gameTopupApi.catalog(tab.key).catch(() => null) : Promise.resolve(null),
         getCategories(),
         canImport ? gameTopupApi.pricing().catch(() => null) : Promise.resolve(null),
         canImport ? gameTopupApi.syncLog().catch(() => []) : Promise.resolve([]),
+        canSeeProfit ? gameTopupApi.report(days).catch(() => null) : Promise.resolve(null),
     ]);
 
     return (
@@ -96,7 +101,12 @@ export default async function AdminGameTopup({
                     </p>
                     {p.balance_error && <p className="text-sm text-destructive">{p.balance_error}</p>}
                     <p className="text-xs text-muted-foreground">
-                        ยอดไม่พอ งานจะค้างตรวจ — เติมเงิน wePAY แล้วกด “ลองใหม่” ที่คิวเติมเกม
+                        ยอดไม่พอ งานจะค้างตรวจ — เติมเงิน wePAY แล้วกด “ลองใหม่” ที่คิวเติมเกม · แจ้งเตือนเมื่อต่ำกว่า ฿
+                        {p.settings.low_balance_baht.toLocaleString("th-TH")} (0 = ไม่แจ้ง ·{" "}
+                        <Link href="/admin/settings/game_topup" className="text-primary hover:underline">
+                            ตั้งค่า
+                        </Link>
+                        )
                     </p>
                 </div>
                 <div className="space-y-1 rounded-2xl border border-border bg-card shadow-sm p-4">
@@ -109,6 +119,8 @@ export default async function AdminGameTopup({
             </section>
 
             <WepayConnection c={conn} />
+
+            {report && <GameTopupReport report={report} days={days} tab={tab.key} />}
 
             {/* แท็บประเภท wePAY: เกม / มือถือ / บัตร (?tab=) */}
             {canImport && (

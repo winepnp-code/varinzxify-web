@@ -186,6 +186,8 @@ export const gameTopupApi = {
         api.put<R<typeof gameTopupService.saveRate>>("/admin/game-topup/rates", input),
     sync: () => api.post<R<typeof gameTopupService.sync>>("/admin/game-topup/sync", {}),
     syncLog: () => api.get<R<typeof gameTopupService.syncLog>>("/admin/game-topup/sync-log"),
+    /* กำไร/ทุน/คืนเงินรายวัน (reports.financial) → game-topup/game-topup.report.ts */
+    report: (days: number) => api.get<R<typeof gameTopupService.report>>(`/admin/game-topup/report?days=${days}`),
     importGame: (input: unknown) => api.post<R<typeof gameTopupService.importGame>>("/admin/game-topup/import", input),
     jobAction: (item: string, input: { action: "retry" | "succeed" | "refund"; note?: string }) =>
         api.post<R<typeof gameTopupService.jobAction>>(`/admin/game-topup/jobs/${seg(item)}`, input),

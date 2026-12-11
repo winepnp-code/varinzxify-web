@@ -513,6 +513,7 @@ export declare const settingSchemas: {
         enabled: z.ZodDefault<z.ZodBoolean>;
         markup_percent: z.ZodDefault<z.ZodNumber>;
         review_after_minutes: z.ZodDefault<z.ZodNumber>;
+        low_balance_baht: z.ZodDefault<z.ZodNumber>;
     }, z.core.$strip>;
     readonly mail_codes: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;
@@ -553,6 +554,8 @@ export declare const settingSchemas: {
         on_topup: z.ZodDefault<z.ZodBoolean>;
         on_system: z.ZodDefault<z.ZodBoolean>;
         on_storage: z.ZodDefault<z.ZodBoolean>;
+        on_game_review: z.ZodDefault<z.ZodBoolean>;
+        on_wepay_balance: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly retention: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;

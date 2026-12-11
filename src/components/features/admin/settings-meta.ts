@@ -209,6 +209,7 @@ export const SETTING_META: Record<
             enabled: "เปิดขายเติมเกมจริง",
             markup_percent: "% กำไรจากราคาทุน (ใช้ตอนนำเข้า/อัปเดตเกม)",
             review_after_minutes: "รอผลจาก wePAY นานเกิน (นาที) → ส่งให้ทีมงานตรวจ",
+            low_balance_baht: "แจ้งเตือนเมื่อยอดเงิน wePAY ต่ำกว่า (บาท · 0 = ไม่แจ้ง)",
         },
     },
     // แอปพรีเมียม ระยะ 3 (API modules/premium/README.md)
@@ -248,6 +249,8 @@ export const SETTING_META: Record<
             on_topup: "สลิปเติมเงินรอตรวจ + เงินเข้ากระเป๋า",
             on_storage: "พื้นที่เก็บข้อมูลใกล้เต็ม (≥ 80%)",
             on_system: "ระบบมีปัญหา / กลับมาปกติ (ตรวจทุก 5 นาที)",
+            on_game_review: "เติมเกม/มือถือ/บัตร รอทีมงานตรวจ",
+            on_wepay_balance: "ยอดเงิน wePAY ต่ำกว่าที่ตั้ง",
         },
     },
     // ลบสลิป/ประวัติเก่าอัตโนมัติ → varinzxify-api/src/modules/admin/retention.service.ts (ดูยอดที่จะลบที่หน้าพื้นที่เก็บข้อมูล)

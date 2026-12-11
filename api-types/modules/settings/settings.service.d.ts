@@ -48,6 +48,8 @@ export declare const settingsService: {
         on_topup: boolean;
         on_system: boolean;
         on_storage: boolean;
+        on_game_review: boolean;
+        on_wepay_balance: boolean;
     } | {
         loader: string;
         toast_position: "bottom" | "bottom-right" | "top" | "top-right";
@@ -239,6 +241,7 @@ export declare const settingsService: {
         enabled: boolean;
         markup_percent: number;
         review_after_minutes: number;
+        low_balance_baht: number;
     } | {
         enabled: boolean;
         public_access: boolean;

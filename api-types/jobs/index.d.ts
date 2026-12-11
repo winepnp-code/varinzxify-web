@@ -13,6 +13,18 @@ export declare const jobs: {
         enabled: number;
         errors: number;
     }>;
+    /** ยอดเงิน wePAY ต่ำกว่าที่ตั้ง → แจ้งทีมงาน + Telegram วันละครั้ง — ทุกชั่วโมง (game-topup/wepay-balance.ts) */
+    readonly 'wepay-balance': () => Promise<{
+        checked: boolean;
+        reason: string;
+        balance?: undefined;
+        alerted?: undefined;
+    } | {
+        reason?: undefined;
+        checked: boolean;
+        balance: number;
+        alerted: boolean;
+    }>;
     /** คืนสต๊อกของคำสั่งซื้อที่หมดเวลาจ่าย — ทุก 1 นาที */
     readonly 'release-expired': () => Promise<{
         released: number;
@@ -131,6 +143,16 @@ export declare function runJob(name: string): Promise<{
 } | {
     done: number;
     failed: number;
+} | {
+    checked: boolean;
+    reason: string;
+    balance?: undefined;
+    alerted?: undefined;
+} | {
+    reason?: undefined;
+    checked: boolean;
+    balance: number;
+    alerted: boolean;
 } | {
     released: number;
 } | {

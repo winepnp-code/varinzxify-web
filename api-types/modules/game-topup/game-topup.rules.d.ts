@@ -36,6 +36,7 @@ export type GameTopupSettings = {
     enabled: boolean;
     markup_percent: number;
     review_after_minutes: number;
+    low_balance_baht: number;
 };
 export declare function gameTopupSettings(): Promise<GameTopupSettings>;
 /** ขายเติมเกมจริงได้ไหม = แอดมินเปิด + ตั้งการเชื่อมต่อ wePAY แล้ว (หลังบ้านหรือ env) */
