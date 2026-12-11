@@ -23,6 +23,8 @@ import { cn } from "@/lib/utils";
 const HIDDEN_KEY = "vzx-floating-hidden";
 const EVENT = "vzx-floating";
 const DESKTOP = "(min-width: 1024px)"; // ตรงกับ breakpoint lg ของ Tailwind (แถบเมนูล่างซ่อนที่ lg)
+// จอแคบมาก (เช่น หน้าต่างเบราว์เซอร์ที่ย่อเล็ก / แผงข้างใน VS Code) → ซ้าย-ขวาชนกัน → รวมเป็นคอลัมน์เดียวฝั่งขวา
+const NARROW = "(max-width: 359px)";
 
 // ลูกค้าซ่อนปุ่มลอยไว้ไหม (แจ้งทุกจุดในหน้าเดียวกันด้วย event · ข้ามแท็บด้วย storage)
 const subscribeHidden = (cb: () => void) => {
@@ -50,13 +52,14 @@ function setHidden(hidden: boolean) {
     window.dispatchEvent(new Event(EVENT));
 }
 
-// ขนาดจอตอนนี้: "desktop" / "mobile" · ฝั่งเซิร์ฟเวอร์ = null (ยังไม่รู้ → ยังไม่แสดงปุ่ม กันกะพริบผิดอุปกรณ์)
+// ขนาดจอตอนนี้: "desktop" / "mobile" / "narrow" (มือถือจอแคบมาก) · ฝั่งเซิร์ฟเวอร์ = null (ยังไม่รู้ → ยังไม่แสดงปุ่ม กันกะพริบผิดอุปกรณ์)
 const subscribeScreen = (cb: () => void) => {
-    const mq = window.matchMedia(DESKTOP);
-    mq.addEventListener("change", cb);
-    return () => mq.removeEventListener("change", cb);
+    const queries = [window.matchMedia(DESKTOP), window.matchMedia(NARROW)];
+    queries.forEach((mq) => mq.addEventListener("change", cb));
+    return () => queries.forEach((mq) => mq.removeEventListener("change", cb));
 };
-const readScreen = () => (window.matchMedia(DESKTOP).matches ? "desktop" : "mobile");
+const readScreen = () =>
+    window.matchMedia(DESKTOP).matches ? "desktop" : window.matchMedia(NARROW).matches ? "narrow" : "mobile";
 
 export default function FloatingDock({
     left,
@@ -73,11 +76,16 @@ export default function FloatingDock({
     const ui = useUi();
     const screen = useSyncExternalStore(subscribeScreen, readScreen, () => null);
     const hiddenByCustomer = useSyncExternalStore(subscribeHidden, readHidden, () => false);
-    const leftItems = left.filter(Boolean);
-    const rightItems = right.filter(Boolean);
+    let leftItems = left.filter(Boolean);
+    let rightItems = right.filter(Boolean);
+    // จอแคบมาก: ย้ายปุ่มฝั่งซ้ายมาต่อด้านบนของฝั่งขวา (คอลัมน์เดียว ไม่ชนกัน)
+    if (screen === "narrow") {
+        rightItems = [...leftItems, ...rightItems];
+        leftItems = [];
+    }
 
     if (!screen || leftItems.length + rightItems.length === 0) return null;
-    const allowed = screen === "desktop" ? ui.floating_desktop !== false : ui.floating_mobile !== false;
+    const allowed = screen === "desktop" ? ui.floating_desktop !== false : ui.floating_mobile !== false; // narrow = มือถือ
     if (!allowed) return null;
     // แอดมินปิดสิทธิ์ซ่อน → แสดงเสมอ (ค่าเก่าที่ลูกค้าเคยซ่อนไว้ไม่มีผล)
     const canHide = ui.floating_hide !== false;
@@ -85,11 +93,12 @@ export default function FloatingDock({
 
     // ระยะจากขอบล่าง: มือถือที่มีแถบเมนูล่าง = เหนือแถบ (สูง 3.5rem + ขอบ 0.75rem) · อื่นๆ = ชิดมุมจอ
     const bottom =
-        screen === "mobile" && bottomNav
+        screen !== "desktop" && bottomNav
             ? "bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.5rem)]"
             : "bottom-[max(1rem,env(safe-area-inset-bottom))] lg:bottom-6";
     const column = cn(
-        "pointer-events-none fixed z-40 flex max-h-[calc(100dvh-8rem)] flex-col justify-end gap-3 [&>*]:pointer-events-auto",
+        // shrink-0 = ปุ่มไม่ถูกบีบจนซ้อนกันบนจอเตี้ย (มือถือแนวนอน)
+        "pointer-events-none fixed z-40 flex flex-col justify-end gap-3 [&>*]:pointer-events-auto [&>*]:shrink-0",
         bottom,
     );
     // ชิดขอบจอ (ปุ่มติดต่อ/วิดีโอเพลงกางเข้าด้านในจอ ไม่ดันปุ่มอื่น) · ปุ่มซ่อน/แสดง อยู่ล่างสุดของฝั่งขวา

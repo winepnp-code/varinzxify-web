@@ -18,8 +18,11 @@ test.describe("หน้าร้าน (demo mode)", () => {
 
     test("ค้นหาสินค้าแบบ debounce แล้ว URL อัปเดต", async ({ page }) => {
         await page.goto("/products");
-        await page.getByRole("searchbox", { name: "ค้นหาสินค้า" }).fill("netflix");
-        await expect(page).toHaveURL(/q=netflix/);
+        // ป๊อปอัปประกาศอาจเด้งขึ้นกลางการพิมพ์ (ปิดโดย addLocatorHandler) → พิมพ์ใหม่จน URL อัปเดต กันเทสต์สุ่มพัง
+        await expect(async () => {
+            await page.getByRole("searchbox", { name: "ค้นหาสินค้า" }).fill("netflix");
+            await expect(page).toHaveURL(/q=netflix/, { timeout: 3000 });
+        }).toPass({ timeout: 15_000 });
         await expect(page.getByRole("link", { name: /Netflix/ }).first()).toBeVisible();
     });
 
