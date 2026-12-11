@@ -48,7 +48,7 @@ export async function HeroSection() {
     // แบบสไลด์: ต้องมีแบนเนอร์ hero อย่างน้อย 1 อัน (ไม่มีเลย = กลับไปแบบคลาสสิกที่ใช้ข้อความสำรอง)
     if (look.style !== "classic" && heroes.length > 0)
         return (
-            <div className={look.style === "carousel" ? "mx-auto max-w-[1600px] pt-6 sm:pt-10" : "container-page pt-6 sm:pt-10"}>
+            <div className={look.style === "carousel" ? "mx-auto max-w-[1720px] pt-4 sm:pt-7" : "container-page pt-6 sm:pt-10"}>
                 <h1 className="sr-only">{hero?.title ?? settings.home_text.hero_title}</h1>
                 <HeroCarousel
                     slides={heroes}

@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-import { rejectSlipForm, reviewSlip, slipImageUrl } from "@/app/actions/admin";
+import { rejectSlipForm, reviewSlip, saveFeelFreePay, setFeelFreePayEnabled, slipImageUrl } from "@/app/actions/admin";
 import { ActionButton, ActionForm, SlipViewer } from "@/components/features/admin/controls";
 import { AdminHeader, dt, flat, type SP, StatusBadge, thb } from "@/components/features/admin/ui";
+import { Badge } from "@/components/ui/badge";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 
@@ -17,13 +18,58 @@ export default async function AdminPayments({ searchParams }: { searchParams: SP
     await requireStaff("payments.manage");
     const sp = flat(await searchParams);
     const status = TABS.find((t) => t.v === sp.status)?.v ?? "pending";
-    const slips = await adminApi.slips(status);
+    const [slips, gateway] = await Promise.all([adminApi.slips(status), adminApi.feelFreePay()]);
     return (
         <>
             <AdminHeader
                 title="ชำระเงินและตรวจสลิป"
                 subtitle="สลิปที่ระบบตรวจอัตโนมัติไม่ผ่านหรือไม่แน่ใจจะมาอยู่ที่นี่ · คืนเงินได้จากหน้าคำสั่งซื้อ"
             />
+            <section aria-labelledby="feelfreepay-title" className="mb-6 grid gap-5 rounded-2xl border border-border bg-card p-5 lg:grid-cols-2">
+                <div className="grid content-start gap-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h2 id="feelfreepay-title" className="text-lg">FeelFreePay · พร้อมเพย์ QR</h2>
+                        <Badge tone={gateway.enabled ? "mint" : "neutral"}>
+                            {gateway.enabled ? "เปิดรับเงิน" : "ปิดรับเงิน"}
+                        </Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                        เมื่อปิด ออเดอร์ใหม่จะหยุดออก QR ผ่าน FeelFreePay และ QR เดิมยังใช้ได้จนหมดเวลา
+                    </p>
+                    <div>
+                        <ActionButton
+                            action={setFeelFreePayEnabled.bind(null, !gateway.enabled)}
+                            label={gateway.enabled ? "ปิดรับผ่าน FeelFreePay" : "เปิดรับผ่าน FeelFreePay"}
+                            confirm={gateway.enabled ? "หยุดออก QR FeelFreePay สำหรับออเดอร์ใหม่" : "ใช้งาน FeelFreePay สำหรับออเดอร์พร้อมเพย์ใหม่"}
+                            done={gateway.enabled ? "ปิดรับผ่าน FeelFreePay แล้ว" : "เปิดรับผ่าน FeelFreePay แล้ว"}
+                            variant={gateway.enabled ? "outline" : "default"}
+                        />
+                    </div>
+                    <Link href="/admin/settings/payment_info" className="w-fit text-sm text-primary hover:underline">
+                        ตั้งค่าช่องทางพร้อมเพย์ที่แสดงหน้าร้าน
+                    </Link>
+                    <dl className="grid gap-1 text-sm">
+                        <dt className="font-medium">QR Verify URL</dt>
+                        <dd className="break-all text-muted-foreground">{gateway.verify_url}</dd>
+                        <dt className="mt-2 font-medium">Background URL</dt>
+                        <dd className="break-all text-muted-foreground">{gateway.callback_url}</dd>
+                    </dl>
+                </div>
+                <ActionForm
+                    action={saveFeelFreePay}
+                    submit="บันทึกคีย์ FeelFreePay"
+                    fields={[
+                        {
+                            name: "token", label: "Merchant Token", type: "password",
+                            placeholder: gateway.has_token ? "บันทึกแล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "Token จากหน้า Profile ของ FeelFreePay",
+                        },
+                        {
+                            name: "query_key", label: "Secret Key สำหรับ Query", type: "password",
+                            placeholder: gateway.has_query_key ? "บันทึกแล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "Secret Key จาก FeelFreePay",
+                        },
+                    ]}
+                />
+            </section>
             <nav aria-label="สถานะสลิป" className="mb-4 flex gap-2">
                 {TABS.map((t) => (
                     <Link

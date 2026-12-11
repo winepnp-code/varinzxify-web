@@ -48,6 +48,7 @@ export declare const taxService: {
     /** รายการเติมเงินที่ขอใบกำกับได้ (อนุมัติแล้ว · ยอดถึงขั้นต่ำ · ยังอยู่ในระยะเวลาขอ) + สถานะคำขอล่าสุด */
     eligible(actor: Actor | null): Promise<{
         enabled: boolean;
+        vat_rate: number;
         min_topup_satang: number;
         request_days: number;
         topups: {
@@ -99,6 +100,11 @@ export declare const taxService: {
         url: string;
         filename: string;
         expires_in: number;
+    }>;
+    /** ส่งใบกำกับ PDF ไปยังอีเมลที่ลูกค้าระบุไว้เมื่อยื่นคำขอ */
+    sendEmail(actor: Actor | null, id: string): Promise<{
+        ok: boolean;
+        email: string;
     }>;
     profiles(actor: Actor | null): Promise<({
         buyer_type: "company" | "person";

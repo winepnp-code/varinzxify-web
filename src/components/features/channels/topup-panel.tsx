@@ -1,11 +1,18 @@
 import Link from "next/link";
+import { notFound } from "next/navigation";
 
+import CreditTopup from "@/components/features/account/credit-topup";
 import WalletOnlineTopup from "@/components/features/account/wallet-online-topup";
+import WalletGiftTopup from "@/components/features/account/wallet-gift-topup";
 import WalletTopup from "@/components/features/account/wallet-topup";
 import { accountApi } from "@/lib/api/endpoints";
 import { visibleAccounts } from "@/lib/banks";
 import { getSettings } from "@/lib/data";
 import { formatTHB } from "@/lib/validators";
+
+import { availableTopupOptions, topupOptions } from "./topup-methods";
+
+type TopupPath = "/topup" | "/account/wallet/topup";
 
 /**
  * เนื้อหาหน้าเติมเงิน (ใช้ร่วม 2 หน้า):
@@ -15,35 +22,63 @@ import { formatTHB } from "@/lib/validators";
  * บัญชีรับโอน: ค่าตั้ง payment_info (หลังบ้าน → ข้อมูลรับชำระเงิน)
  * ผู้เรียกต้องเช็คการเข้าระบบ (requireActor) ก่อน
  */
-export async function TopupPanel({ charge }: { charge?: string }) {
+export async function TopupPanel({
+    basePath,
+    charge,
+    method,
+}: {
+    basePath: TopupPath;
+    charge?: string;
+    method?: string;
+}) {
+    const option = topupOptions.find(({ id }) => id === method);
+    if (method !== undefined && !option) notFound();
     const [settings, wallet, methods] = await Promise.all([
         getSettings(),
         accountApi.wallet(),
         accountApi.topupMethods(),
     ]);
     const pay = settings.payment_info;
-    const accounts = pay?.bank_transfer === false || !pay ? [] : visibleAccounts(pay);
+    const accounts = pay?.bank_transfer === false || !pay ? [] : visibleAccounts(pay)
+        .filter((row) => row.bank !== "promptpay" && row.bank !== "truemoney" && row.account_no.replace(/\D/g, "").length >= 6);
     const activeCharge = typeof charge === "string" && /^[0-9a-f-]{36}$/i.test(charge) ? charge : undefined;
+    const available = availableTopupOptions(methods, accounts.length > 0);
+
+    if (option) {
+        return (
+            <div className="space-y-5">
+                <header className="space-y-2">
+                    <Link href={basePath} className="text-sm text-primary hover:underline">
+                        กลับไปเลือกช่องทาง
+                    </Link>
+                    <h1 className="text-3xl">เติมเงิน · {option.label}</h1>
+                    <p className="text-sm text-muted-foreground">
+                        ยอดคงเหลือ <strong className="text-foreground">{formatTHB(wallet.balance_satang)}</strong>
+                    </p>
+                </header>
+                {available.some(({ id }) => id === option.id) ? (
+                    option.id === "bank" ? (
+                        <WalletTopup accounts={accounts} slipNote={pay?.slip_note?.trim()} presets={methods.rules.presets.map((n) => n / 100)} />
+                    ) : option.id === "gift" ? (
+                        <WalletGiftTopup feeBps={methods.rules.gift_fee_bps} />
+                    ) : (
+                        <WalletOnlineTopup method={option.id} />
+                    )
+                ) : (
+                    <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
+                        ช่องทางนี้ปิดใช้งานอยู่ กรุณาเลือกช่องทางอื่น
+                    </p>
+                )}
+            </div>
+        );
+    }
 
     return (
         <div className="space-y-5">
-            <p className="text-sm text-muted-foreground">
-                ยอดคงเหลือ <strong className="text-foreground">{formatTHB(wallet.balance_satang)}</strong>
-            </p>
-            {/* เติมอัตโนมัติ PromptPay / TrueMoney → wallet-online-topup.tsx */}
-            {(methods.promptpay || methods.truemoney || activeCharge) && (
-                <WalletOnlineTopup key={activeCharge ?? "new"} enabled={methods} charge={activeCharge} />
-            )}
-            {/* โอนเข้าบัญชี + แนบสลิป (แอดมินตรวจ/ตรวจอัตโนมัติ) → wallet-topup.tsx */}
-            {accounts.length > 0 && !activeCharge && (
-                <WalletTopup accounts={accounts} slipNote={pay.slip_note?.trim()} />
-            )}
-            {!activeCharge && !methods.promptpay && !methods.truemoney && accounts.length === 0 && (
-                <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-                    ยังไม่มีช่องทางเติมเงินที่เปิดใช้งาน
-                </p>
-            )}
-            {wallet.gateway_topups.length > 0 && !activeCharge && (
+            <CreditTopup key={activeCharge ?? "new"} enabled={{ bank: accounts.length > 0, promptpay: methods.promptpay, gift: methods.gift }}
+                rules={methods.rules} balance={wallet.balance_satang} accounts={accounts} slipNote={pay?.slip_note?.trim()}
+                initialCharge={activeCharge} basePath={basePath} />
+            {wallet.gateway_topups.length > 0 && (
                 <section className="rounded-2xl border border-border bg-card p-5">
                     <h2 className="mb-3 text-lg">รายการเติมเงินอัตโนมัติล่าสุด</h2>
                     <ul className="divide-y divide-border text-sm">
@@ -53,10 +88,10 @@ export async function TopupPanel({ charge }: { charge?: string }) {
                                     {item.method === "promptpay" ? "PromptPay" : "TrueMoney"} ·{" "}
                                     {formatTHB(item.amount_satang)}
                                 </span>
-                                {item.status === "pending" ? (
+                                {item.status === "pending" || item.status === "expired" || item.status === "reconcile" ? (
                                     <Link
                                         className="text-primary hover:underline"
-                                        href={`/account/wallet/topup?charge=${item.id}`}
+                                        href={`${basePath}?charge=${item.id}`}
                                     >
                                         ตรวจสถานะ
                                     </Link>

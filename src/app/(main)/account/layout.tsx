@@ -15,7 +15,18 @@ export default async function AccountLayout({ children }: { children: ReactNode 
             <AccountNav
                 hidden={hiddenAccountSections(settings.features)}
                 showBackOffice={canAccessBackOffice(actor)}
-                card={demoMode ? null : await profileCard(isOn(settings.features, "membership"))}
+                card={
+                    demoMode
+                        ? null
+                        : await profileCard(
+                              isOn(settings.features, "membership"),
+                              actor.roles.includes("super_admin")
+                                  ? "super_admin"
+                                  : actor.roles.includes("admin")
+                                    ? "admin"
+                                    : null,
+                          )
+                }
             />
             <div className="min-w-0 flex-[999_1_560px]">{children}</div>
         </div>
@@ -23,18 +34,23 @@ export default async function AccountLayout({ children }: { children: ReactNode 
 }
 
 /** การ์ดโปรไฟล์ด้านบนเมนู → GET /me/profile + /memberships/current (โหลดไม่ได้ = ไม่แสดงการ์ด หน้าอื่นยังใช้ได้) */
-async function profileCard(membership: boolean): Promise<AccountCard | null> {
+async function profileCard(
+    membership: boolean,
+    staffRole: AccountCard["staffRole"],
+): Promise<AccountCard | null> {
     try {
         const [p, vip] = await Promise.all([
             accountApi.profile(),
             membership ? accountApi.membership() : Promise.resolve(null),
         ]);
+        const tier = membership ? { label: vip ? `สมาชิก ${vip.plan.name}` : "สมาชิกทั่วไป", vip: !!vip } : null;
         return {
             name: p.display_name || p.username || "สมาชิก",
             username: p.username,
             email: p.email,
             avatar: avatarUrl(p.avatar_path),
-            tier: membership ? { label: vip ? `สมาชิก ${vip.plan.name}` : "สมาชิกทั่วไป", vip: !!vip } : null,
+            staffRole,
+            tier: staffRole && !vip ? null : tier,
         };
     } catch {
         return null;

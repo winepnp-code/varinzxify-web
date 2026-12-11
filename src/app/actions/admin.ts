@@ -31,6 +31,30 @@ export async function saveSetting(key: string, value: unknown) {
     });
 }
 
+export async function saveFeelFreePay(values: Record<string, string>) {
+    return run(async () => {
+        await adminApi.saveFeelFreePay({
+            token: values.token?.trim() || undefined,
+            query_key: values.query_key?.trim() || undefined,
+        });
+        return done("/admin/payments");
+    });
+}
+
+export async function setFeelFreePayEnabled(enabled: boolean) {
+    return run(async () => {
+        await adminApi.saveFeelFreePay({ enabled });
+        return done("/admin/payments");
+    });
+}
+
+export async function checkFeelFreePay(orderId: string) {
+    return run(async () => {
+        await adminApi.checkFeelFreePay(orderId);
+        return done(`/admin/orders/${orderId}`);
+    });
+}
+
 /* ---------- CRUD ทั่วไป ---------- */
 export async function saveResource(key: string, input: unknown, id?: string) {
     return run(async () => {
@@ -296,6 +320,24 @@ export async function setCustomerBalance(
 }
 export async function reviewTopup(topupId: string, decision: "approve" | "reject", note?: string) {
     return run(async () => done((await adminApi.reviewTopup({ topup_id: topupId, decision, note }), "/admin/wallet")));
+}
+export async function approveBankCredit(topupId: string, values: Record<string, string>) {
+    return run(async () => {
+        await adminApi.reviewTopup({
+            topup_id: topupId, decision: "approve", note: values.note,
+            trans_ref: values.trans_ref, receiver_account: values.receiver_account,
+            verified_amount_satang: Math.round(Number(values.amount) * 100),
+            transferred_at: `${values.transferred_at}:00+07:00`,
+        });
+        return done("/admin/wallet");
+    });
+}
+
+export async function reviewCreditQr(id: string, values: Record<string, string>) {
+    return run(async () => {
+        await adminApi.reviewCreditQr(id, values.note ?? "");
+        return done("/admin/wallet");
+    });
 }
 /** ส่งอีเมลทดสอบ (การ์ด อีเมลถึงลูกค้า ในหน้าตั้งค่าระบบ) → API POST /admin/email/test */
 export async function testEmail(to: string) {

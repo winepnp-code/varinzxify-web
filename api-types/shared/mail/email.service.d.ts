@@ -14,6 +14,14 @@ export declare function sendOrderReceipt(input: {
         quantity: number;
     }[];
 }): Promise<void>;
+/** ส่งใบเสร็จ PDF เมื่อลูกค้ากดขอจากหน้าเอกสาร */
+export declare function sendReceiptDocumentEmail(input: {
+    to: string;
+    receiptNo: string;
+    receiptId: string;
+    amountSatang: number;
+    pdf: Uint8Array;
+}): Promise<boolean>;
 /**
  * ใบกำกับภาษีเต็มรูปแบบ (HTML ในอีเมล + แนบไฟล์ PDF ถ้ามี) — ตรวจรูปแบบกับผู้ทำบัญชีก่อนใช้งานจริง
  * เรียกจาก: modules/invoices/tax-document.ts (สร้าง PDF ด้วย tax-pdf.ts แล้วส่งมาที่นี่)
@@ -42,7 +50,7 @@ export declare function sendTaxInvoiceEmail(inv: {
     vat_satang: number;
     total_satang: number;
     issued_at: string;
-}, pdf?: Uint8Array): Promise<boolean>;
+}, pdf?: Uint8Array, deliveryKey?: string): Promise<boolean>;
 /**
  * แจ้งลูกค้าว่าใบกำกับภาษีถูกยกเลิก (เรียกจาก taxService.void → modules/invoices/tax.service.ts)
  * บอกเลขที่ เหตุผลจากร้าน และลิงก์ไปขอใบใหม่ · ไม่ส่งเลขผู้เสียภาษี/ที่อยู่ซ้ำในอีเมล

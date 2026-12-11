@@ -22,9 +22,8 @@ export default async function TopupPage({ searchParams }: { searchParams: Promis
                 <Link href="/account/wallet" className="text-sm text-primary hover:underline">
                     กลับกระเป๋าเงิน
                 </Link>
-                <h1 className="text-3xl">เติมเงินเข้ากระเป๋า</h1>
             </header>
-            <TopupPanel charge={charge} />
+            <TopupPanel basePath="/account/wallet/topup" charge={charge} />
         </div>
     );
 }

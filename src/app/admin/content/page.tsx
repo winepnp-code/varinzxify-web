@@ -11,6 +11,7 @@ const LINKS = [
     { href: "/admin/sections", title: "Section หน้าแรก", hint: "เปิด/ปิดและลากเรียงลำดับ" },
     { href: "/admin/r/banners", title: "แบนเนอร์", hint: "Hero และ Promotional Banner" },
     { href: "/admin/r/announcements", title: "ประกาศร้าน", hint: "แถบประกาศด้านบน" },
+    { href: "/admin/r/site_updates", title: "ประกาศและอัปเดตเว็บ", hint: "รายการที่แสดงในกระดิ่งแจ้งเตือน" },
 ];
 
 export default async function AdminContent() {

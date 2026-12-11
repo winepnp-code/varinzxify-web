@@ -3,6 +3,8 @@ import { z } from 'zod';
 export declare const topupSubmit: z.ZodObject<{
     amount_satang: z.ZodNumber;
     storage_path: z.ZodString;
+    request_id: z.ZodOptional<z.ZodUUID>;
+    expected_fee_satang: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strip>;
 export declare const topupReview: z.ZodObject<{
     topup_id: z.ZodUUID;
@@ -11,6 +13,14 @@ export declare const topupReview: z.ZodObject<{
         reject: "reject";
     }>;
     note: z.ZodOptional<z.ZodString>;
+    trans_ref: z.ZodOptional<z.ZodString>;
+    transferred_at: z.ZodOptional<z.ZodISODateTime>;
+    verified_amount_satang: z.ZodOptional<z.ZodNumber>;
+    receiver_account: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
+export declare const giftTopupSubmit: z.ZodObject<{
+    expected_fee_satang: z.ZodOptional<z.ZodNumber>;
+    gift_url: z.ZodString;
 }, z.core.$strip>;
 /**
  * แอดมินปรับยอดเงินลูกค้า (หน้า /admin/customers/[id]) รับได้ 2 แบบ:

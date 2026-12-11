@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-import { cancelTaxRequest } from "@/app/actions/account";
+import { cancelTaxRequest, emailTaxInvoice } from "@/app/actions/account";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { confirm, Modal, toast } from "@/components/ui/overlay";
@@ -30,9 +30,18 @@ export type TaxRequestView = {
  * รายการคำขอใบกำกับภาษีของฉัน: ติดตามสถานะ · แก้ไขเมื่อร้านขอ · ยกเลิกก่อนอนุมัติ · ดาวน์โหลดเอกสาร
  * ข้อมูลจาก API GET /tax/requests (หน้า app/(main)/account/tax-invoices/page.tsx ดึงให้)
  */
-export default function TaxRequestList({ items, profiles }: { items: TaxRequestView[]; profiles: TaxProfile[] }) {
+export default function TaxRequestList({
+    items,
+    profiles,
+    vatRate,
+}: {
+    items: TaxRequestView[];
+    profiles: TaxProfile[];
+    vatRate: number;
+}) {
     const router = useRouter();
     const [editing, setEditing] = useState<TaxRequestView | null>(null);
+    const [sending, setSending] = useState<string | null>(null);
 
     async function cancel(r: TaxRequestView) {
         if (
@@ -46,6 +55,14 @@ export default function TaxRequestList({ items, profiles }: { items: TaxRequestV
         const res = await cancelTaxRequest(r.id);
         toast.result(res, "ยกเลิกคำขอแล้ว");
         if (res.ok) router.refresh();
+    }
+
+    async function sendEmail(invoiceId: string) {
+        setSending(invoiceId);
+        const result = await emailTaxInvoice(invoiceId);
+        setSending(null);
+        toast.result(result, "ส่งใบกำกับภาษีไปยังอีเมลแล้ว");
+        if (result.ok) router.refresh();
     }
 
     if (!items.length) return <p className="text-sm text-muted-foreground">ยังไม่มีคำขอใบกำกับภาษี</p>;
@@ -82,9 +99,20 @@ export default function TaxRequestList({ items, profiles }: { items: TaxRequestV
                             </div>
                             <div className="flex flex-wrap gap-2">
                                 {hasDocument(r.status) && r.invoice_id && (
-                                    <Button asChild size="sm">
-                                        <Link href={`/account/tax-invoices/${r.invoice_id}`}>ดู / ดาวน์โหลด PDF</Link>
-                                    </Button>
+                                    <>
+                                        <Button asChild size="sm">
+                                            <Link href={`/account/tax-invoices/${r.invoice_id}`}>ดู / ดาวน์โหลด PDF</Link>
+                                        </Button>
+                                        <Button
+                                            size="sm"
+                                            variant="soft"
+                                            loading={sending === r.invoice_id}
+                                            disabled={sending !== null}
+                                            onClick={() => sendEmail(r.invoice_id!)}
+                                        >
+                                            ส่งเข้าอีเมล
+                                        </Button>
+                                    </>
                                 )}
                                 {r.status === "needs_changes" && (
                                     <Button size="sm" variant="soft" onClick={() => setEditing(r)}>
@@ -108,6 +136,7 @@ export default function TaxRequestList({ items, profiles }: { items: TaxRequestV
                         topups={[]}
                         profiles={profiles}
                         defaultEmail={editing.email}
+                        vatRate={vatRate}
                         editing={{
                             id: editing.id,
                             topup: {

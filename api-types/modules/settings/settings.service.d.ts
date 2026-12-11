@@ -29,27 +29,41 @@ export declare const settingsService: {
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
         enabled: boolean;
-        min_units: number;
-        discount_percent: number;
-        title: string;
-        subtitle: string;
-        badge: string;
-        max_items: number;
+        allow_customer: boolean;
+        manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
+        floating?: {
+            enabled: boolean;
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
+        } | undefined;
+        style?: {
+            palette: "custom" | "pastel" | "theme";
+            color: string;
+            size: number;
+            speed: number;
+            count: number;
+            opacity: number;
+            direction: "diagonal" | "down" | "left" | "natural" | "random" | "right" | "up";
+            area: "edges" | "everywhere" | "top";
+        } | undefined;
+        click?: {
+            enabled: boolean;
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
+        } | undefined;
+        trail?: {
+            enabled: boolean;
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
+        } | undefined;
+        scope?: "home" | "store" | undefined;
+        schedule: {
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
+            from: string;
+            to: string;
+            label: string;
+        }[];
     } | {
-        enabled: boolean;
-        chat_id: string;
-        on_order_paid: boolean;
-        on_low_stock: boolean;
-        on_claim: boolean;
-        on_delivery_failed: boolean;
-        on_paid_no_stock: boolean;
-        on_report: boolean;
-        on_tax_request: boolean;
-        on_topup: boolean;
-        on_system: boolean;
-        on_storage: boolean;
-        on_game_review: boolean;
-        on_wepay_balance: boolean;
+        google: boolean;
+        discord: boolean;
+        facebook: boolean;
     } | {
         loader: string;
         toast_position: "bottom" | "bottom-right" | "top" | "top-right";
@@ -99,6 +113,14 @@ export declare const settingsService: {
             }[];
         }[];
     } | {
+        enabled: boolean;
+        min_units: number;
+        discount_percent: number;
+        title: string;
+        subtitle: string;
+        badge: string;
+        max_items: number;
+    } | {
         home: "cards" | "fonts" | "games" | "mobile" | "shop" | "topup";
         shop: boolean;
         topup: boolean;
@@ -135,39 +157,6 @@ export declare const settingsService: {
         instagram?: string | null | undefined;
         tiktok?: string | null | undefined;
     } | {
-        enabled: boolean;
-        allow_customer: boolean;
-        manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
-        floating?: {
-            enabled: boolean;
-            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
-        } | undefined;
-        style?: {
-            palette: "custom" | "pastel" | "theme";
-            color: string;
-            size: number;
-            speed: number;
-            count: number;
-            opacity: number;
-            direction: "diagonal" | "down" | "left" | "natural" | "random" | "right" | "up";
-            area: "edges" | "everywhere" | "top";
-        } | undefined;
-        click?: {
-            enabled: boolean;
-            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
-        } | undefined;
-        trail?: {
-            enabled: boolean;
-            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
-        } | undefined;
-        scope?: "home" | "store" | undefined;
-        schedule: {
-            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
-            from: string;
-            to: string;
-            label: string;
-        }[];
-    } | {
         bank_name: string;
         account_name: string;
         account_no: string;
@@ -175,6 +164,17 @@ export declare const settingsService: {
         promptpay: boolean;
         truemoney: boolean;
         bank_transfer: boolean;
+        wallet_gift?: boolean | undefined;
+        wallet_credit?: {
+            min_satang: number;
+            max_satang: number;
+            presets: number[];
+            bank_fee_bps: number;
+            qr_fee_bps: number;
+            gift_fee_bps: number;
+            qr_provider: "feelfreepay" | "feelfreepay_sandbox" | "omise";
+            receiver_name: string;
+        } | undefined;
         accounts: {
             bank: "baac" | "bay" | "bbl" | "cimb" | "ghb" | "gsb" | "ibank" | "icbc" | "kbank" | "kkp" | "ktb" | "lhb" | "other" | "promptpay" | "scb" | "tcrb" | "tisco" | "truemoney" | "ttb" | "uob";
             account_name: string;
@@ -262,6 +262,21 @@ export declare const settingsService: {
         report_enabled: boolean;
         report_emails: string;
         report_frequency: "daily" | "weekly";
+    } | {
+        enabled: boolean;
+        chat_id: string;
+        on_order_paid: boolean;
+        on_low_stock: boolean;
+        on_claim: boolean;
+        on_delivery_failed: boolean;
+        on_paid_no_stock: boolean;
+        on_report: boolean;
+        on_tax_request: boolean;
+        on_topup: boolean;
+        on_system: boolean;
+        on_storage: boolean;
+        on_game_review: boolean;
+        on_wepay_balance: boolean;
     } | {
         enabled: boolean;
         slip_days: number;

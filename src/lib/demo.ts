@@ -3,6 +3,7 @@
  * Production อ่านจากฐานข้อมูลเสมอ (สเปกข้อ 17: ห้ามใช้ hardcoded data เป็นฐานข้อมูลหลัก)
  */
 import { DEFAULT_UI } from "@/lib/ui-settings";
+import { DEFAULT_LEGAL } from "@/lib/legal-content";
 import { HOME_SECTIONS } from "@/lib/validators/access";
 import type { ProductDetail, ProductListItem } from "@api/modules/products";
 import type { StoreSettings } from "@api/modules/settings";
@@ -175,7 +176,7 @@ export const demoSettings: StoreSettings = {
     star_rules: { satang_per_star: 1000, expire_days: 365, review_stars: 2, referral_stars: 10, card_slots: 10 },
     features: { reviews: true, rewards: true, membership: true, referrals: true, coupons: true, flash_sale: true },
     product_display: { page_size: 24, show_stock: true, show_sold: true, default_sort: "popular" },
-    legal: { terms_md: "[ใส่เงื่อนไขการใช้บริการ]", privacy_md: "[ใส่นโยบายความเป็นส่วนตัว]" },
+    legal: DEFAULT_LEGAL,
     home_text: { hero_title: "แอปพรีเมียมครบ จบในร้านเดียว", hero_subtitle: "ราคาน่ารัก ส่งไว มีประกันทุกแพ็กเกจ" },
 };
 

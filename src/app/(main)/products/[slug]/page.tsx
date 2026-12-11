@@ -3,17 +3,55 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import PackagePicker from "@/components/features/products/package-picker";
 import { ProductFaq, ProductReviews } from "@/components/features/products/product-help";
-import { imageUrl } from "@/components/features/products/product-card";
+import { imageUrl, ProductGrid } from "@/components/features/products/product-card";
 import { Badge } from "@/components/ui/badge";
 import { ProductLogo } from "@/components/ui/product-logo";
+import { ApiError } from "@/lib/api/client";
 import { accountApi, premiumApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
-import { demoMode, getProduct, getSettings } from "@/lib/data";
+import { demoMode, getHomeShelves, getProduct, getSettings } from "@/lib/data";
+import type { ProductListItem } from "@api/modules/products";
 
 type Params = Promise<{ slug: string }>;
+
+async function ProductRecommendations({ currentId }: { currentId: string }) {
+    const shelves = await getHomeShelves().catch((error: unknown) => {
+        if (error instanceof ApiError) return null;
+        throw error;
+    });
+    if (!shelves) return null;
+
+    const recommended = new Map<string, ProductListItem>();
+    for (const item of [...shelves.clearance, ...shelves.specialOffers]) {
+        if (
+            item.id === currentId ||
+            item.status !== "active" ||
+            item.from_price_satang === null ||
+            recommended.has(item.id)
+        ) {
+            continue;
+        }
+        recommended.set(item.id, item);
+        if (recommended.size === 4) break;
+    }
+    if (!recommended.size) return null;
+
+    return (
+        <section
+            aria-labelledby="product-recommendations"
+            className="min-w-0 border-t border-border pt-6 lg:col-span-2 lg:pt-8"
+        >
+            <h2 id="product-recommendations" className="mb-4 text-xl sm:text-2xl">
+                สินค้าแนะนำ
+            </h2>
+            <ProductGrid products={[...recommended.values()]} />
+        </section>
+    );
+}
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
     const product = await getProduct((await params).slug);
@@ -73,23 +111,25 @@ export default async function ProductPage({ params }: { params: Params }) {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
             />
-            {/* จอคอม: รูปค้างอยู่ด้านซ้ายระหว่างเลื่อนอ่านรีวิว/คำถามฝั่งขวา */}
-            <div className="relative aspect-square self-start overflow-hidden rounded-[2rem] bg-pastel-lavender lg:sticky lg:top-24">
-                {product.images[0] ? (
-                    <Image
-                        src={imageUrl(product.images[0].storage_path)}
-                        alt={product.images[0].alt ?? product.name}
-                        fill
-                        priority
-                        sizes="(min-width:1024px) 560px, 100vw"
-                        className="object-cover"
-                    />
-                ) : (
-                    // ไม่มีรูป → โลโก้แอป/ไอคอนหมวด (ui/product-logo.tsx)
-                    <span className="absolute inset-0 grid place-items-center">
-                        <ProductLogo icon={product.icon} categoryIcon={product.category?.icon} className="size-28" />
-                    </span>
-                )}
+            {/* จำกัดระยะที่รูปเลื่อนตามให้อยู่ในแถวรายละเอียดสินค้า */}
+            <div className="min-w-0">
+                <div className="relative aspect-square overflow-hidden rounded-[2rem] bg-pastel-lavender lg:sticky lg:top-24">
+                    {product.images[0] ? (
+                        <Image
+                            src={imageUrl(product.images[0].storage_path)}
+                            alt={product.images[0].alt ?? product.name}
+                            fill
+                            priority
+                            sizes="(min-width:1024px) 560px, 100vw"
+                            className="object-cover"
+                        />
+                    ) : (
+                        // ไม่มีรูป → โลโก้แอป/ไอคอนหมวด (ui/product-logo.tsx)
+                        <span className="absolute inset-0 grid place-items-center">
+                            <ProductLogo icon={product.icon} categoryIcon={product.category?.icon} className="size-28" />
+                        </span>
+                    )}
+                </div>
             </div>
 
             <div className="flex flex-col gap-5">
@@ -175,6 +215,10 @@ export default async function ProductPage({ params }: { params: Params }) {
                     </section>
                 )}
             </div>
+
+            <Suspense fallback={null}>
+                <ProductRecommendations currentId={product.id} />
+            </Suspense>
         </div>
     );
 }

@@ -1,7 +1,7 @@
 import { Check, X } from "lucide-react";
 import { z } from "zod";
 
-const minimumLength = 10;
+const minimumLength = 8;
 const letter = /[A-Za-z]/;
 const digit = /\d/;
 
@@ -11,7 +11,7 @@ export const passwordRule = z
     .regex(letter, "ต้องมีตัวอักษร")
     .regex(digit, "ต้องมีตัวเลข");
 
-export function PasswordStrength({ id, value }: { id: string; value: string }) {
+export function PasswordStrength({ id, value, compact = false }: { id: string; value: string; compact?: boolean }) {
     const requirements = [
         { label: `อย่างน้อย ${minimumLength} ตัวอักษร`, meets: value.length >= minimumLength },
         { label: "มีตัวอักษรภาษาอังกฤษ", meets: letter.test(value) },
@@ -31,27 +31,32 @@ export function PasswordStrength({ id, value }: { id: string; value: string }) {
                 aria-valuemin={0}
                 aria-valuemax={4}
                 aria-valuenow={segments}
+                aria-valuetext={segments === 4 ? "ดี" : segments >= 2 ? "ปานกลาง" : value ? "อ่อน" : "ยังไม่ได้กรอก"}
                 className="grid grid-cols-4 gap-1"
             >
                 {[1, 2, 3, 4].map((segment) => (
                     <span key={segment} className={`h-1 rounded-full ${segment <= segments ? color : "bg-border"}`} />
                 ))}
             </div>
-            <ul className="space-y-1">
-                {requirements.map(({ label, meets }) => {
-                    const Icon = meets ? Check : X;
-                    return (
-                        <li
-                            key={label}
-                            className={`flex items-center gap-2 ${meets ? "text-success" : "text-muted-foreground"}`}
-                        >
-                            <Icon size={14} aria-hidden="true" />
-                            <span className="sr-only">{meets ? "ผ่าน " : "ยังไม่ผ่าน "}</span>
-                            {label}
-                        </li>
-                    );
-                })}
-            </ul>
+            {compact ? (
+                <p className="text-xs text-muted-foreground">อย่างน้อย {minimumLength} ตัว · มีตัวอักษรและตัวเลข</p>
+            ) : (
+                <ul className="space-y-1">
+                    {requirements.map(({ label, meets }) => {
+                        const Icon = meets ? Check : X;
+                        return (
+                            <li
+                                key={label}
+                                className={`flex items-center gap-2 ${meets ? "text-success" : "text-muted-foreground"}`}
+                            >
+                                <Icon size={14} aria-hidden="true" />
+                                <span className="sr-only">{meets ? "ผ่าน " : "ยังไม่ผ่าน "}</span>
+                                {label}
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
         </div>
     );
 }

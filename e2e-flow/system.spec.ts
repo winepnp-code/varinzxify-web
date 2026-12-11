@@ -19,4 +19,15 @@ test("ตรวจความพร้อม API + แอดมินเห็�
     // ฐานข้อมูลจำลอง (PGlite) = ยังไม่พร้อมเปิดขาย → ต้องเตือน
     await expect(page.getByText(/ยังใช้ฐานข้อมูลจำลองในเครื่อง/)).toBeVisible();
     await expect(page.getByText(/\/api\/v1\/health\/ready/)).toBeVisible();
+
+    await page.goto("/terms");
+    const terms = page.locator("article");
+    await expect(terms).toContainText("ประกาศสำคัญ — ชื่อและโลโก้แอป");
+    await expect(terms).toContainText("ไม่ใช่เจ้าของหรือผู้แทนอย่างเป็นทางการ");
+    await expect(terms).not.toContainText("[ใส่");
+
+    await page.goto("/privacy");
+    const privacy = page.locator("article");
+    await expect(privacy).toContainText("สิทธิของเจ้าของข้อมูล");
+    await expect(privacy).not.toContainText("[ใส่");
 });

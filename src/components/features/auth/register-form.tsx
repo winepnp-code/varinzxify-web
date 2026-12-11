@@ -12,19 +12,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { SuccessState } from "@/components/ui/states";
-import { googleSignInEnabled } from "@/lib/env";
+import type { AuthProvider } from "@/lib/auth-providers";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { usernameRule } from "@/lib/validators/profile";
 
-import GoogleButton from "./google-button";
 import { PasswordStrength, passwordRule } from "./password-strength";
+import PasswordInput from "./password-input";
+import SocialAuthButtons from "./social-auth-buttons";
 import { UsernameRules } from "./username-rules";
 
 const schema = z
     .object({
         // ชื่อผู้ใช้: ตั้งครั้งเดียว (DB trigger handle_new_user บันทึกจาก metadata → migration 20261230000000_profile_v2.sql)
         username: usernameRule,
-        display_name: z.string().trim().min(1, "กรุณากรอกชื่อ").max(60),
         email: z.email("อีเมลไม่ถูกต้อง"),
         password: passwordRule,
         confirm: z.string(),
@@ -34,10 +34,20 @@ const schema = z
 
 type Form = z.input<typeof schema>;
 
-export function RegisterForm({ referralCode }: { referralCode?: string }) {
+export function RegisterForm({
+    referralCode,
+    providers,
+    oauthError = false,
+}: {
+    referralCode?: string;
+    providers: AuthProvider[];
+    oauthError?: boolean;
+}) {
     const router = useRouter();
     const [sent, setSent] = useState<string | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(
+        oauthError ? "สมัครสมาชิกผ่านผู้ให้บริการไม่สำเร็จ กรุณาลองใหม่หรือตรวจสอบการตั้งค่า OAuth" : null,
+    );
     // ผลเช็กชื่อผู้ใช้ว่าง (เช็กตอนออกจากช่อง และก่อนส่ง) → checkUsername → GET /users/username-available
     // suggestions = ชื่อที่ว่างจริง 3 ชื่อ (API เสนอมาเมื่อชื่อที่พิมพ์มีคนใช้แล้ว) กดแล้วกรอกให้
     const [nameStatus, setNameStatus] = useState<{ ok: boolean; text: string; suggestions?: string[] } | null>(null);
@@ -79,22 +89,11 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
     if (sent) return <SuccessState title="ตรวจสอบอีเมลของคุณ" hint={`ส่งลิงก์ยืนยันไปที่ ${sent} แล้ว กดลิงก์เพื่อเปิดใช้งานบัญชี`} />;
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-3">
             <h1 className="text-2xl">สมัครสมาชิก</h1>
-            {/* Google ต้องใช้ Supabase จริง */}
-            {googleSignInEnabled && (
-                <>
-                    <GoogleButton />
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                        <span className="h-px flex-1 bg-border" />
-                        หรือ
-                        <span className="h-px flex-1 bg-border" />
-                    </div>
-                </>
-            )}
             <form
                 noValidate
-                className="flex flex-col gap-4"
+                className="flex flex-col gap-3"
                 onSubmit={handleSubmit(async (data) => {
                     setError(null);
                     if (!(await usernameFree(data.username)))
@@ -104,7 +103,6 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
                         password: data.password,
                         options: {
                             data: {
-                                display_name: data.display_name,
                                 username: data.username,
                                 ...(referralCode ? { referral_code: referralCode } : {}),
                             },
@@ -121,12 +119,12 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
                     setSent(data.email);
                 })}
             >
-                <div className="flex flex-col gap-2">
-                    <Label htmlFor="username">ชื่อผู้ใช้ (ใช้เข้าสู่ระบบแทนอีเมลได้)</Label>
+                <div className="flex flex-col gap-1.5">
+                    <Label htmlFor="username">ชื่อผู้ใช้</Label>
                     <Input
                         id="username"
                         autoComplete="username"
-                        placeholder="a-z, 0-9, _ (4–20 ตัว)"
+                        placeholder="a-z, 0-9, _ · 4–20 ตัว"
                         maxLength={20}
                         {...register("username", {
                             onBlur: (e: React.FocusEvent<HTMLInputElement>) => void usernameFree(e.target.value),
@@ -136,7 +134,7 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
                         aria-describedby="username-hint username-rules"
                     />
                     <p id="username-hint" className="text-xs text-muted-foreground">
-                        ตั้งได้ครั้งเดียว เปลี่ยนเองไม่ได้
+                        ใช้เข้าสู่ระบบได้ · ตั้งได้ครั้งเดียว
                         {nameStatus && (
                             <span className={nameStatus.ok ? " text-success" : " text-destructive"}>
                                 {" "}
@@ -160,26 +158,39 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
                         </div>
                     )}
                     <FieldError>{errors.username?.message}</FieldError>
-                    <UsernameRules id="username-rules" value={username ?? ""} />
+                    <details id="username-rules" className="text-xs text-muted-foreground">
+                        <summary className="w-fit cursor-pointer text-primary">กติกาชื่อผู้ใช้</summary>
+                        <div className="pt-2">
+                            <UsernameRules value={username ?? ""} />
+                        </div>
+                    </details>
                 </div>
-                {[
-                    { id: "display_name", label: "ชื่อที่แสดง", type: "text", auto: "nickname" },
-                    { id: "email", label: "อีเมล", type: "email", auto: "email" },
-                    { id: "password", label: "รหัสผ่าน", type: "password", auto: "new-password" },
-                    { id: "confirm", label: "ยืนยันรหัสผ่าน", type: "password", auto: "new-password" },
-                ].map((f) => (
-                    <div key={f.id} className="flex flex-col gap-2">
+                {([
+                    { id: "email", label: "อีเมล / Email", type: "email", auto: "email" },
+                    { id: "password", label: "รหัสผ่าน / Password", type: "password", auto: "new-password" },
+                    { id: "confirm", label: "ยืนยันรหัสผ่าน / Repeat Password", type: "password", auto: "new-password" },
+                ] as const).map((f) => (
+                    <div key={f.id} className="flex flex-col gap-1.5">
                         <Label htmlFor={f.id}>{f.label}</Label>
-                        <Input
-                            id={f.id}
-                            type={f.type}
-                            autoComplete={f.auto}
-                            {...register(f.id as "email")}
-                            aria-invalid={Boolean(errors[f.id as keyof Form])}
-                            aria-describedby={f.id === "password" ? "register-password-strength" : undefined}
-                        />
-                        {f.id === "password" && <PasswordStrength id="register-password-strength" value={password} />}
-                        <FieldError>{errors[f.id as keyof Form]?.message}</FieldError>
+                        {f.type === "password" ? (
+                            <PasswordInput
+                                id={f.id}
+                                autoComplete={f.auto}
+                                {...register(f.id)}
+                                aria-invalid={Boolean(errors[f.id])}
+                                aria-describedby={f.id === "password" ? "register-password-strength" : undefined}
+                            />
+                        ) : (
+                            <Input
+                                id={f.id}
+                                type={f.type}
+                                autoComplete={f.auto}
+                                {...register(f.id)}
+                                aria-invalid={Boolean(errors[f.id])}
+                            />
+                        )}
+                        {f.id === "password" && <PasswordStrength id="register-password-strength" value={password} compact />}
+                        <FieldError>{errors[f.id]?.message}</FieldError>
                     </div>
                 ))}
                 <label className="flex items-start gap-3 text-sm">
@@ -202,6 +213,7 @@ export function RegisterForm({ referralCode }: { referralCode?: string }) {
                     สมัครสมาชิก
                 </Button>
             </form>
+            <SocialAuthButtons providers={providers} fallbackPath="register" />
             <p className="text-center text-sm text-muted-foreground">
                 มีบัญชีแล้ว?{" "}
                 <Link href="/login" className="text-primary hover:underline">

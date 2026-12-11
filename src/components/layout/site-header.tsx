@@ -1,8 +1,9 @@
-import { ChevronDown, Search, Store, UserRound, Wallet } from "lucide-react";
+import { ChevronDown, LayoutDashboard, Search, Store, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import CartDrawer, { type CartDrawerData } from "@/components/features/cart/cart-drawer";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { SiteUpdateBell } from "@/components/layout/site-update-bell";
 import { MusicRestore } from "@/components/music/music-restore";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
 import { channelOn, openChannels } from "@/lib/channels";
@@ -42,10 +43,14 @@ export async function SiteHeader({
     cart,
     balance = null,
     bottomNav = false,
+    showBackOffice = false,
+    isAuthenticated = false,
 }: {
     cart: CartDrawerData;
     balance?: number | null;
     bottomNav?: boolean;
+    showBackOffice?: boolean;
+    isAuthenticated?: boolean;
 }) {
     const settings = await getSettings();
     const links = navLinks(settings);
@@ -60,6 +65,15 @@ export async function SiteHeader({
                 {/* เมนูมือถือ (Drawer) → mobile-nav.tsx · จอใหญ่ใช้ nav ด้านล่างแทน */}
                 <MobileNav title="เมนูหลัก" className="-me-2 lg:hidden">
                     <nav aria-label="เมนูหลัก (มือถือ)" className="flex flex-col gap-1 pb-4">
+                        {showBackOffice && (
+                            <Link
+                                href="/admin"
+                                className="mb-2 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-3 font-semibold text-primary"
+                            >
+                                <LayoutDashboard className="size-5" aria-hidden="true" />
+                                จัดการหลังบ้าน
+                            </Link>
+                        )}
                         {links.map((n) => (
                             <Link key={n.href} href={n.href} className="rounded-lg px-3 py-3 text-base hover:bg-muted">
                                 {n.label}
@@ -137,6 +151,15 @@ export async function SiteHeader({
                 </nav>
 
                 <div className="ms-auto flex items-center gap-1">
+                    {showBackOffice && (
+                        <Link
+                            href="/admin"
+                            className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary/5 px-3 text-xs font-medium text-primary transition hover:bg-primary/10 lg:flex"
+                        >
+                            <LayoutDashboard className="size-3.5" aria-hidden="true" />
+                            จัดการหลังบ้าน
+                        </Link>
+                    )}
                     {musicRestore && <MusicRestore variant="icon" />}
                     {balance !== null && isOn(settings.features, "wallet") && (
                         <Link
@@ -155,6 +178,7 @@ export async function SiteHeader({
                     >
                         <Search className="size-5" aria-hidden="true" />
                     </Link>
+                    <SiteUpdateBell isAuthenticated={isAuthenticated} />
                     <div className={bottomNav ? "hidden lg:block" : undefined}>
                         <CartDrawer cart={cart} />
                     </div>

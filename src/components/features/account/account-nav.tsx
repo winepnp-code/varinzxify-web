@@ -16,6 +16,7 @@ export interface AccountCard {
     username: string | null;
     email: string | null;
     avatar: string | null;
+    staffRole: "admin" | "super_admin" | null;
     /** ชื่อระดับสมาชิก (null = ไม่แสดงป้าย เช่น ปิดระบบสมาชิก) */
     tier: { label: string; vip: boolean } | null;
 }
@@ -61,6 +62,11 @@ export function AccountNav({
                         <p className="truncate font-display text-lg leading-tight lg:text-xl">{card.name}</p>
                         {card.username && <p className="truncate text-sm text-primary">@{card.username}</p>}
                         {card.email && <p className="truncate text-xs text-muted-foreground">{card.email}</p>}
+                        {card.staffRole && (
+                            <Badge tone={card.staffRole === "super_admin" ? "lavender" : "pink"} className="mt-1 w-fit">
+                                {card.staffRole === "super_admin" ? "ผู้ดูแลระบบสูงสุด" : "ผู้ดูแลระบบ"}
+                            </Badge>
+                        )}
                         {card.tier && (
                             <Badge tone={card.tier.vip ? "peach" : "neutral"} className="mt-1 w-fit">
                                 {card.tier.label}

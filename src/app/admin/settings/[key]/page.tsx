@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 
+import AuthProvidersEditor from "@/components/features/admin/auth-providers-editor";
 import ChannelsEditor from "@/components/features/admin/channels-editor";
 import ContactEditor from "@/components/features/admin/contact-editor";
 import EffectsEditor from "@/components/features/admin/effects-editor";
@@ -34,6 +35,8 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
     const editor =
         key === "theme" ? (
             <ThemeEditor value={value} />
+        ) : key === "auth_providers" ? (
+            <AuthProvidersEditor value={value as Partial<{ google: boolean; discord: boolean; facebook: boolean }>} />
         ) : key === "effects" ? (
             <EffectsEditor value={value} theme={(await getSettings()).theme} />
         ) : key === "features" ? (

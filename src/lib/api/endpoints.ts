@@ -27,13 +27,15 @@ import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory
 import type { gameTopupService, wepayConnection } from "@api/modules/game-topup";
 import type { mailCodeService } from "@api/modules/mail-codes";
 import type { taxService } from "@api/modules/invoices";
+import type { receiptService } from "@api/modules/invoices/receipt.service";
 import type { membershipService } from "@api/modules/memberships";
 import type { notificationService } from "@api/modules/notifications";
 import type { orderService } from "@api/modules/orders";
-import type { paymentService } from "@api/modules/payments";
+import type { feelFreePaySettings, paymentService } from "@api/modules/payments";
 import type { premiumOps, premiumService, providerService } from "@api/modules/premium";
 import type { ProductListQuery, productService } from "@api/modules/products";
 import type { reviewService } from "@api/modules/reviews";
+import type { siteUpdateService } from "@api/modules/site-updates";
 import type { rewardService } from "@api/modules/rewards";
 import type { settingsService } from "@api/modules/settings";
 import type { subscriptionService } from "@api/modules/subscriptions";
@@ -41,6 +43,7 @@ import type { supportService } from "@api/modules/support";
 import type { memberService, userService } from "@api/modules/users";
 import type { walletService } from "@api/modules/wallet";
 import type { walletGatewayService } from "@api/modules/wallet/wallet-gateway.service";
+import type { CreditRules } from "@api/modules/wallet/credit-rules";
 
 import { api, apiFetch, type Query, seg } from "./client";
 
@@ -65,6 +68,10 @@ export const storefrontApi = {
     product: (slug: string) => api.get<R<typeof productService.getBySlug>>(`/products/${seg(slug)}`),
     reviews: (limit = 12, productId?: string) =>
         api.get<R<typeof reviewService.listPublished>>("/reviews", { limit, product_id: productId }),
+    updates: (limit = 30) => api.get<R<typeof siteUpdateService.list>>("/storefront/updates", { limit }),
+    markUpdateRead: (id: string) =>
+        api.post<R<typeof siteUpdateService.markRead>>(`/storefront/updates/${seg(id)}/read`, {}),
+    markAllUpdatesRead: () => api.post<R<typeof siteUpdateService.markAllRead>>("/storefront/updates/read-all", {}),
 };
 
 /* ---------- cart / checkout / payments ---------- */
@@ -113,6 +120,11 @@ export const accountApi = {
     profileHistory: () => api.get<R<typeof userService.myHistory>>("/me/profile/history"),
     orders: (query: Query) => api.page<Item<typeof orderService.listMine>>("/orders", query),
     order: (id: string) => api.get<R<typeof orderService.getForActor>>(`/orders/${seg(id)}`),
+    receipts: () => api.get<R<typeof receiptService.mine>>("/receipts"),
+    receiptPdf: (source: "order" | "topup" | "gateway", id: string) =>
+        api.get<R<typeof receiptService.pdf>>(`/receipts/${source}/${seg(id)}/pdf`),
+    emailReceipt: (source: "order" | "topup" | "gateway", id: string) =>
+        api.post<R<typeof receiptService.email>>(`/receipts/${source}/${seg(id)}/email`, {}),
     reveal: (orderItemId: string) =>
         api.get<R<typeof inventoryService.reveal>>(`/order-items/${seg(orderItemId)}/delivery`),
     coupons: () => api.get<R<typeof couponService.mine>>("/me/coupons"),
@@ -127,15 +139,32 @@ export const accountApi = {
     membership: () => api.get<R<typeof membershipService.current>>("/memberships/current"),
     tickets: () => api.get<R<typeof supportService.listMine>>("/support/tickets"),
     wallet: () => api.get<R<typeof walletService.mine>>("/wallet"),
-    topupMethods: () => api.get<R<typeof walletGatewayService.methods>>("/wallet/topups/methods"),
-    startOnlineTopup: (input: { method: "promptpay" | "truemoney"; amount_satang: number }) =>
-        api.post<R<typeof walletGatewayService.start>>("/wallet/topups/online", input),
+    topupMethods: () =>
+        api.get<R<typeof walletGatewayService.methods> & { gift: boolean; rules: CreditRules }>(
+            "/wallet/topups/methods",
+        ),
+    topupQuote: (input: { method: "bank" | "promptpay"; amount_satang: number }) =>
+        api.post<R<typeof walletService.quote>>("/wallet/topups/quote", input),
+    startOnlineTopup: (input: {
+        method: "promptpay" | "truemoney";
+        amount_satang: number;
+        request_id?: string;
+        expected_fee_satang?: number;
+    }) => api.post<R<typeof walletGatewayService.start>>("/wallet/topups/online", input),
     onlineTopupStatus: (id: string) =>
         api.post<R<typeof walletGatewayService.status>>(`/wallet/topups/online/${seg(id)}/status`),
     topupUpload: (contentType: string) =>
         api.post<R<typeof walletService.createTopupUpload>>("/wallet/topups/upload", { content_type: contentType }),
-    submitTopup: (input: { amount_satang: number; storage_path: string }) =>
-        api.post<R<typeof walletService.submitTopup>>("/wallet/topups", input),
+    submitTopup: (input: {
+        amount_satang: number;
+        storage_path: string;
+        request_id?: string;
+        expected_fee_satang?: number;
+    }) => api.post<R<typeof walletService.submitTopup>>("/wallet/topups", input),
+    previewGiftTopup: (gift_url: string) =>
+        api.post<R<typeof walletService.giftTopup>>("/wallet/topups/gift/preview", { gift_url }),
+    submitGiftTopup: (gift_url: string, expected_fee_satang: number) =>
+        api.post<R<typeof walletService.giftTopup>>("/wallet/topups/gift", { gift_url, expected_fee_satang }),
 };
 
 /* ---------- ใบกำกับภาษีจากการเติมเงิน (API: varinzxify-api/src/modules/invoices/tax.service.ts · README.md) ---------- */
@@ -150,6 +179,7 @@ export const taxApi = {
     invoice: (id: string) => api.get<R<typeof taxService.invoice>>(`/tax/invoices/${seg(id)}`),
     /** ลิงก์ดาวน์โหลด PDF ต้นฉบับ อายุ 5 นาที ← app/(main)/account/tax-invoices/[id]/pdf/route.ts */
     invoicePdf: (id: string) => api.get<R<typeof taxService.pdf>>(`/tax/invoices/${seg(id)}/pdf`),
+    sendInvoiceEmail: (id: string) => api.post<R<typeof taxService.sendEmail>>(`/tax/invoices/${seg(id)}/email`, {}),
     /* หลังบ้าน (payments.manage) */
     queue: (status: string) => api.get<R<typeof taxService.queue>>("/admin/tax/requests", { status }),
     review: (id: string, input: { decision: "approve" | "changes" | "reject"; item?: string; note?: string }) =>
@@ -371,10 +401,20 @@ export const adminApi = {
         api.post<R<typeof walletService.adjust>>(`/admin/customers/${seg(id)}/balance`, body),
     customerWallet: (id: string, query: Query) =>
         api.page<Item<typeof walletService.history>>(`/admin/customers/${seg(id)}/wallet`, query),
-    topups: (status: "pending" | "approved" | "rejected") =>
-        api.get<R<typeof walletService.topupQueue>>("/admin/wallet/topups", { status }),
-    reviewTopup: (input: { topup_id: string; decision: "approve" | "reject"; note?: string }) =>
-        api.post<R<typeof walletService.reviewTopup>>("/admin/wallet/topups/review", input),
+    topups: (status: "pending" | "approved" | "rejected", q?: string) =>
+        api.get<R<typeof walletService.topupQueue>>("/admin/wallet/topups", { status, q }),
+    qrReconciliation: (q?: string) => api.get<R<typeof walletService.qrQueue>>("/admin/wallet/topups/reconcile", { q }),
+    reviewCreditQr: (id: string, note: string) =>
+        api.post<R<typeof walletService.reviewQr>>(`/admin/wallet/topups/reconcile/${seg(id)}`, { note }),
+    reviewTopup: (input: {
+        topup_id: string;
+        decision: "approve" | "reject";
+        note?: string;
+        trans_ref?: string;
+        transferred_at?: string;
+        verified_amount_satang?: number;
+        receiver_account?: string;
+    }) => api.post<R<typeof walletService.reviewTopup>>("/admin/wallet/topups/review", input),
 
     orders: (query: Query) => api.page<Item<typeof orderService.listAdmin>>("/admin/orders", query),
     order: (id: string) => api.get<R<typeof opsService.orderDetail>>(`/admin/orders/${seg(id)}`),
@@ -392,6 +432,11 @@ export const adminApi = {
         api.post<R<typeof paymentService.reviewSlip>>("/admin/payments/slips/review", input),
     slipUrl: (path: string) => api.post<R<typeof paymentService.slipUrl>>("/admin/payments/slips/url", { path }),
     refund: (input: unknown) => api.post<R<typeof paymentService.refund>>("/admin/payments/refunds", input),
+    feelFreePay: () => api.get<R<typeof feelFreePaySettings.status>>("/admin/payments/feelfreepay"),
+    saveFeelFreePay: (input: { enabled?: boolean; token?: string; query_key?: string }) =>
+        api.put<R<typeof feelFreePaySettings.save>>("/admin/payments/feelfreepay", input),
+    checkFeelFreePay: (orderId: string) =>
+        api.post<{ paid: boolean }>(`/admin/payments/feelfreepay/${seg(orderId)}/check`),
 
     products: (query: Query) => api.page<Item<typeof opsService.productsList>>("/admin/products", query),
     product: (id: string) => api.get<R<typeof opsService.productDetail>>(`/admin/products/${seg(id)}`),

@@ -8,7 +8,7 @@ import { addToCartAndCheckout, adminToken, api, createStockedProduct, loginUi, s
  *   1) สมัคร → ใส่ตะกร้า → โอนธนาคาร + แนบสลิป → แอดมินอนุมัติในหลังบ้าน → ลูกค้าเปิดดูของได้
  *   2) จ่ายด้วยยอดเงินในกระเป๋า → ได้ของทันที → แจ้งเคลม → แอดมินเห็นเรื่องในหลังบ้าน
  */
-const PASSWORD = "e2e-Customer-pass-99";
+const PASSWORD = "E2ePass8";
 
 test("สมัคร → ใส่ตะกร้า → โอน+แนบสลิป → แอดมินอนุมัติ → ลูกค้าได้ของ", async ({ page, browser, request }) => {
     const admin = await adminToken(request);
@@ -19,10 +19,13 @@ test("สมัคร → ใส่ตะกร้า → โอน+แนบส
 
     // 1) ลูกค้าสมัครสมาชิกที่หน้า /register (Supabase จำลองไม่ต้องยืนยันอีเมล → เข้าระบบทันที)
     await page.goto("/register");
+    await expect(page.getByLabel("ชื่อที่แสดง")).toHaveCount(0);
     await page.locator("#username").fill(`b_${id}`.slice(0, 20));
-    await page.getByLabel("ชื่อที่แสดง").fill("ลูกค้าทดสอบ");
-    await page.getByLabel("อีเมล", { exact: true }).fill(email);
-    await page.getByLabel("รหัสผ่าน", { exact: true }).fill(PASSWORD);
+    await page.getByLabel(/อีเมล/).fill(email);
+    await page.getByLabel(/รหัสผ่าน \/ Password/).fill(PASSWORD);
+    await page.getByRole("button", { name: "แสดงรหัสผ่าน" }).first().click();
+    await expect(page.locator("#password")).toHaveAttribute("type", "text");
+    await page.getByRole("button", { name: "ซ่อนรหัสผ่าน" }).click();
     await page.getByLabel("ยืนยันรหัสผ่าน").fill(PASSWORD);
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "สมัครสมาชิก" }).click();

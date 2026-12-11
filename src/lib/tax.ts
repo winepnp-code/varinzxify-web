@@ -10,7 +10,7 @@ export const TAX_STATUS: Record<
 > = {
     pending: { label: "รอตรวจสอบ", tone: "lavender", hint: "เจ้าของร้านกำลังตรวจสอบข้อมูล" },
     needs_changes: { label: "ขอแก้ไขข้อมูล", tone: "peach", hint: "กรุณาแก้ไขตามหมายเหตุแล้วส่งใหม่" },
-    approved: { label: "อนุมัติแล้ว", tone: "mint", hint: "ออกเลขที่เอกสารแล้ว ดาวน์โหลดได้" },
+    approved: { label: "ออกเอกสารแล้ว", tone: "mint", hint: "ดาวน์โหลดหรือส่งเข้าอีเมลได้" },
     generating: { label: "กำลังสร้างเอกสาร", tone: "lavender", hint: "ระบบกำลังสร้างไฟล์เอกสาร" },
     emailed: { label: "ส่งอีเมลแล้ว", tone: "mint", hint: "ส่งเอกสารไปที่อีเมลแล้ว ดาวน์โหลดได้" },
     rejected: { label: "ปฏิเสธ", tone: "neutral", hint: "ไม่สามารถออกเอกสารได้ ดูเหตุผลในหมายเหตุ" },

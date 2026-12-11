@@ -2,6 +2,7 @@
 export const SETTING_GROUPS = {
     store: [
         "store",
+        "auth_providers",
         "features",
         "channels",
         "maintenance",
@@ -41,6 +42,15 @@ export const SETTING_META: Record<
         images?: Record<string, "logo" | "favicon">;
     }
 > = {
+    auth_providers: {
+        title: "สมัครสมาชิกและเข้าสู่ระบบ",
+        hint: "เปิดวิธีเข้าสู่ระบบด้วย Google, Discord หรือ Facebook",
+        fields: {
+            google: "Google",
+            discord: "Discord",
+            facebook: "Facebook",
+        },
+    },
     store: {
         title: "ข้อมูลร้าน",
         fields: {

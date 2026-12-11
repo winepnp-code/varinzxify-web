@@ -28,6 +28,11 @@ export declare const MUSIC_SOURCES: readonly ['file', 'youtube', 'melody'];
 /** หน้าที่แสดงกล่องเพลง: ทุกหน้า / หน้าแรก / หน้าสินค้า+หมวดหมู่ */
 export declare const MUSIC_PAGES: readonly ['all', 'home', 'shop'];
 export declare const settingSchemas: {
+    readonly auth_providers: z.ZodObject<{
+        google: z.ZodDefault<z.ZodBoolean>;
+        discord: z.ZodDefault<z.ZodBoolean>;
+        facebook: z.ZodDefault<z.ZodBoolean>;
+    }, z.core.$strip>;
     readonly ui: z.ZodObject<{
         loader: z.ZodDefault<z.ZodString>;
         toast_position: z.ZodDefault<z.ZodEnum<{
@@ -391,6 +396,21 @@ export declare const settingSchemas: {
         promptpay: z.ZodBoolean;
         truemoney: z.ZodBoolean;
         bank_transfer: z.ZodBoolean;
+        wallet_gift: z.ZodOptional<z.ZodBoolean>;
+        wallet_credit: z.ZodOptional<z.ZodObject<{
+            min_satang: z.ZodDefault<z.ZodNumber>;
+            max_satang: z.ZodDefault<z.ZodNumber>;
+            presets: z.ZodDefault<z.ZodArray<z.ZodNumber>>;
+            bank_fee_bps: z.ZodDefault<z.ZodNumber>;
+            qr_fee_bps: z.ZodDefault<z.ZodNumber>;
+            gift_fee_bps: z.ZodDefault<z.ZodNumber>;
+            qr_provider: z.ZodDefault<z.ZodEnum<{
+                feelfreepay: "feelfreepay";
+                feelfreepay_sandbox: "feelfreepay_sandbox";
+                omise: "omise";
+            }>>;
+            receiver_name: z.ZodDefault<z.ZodString>;
+        }, z.core.$strip>>;
         accounts: z.ZodDefault<z.ZodArray<z.ZodPipe<z.ZodObject<{
             bank: z.ZodEnum<{
                 baac: "baac";

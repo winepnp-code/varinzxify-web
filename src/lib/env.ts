@@ -23,5 +23,5 @@ export const isSupabaseConfigured = Boolean(
 /** Supabase จำลองบนเครื่อง (varinzxify-api/local-supabase): ไม่มี Google และ 2FA */
 export const isLocalSupabase = Boolean(publicEnv.NEXT_PUBLIC_SUPABASE_URL?.includes("/local-supabase"));
 
-/** เข้าสู่ระบบด้วย Google ได้เฉพาะ Supabase จริง */
-export const googleSignInEnabled = isSupabaseConfigured && !isLocalSupabase;
+/** OAuth ใช้ได้เฉพาะ Supabase จริง ไม่รองรับใน local emulator */
+export const socialSignInEnabled = isSupabaseConfigured && !isLocalSupabase;

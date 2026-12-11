@@ -280,7 +280,7 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
                                                 label: "รหัสผ่านใหม่",
                                                 type: "password",
                                                 required: true,
-                                                hint: "อย่างน้อย 10 ตัว มีทั้งตัวอักษรและตัวเลข",
+                                                hint: "อย่างน้อย 8 ตัว มีทั้งตัวอักษรและตัวเลข",
                                             },
                                         ]}
                                     />

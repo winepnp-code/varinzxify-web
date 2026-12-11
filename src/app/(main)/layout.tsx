@@ -65,11 +65,11 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
     const music = settings.music;
     const musicOn = Boolean(
         music?.enabled &&
-            (music.source === "melody"
-                ? true
-                : music.source === "file"
-                  ? Boolean(music.audio_url)
-                  : (music.playlist?.length ?? 0) + (music.festive?.length ?? 0) > 0),
+        (music.source === "melody"
+            ? true
+            : music.source === "file"
+              ? Boolean(music.audio_url)
+              : (music.playlist?.length ?? 0) + (music.festive?.length ?? 0) > 0),
     );
     const musicRight = music?.position === "bottom-right";
     const homePath = homeChannel(settings)?.href ?? "/";
@@ -98,7 +98,15 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             >
                 ข้ามไปยังเนื้อหาหลัก
             </a>
-            {on("header") && <SiteHeader cart={cartDrawer} balance={balance} bottomNav={on("mobile_nav")} />}
+            {on("header") && (
+                <SiteHeader
+                    cart={cartDrawer}
+                    balance={balance}
+                    bottomNav={on("mobile_nav")}
+                    showBackOffice={isStaff}
+                    isAuthenticated={Boolean(actor)}
+                />
+            )}
             {maintenance?.orders_paused && !maintenance.enabled && (
                 <OrdersPausedBar message={maintenance.orders_message} />
             )}

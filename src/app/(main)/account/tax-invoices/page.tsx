@@ -27,7 +27,7 @@ export default async function TaxInvoicesPage() {
                 <h1 className="text-3xl">ขอใบกำกับภาษี</h1>
                 <p className="text-sm text-muted-foreground">
                     ขอได้จากการเติมเงินเข้ากระเป๋าครั้งละ {formatTHB(eligible.min_topup_satang)} ขึ้นไป ภายใน{" "}
-                    {eligible.request_days} วันหลังเติม · ออกเอกสารหลังเจ้าของร้านอนุมัติ แล้วส่งเข้าอีเมลและดาวน์โหลดได้ที่หน้านี้
+                    {eligible.request_days} วันหลังเติม · เมื่อข้อมูลครบ ระบบออกเอกสารให้อัตโนมัติ ดาวน์โหลดหรือกดส่งเข้าอีเมลได้ที่หน้านี้
                 </p>
             </header>
 
@@ -41,7 +41,12 @@ export default async function TaxInvoicesPage() {
             ) : available.length ? (
                 <section className="rounded-2xl border border-border bg-card p-5">
                     <h2 className="mb-4 text-lg">ส่งคำขอใหม่</h2>
-                    <TaxRequestForm topups={available} profiles={profiles} defaultEmail={actor.email ?? ""} />
+                    <TaxRequestForm
+                        topups={available}
+                        profiles={profiles}
+                        defaultEmail={actor.email ?? ""}
+                        vatRate={eligible.vat_rate}
+                    />
                 </section>
             ) : (
                 <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
@@ -55,7 +60,7 @@ export default async function TaxInvoicesPage() {
 
             <section className="space-y-3">
                 <h2 className="text-lg">คำขอของฉัน</h2>
-                <TaxRequestList items={requests} profiles={profiles} />
+                <TaxRequestList items={requests} profiles={profiles} vatRate={eligible.vat_rate} />
             </section>
         </div>
     );

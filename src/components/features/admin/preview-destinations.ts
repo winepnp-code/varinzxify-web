@@ -1,6 +1,10 @@
 export type Destination = { title: string; text: string; href?: string };
 
 export const SETTING_DESTINATIONS: Record<string, Destination[]> = {
+    auth_providers: [
+        { title: "หน้าสมัครสมาชิก", text: "แสดงปุ่มผู้ให้บริการที่เปิดไว้ก่อนฟอร์มอีเมล", href: "/register" },
+        { title: "หน้าเข้าสู่ระบบ", text: "ลูกค้าเข้าสู่ระบบด้วยบัญชีผู้ให้บริการที่เปิดไว้", href: "/login" },
+    ],
     store: [{ title: "ส่วนหัวและท้ายหน้าร้าน", text: "ชื่อร้านและโลโก้แสดงในหน้าร้าน ส่วนไอคอนจะแสดงบนแท็บเบราว์เซอร์", href: "/" }],
     theme: [{ title: "สีและรูปทรงของเว็บ", text: "พื้นหลัง การ์ด ปุ่มหลัก และสีข้อความจะใช้ธีมที่เลือก", href: "/" }],
     ui: [{ title: "ส่วนควบคุมของเว็บ", text: "ปุ่ม ช่องติ๊ก เมนูมือถือ ตัวโหลด และการแจ้งเตือนใช้ค่าที่บันทึก" }],

@@ -1,4 +1,7 @@
 import { type Actor } from '../../common/guards/actor.guard';
+import { settingsService } from '../settings';
+export declare function walletGiftEnabled(): Promise<boolean>;
+export declare function bankAccounts(info: Awaited<ReturnType<typeof settingsService.getPublic>>['payment_info']): string[];
 /**
  * กระเป๋าเงินลูกค้า: เติมเงินด้วยสลิป (แอดมินอนุมัติ) → ใช้ชำระคำสั่งซื้อ
  * ทุกการเปลี่ยนยอดผ่าน RPC wallet_apply (ล็อกแถว + บันทึกประวัติ) เท่านั้น
@@ -15,18 +18,25 @@ export declare const walletService: {
             reason: any;
         }[];
         topups: {
-            amount_satang: any;
-            created_at: any;
-            id: any;
-            note: any;
-            status: any;
+            id: string;
+            amount_satang: number;
+            fee_satang: number;
+            fee_bps: number;
+            status: string;
+            note: string | null;
+            review_reason: string | null;
+            created_at: string;
+            method: "bank" | "gift";
         }[];
         gateway_topups: {
             id: string;
             amount_satang: number;
+            fee_satang: number;
+            fee_bps: number;
             method: 'promptpay' | 'truemoney';
-            status: string;
             created_at: string;
+            reference_no: string | null;
+            status: string;
         }[];
     }>;
     createTopupUpload(actor: Actor | null, contentType: string): Promise<{
@@ -34,13 +44,49 @@ export declare const walletService: {
         token: string;
         signed_url: string;
     }>;
-    submitTopup(actor: Actor | null, input: unknown): Promise<null>;
+    submitTopup(actor: Actor | null, input: unknown): Promise<{
+        amount_satang: any;
+        created_at: any;
+        fee_bps: any;
+        fee_satang: any;
+        id: any;
+        status: any;
+    }>;
+    giftTopup(actor: Actor | null, input: unknown, confirm: boolean): Promise<{
+        amount_satang: number;
+        fee_bps: number;
+        fee_satang: number;
+        net_satang: number;
+        id: null;
+        status: 'ready';
+    } | {
+        amount_satang: number;
+        fee_bps: number;
+        fee_satang: number;
+        net_satang: number;
+        id: string;
+        status: 'approved';
+    }>;
+    quote(actor: Actor | null, input: unknown): Promise<{
+        amount_satang: number;
+        fee_bps: number;
+        fee_satang: number;
+        net_satang: number;
+    }>;
     /** ชำระคำสั่งซื้อของตัวเองด้วยยอดเงิน (เรียกจาก paymentService.start) */
     payOrder(userId: string, orderId: string, paymentId: string): Promise<boolean>;
-    topupQueue(actor: Actor | null, status: string): Promise<{
+    topupQueue(actor: Actor | null, status: string, search?: string): Promise<{
         id: string;
         amount_satang: number;
-        storage_path: string;
+        fee_satang: number;
+        fee_bps: number;
+        trans_ref: string | null;
+        review_reason: string | null;
+        reviewer: {
+            display_name: string | null;
+            email: string | null;
+        } | null;
+        storage_path: string | null;
         status: string;
         note: string | null;
         created_at: string;
@@ -51,7 +97,29 @@ export declare const walletService: {
             display_name: string | null;
             email: string | null;
         };
+        gift_url: string | null;
     }[]>;
+    qrQueue(actor: Actor | null, search?: string): Promise<{
+        id: string;
+        amount_satang: number;
+        fee_satang: number;
+        verified_amount_satang: number | null;
+        provider_charge_id: string;
+        external_ref: string | null;
+        review_reason: string;
+        review_note: string | null;
+        reviewed_at: string | null;
+        user: {
+            email: string | null;
+        };
+        reviewer: {
+            display_name: string | null;
+            email: string | null;
+        } | null;
+    }[]>;
+    reviewQr(actor: Actor | null, id: string, input: unknown): Promise<{
+        ok: boolean;
+    }>;
     reviewTopup(actor: Actor | null, input: unknown): Promise<{
         ok: boolean;
     }>;

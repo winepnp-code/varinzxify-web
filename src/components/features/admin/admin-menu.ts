@@ -215,6 +215,7 @@ export const ADMIN_MENU: MenuGroup[] = [
                     { href: "/admin/sections", label: "ลำดับ Section", permission: "content.manage" },
                     { href: "/admin/r/banners", label: "แบนเนอร์", permission: "content.manage" },
                     { href: "/admin/r/announcements", label: "ประกาศร้าน", permission: "content.manage" },
+                    { href: "/admin/r/site_updates", label: "ประกาศและอัปเดตเว็บ", permission: "content.manage" },
                 ],
             },
             { href: "/admin/content", icon: "file-text", label: "เนื้อหาเว็บไซต์ / FAQ", permission: "content.manage" },

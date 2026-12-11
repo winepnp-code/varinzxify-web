@@ -135,7 +135,7 @@ export default function HeroCarousel({
         <section
             aria-roledescription="carousel"
             aria-label="แบนเนอร์หลัก"
-            className="relative @container"
+            className="relative isolate grid @container"
             onPointerEnter={() => setHovering(true)}
             onPointerLeave={() => setHovering(false)}
             onFocus={() => setFocused(true)}
@@ -143,18 +143,54 @@ export default function HeroCarousel({
                 if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
             }}
             onKeyDown={(e) => {
-                if (!many) return;
-                if (e.key === "ArrowRight") goTo(active + 1);
-                else if (e.key === "ArrowLeft") goTo(active - 1);
+                if (!many || (e.key !== "ArrowRight" && e.key !== "ArrowLeft")) return;
+                e.preventDefault();
+                goTo(active + (e.key === "ArrowRight" ? 1 : -1));
             }}
         >
+            {peek && many && (
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none relative hidden overflow-hidden [grid-area:1/1] @4xl:block"
+                >
+                    {([-1, 1] as const).map((direction) => {
+                        const neighbor = slides[(active + direction + count) % count];
+                        const src = publicImageUrl(neighbor?.image_path);
+                        return (
+                            <div
+                                key={direction}
+                                className={cn(
+                                    "absolute inset-y-[14%] w-[39%] overflow-hidden rounded-[2rem] bg-pastel-lavender opacity-75 blur-[3px]",
+                                    direction === -1
+                                        ? "left-0 mask-l-from-80% [transform:perspective(900px)_rotateY(14deg)]"
+                                        : "right-0 mask-r-from-80% [transform:perspective(900px)_rotateY(-14deg)]",
+                                )}
+                            >
+                                {src && (
+                                    <Image
+                                        src={src}
+                                        alt=""
+                                        width={672}
+                                        height={448}
+                                        sizes="(min-width: 1720px) 672px, 39vw"
+                                        className="size-full object-cover"
+                                    />
+                                )}
+                                <span className="absolute inset-0 bg-background/15" />
+                            </div>
+                        );
+                    })}
+                </div>
+            )}
             <div
                 ref={scroller}
                 className={cn(
                     // scroll-snap = เลื่อนด้วยนิ้วแล้วหยุดตรงกลางสไลด์เอง · ซ่อนแถบเลื่อน
-                    "relative flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+                    "relative flex min-w-0 snap-x snap-mandatory overflow-x-auto overscroll-x-contain [grid-area:1/1] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
                     // carousel: เว้นขอบให้สไลด์แรก/สุดท้ายอยู่กลางได้ (หน่วย cqw = % ของความกว้างกล่องนอก)
-                    peek ? "gap-2.5 px-[8cqw] sm:gap-4 sm:px-[12cqw]" : "rounded-[2rem]",
+                    peek
+                        ? "gap-2.5 px-[5cqw] py-3 @4xl:mx-[8.75cqw] @4xl:gap-[2.5cqw] @4xl:px-[1.25cqw] @4xl:py-6"
+                        : "rounded-[2rem]",
                 )}
             >
                 {slides.map((s, i) => {
@@ -169,7 +205,7 @@ export default function HeroCarousel({
                                     alt={s.title}
                                     fill
                                     priority={i === 0}
-                                    sizes={peek ? "(min-width: 640px) 76vw, 84vw" : "100vw"}
+                                    sizes={peek ? "(min-width: 1720px) 1376px, (min-width: 896px) 80vw, 90vw" : "100vw"}
                                     className="object-cover"
                                 />
                             ) : (
@@ -218,7 +254,7 @@ export default function HeroCarousel({
                     );
                     const box = cn(
                         "relative block size-full overflow-hidden bg-muted",
-                        peek ? "rounded-[1.5rem] sm:rounded-[2rem]" : "",
+                        peek ? "rounded-[1.5rem] ring-1 ring-inset ring-foreground/15 sm:rounded-[2rem]" : "",
                     );
                     return (
                         <div
@@ -228,10 +264,10 @@ export default function HeroCarousel({
                             aria-label={`${i + 1} จาก ${count}: ${s.title}`}
                             className={cn(
                                 "relative shrink-0 snap-center aspect-[16/9] sm:aspect-[8/3]",
-                                peek ? "w-[84cqw] sm:w-[76cqw]" : "w-full",
-                                // รูปข้างๆ จางและเล็กลงนิด (แบบ carousel) · ปิดการเคลื่อนไหว = เปลี่ยนทันที
-                                peek && !still && "transition-[opacity,scale] duration-500 ease-out",
-                                peek && !current && "scale-[0.94] opacity-45",
+                                peek ? "w-[90cqw] @4xl:aspect-[7/3] @4xl:w-[80cqw]" : "w-full",
+                                peek && !still && "transition-[filter,opacity,scale] duration-500 ease-out",
+                                peek && !current && "scale-90 opacity-45 blur-[1px] @4xl:scale-100 @4xl:opacity-100 @4xl:blur-none",
+                                peek && current && "drop-shadow-[0_10px_12px_color-mix(in_oklab,var(--foreground)_22%,transparent)]",
                             )}
                             // กดรูปข้างๆ = เลื่อนไปรูปนั้นก่อน (ยังไม่เปิดลิงก์)
                             onClickCapture={(e) => {
@@ -268,8 +304,11 @@ export default function HeroCarousel({
                             onClick={() => goTo(active + (dir === "next" ? 1 : -1))}
                             aria-label={dir === "next" ? "แบนเนอร์ถัดไป" : "แบนเนอร์ก่อนหน้า"}
                             className={cn(
-                                "absolute top-[calc(50%-1rem)] z-10 hidden size-11 -translate-y-1/2 place-items-center sm:grid rounded-full border border-border bg-card/85 text-foreground shadow-md backdrop-blur transition hover:bg-card",
-                                dir === "prev" ? "left-4" : "right-4",
+                                "relative z-10 hidden size-11 place-items-center self-center rounded-full border border-border bg-card/90 text-foreground shadow-md backdrop-blur transition hover:bg-card [grid-area:1/1] sm:grid",
+                                dir === "prev" ? "ml-4 justify-self-start" : "mr-4 justify-self-end",
+                                peek &&
+                                    "@4xl:size-12 @4xl:after:absolute @4xl:after:top-1/2 @4xl:after:h-[25cqw] @4xl:after:w-[8.75cqw] @4xl:after:-translate-y-1/2",
+                                peek && (dir === "prev" ? "@4xl:after:-left-4" : "@4xl:after:-right-4"),
                             )}
                         >
                             {dir === "next" ? (
@@ -281,7 +320,7 @@ export default function HeroCarousel({
                     ))}
 
                     {/* จุดบอกลำดับ + ปุ่มหยุด/เล่น (WCAG: ของที่เลื่อนเองต้องหยุดได้) */}
-                    <div className="mt-4 flex items-center justify-center gap-3">
+                    <div className={cn("mt-4 flex items-center justify-center gap-3", peek && "mt-1")}>
                         <div className="flex items-center gap-1.5">
                             {slides.map((s, i) => (
                                 <button

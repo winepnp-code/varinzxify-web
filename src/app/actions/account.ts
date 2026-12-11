@@ -91,6 +91,11 @@ export async function signOut() {
     redirect("/");
 }
 
+/* ---------- ใบเสร็จ PDF (หน้า /account/receipts) ---------- */
+export async function emailReceipt(source: "order" | "topup" | "gateway", id: string) {
+    return run(() => accountApi.emailReceipt(source, id));
+}
+
 /* ---------- ใบกำกับภาษี (หน้า /account/tax-invoices → API /tax/... ใน modules/invoices/tax.service.ts) ---------- */
 const taxDone = () => {
     revalidatePath("/account/tax-invoices");
@@ -107,6 +112,13 @@ export async function cancelTaxRequest(id: string) {
     return run(async () => {
         await taxApi.cancel(id);
         return taxDone();
+    });
+}
+export async function emailTaxInvoice(id: string) {
+    return run(async () => {
+        const result = await taxApi.sendInvoiceEmail(id);
+        revalidatePath("/account/tax-invoices");
+        return result;
     });
 }
 export async function deleteTaxProfile(id: string) {
@@ -132,7 +144,7 @@ export async function requestTopupUpload(contentType: string) {
     return run(() => accountApi.topupUpload(contentType));
 }
 
-export async function submitTopup(input: { amount_satang: number; storage_path: string }) {
+export async function submitTopup(input: { amount_satang: number; storage_path: string; request_id?: string; expected_fee_satang?: number }) {
     return run(async () => {
         const r = await accountApi.submitTopup(input);
         revalidatePath("/account/wallet");
@@ -141,8 +153,24 @@ export async function submitTopup(input: { amount_satang: number; storage_path: 
     });
 }
 
-export async function startOnlineTopup(input: { method: "promptpay" | "truemoney"; amount_satang: number }) {
+export async function startOnlineTopup(input: { method: "promptpay" | "truemoney"; amount_satang: number; request_id?: string; expected_fee_satang?: number }) {
     return run(() => accountApi.startOnlineTopup(input));
+}
+
+export async function quoteTopup(method: "bank" | "promptpay", amount_satang: number) {
+    return run(() => accountApi.topupQuote({ method, amount_satang }));
+}
+
+export async function previewGiftTopup(giftUrl: string) {
+    return run(() => accountApi.previewGiftTopup(giftUrl));
+}
+
+export async function submitGiftTopup(giftUrl: string, expectedFee: number) {
+    return run(async () => {
+        const result = await accountApi.submitGiftTopup(giftUrl, expectedFee);
+        revalidatePath("/account/wallet");
+        return result;
+    });
 }
 
 export async function checkOnlineTopup(id: string) {

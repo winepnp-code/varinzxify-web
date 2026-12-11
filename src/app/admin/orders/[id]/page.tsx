@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { cancelOrder, deliverForm, refundForm, resendReceipt, reviewSlip, slipImageUrl } from "@/app/actions/admin";
+import { cancelOrder, checkFeelFreePay, deliverForm, refundForm, resendReceipt, reviewSlip, slipImageUrl } from "@/app/actions/admin";
 import { ORDER_STATUS } from "@/components/features/account/order-list";
 import { ActionButton, ActionForm, SlipViewer } from "@/components/features/admin/controls";
 import { AdminHeader, dt, StatusBadge, thb } from "@/components/features/admin/ui";
@@ -196,7 +196,17 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                                 )}
                             </div>
                         ))}
-                        {canPay && p.status === "successful" && (
+                        {canPay && p.status === "successful" && p.provider === "feelfreepay" && (
+                            <p className="text-sm text-muted-foreground">คืนเงินผ่านระบบ FeelFreePay</p>
+                        )}
+                        {canPay && p.provider === "feelfreepay" && ["pending", "expired"].includes(p.status) && (
+                            <ActionButton
+                                action={checkFeelFreePay.bind(null, o.id)}
+                                label="ตรวจยอดกับ FeelFreePay"
+                                done="ยืนยันยอดชำระแล้ว"
+                            />
+                        )}
+                        {canPay && p.status === "successful" && p.provider !== "feelfreepay" && (
                             <details>
                                 <summary className="cursor-pointer text-sm text-primary">คืนเงิน</summary>
                                 <div className="mt-3 max-w-sm">

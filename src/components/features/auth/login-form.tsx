@@ -8,19 +8,30 @@ import { loginWithUsername, mergeGuestCart } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
-import { googleSignInEnabled } from "@/lib/env";
+import type { AuthProvider } from "@/lib/auth-providers";
 import { getBrowserClient } from "@/lib/supabase/client";
 
-import GoogleButton from "./google-button";
+import PasswordInput from "./password-input";
+import SocialAuthButtons from "./social-auth-buttons";
 
-export default function LoginForm({ next }: { next: string }) {
+export default function LoginForm({
+    next,
+    providers,
+    oauthError = false,
+}: {
+    next: string;
+    providers: AuthProvider[];
+    oauthError?: boolean;
+}) {
     const router = useRouter();
     // ช่องเดียว: มี @ = อีเมล, ไม่มี @ = ชื่อผู้ใช้
     const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
     const [otp, setOtp] = useState("");
     const [mfa, setMfa] = useState<{ factorId: string } | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState<string | null>(
+        oauthError ? "เข้าสู่ระบบผ่านผู้ให้บริการไม่สำเร็จ กรุณาลองใหม่หรือตรวจสอบการตั้งค่า OAuth" : null,
+    );
     const [busy, setBusy] = useState(false);
 
     async function finish() {
@@ -107,19 +118,8 @@ export default function LoginForm({ next }: { next: string }) {
     }
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-4">
             <h1 className="text-2xl">เข้าสู่ระบบ</h1>
-            {/* Google ต้องใช้ Supabase จริง */}
-            {googleSignInEnabled && (
-                <>
-                    <GoogleButton next={next} />
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                        <span className="h-px flex-1 bg-border" />
-                        หรือ
-                        <span className="h-px flex-1 bg-border" />
-                    </div>
-                </>
-            )}
             <form onSubmit={signIn} className="flex flex-col gap-4">
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="identifier">อีเมลหรือชื่อผู้ใช้</Label>
@@ -130,7 +130,7 @@ export default function LoginForm({ next }: { next: string }) {
                         autoCapitalize="none"
                         spellCheck={false}
                         required
-                        placeholder="you@email.com หรือ mint_shop"
+                        placeholder="name@example.com หรือชื่อผู้ใช้"
                         value={identifier}
                         onChange={(e) => setIdentifier(e.target.value)}
                     />
@@ -142,9 +142,8 @@ export default function LoginForm({ next }: { next: string }) {
                             ลืมรหัสผ่าน?
                         </Link>
                     </div>
-                    <Input
+                    <PasswordInput
                         id="password"
-                        type="password"
                         autoComplete="current-password"
                         required
                         value={password}
@@ -156,6 +155,7 @@ export default function LoginForm({ next }: { next: string }) {
                     เข้าสู่ระบบ
                 </Button>
             </form>
+            <SocialAuthButtons providers={providers} next={next} />
             <p className="text-center text-sm text-muted-foreground">
                 ยังไม่มีบัญชี?{" "}
                 <Link href="/register" className="text-primary hover:underline">

@@ -1,9 +1,11 @@
 import { runGameDelivery } from '../modules/orders/game-delivery';
+import { runCreditWorker } from '../modules/wallet/credit-worker';
 /**
  * Background jobs — เรียกผ่าน Vercel Cron (varinzxify-api/vercel.json) ที่ /api/cron/<job>
  * ทุก job ทำซ้ำได้อย่างปลอดภัย (idempotent) และมี timeout ของ function กำกับ
  */
 export declare const jobs: {
+    readonly 'wallet-credit': typeof runCreditWorker;
     readonly 'deliver-game': typeof runGameDelivery;
     /** ราคาส่ง/ส่วนลดจาก wePAY → ราคาขายตามกฎกำไร — ทุก 10 นาที (game-topup/wepay-sync.ts) */
     readonly 'wepay-sync': () => Promise<{
@@ -29,7 +31,7 @@ export declare const jobs: {
     readonly 'release-expired': () => Promise<{
         released: number;
     }>;
-    /** คิวแจ้งเตือน (อีเมลใบเสร็จ + แจ้งเตือนในเว็บ) ที่ส่งไม่สำเร็จ/ยังไม่ส่ง — ทุก 1 นาที (premium/premium.outbox.ts) */
+    /** คิวอีเมล/แจ้งเตือนที่ยังค้าง — ทุก 1 นาที (premium/premium.outbox.ts) */
     readonly outbox: () => Promise<{
         done: number;
         failed: number;
@@ -76,6 +78,10 @@ export declare const jobs: {
     readonly 'low-stock-alert': () => Promise<{
         low: number;
     }>;
+    /** แจ้งสมาชิกเมื่อแพ็กเกจกลับมาพร้อมขาย — ทุก 5 นาที */
+    readonly 'site-restock-updates': () => Promise<{
+        created: number;
+    }>;
     /** ลบรูปสลิปที่ตรวจแล้ว + ประวัติเก่าตามค่าตั้ง retention — วันละครั้ง 03:30 เวลาไทย (admin/retention.service.ts) */
     readonly cleanup: () => Promise<{
         skipped: 'disabled';
@@ -96,7 +102,6 @@ export declare const jobs: {
     /** ใบกำกับภาษี: สร้าง PDF + ส่งอีเมลแนบไฟล์ที่ยังค้าง (ลองสูงสุด 3 ครั้ง) — ทุก 5 นาที (invoices/tax-document.ts) */
     readonly 'tax-invoice-pdf': () => Promise<{
         reset: number;
-        emailed: number;
         pdf_only: number;
         failed: number;
     }>;
@@ -125,7 +130,6 @@ export declare function runJob(name: string): Promise<{
     errors: number;
 } | {
     reset: number;
-    emailed: number;
     pdf_only: number;
     failed: number;
 } | {
@@ -144,6 +148,8 @@ export declare function runJob(name: string): Promise<{
     done: number;
     failed: number;
 } | {
+    created: number;
+} | {
     checked: boolean;
     reason: string;
     balance?: undefined;
@@ -153,6 +159,9 @@ export declare function runJob(name: string): Promise<{
     checked: boolean;
     balance: number;
     alerted: boolean;
+} | {
+    checked: number;
+    errors: number;
 } | {
     released: number;
 } | {

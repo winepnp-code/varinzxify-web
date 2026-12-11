@@ -41,12 +41,14 @@ export default function TaxRequestForm({
     topups,
     profiles,
     defaultEmail,
+    vatRate = 7,
     editing,
     onDone,
 }: {
     topups: Topup[];
     profiles: TaxProfile[];
     defaultEmail: string;
+    vatRate?: number;
     /** แก้คำขอที่แอดมินขอให้แก้ (ล็อกรายการเติมเงินเดิม) */
     editing?: { id: string; topup: Topup; values: Omit<TaxProfile, "id"> & { note: string | null } };
     onDone?: () => void;
@@ -95,7 +97,7 @@ export default function TaxRequestForm({
         if (!preview) return;
         start(async () => {
             const r = await submitTaxRequest(preview, editing?.id);
-            toast.result(r, editing ? "ส่งข้อมูลที่แก้ไขแล้ว — รอเจ้าของร้านตรวจสอบ" : "ส่งคำขอแล้ว — รอเจ้าของร้านอนุมัติ");
+            toast.result(r, editing ? "บันทึกข้อมูลที่แก้ไขแล้ว" : "ออกใบกำกับภาษีแล้ว ดาวน์โหลดได้จากรายการด้านล่าง");
             if (r.ok) {
                 setPreview(null);
                 onDone?.();
@@ -106,7 +108,7 @@ export default function TaxRequestForm({
 
     // ขั้นดูตัวอย่างก่อนส่ง: ยอดเงินมาจากรายการเติมเงินจริง (ระบบดึงให้ ลูกค้าแก้ไม่ได้)
     if (preview && chosen) {
-        const vatBase = Math.round((chosen.amount_satang * 100) / 107);
+        const vatBase = Math.round((chosen.amount_satang * 100) / (100 + vatRate));
         return (
             <div className="space-y-4">
                 <h3 className="text-lg">ตรวจสอบข้อมูลก่อนส่งคำขอ</h3>
@@ -141,13 +143,14 @@ export default function TaxRequestForm({
                     )}
                     <dt className="text-muted-foreground">ยอดโดยประมาณ</dt>
                     <dd className="tabular-nums">
-                        มูลค่าก่อนภาษี {formatTHB(vatBase)} · VAT 7% {formatTHB(chosen.amount_satang - vatBase)} · รวม{" "}
+                        มูลค่าก่อนภาษี {formatTHB(vatBase)} · VAT {vatRate}%{" "}
+                        {formatTHB(chosen.amount_satang - vatBase)} · รวม{" "}
                         {formatTHB(chosen.amount_satang)}
                     </dd>
                 </dl>
                 <p className="text-xs text-muted-foreground">
-                    ชื่อรายการในเอกสารระบบเลือกตามสินค้าที่ใช้ยอดเติมนี้ซื้อ (เจ้าของร้านยืนยันก่อนออก) ·
-                    ใบกำกับฉบับจริงออกหลังเจ้าของร้านอนุมัติเท่านั้น
+                    ชื่อรายการในเอกสารระบบเลือกจากรายการที่ใช้ยอดเติมนี้ซื้อ ·
+                    ระบบจะออกใบกำกับภาษีเมื่อยืนยันข้อมูล
                 </p>
                 <div className="flex flex-wrap gap-2">
                     <Button type="button" loading={pending} onClick={send}>

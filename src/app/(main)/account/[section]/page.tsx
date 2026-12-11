@@ -8,6 +8,7 @@ import MfaSettings from "@/components/features/account/mfa-settings";
 import { MyProducts } from "@/components/features/account/my-products";
 import { OrderList } from "@/components/features/account/order-list";
 import { ProfileHistoryList } from "@/components/features/account/profile-history";
+import { ReceiptList } from "@/components/features/account/receipt-list";
 import { EmailChangeForm, PasswordChangeForm } from "@/components/features/account/security-forms";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -50,14 +51,27 @@ export default async function AccountSectionPage({
         );
 
     switch (section) {
-        case "orders":
         case "receipts": {
-            const { items } = await accountApi.orders({ pageSize: 20 });
-            const list = section === "receipts" ? items.filter((o) => o.paid_at) : items;
+            const receipts = await accountApi.receipts();
             return (
                 <>
                     {title}
-                    <OrderList orders={list} />
+                    <p className="mb-4 text-sm text-muted-foreground">
+                        ใบเสร็จรับเงินสำหรับรายการที่ชำระแล้ว ดาวน์โหลดหรือส่งเข้าอีเมลได้ ·{" "}
+                        <Link href="/account/tax-invoices" className="text-primary hover:underline">
+                            ขอใบกำกับภาษี
+                        </Link>
+                    </p>
+                    <ReceiptList items={receipts} />
+                </>
+            );
+        }
+        case "orders": {
+            const { items } = await accountApi.orders({ pageSize: 20 });
+            return (
+                <>
+                    {title}
+                    <OrderList orders={items} />
                 </>
             );
         }
@@ -255,18 +269,23 @@ export default async function AccountSectionPage({
                     </div>
                     <div className="grid gap-6">
                         <section className="flex flex-col gap-4">
-                            {w.topups.length > 0 && (
+                            {(w.topups.length > 0 || w.gateway_topups.length > 0) && (
                                 <div className="rounded-2xl border border-border bg-card p-5">
                                     <h2 className="mb-3 text-lg">รายการเติมเงินล่าสุด</h2>
                                     <ul className="divide-y divide-border text-sm">
-                                        {w.topups.map((t) => (
+                                        {[...w.topups, ...w.gateway_topups].sort((a, b) => b.created_at.localeCompare(a.created_at)).map((t) => (
                                             <li key={t.id} className="flex items-center justify-between gap-3 py-2">
                                                 <span>
-                                                    {formatTHB(t.amount_satang)}
+                                                    {formatTHB(t.amount_satang)} · {({ bank: "โอนธนาคาร", gift: "อั่งเปา", promptpay: "PromptPay QR", truemoney: "TrueMoney Wallet" })[t.method]}
                                                     <span className="block text-xs text-muted-foreground">
                                                         {fmtDate(t.created_at)}
-                                                        {t.note ? ` · ${t.note}` : ""}
+                                                        {"note" in t && t.note ? ` · ${t.note}` : ""}
                                                     </span>
+                                                    <span className="block text-xs text-muted-foreground">
+                                                        ค่าธรรมเนียม {formatTHB(t.fee_satang)} · เครดิตสุทธิ {formatTHB(t.amount_satang - t.fee_satang)}
+                                                    </span>
+                                                    {"review_reason" in t && t.review_reason && <span className="block text-xs text-muted-foreground">{t.review_reason}</span>}
+                                                    {"reference_no" in t && t.reference_no && <Link href={`/account/wallet/topup?charge=${t.id}`} className="block break-all text-xs text-primary hover:underline">ดูรายการ {t.reference_no}</Link>}
                                                 </span>
                                                 <Badge
                                                     tone={
@@ -277,7 +296,7 @@ export default async function AccountSectionPage({
                                                               : "neutral"
                                                     }
                                                 >
-                                                    {TOPUP[t.status] ?? t.status}
+                                                    {TOPUP[t.status] ?? (t.status === "expired" ? "หมดอายุ" : t.status === "reconcile" ? "รอตรวจยอด" : t.status)}
                                                 </Badge>
                                             </li>
                                         ))}

@@ -72,7 +72,7 @@ const RESULT_LABELS: Record<string, string> = {
 export interface FormField {
     name: string;
     label: string;
-    type?: "text" | "textarea" | "number" | "select" | "checkbox" | "email" | "password" | "date";
+    type?: "text" | "textarea" | "number" | "select" | "checkbox" | "email" | "password" | "date" | "datetime-local";
     hint?: string;
     options?: { value: string; label: string }[];
     placeholder?: string;
@@ -240,7 +240,7 @@ export function ActionForm({
                                         f.type === "number" ||
                                         f.type === "email" ||
                                         f.type === "password" ||
-                                        f.type === "date"
+                                            f.type === "date" || f.type === "datetime-local"
                                             ? f.type
                                             : "text"
                                     }

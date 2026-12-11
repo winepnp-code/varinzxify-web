@@ -10,19 +10,23 @@ import { checkOnlineTopup, startOnlineTopup } from "@/app/actions/account";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { formatTHB } from "@/lib/validators";
+import { CreditSummary } from "./credit-summary";
 
-const methods = ["promptpay", "truemoney"] as const;
+export type OnlineTopupMethod = "promptpay" | "truemoney";
 const labels = { promptpay: "PromptPay QR", truemoney: "TrueMoney Wallet" };
 
 export default function WalletOnlineTopup({
-    enabled,
+    method,
     charge,
+    embedded = false,
+    choosePath = "/account/wallet/topup",
 }: {
-    enabled: Record<(typeof methods)[number], boolean>;
+    method?: OnlineTopupMethod;
     charge?: string;
+    embedded?: boolean;
+    choosePath?: string;
 }) {
     const router = useRouter();
-    const [method, setMethod] = useState(methods.find((m) => enabled[m]));
     const [amount, setAmount] = useState("");
     const [working, setWorking] = useState(false);
     const [problem, setProblem] = useState("");
@@ -69,8 +73,8 @@ export default function WalletOnlineTopup({
 
     if (!charge && !method) return null;
     return (
-        <section className="space-y-4 rounded-2xl border border-border bg-card p-5">
-            <h2 className="text-lg">เติมเงินอัตโนมัติ</h2>
+        <section className={embedded ? "space-y-4" : "space-y-4 rounded-2xl border border-border bg-card p-5"}>
+            {!embedded && <h2 className="text-lg">{method ? "ระบุยอดเติมเงิน" : "สถานะการเติมเงิน"}</h2>}
             {charge ? (
                 <>
                     {result.isPending && (
@@ -86,7 +90,10 @@ export default function WalletOnlineTopup({
                     {result.data && (
                         <div className="space-y-3">
                             <p className="text-sm text-muted-foreground">{labels[result.data.method]}</p>
-                            <p className="font-display text-2xl">{formatTHB(result.data.amount_satang)}</p>
+                            <p className="rounded-xl bg-pastel-lavender px-3 py-2 text-center font-display text-3xl text-[#60245e]">{formatTHB(result.data.amount_satang)}</p>
+                            {result.data.receiver_name && <p className="text-center font-medium">{result.data.receiver_name}</p>}
+                            {result.data.reference_no && <p className="break-all text-center text-xs text-muted-foreground">เลขอ้างอิง {result.data.reference_no}</p>}
+                            {result.data.sandbox && <p className="text-center text-sm text-warning">FeelFreePay UAT · สำหรับทดสอบ</p>}
                             {status === "approved" && (
                                 <p role="status" className="text-sm text-success">
                                     เติมเงินสำเร็จ ยอดเข้ากระเป๋าแล้ว
@@ -97,13 +104,15 @@ export default function WalletOnlineTopup({
                                     รายการไม่สำเร็จหรือหมดเวลา
                                 </p>
                             )}
+                            {status === "expired" && <p role="status" className="text-sm text-warning">QR หมดอายุแล้ว เลือกสร้างรายการใหม่ได้</p>}
+                            {status === "reconcile" && <p role="status" className="text-sm text-warning">กำลังตรวจสอบยอด กรุณาเก็บเลขอ้างอิงไว้</p>}
                             {status === "pending" && (
                                 <p role="status" className="text-sm text-muted-foreground">
                                     รอยืนยันจากผู้ให้บริการ
                                 </p>
                             )}
                             {result.data.qr_url && (
-                                <div className="relative aspect-square w-full max-w-56 overflow-hidden rounded-xl bg-white ring-1 ring-border">
+                                <div className="relative mx-auto aspect-square w-full max-w-56 overflow-hidden rounded-xl bg-white ring-1 ring-border">
                                     <Image
                                         src={result.data.qr_url}
                                         alt="QR PromptPay สำหรับเติมเงิน"
@@ -114,6 +123,9 @@ export default function WalletOnlineTopup({
                                     />
                                 </div>
                             )}
+                            {status === "pending" && result.data.expires_at && <QrExpiry until={result.data.expires_at} />}
+                            <CreditSummary quote={result.data} />
+                            {result.data.qr_url && <a className={buttonVariants({ className: "w-full bg-[#60245e] text-white hover:bg-[#4b1c4a]" })} href={result.data.qr_url} download={`VARINZXIFY-${result.data.reference_no ?? charge}.png`} target="_blank" rel="noreferrer">บันทึก QR</a>}
                             {result.data.authorize_uri && (
                                 <a href={result.data.authorize_uri} className={buttonVariants()}>
                                     เปิด TrueMoney เพื่อเติมเงิน
@@ -128,7 +140,7 @@ export default function WalletOnlineTopup({
                             </Button>
                         )}
                         <Link
-                            href={status === "approved" ? "/account/wallet" : "/account/wallet/topup"}
+                            href={status === "approved" ? "/account/wallet" : choosePath}
                             className={buttonVariants({ variant: "outline" })}
                         >
                             {status === "approved" ? "กลับกระเป๋าเงิน" : "เลือกรายการเติมเงินใหม่"}
@@ -143,23 +155,6 @@ export default function WalletOnlineTopup({
                         void start();
                     }}
                 >
-                    <fieldset disabled={working} className="flex flex-wrap gap-2">
-                        <legend className="mb-2 text-sm text-muted-foreground">ช่องทางชำระเงิน</legend>
-                        {methods
-                            .filter((m) => enabled[m])
-                            .map((m) => (
-                                <Button
-                                    key={m}
-                                    type="button"
-                                    size="sm"
-                                    variant={method === m ? "default" : "outline"}
-                                    aria-pressed={method === m}
-                                    onClick={() => setMethod(m)}
-                                >
-                                    {labels[m]}
-                                </Button>
-                            ))}
-                    </fieldset>
                     <label className="block space-y-1 text-sm">
                         <span>จำนวนเงิน (บาท)</span>
                         <Input
@@ -186,4 +181,14 @@ export default function WalletOnlineTopup({
             )}
         </section>
     );
+}
+
+function QrExpiry({ until }: { until: string }) {
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(Date.now()), 1000);
+        return () => window.clearInterval(timer);
+    }, []);
+    const seconds = Math.max(0, Math.ceil((Date.parse(until) - now) / 1000));
+    return <p className="rounded-lg bg-pastel-pink p-2 text-center text-sm text-[#60245e] tabular-nums">เหลือเวลา {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</p>;
 }

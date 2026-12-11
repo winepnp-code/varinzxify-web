@@ -98,6 +98,12 @@ export interface ContactChannel {
     enabled: boolean;
 }
 export interface StoreSettings {
+    /** OAuth providers shown on login and registration pages */
+    auth_providers?: {
+        google: boolean;
+        discord: boolean;
+        facebook: boolean;
+    };
     store: {
         name: string;
         tagline: string;
@@ -136,6 +142,8 @@ export interface StoreSettings {
         promptpay: boolean;
         truemoney: boolean;
         bank_transfer: boolean;
+        wallet_gift?: boolean;
+        wallet_credit?: import('../../wallet/credit-rules').CreditRules;
         accounts?: PaymentAccount[];
         slip_note?: string;
         slip_note_order_no?: boolean;

@@ -5,11 +5,12 @@ import { shopApi } from "@/lib/api/endpoints";
 import { clearCartToken } from "@/lib/cart-owner";
 import { createClient } from "@/lib/supabase/server";
 
-/** รับ code จาก Google OAuth / ลิงก์ยืนยันอีเมล / ลิงก์รีเซ็ตรหัสผ่าน → สร้าง session → ย้ายตะกร้าผู้เยี่ยมชมเข้าบัญชี */
+/** รับ code จาก OAuth / ลิงก์ยืนยันอีเมล / ลิงก์รีเซ็ตรหัสผ่าน → สร้าง session → ย้ายตะกร้าผู้เยี่ยมชมเข้าบัญชี */
 export async function GET(request: NextRequest) {
     const url = request.nextUrl;
     const code = url.searchParams.get("code");
     const nextParam = url.searchParams.get("next") ?? "/account";
+    const fallbackPath = url.searchParams.get("fallback") === "register" ? "/register" : "/login";
     const next = nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : "/account";
 
     const supabase = await createClient();
@@ -23,5 +24,7 @@ export async function GET(request: NextRequest) {
             return NextResponse.redirect(new URL(next, url.origin));
         }
     }
-    return NextResponse.redirect(new URL("/login?error=callback", url.origin));
+    const fallback = new URL(fallbackPath, url.origin);
+    fallback.searchParams.set("error", "oauth_failed");
+    return NextResponse.redirect(fallback);
 }

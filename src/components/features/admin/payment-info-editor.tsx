@@ -11,8 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/overlay";
 import { BANK_CODES, BANKS, type BankCode, type PaymentAccount, type PaymentInfo, visibleAccounts } from "@/lib/banks";
+import type { CreditRules } from "@api/modules/wallet/credit-rules";
 
-type Value = PaymentInfo & { promptpay?: boolean; truemoney?: boolean; bank_transfer?: boolean } & Record<
+type Value = PaymentInfo & { promptpay?: boolean; truemoney?: boolean; bank_transfer?: boolean; wallet_credit?: CreditRules } & Record<
         string,
         unknown
     >;
@@ -39,6 +40,18 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
         promptpay: value.promptpay === true,
         truemoney: value.truemoney === true,
         bank_transfer: value.bank_transfer !== false,
+        wallet_gift: value.wallet_gift === true,
+    });
+    const storedCredit = value.wallet_credit;
+    const [credit, setCredit] = useState({
+        min: String((storedCredit?.min_satang ?? 2000) / 100),
+        max: String((storedCredit?.max_satang ?? 10_000_000) / 100),
+        presets: (storedCredit?.presets ?? [5000, 10000, 20000, 50000]).map((n) => n / 100).join(", "),
+        bank: String((storedCredit?.bank_fee_bps ?? 0) / 100),
+        qr: String((storedCredit?.qr_fee_bps ?? 0) / 100),
+        gift: String((storedCredit?.gift_fee_bps ?? 290) / 100),
+        mode: storedCredit?.qr_provider ?? "omise",
+        receiver: storedCredit?.receiver_name ?? "",
     });
     // ข้อมูลเก่ามีแค่บัญชีเดียว → แปลงเป็นรายการให้แก้ต่อได้เลย
     const [rows, setRows] = useState<PaymentAccount[]>(() =>
@@ -93,6 +106,16 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
             accounts,
             slip_note: slipNote.trim(),
             slip_note_order_no: withOrderNo,
+            wallet_credit: {
+                min_satang: Math.round(Number(credit.min) * 100),
+                max_satang: Math.round(Number(credit.max) * 100),
+                presets: credit.presets.split(",").map((n) => Math.round(Number(n.trim()) * 100)),
+                bank_fee_bps: Math.round(Number(credit.bank) * 100),
+                qr_fee_bps: Math.round(Number(credit.qr) * 100),
+                gift_fee_bps: Math.round(Number(credit.gift) * 100),
+                qr_provider: credit.mode,
+                receiver_name: credit.receiver.trim(),
+            },
         };
         start(async () => {
             const r = await saveSetting("payment_info", out);
@@ -107,9 +130,10 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                 <legend className="mb-2 text-sm font-medium">ช่องทางที่เปิดให้ลูกค้าเลือก</legend>
                 {(
                     [
-                        ["promptpay", "PromptPay (Omise) · ยืนยันอัตโนมัติ ไม่ต้องแนบสลิป"],
+                        ["promptpay", "PromptPay QR · เลือกผู้ให้บริการเติมเครดิตด้านล่าง"],
                         ["truemoney", "TrueMoney (Omise) · ยืนยันอัตโนมัติ"],
                         ["bank_transfer", "โอนเงิน + แนบสลิป · ใช้บัญชีด้านล่างทั้งหน้าชำระเงินและหน้าเติมเงิน"],
+                        ["wallet_gift", "ซองทรูมันนี่ · โหมดทดสอบในฐานข้อมูลจำลอง"],
                     ] as const
                 ).map(([k, label]) => (
                     <label key={k} className="flex items-center gap-3 text-sm">
@@ -123,8 +147,28 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                     </label>
                 ))}
             </fieldset>
+            <fieldset className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2">
+                <legend className="px-1 text-sm font-semibold">ตั้งค่าเติมเครดิต</legend>
+                <label className="grid gap-1.5 text-sm">ผู้ให้บริการ QR เติมเครดิต
+                    <select value={credit.mode} onChange={(e) => setCredit({ ...credit, mode: e.target.value as CreditRules["qr_provider"] })} className="h-11 rounded-md border border-border bg-card px-3">
+                        <option value="omise">Omise</option><option value="feelfreepay">FeelFreePay · เรียกเก็บจริง</option><option value="feelfreepay_sandbox">FeelFreePay UAT</option>
+                    </select>
+                </label>
+                <label className="grid gap-1.5 text-sm">ชื่อผู้รับตามบัญชีร้านค้าที่อนุมัติ
+                    <Input value={credit.receiver} maxLength={80} onChange={(e) => setCredit({ ...credit, receiver: e.target.value })} />
+                </label>
+                {([
+                    ["min", "ขั้นต่ำ (บาท)"], ["max", "สูงสุด (บาท)"], ["bank", "ค่าธรรมเนียมโอนธนาคาร (%)"],
+                    ["qr", "ค่าธรรมเนียม PromptPay (%)"], ["gift", "ค่าธรรมเนียมอั่งเปาในเดโม (%)"],
+                ] as const).map(([field, label]) => <label key={field} className="grid gap-1.5 text-sm">{label}
+                    <Input inputMode="decimal" type="number" min={0} step="0.01" value={credit[field]} onChange={(e) => setCredit({ ...credit, [field]: e.target.value })} />
+                </label>)}
+                <label className="grid gap-1.5 text-sm">ยอดแนะนำ (บาท คั่นด้วยจุลภาค)
+                    <Input value={credit.presets} onChange={(e) => setCredit({ ...credit, presets: e.target.value })} />
+                </label>
+            </fieldset>
             <p className="text-xs text-muted-foreground">
-                การเติมเงินอัตโนมัติใช้ Omise ส่วนเบอร์ TrueMoney ที่เพิ่มในรายการบัญชีรับโอนจะแสดงในช่องโอนเงินแล้วแนบสลิป
+                คีย์ FeelFreePay ตั้งได้ที่หน้าชำระเงินและตรวจสลิป บัญชีธนาคารสำหรับเติมเครดิตใช้รายการบัญชีด้านล่าง
             </p>
 
             <div className="flex flex-col gap-3">

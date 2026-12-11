@@ -67,6 +67,7 @@ const config: NextConfig = {
                 "/admin/:path*",
                 "/checkout",
                 "/payment",
+                "/topup/:path*",
                 "/cart",
                 "/orders",
                 "/rewards/redeem",
