@@ -84,7 +84,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             >
                 ข้ามไปยังเนื้อหาหลัก
             </a>
-            {on("header") && <SiteHeader cart={cartDrawer} balance={balance} />}
+            {on("header") && <SiteHeader cart={cartDrawer} balance={balance} bottomNav={on("mobile_nav")} />}
             {maintenance?.orders_paused && !maintenance.enabled && (
                 <OrdersPausedBar message={maintenance.orders_message} />
             )}

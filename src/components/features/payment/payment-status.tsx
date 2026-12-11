@@ -102,6 +102,21 @@ export default function PaymentStatus({ orderId, bank }: { orderId: string; bank
             )}
             {p?.method === "bank_transfer" && (
                 <div className="flex w-full flex-col gap-4 text-left">
+                    {/* ขั้นตอนโอน 3 ข้อ ให้ลูกค้าทำตามได้ทันที */}
+                    <ol className="grid gap-1.5 rounded-xl bg-muted/50 p-3 text-sm">
+                        {[
+                            "โอนเงินตามยอดด้านล่างให้ตรงทุกสตางค์",
+                            "แนบรูปสลิปแล้วกด «ส่งสลิป»",
+                            "รอตรวจ ระบบส่งสินค้าให้อัตโนมัติเมื่อผ่าน",
+                        ].map((step, i) => (
+                            <li key={step} className="flex items-center gap-2">
+                                <span className="grid size-5 shrink-0 place-items-center rounded-full bg-primary text-[11px] font-semibold text-primary-foreground">
+                                    {i + 1}
+                                </span>
+                                {step}
+                            </li>
+                        ))}
+                    </ol>
                     <p className="flex items-baseline justify-between gap-3 rounded-xl bg-pastel-peach/60 px-4 py-3 text-sm">
                         <span className="text-muted-foreground">ยอดที่ต้องโอน</span>
                         <span className="font-semibold text-primary">{formatTHB(data.amount_satang)} (ตรงทุกสตางค์)</span>

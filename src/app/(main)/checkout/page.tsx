@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import CheckoutForm from "@/components/features/checkout/checkout-form";
+import CheckoutForm, { type Method } from "@/components/features/checkout/checkout-form";
+import CheckoutSteps from "@/components/features/checkout/checkout-steps";
 import { EmptyState, PageTitle } from "@/components/ui/states";
 import { accountApi, shopApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
@@ -35,14 +36,16 @@ export default async function CheckoutPage() {
             : null;
     const hasProviderItem = cart?.lines.some((line) => line.variant.delivery_mode === "provider");
 
-    const methods = [
+    const candidates: (Method | false | null | undefined)[] = [
         balance !== null && {
             value: "wallet" as const,
             label: "ยอดเงินในกระเป๋า",
+            // ยอดไม่พอ = ไม่เลือกให้เป็นค่าเริ่มต้น + แสดงปุ่มเติมเงิน (ยังเลือกได้ เพราะส่วนลด VIP อาจทำให้พอ ← ระบบคิดยอดสุดท้าย)
+            short: balance < (cart?.subtotal_satang ?? 0),
             hint:
                 balance >= (cart?.subtotal_satang ?? 0)
                     ? `คงเหลือ ${formatTHB(balance)} · ตัดเงินทันที ไม่ต้องรอ`
-                    : `คงเหลือ ${formatTHB(balance)} · ไม่พอ กรุณาเติมเงินก่อน`,
+                    : `คงเหลือ ${formatTHB(balance)} · ยอดไม่พอสำหรับรายการนี้`,
         },
         !hasProviderItem &&
             settings.payment_info.promptpay && {
@@ -59,13 +62,13 @@ export default async function CheckoutPage() {
         !hasProviderItem &&
             settings.payment_info.bank_transfer &&
             actor && { value: "bank_transfer" as const, label: "โอนผ่านธนาคาร", hint: "แนบสลิป รอตรวจสอบ" },
-    ].filter((m): m is { value: "promptpay" | "truemoney" | "bank_transfer" | "wallet"; label: string; hint: string } =>
-        Boolean(m),
-    );
+    ];
+    const methods = candidates.filter((m): m is Method => Boolean(m));
 
     return (
         <div className="container-page max-w-4xl pb-10">
             <PageTitle title="สั่งซื้อสินค้า" subtitle="ตรวจสอบรายการและเลือกช่องทางชำระเงิน" />
+            <CheckoutSteps current={1} />
             {hasProviderItem && (
                 <p className="mb-4 rounded-lg bg-muted p-3 text-sm">
                     ตรวจ UID และเซิร์ฟเวอร์ก่อนยืนยัน รายการเติมเกมจำลองใช้ยอดกระเป๋าในเครื่อง

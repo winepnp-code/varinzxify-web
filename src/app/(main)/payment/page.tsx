@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import CheckoutSteps from "@/components/features/checkout/checkout-steps";
 import PaymentStatus from "@/components/features/payment/payment-status";
 import { EmptyState, PageTitle } from "@/components/ui/states";
 import { getSettings } from "@/lib/data";
@@ -14,6 +15,7 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
     return (
         <div className="container-page max-w-xl pb-10">
             <PageTitle title="ชำระเงิน" />
+            <CheckoutSteps current={2} />
             {order && UUID.test(order) ? (
                 <PaymentStatus orderId={order} bank={settings.payment_info} />
             ) : (

@@ -1,7 +1,8 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { ImageUp } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { requestSlipUpload, submitSlip } from "@/app/actions/shop";
 import { Button } from "@/components/ui/button";
@@ -9,6 +10,7 @@ import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
 import { compressImage, fmtBytes, IMAGE_PRESETS } from "@/lib/image-compress";
 import { getBrowserClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX = 5 * 1024 * 1024;
@@ -47,6 +49,14 @@ export default function SlipUpload({
     const [state, setState] = useState<"idle" | "uploading" | "done">("idle");
     const [result, setResult] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+    // รูปตัวอย่างของสลิปที่เลือก (ให้ลูกค้าเช็กว่าเลือกถูกรูป) · คืนหน่วยความจำเมื่อเปลี่ยนรูป
+    const [preview, setPreview] = useState<string | null>(null);
+    useEffect(() => {
+        if (!file) return setPreview(null);
+        const url = URL.createObjectURL(file);
+        setPreview(url);
+        return () => URL.revokeObjectURL(url);
+    }, [file]);
 
     async function upload() {
         if (!file) return setError("กรุณาเลือกไฟล์สลิป");
@@ -101,13 +111,42 @@ export default function SlipUpload({
     return (
         <div className="flex flex-col gap-2">
             <Label htmlFor="slip">แนบสลิปการโอน</Label>
-            <input
-                id="slip"
-                type="file"
-                accept={TYPES.join(",")}
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-                className="text-sm file:me-3 file:rounded-full file:border-0 file:bg-secondary file:px-4 file:py-2 file:text-secondary-foreground"
-            />
+            {/* ปุ่มเลือกรูปภาษาไทยแทนปุ่ม "Choose File" ของเบราว์เซอร์ (input จริงซ่อนไว้ แต่ยังกดด้วยคีย์บอร์ดได้) */}
+            <label
+                className={cn(
+                    "flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed p-3 text-sm transition has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+                    file ? "border-primary/40 bg-primary/5" : "border-border hover:border-primary/40 hover:bg-muted/40",
+                )}
+            >
+                <input
+                    id="slip"
+                    type="file"
+                    accept={TYPES.join(",")}
+                    onChange={(e) => {
+                        setFile(e.target.files?.[0] ?? null);
+                        setError(null);
+                    }}
+                    className="sr-only"
+                />
+                {preview ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- รูปจากเครื่องลูกค้า (blob:) ยังไม่ได้อัปโหลด
+                    <img
+                        src={preview}
+                        alt="สลิปที่เลือก"
+                        className="h-16 w-12 shrink-0 rounded-md object-cover ring-1 ring-border"
+                    />
+                ) : (
+                    <span className="grid size-12 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
+                        <ImageUp className="size-5" aria-hidden="true" />
+                    </span>
+                )}
+                <span className="min-w-0 flex-1">
+                    <span className="block font-medium">{file ? "เปลี่ยนรูปสลิป" : "เลือกรูปสลิป"}</span>
+                    <span className="block truncate text-muted-foreground">
+                        {file ? file.name : "PNG, JPG หรือ WEBP ไม่เกิน 10MB (ระบบย่อให้)"}
+                    </span>
+                </span>
+            </label>
             <FieldError>{error}</FieldError>
             <Button type="button" onClick={upload} loading={state === "uploading"} disabled={!file}>
                 ส่งสลิป

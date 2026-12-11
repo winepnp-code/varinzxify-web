@@ -30,6 +30,10 @@ test("สมัคร → ใส่ตะกร้า → โอน+แนบส
 
     // 2) ใส่ตะกร้า → ลิ้นชักตะกร้า → หน้าสั่งซื้อ → โอนผ่านธนาคาร
     await addToCartAndCheckout(page, product);
+    // ลูกค้าใหม่ยอดกระเป๋า 0 → ไม่เลือกกระเป๋าให้อัตโนมัติ + มีลิงก์เติมเงินในการ์ด (checkout-form.tsx short)
+    const methods = page.getByRole("group", { name: "ช่องทางชำระเงิน" });
+    await expect(methods.getByRole("radio", { name: /ยอดเงินในกระเป๋า/ })).not.toBeChecked();
+    await expect(methods.getByRole("link", { name: "เติมเงิน" })).toBeVisible();
     await page.getByText("โอนผ่านธนาคาร").click();
     await page.getByRole("checkbox").last().check();
     await page.getByRole("button", { name: "ยืนยันและชำระเงิน" }).click();
@@ -38,6 +42,7 @@ test("สมัคร → ใส่ตะกร้า → โอน+แนบส
 
     // 3) แนบสลิป → เข้าคิวรอแอดมินตรวจ
     await page.locator("#slip").setInputFiles({ name: "slip.png", mimeType: "image/png", buffer: tinyPng });
+    await expect(page.getByRole("img", { name: "สลิปที่เลือก" })).toBeVisible(); // รูปตัวอย่างก่อนส่ง
     await page.getByRole("button", { name: "ส่งสลิป" }).click();
     await expect(page.getByText("ส่งสลิปแล้ว").first()).toBeVisible();
 

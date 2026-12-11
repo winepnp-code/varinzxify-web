@@ -111,7 +111,7 @@ export async function addToCartAndCheckout(page: Page, product: { slug: string; 
     await page.getByRole("button", { name: "ใส่ตะกร้า" }).click();
     await expect(page.getByText("ใส่ตะกร้าแล้ว")).toBeVisible();
     await page.reload(); // ตัวเลขบนไอคอนตะกร้ามาจากเซิร์ฟเวอร์
-    await page.getByRole("button", { name: /ตะกร้าสินค้า 1 ชิ้น/ }).click();
+    await page.getByRole("button", { name: /ตะกร้าสินค้า 1 ชิ้น/ }).first().click();
     const drawer = page.getByRole("dialog");
     await expect(drawer.getByText(product.name)).toBeVisible();
     await drawer.getByRole("link", { name: "ชำระเงิน" }).click();

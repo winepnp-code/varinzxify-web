@@ -37,7 +37,16 @@ function navLinks(settings: Awaited<ReturnType<typeof getSettings>>): NavLink[] 
     return [...rest.slice(0, shopOn ? 1 : 0), ...channels, ...rest.slice(shopOn ? 1 : 0)];
 }
 
-export async function SiteHeader({ cart, balance = null }: { cart: CartDrawerData; balance?: number | null }) {
+/** bottomNav = เปิดเมนูล่างมือถืออยู่ (มีปุ่มตะกร้าแล้ว) → ซ่อนปุ่มตะกร้าบนหัวเว็บในจอเล็ก ไม่ให้มี 2 ปุ่ม ← app/(main)/layout.tsx */
+export async function SiteHeader({
+    cart,
+    balance = null,
+    bottomNav = false,
+}: {
+    cart: CartDrawerData;
+    balance?: number | null;
+    bottomNav?: boolean;
+}) {
     const settings = await getSettings();
     const links = navLinks(settings);
     const logo = publicImageUrl(settings.store.logo_path);
@@ -146,7 +155,9 @@ export async function SiteHeader({ cart, balance = null }: { cart: CartDrawerDat
                     >
                         <Search className="size-5" aria-hidden="true" />
                     </Link>
-                    <CartDrawer cart={cart} />
+                    <div className={bottomNav ? "hidden lg:block" : undefined}>
+                        <CartDrawer cart={cart} />
+                    </div>
                     <Link
                         href="/account"
                         className="hidden size-11 place-items-center rounded-full hover:bg-muted sm:grid"
