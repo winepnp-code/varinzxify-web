@@ -1,4 +1,5 @@
 import {
+    Activity,
     BadgePercent,
     Bell,
     BookOpen,
@@ -76,6 +77,7 @@ const LUCIDE: Record<string, LucideIcon> = {
     palette: Palette,
     briefcase: Briefcase,
     "graduation-cap": GraduationCap,
+    activity: Activity,
     "book-open": BookOpen,
     cloud: Cloud,
     smartphone: Smartphone,

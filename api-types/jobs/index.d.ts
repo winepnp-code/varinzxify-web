@@ -75,9 +75,19 @@ export declare const jobs: {
         price_sync_log: number;
         slips: number;
     }>;
+    /** ตรวจสุขภาพระบบ + แจ้ง Telegram เมื่อมีปัญหา/กลับมาปกติ — ทุก 5 นาที (admin/system-monitor.ts) */
+    readonly monitor: () => Promise<{
+        level: import("../modules/admin/system-monitor").CheckLevel;
+        issues: string[];
+        alerted: boolean;
+    }>;
 };
 export type JobName = keyof typeof jobs;
 export declare function runJob(name: string): Promise<{
+    level: import("../modules/admin/system-monitor").CheckLevel;
+    issues: string[];
+    alerted: boolean;
+} | {
     processed: number;
 } | {
     skipped: 'disabled';

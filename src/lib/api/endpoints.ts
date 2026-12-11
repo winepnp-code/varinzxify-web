@@ -16,6 +16,7 @@ import type { adminService, crudService, opsService, ResourceField } from "@api/
 import type { emailAdminService } from "@api/modules/admin/email-admin.service";
 import type { retentionService } from "@api/modules/admin/retention.service";
 import type { storageService } from "@api/modules/admin/storage.service";
+import type { systemStatus } from "@api/modules/admin/system-monitor";
 import type { worklistService } from "@api/modules/admin/worklist.service";
 import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/game-delivery";
 import type { cartService } from "@api/modules/cart";
@@ -346,6 +347,8 @@ export const adminApi = {
     emailTest: (to: string) => api.post<R<typeof emailAdminService.test>>("/admin/email/test", { to }),
     // พื้นที่เก็บข้อมูล ใช้ไป/เหลือ/เพดาน → varinzxify-api/src/modules/admin/storage.service.ts
     storage: () => api.get<R<typeof storageService.usage>>("/admin/storage"),
+    // สถานะระบบ (หน้า /admin/system ← varinzxify-api/src/modules/admin/system-monitor.ts)
+    systemStatus: () => api.get<R<typeof systemStatus>>("/admin/system/status"),
     // ลบสลิป/ประวัติเก่า: ดูยอดที่จะลบ + ลบตอนนี้ → varinzxify-api/src/modules/admin/retention.service.ts
     retention: () => api.get<R<typeof retentionService.status>>("/admin/retention"),
     retentionRun: () => api.post<R<typeof retentionService.run>>("/admin/retention/run", {}),

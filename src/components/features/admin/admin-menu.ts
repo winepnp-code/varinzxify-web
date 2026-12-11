@@ -247,6 +247,8 @@ export const ADMIN_MENU: MenuGroup[] = [
             },
             // ใช้ไป/เหลือ/เพดานพื้นที่ (app/admin/storage/page.tsx)
             { href: "/admin/storage", icon: "cloud", label: "พื้นที่เก็บข้อมูล", permission: "settings.manage" },
+            // สถานะระบบ + ความพร้อมก่อนเปิดขาย (app/admin/system ← API /admin/system/status)
+            { href: "/admin/system", icon: "activity", label: "สถานะระบบ", permission: "settings.manage" },
             // ระบบอนาคต (ROADMAP หัวข้อ 9, 8)
             { icon: "link", label: "API พาร์ทเนอร์", permission: "settings.manage", soon: true },
             { icon: "shield", label: "สำรองข้อมูล", permission: "settings.manage", soon: true },

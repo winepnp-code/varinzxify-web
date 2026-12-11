@@ -16,7 +16,17 @@ export const SETTING_GROUPS = {
         "home_text",
         "legal",
     ],
-    system: ["slip_verify", "tax", "game_topup", "mail_codes", "premium", "premium_ops", "telegram", "retention", "star_rules"],
+    system: [
+        "slip_verify",
+        "tax",
+        "game_topup",
+        "mail_codes",
+        "premium",
+        "premium_ops",
+        "telegram",
+        "retention",
+        "star_rules",
+    ],
 } as const;
 
 export const SETTING_META: Record<
@@ -233,6 +243,7 @@ export const SETTING_META: Record<
             on_tax_request: "คำขอใบกำกับภาษีใหม่ / แก้แล้วรอตรวจ",
             on_topup: "สลิปเติมเงินรอตรวจ + เงินเข้ากระเป๋า",
             on_storage: "พื้นที่เก็บข้อมูลใกล้เต็ม (≥ 80%)",
+            on_system: "ระบบมีปัญหา / กลับมาปกติ (ตรวจทุก 5 นาที)",
         },
     },
     // ลบสลิป/ประวัติเก่าอัตโนมัติ → varinzxify-api/src/modules/admin/retention.service.ts (ดูยอดที่จะลบที่หน้าพื้นที่เก็บข้อมูล)

@@ -235,6 +235,7 @@ export interface PrivateSettings {
         on_tax_request: boolean;
         on_topup: boolean;
         on_storage: boolean;
+        on_system: boolean;
     };
     /** ลบสลิป/ประวัติเก่าอัตโนมัติ → modules/admin/retention.service.ts */
     retention: {
