@@ -220,6 +220,35 @@ export default function UiEditor({ value }: { value: Partial<UiSettings> }) {
                     </div>
                 </section>
 
+                {/* ---------- 3.5 ปุ่มลอยหน้าร้าน → components/layout/floating-dock.tsx ---------- */}
+                <section className="rounded-xl border bg-card p-5 sm:p-6">
+                    <h2 className="text-base">ปุ่มลอยบนหน้าร้าน (ติดต่อ · เพลง · เอฟเฟค)</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        ปุ่มเรียงแนวตั้งที่มุมล่างซ้าย/ขวา ไม่ทับกัน และอยู่เหนือแถบเมนูล่างบนมือถือ · เปิด/ปิดแต่ละปุ่มได้ที่หน้าตั้งค่าของปุ่มนั้น
+                        (ติดต่อ / เพลง / เอฟเฟค)
+                    </p>
+                    <div className="mt-4 flex flex-col gap-3">
+                        <Switch
+                            checked={ui.floating_desktop !== false}
+                            onChange={(v) => set("floating_desktop", v)}
+                            title="แสดงบนจอคอม"
+                            hint="จอกว้างตั้งแต่ 1024px ขึ้นไป (โน้ตบุ๊ก / คอมตั้งโต๊ะ / แท็บเล็ตแนวนอนบางรุ่น)"
+                        />
+                        <Switch
+                            checked={ui.floating_mobile !== false}
+                            onChange={(v) => set("floating_mobile", v)}
+                            title="แสดงบนมือถือและแท็บเล็ต"
+                            hint="จอแคบกว่า 1024px · ปิดถ้าอยากให้หน้าจอมือถือโล่ง (เพลงจะไม่เล่นบนอุปกรณ์ที่ซ่อนปุ่ม)"
+                        />
+                        <Switch
+                            checked={ui.floating_hide !== false}
+                            onChange={(v) => set("floating_hide", v)}
+                            title="ให้ลูกค้ากดซ่อนปุ่มลอยได้"
+                            hint="มีปุ่มรูปตาเล็กๆ ใต้ปุ่มลอย กดแล้วซ่อนทุกปุ่ม (จำไว้ในเครื่องลูกค้า) กดอีกครั้งเพื่อแสดงกลับ"
+                        />
+                    </div>
+                </section>
+
                 {/* ---------- 4. Overlay อื่นๆ ---------- */}
                 <section className="rounded-xl border bg-card p-5 sm:p-6">
                     <h2 className="text-base">กล่องลอย (Modal / Drawer / Bottom Sheet / Popover / Tooltip)</h2>

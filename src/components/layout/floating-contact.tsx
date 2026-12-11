@@ -8,12 +8,12 @@ import { BRAND_COLORS } from "@/components/ui/brand-icons";
 import { CONTACT_META, type ContactChannel, channelHref } from "@/lib/contact";
 import { cn } from "@/lib/utils";
 
-/** ปุ่มติดต่อลอยมุมขวาล่าง กดแล้วกางทุกช่องทาง (speed-dial) */
+/** ปุ่มติดต่อลอยมุมขวาล่าง กดแล้วกางทุกช่องทาง (speed-dial) · ตำแหน่งจอ/ซ่อน-แสดง จัดโดย floating-dock.tsx */
 export default function FloatingContact({ channels }: { channels: ContactChannel[] }) {
     const [open, setOpen] = useState(false);
     if (channels.length === 0) return null;
     return (
-        <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2 lg:bottom-6">
+        <div className="flex flex-col items-end gap-2">
             {open && (
                 <ul className="flex flex-col items-end gap-2" aria-label="ช่องทางติดต่อ">
                     {channels.map((c, i) => (
@@ -46,7 +46,7 @@ export default function FloatingContact({ channels }: { channels: ContactChannel
                 aria-label={open ? "ปิดช่องทางติดต่อ" : "ติดต่อร้าน"}
                 onClick={() => setOpen((o) => !o)}
                 className={cn(
-                    "grid size-14 place-items-center rounded-full bg-primary text-primary-foreground shadow-xl transition hover:scale-105",
+                    "grid size-12 place-items-center rounded-full bg-primary lg:size-14 text-primary-foreground shadow-xl transition hover:scale-105",
                     !open && "animate-[pulse_3s_ease-in-out_infinite]",
                 )}
             >

@@ -50,6 +50,20 @@ test.describe("หน้าร้าน (demo mode)", () => {
         await expect(drawer).toBeHidden();
     });
 
+    // ปุ่มลอย (components/layout/floating-dock.tsx): ลูกค้ากดซ่อนได้ จำไว้หลังโหลดหน้าใหม่ และกดแสดงกลับได้
+    test("ปุ่มลอยซ่อน/แสดงได้ และจำไว้ในเครื่อง", async ({ page }) => {
+        await page.goto("/");
+        const contact = page.getByRole("button", { name: "ติดต่อร้าน" });
+        await expect(contact).toBeVisible();
+        await page.getByRole("button", { name: "ซ่อนปุ่มลอย" }).click();
+        await expect(contact).toBeHidden();
+        await page.reload();
+        await expect(page.getByRole("button", { name: "แสดงปุ่มลอย" })).toBeVisible();
+        await expect(contact).toBeHidden();
+        await page.getByRole("button", { name: "แสดงปุ่มลอย" }).click();
+        await expect(contact).toBeVisible();
+    });
+
     test("หน้าที่ต้องล็อกอินไม่แสดงข้อมูลส่วนตัว และ 404 ทำงาน", async ({ page }) => {
         const res = await page.goto("/ไม่มีหน้านี้");
         expect(res?.status()).toBe(404);

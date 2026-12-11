@@ -1,10 +1,11 @@
 import type { ReactNode } from "react";
 
-import FestiveEffects from "@/components/effects/festive-effects";
+import FestiveEffects, { EffectsButton } from "@/components/effects/festive-effects";
 import LiveTicker from "@/components/features/home/live-ticker";
 import { imageUrl } from "@/components/features/products/product-card";
 import AnnouncementPopup from "@/components/layout/announcement-popup";
 import FloatingContact from "@/components/layout/floating-contact";
+import FloatingDock from "@/components/layout/floating-dock";
 import { MaintenanceScreen, OrdersPausedBar } from "@/components/layout/maintenance-screen";
 import MobileBottomNav from "@/components/layout/mobile-bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
@@ -60,6 +61,19 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                   () => null,
               );
 
+    // กล่องเพลงประจำร้าน (ตั้งที่ /admin/settings/music) → components/music/music-dock.tsx (ปุ่มขึ้นหลังหน้าโหลดเสร็จ · แหล่ง file/melody = ปุ่มเครื่องดนตรี)
+    const music = settings.music;
+    const musicOn = Boolean(
+        music?.enabled &&
+            (music.source === "melody"
+                ? true
+                : music.source === "file"
+                  ? Boolean(music.audio_url)
+                  : (music.playlist?.length ?? 0) + (music.festive?.length ?? 0) > 0),
+    );
+    const musicRight = music?.position === "bottom-right";
+    const homePath = homeChannel(settings)?.href ?? "/";
+
     const maintenance = settings.maintenance;
     const isStaff = canAccessBackOffice(actor);
     if (maintenance?.enabled && !isStaff)
@@ -95,21 +109,24 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             </main>
             {on("contact_footer") && <SiteFooter />}
             {on("mobile_nav") && <MobileBottomNav cart={cartDrawer} rewards={isOn(settings.features, "rewards")} />}
-            {settings.contact.floating !== false && <FloatingContact channels={contactChannels(settings.contact)} />}
-            {/* กล่องเพลงประจำร้าน (ตั้งที่ /admin/settings/music) → components/music/music-dock.tsx (ปุ่มขึ้นหลังหน้าโหลดเสร็จ · แหล่ง file/melody = ปุ่มเครื่องดนตรี) */}
-            {settings.music?.enabled &&
-                (settings.music.source === "melody"
-                    ? true
-                    : settings.music.source === "file"
-                      ? Boolean(settings.music.audio_url)
-                      : (settings.music.playlist?.length ?? 0) + (settings.music.festive?.length ?? 0) > 0) && (
-                    <MusicDock
-                        config={settings.music}
-                        besideEffects={Boolean(settings.effects?.allow_customer)}
-                        homePath={homeChannel(settings)?.href ?? "/"}
-                    />
-                )}
-            <FestiveEffects config={settings.effects} homePath={homeChannel(settings)?.href ?? "/"} />
+            {/* ปุ่มลอยทั้งหมดอยู่ใน FloatingDock (components/layout/floating-dock.tsx): เรียงแนวตั้งไม่ทับกัน
+                แอดมินเลือกอุปกรณ์ที่แสดง + ให้ลูกค้ากดซ่อนได้ ที่ /admin/settings/ui */}
+            <FloatingDock
+                bottomNav={on("mobile_nav")}
+                left={[
+                    settings.effects?.allow_customer && (
+                        <EffectsButton key="effects" config={settings.effects} homePath={homePath} />
+                    ),
+                    musicOn && !musicRight && <MusicDock key="music" config={settings.music!} homePath={homePath} />,
+                ]}
+                right={[
+                    musicOn && musicRight && <MusicDock key="music" config={settings.music!} homePath={homePath} />,
+                    settings.contact.floating !== false && (
+                        <FloatingContact key="contact" channels={contactChannels(settings.contact)} />
+                    ),
+                ]}
+            />
+            <FestiveEffects config={settings.effects} homePath={homePath} />
             {content.announcements[0] && <AnnouncementPopup announcement={content.announcements[0]} />}
         </>
     );

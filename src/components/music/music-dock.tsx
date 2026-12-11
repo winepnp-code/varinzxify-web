@@ -75,14 +75,11 @@ function whenPageIdle(cb: () => void) {
 
 export default function MusicDock({
     config,
-    besideEffects = false,
     homePath = "/",
 }: {
     config: MusicSettings;
     /** หน้าแรกของร้าน (lib/channels.ts homeChannel) ใช้กับ config.pages = "home" */
     homePath?: string;
-    /** มีปุ่มเลือกเอฟเฟค (festive-effects.tsx) อยู่มุมซ้ายล่าง → วางกล่องเพลงถัดไปทางขวา ไม่ทับกัน */
-    besideEffects?: boolean;
 }) {
     const client = useIsClient();
     const tabHidden = useTabHidden();
@@ -138,11 +135,9 @@ export default function MusicDock({
         // start() ทำงานครั้งเดียว (กันซ้ำใน use-youtube.ts) → ผูกกับ shown อย่างเดียว
     }, [shown]);
 
-    // ตำแหน่ง: หลบปุ่มติดต่อ (ขวาล่าง, floating-contact.tsx) ปุ่มเอฟเฟค (ซ้ายล่าง, festive-effects.tsx) และแถบเมนูล่างบนมือถือ
-    const right = config.position === "bottom-right";
-    const place = right
-        ? "bottom-[10.25rem] right-4 items-end lg:bottom-[5.75rem]"
-        : cn("bottom-24 items-start lg:bottom-6", besideEffects ? "left-[4.25rem]" : "left-4");
+    // ตำแหน่งมุมจอ/หลบปุ่มอื่น จัดโดย components/layout/floating-dock.tsx (layout วางไว้ฝั่งตาม config.position)
+    // ตรงนี้แค่ชิดซ้าย/ขวาในคอลัมน์ ให้วิดีโอ/แผงเพลงกางไปทางเดียวกับมุมจอ
+    const place = config.position === "bottom-right" ? "items-end" : "items-start";
 
     if (!client || !shown) return null;
     if (fileMode)
@@ -151,7 +146,7 @@ export default function MusicDock({
                 config={config}
                 onPage={onPage}
                 still={tabHidden || ui.motion === "off"}
-                className={cn("vz-music animate-in fade-in zoom-in-95 fixed z-40 flex flex-col duration-300", place)}
+                className={cn("vz-music animate-in fade-in zoom-in-95 relative flex flex-col duration-300", place)}
             />
         );
     if (queue.length === 0) return null;
@@ -173,7 +168,7 @@ export default function MusicDock({
             data-still={tabHidden || ui.motion === "off"}
             style={musicColors(config)}
             className={cn(
-                "vz-music animate-in fade-in zoom-in-95 fixed z-40 flex flex-col gap-2 duration-300",
+                "vz-music animate-in fade-in zoom-in-95 relative flex flex-col gap-2 duration-300",
                 place,
                 !onPage && "hidden",
             )}

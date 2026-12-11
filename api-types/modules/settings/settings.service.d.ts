@@ -59,6 +59,9 @@ export declare const settingsService: {
         menu_motion: "fold" | "pop" | "slide" | "stagger";
         route_progress: boolean;
         overlay_blur: boolean;
+        floating_desktop: boolean;
+        floating_mobile: boolean;
+        floating_hide: boolean;
     } | {
         enabled: boolean;
         source: "file" | "melody" | "youtube";

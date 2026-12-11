@@ -70,6 +70,9 @@ export declare const settingSchemas: {
         }>>;
         route_progress: z.ZodDefault<z.ZodBoolean>;
         overlay_blur: z.ZodDefault<z.ZodBoolean>;
+        floating_desktop: z.ZodDefault<z.ZodBoolean>;
+        floating_mobile: z.ZodDefault<z.ZodBoolean>;
+        floating_hide: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly music: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;

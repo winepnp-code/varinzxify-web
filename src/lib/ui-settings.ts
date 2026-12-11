@@ -20,6 +20,9 @@ export const DEFAULT_UI: UiSettings = {
     menu_motion: "slide",
     route_progress: true,
     overlay_blur: true,
+    floating_desktop: true,
+    floating_mobile: true,
+    floating_hide: true,
 };
 
 /** เติมค่าที่ขาดด้วยค่าเริ่มต้น (ร้านเก่าที่ยังไม่มีแถว ui หรือมีช่องไม่ครบ) */
