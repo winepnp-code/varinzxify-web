@@ -99,8 +99,8 @@ export default function HeroBannerEditor({
             <section className="rounded-xl border bg-card p-5 sm:p-6">
                 <h2 className="text-base">แบบแบนเนอร์</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    แบบสไลด์ใช้แบนเนอร์ตำแหน่ง Hero ทุกอันที่เปิดอยู่ (มีตอนนี้ {slides.length} อัน) · แนะนำรูปแนวนอน 21:9 เช่น
-                    2100×900px · เรื่องสำคัญให้อยู่กลางรูป (มือถือจะตัดขอบซ้ายขวาเป็น 16:9)
+                    แบบสไลด์ใช้แบนเนอร์ตำแหน่ง Hero ทุกอันที่เปิดอยู่ (มีตอนนี้ {slides.length} อัน) · แนะนำรูปแนวนอน 8:3 ขนาด
+                    1600×600px · เรื่องสำคัญให้อยู่กลางรูป (มือถือจะตัดขอบซ้ายขวาเป็น 16:9)
                 </p>
                 <div role="radiogroup" aria-label="แบบแบนเนอร์" className="mt-4 grid gap-3 sm:grid-cols-3">
                     {HERO_STYLE_LIST.map((s) => {

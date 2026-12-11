@@ -227,7 +227,7 @@ export default function HeroCarousel({
                             aria-roledescription="slide"
                             aria-label={`${i + 1} จาก ${count}: ${s.title}`}
                             className={cn(
-                                "relative shrink-0 snap-center aspect-[16/9] sm:aspect-[21/9]",
+                                "relative shrink-0 snap-center aspect-[16/9] sm:aspect-[8/3]",
                                 peek ? "w-[84cqw] sm:w-[76cqw]" : "w-full",
                                 // รูปข้างๆ จางและเล็กลงนิด (แบบ carousel) · ปิดการเคลื่อนไหว = เปลี่ยนทันที
                                 peek && !still && "transition-[opacity,scale] duration-500 ease-out",
