@@ -31,6 +31,22 @@ export async function saveSetting(key: string, value: unknown) {
     });
 }
 
+// ส่งแบบ FormData เพื่อให้คีย์ไม่แสดงในอาร์กิวเมนต์ที่ Next บันทึกตอนพัฒนา
+export async function saveNethinatConnection(form: FormData) {
+    return run(async () => {
+        const key = form.get("api_key");
+        return adminApi.saveNethinatKey(typeof key === "string" ? key : "");
+    });
+}
+
+export async function testNethinatConnection() {
+    return run(() => adminApi.testNethinatConnection());
+}
+
+export async function readNethinatCredit() {
+    return run(() => adminApi.nethinatBalance());
+}
+
 export async function saveFeelFreePay(values: Record<string, string>) {
     return run(async () => {
         await adminApi.saveFeelFreePay({

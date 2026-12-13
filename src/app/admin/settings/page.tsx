@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import EmailSettings from "@/components/features/admin/email-settings";
+import NethinatSettings from "@/components/features/admin/nethinat-settings";
 import { SETTING_GROUPS, SETTING_META } from "@/components/features/admin/settings-meta";
 import { AdminHeader, flat, type SP } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
@@ -15,10 +16,11 @@ export default async function AdminSettings({ searchParams }: { searchParams: SP
     const group = sp.group === "system" ? "system" : "store";
     const keys = SETTING_GROUPS[group].filter((k) => actor.permissions.has(settingPermission(k)));
     // การ์ดอีเมลถึงลูกค้า (เฉพาะกลุ่มระบบ + สิทธิ์ settings.manage) → API GET /admin/email
-    const email =
-        group === "system" && actor.permissions.has("settings.manage")
-            ? await adminApi.emailStatus().catch(() => null)
-            : null;
+    const canManageSystem = group === "system" && actor.permissions.has("settings.manage");
+    const [email, nethinat] = await Promise.all([
+        canManageSystem ? adminApi.emailStatus().catch(() => null) : null,
+        canManageSystem && actor.roles.includes("super_admin") ? adminApi.nethinatConnection().catch(() => null) : null,
+    ]);
     return (
         <>
             <AdminHeader
@@ -26,6 +28,12 @@ export default async function AdminSettings({ searchParams }: { searchParams: SP
                 subtitle="แก้ได้โดยไม่ต้องแก้โค้ด · หน้าร้านอัปเดตทันทีหลังบันทึก"
             />
             {email && <EmailSettings provider={email.provider} from={email.from} />}
+            {nethinat && (
+                <>
+                    <Link href="/admin/line-stickers" className="mb-3 inline-block text-sm font-semibold text-primary hover:underline">จัดการสินค้าและราคาสติกเกอร์ LINE</Link>
+                    <NethinatSettings configured={nethinat.configured} lowBalanceBaht={nethinat.low_balance_baht} />
+                </>
+            )}
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {keys.map((k) => (
                     <li key={k}>

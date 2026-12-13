@@ -23,6 +23,9 @@ import type { cartService } from "@api/modules/cart";
 import type { categoryService } from "@api/modules/categories";
 import type { couponService } from "@api/modules/coupons";
 import type { inventoryService } from "@api/modules/inventory";
+import type { getLineStickerImages } from "@api/modules/line-stickers/line-store.catalog";
+import type { nethinatConnection } from "@api/modules/line-stickers/nethinat.connection";
+import type { lineStickers } from "@api/modules/line-stickers/line-stickers.service";
 import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
 import type { gameTopupService, wepayConnection } from "@api/modules/game-topup";
 import type { mailCodeService } from "@api/modules/mail-codes";
@@ -360,7 +363,35 @@ export interface ResourceMeta {
     softDelete: boolean;
 }
 
+export const lineStickerApi = {
+    catalog: (q?: string, page?: string, tab?: string) => api.get<R<typeof lineStickers.catalog>>("/line-stickers", { q, page, tab, source: "storefront" }),
+    melodies: (q?: string, page?: string) => api.get<R<typeof lineStickers.melodies>>("/line-stickers/melodies", { q, page }),
+    previews: (kind: "theme" | "emoji", q?: string, page?: string, item?: string) =>
+        api.get<R<typeof lineStickers.previews>>(`/line-stickers/previews/${kind}`, { q, page, item }),
+    stickerImages: (code: string) => api.get<R<typeof getLineStickerImages>>(`/line-stickers/products/${seg(code)}/preview`),
+    quote: (code: string) => api.get<R<typeof lineStickers.quote>>(`/line-stickers/quote/${seg(code)}`),
+    recommendations: (code: string) => api.get<R<typeof lineStickers.recommendations>>(`/line-stickers/recommendations/${seg(code)}`),
+    checkRecipient: (input: { product_code: string; method: "link" | "contact"; recipient: string }) =>
+        api.post<R<typeof lineStickers.checkRecipient>>("/line-stickers/recipient-check", input),
+    buy: (input: { product_code: string; recipient_token?: string; recipient_link?: string; present_message?: string; price_satang: number; request_id: string }) =>
+        api.post<R<typeof lineStickers.buy>>("/line-stickers/orders", input),
+    status: (id: string) => api.get<R<typeof lineStickers.status>>(`/line-stickers/orders/${seg(id)}`),
+};
+
 export const adminApi = {
+    lineStickers: () => api.get<R<typeof lineStickers.admin>>("/admin/line-stickers"),
+    linePriceChecks: (query: Query) => api.get<R<typeof lineStickers.priceChecks>>("/admin/line-stickers/price-checks", query),
+    recheckLinePrice: (code: string) => api.post<R<typeof lineStickers.recheckPrice>>(`/admin/line-stickers/price-checks/${seg(code)}/recheck`),
+    lookupLineSticker: (q: string) => api.get<R<typeof lineStickers.lookup>>("/admin/line-stickers/lookup", { q }),
+    saveLineSticker: (input: unknown) => api.put<R<typeof lineStickers.saveProduct>>("/admin/line-stickers/products", input),
+    saveLineMarkup: (input: unknown) => api.put<R<typeof lineStickers.saveMarkup>>("/admin/line-stickers/markup", input),
+    saveLinePlannedPrice: (input: unknown) => api.put<R<typeof lineStickers.savePlannedPrice>>("/admin/line-stickers/planned-price", input),
+    recheckLineSticker: (id: string) => api.post<R<typeof lineStickers.recheck>>(`/admin/line-stickers/orders/${seg(id)}/recheck`),
+    nethinatConnection: () => api.get<R<typeof nethinatConnection.status>>("/admin/line-stickers/connection"),
+    nethinatBalance: () => api.get<R<typeof nethinatConnection.balance>>("/admin/line-stickers/connection/balance"),
+    saveNethinatKey: (api_key: string) =>
+        api.put<R<typeof nethinatConnection.save>>("/admin/line-stickers/connection", { api_key }),
+    testNethinatConnection: () => api.post<R<typeof nethinatConnection.test>>("/admin/line-stickers/connection/test", {}),
     gameDeliveryQueue: (recent = false) =>
         api.get<R<typeof gameDeliveryQueue>>("/admin/game-delivery", recent ? { recent: "1" } : undefined),
     runGameDelivery: () => api.post<R<typeof runGameDelivery>>("/admin/game-delivery/run"),

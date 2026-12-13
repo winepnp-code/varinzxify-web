@@ -131,6 +131,7 @@ export const ADMIN_MENU: MenuGroup[] = [
         group: "ช่องทางพิเศษ",
         icon: "gamepad-2",
         items: [
+            { href: "/admin/line-stickers", label: "สติกเกอร์ LINE", icon: "gift", permission: "settings.manage" },
             // เติมเกมผ่าน wePAY: คิวงาน (app/admin/game-delivery) + เชื่อมต่อ/ยอดเงิน/นำเข้าเกม (app/admin/game-topup)
             {
                 icon: "gamepad-2",
