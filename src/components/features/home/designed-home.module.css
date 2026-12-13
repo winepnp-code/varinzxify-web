@@ -126,7 +126,7 @@
 }
 
 @media (max-width: 39.99rem) {
-    .design .hero { grid-template-columns: minmax(0, 1fr); }
+    .design[data-home-template] .hero { grid-template-columns: minmax(0, 1fr); }
     .heroArt { max-width: 19rem; justify-self: center; }
     .design[data-home-template="mint"] .heroArt { max-width: none; }
     .design[data-home-template="rose"] .heroArt { order: 0; }

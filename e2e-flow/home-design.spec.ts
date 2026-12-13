@@ -87,6 +87,12 @@ test("staff can preview, customize, publish and restore a storefront template", 
         await page.getByRole("button", { name: "มือถือ", exact: true }).click();
         await expect(frame.getByText("หมวดสินค้า", { exact: true }).last()).toBeVisible();
         expect(await frame.locator("html").evaluate((html) => html.clientWidth)).toBeLessThanOrEqual(390);
+        for (const template of ["mint", "rose"]) {
+            await previewTemplate.selectOption(template);
+            await expect(frame.locator(`[data-home-template="${template}"] section[aria-labelledby="home-design-title"]`))
+                .toHaveCSS("grid-template-columns", /^\d+(?:\.\d+)?px$/);
+        }
+        await previewTemplate.selectOption("pastel-sidebar");
         await closePreview.click();
         await page.getByLabel("ฟอนต์ไทย").selectOption("kanit");
         await page.getByLabel("พื้นหลัง").fill("#f8f0ff");
