@@ -7,9 +7,9 @@ import { type ChannelDef } from './channel.registry';
 export declare const channelService: {
     /** รายการช่องทางที่เปิด + โหมดหน้าแรก (ให้แอป/เว็บอื่นรู้ว่าร้านนี้มีอะไรขาย) */
     list(): Promise<{
-        home: "cards" | "fonts" | "games" | "mobile" | "shop" | "topup";
+        home: "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup";
         items: {
-            key: "cards" | "fonts" | "games" | "mobile" | "shop" | "topup";
+            key: "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup";
             label: string;
             href: string;
             kind: "app" | "card" | "font" | "game" | "mobile" | null;

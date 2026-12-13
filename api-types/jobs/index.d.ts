@@ -1,3 +1,4 @@
+import { syncDiscordGiftCatalog, workDiscordGifts } from '../modules/discord-gifts/discord-gifts';
 import { runGameDelivery } from '../modules/orders/game-delivery';
 import { runCreditWorker } from '../modules/wallet/credit-worker';
 /**
@@ -5,8 +6,19 @@ import { runCreditWorker } from '../modules/wallet/credit-worker';
  * ทุก job ทำซ้ำได้อย่างปลอดภัย (idempotent) และมี timeout ของ function กำกับ
  */
 export declare const jobs: {
+    readonly 'discord-gift-catalog': typeof syncDiscordGiftCatalog;
+    readonly 'discord-gift-delivery': typeof workDiscordGifts;
     readonly 'wallet-credit': typeof runCreditWorker;
     readonly 'deliver-game': typeof runGameDelivery;
+    readonly 'line-sticker-rates': () => Promise<{
+        updated: number;
+        telegramRef?: undefined;
+        priceChecks: number;
+    } | {
+        updated: number;
+        telegramRef: string | null;
+        priceChecks: number;
+    }>;
     /** ราคาส่ง/ส่วนลดจาก wePAY → ราคาขายตามกฎกำไร — ทุก 10 นาที (game-topup/wepay-sync.ts) */
     readonly 'wepay-sync': () => Promise<{
         rates_checked: number;
@@ -107,7 +119,7 @@ export declare const jobs: {
     }>;
 };
 export type JobName = keyof typeof jobs;
-export declare function runJob(name: string): Promise<{
+export declare function runJob(name: string): Promise<number | {
     level: import("../modules/admin/system-monitor").CheckLevel;
     issues: string[];
     alerted: boolean;
@@ -129,6 +141,9 @@ export declare function runJob(name: string): Promise<{
     enabled: number;
     errors: number;
 } | {
+    done: number;
+    failed: number;
+} | {
     reset: number;
     pdf_only: number;
     failed: number;
@@ -145,9 +160,6 @@ export declare function runJob(name: string): Promise<{
     to: string;
     emailed: boolean;
 } | {
-    done: number;
-    failed: number;
-} | {
     created: number;
 } | {
     checked: boolean;
@@ -162,6 +174,14 @@ export declare function runJob(name: string): Promise<{
 } | {
     checked: number;
     errors: number;
+} | {
+    updated: number;
+    telegramRef?: undefined;
+    priceChecks: number;
+} | {
+    updated: number;
+    telegramRef: string | null;
+    priceChecks: number;
 } | {
     released: number;
 } | {

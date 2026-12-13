@@ -47,10 +47,13 @@ export const RESERVED_USERNAMES = [
 /** คำต้องห้ามแบบ "มีปนอยู่ในชื่อ" — กันชื่อปลอมเป็นร้าน/ทีมงาน เช่น varinz_admin, support01 */
 export const BANNED_USERNAME_PARTS = ["admin", "varinz", "official", "support", "staff", "moderator", "system", "root"];
 
-/** กติกาชื่อผู้ใช้ทีละข้อ — หน้า register และ username setup ใช้กติกาชุดเดียวกัน */
+/** กติกาชื่อผู้ใช้ทีละข้อ — หน้าสมัครใช้แสดง ✓/✗ แบบสด (register-form.tsx) */
 export const USERNAME_RULES: { label: string; ok: (v: string) => boolean }[] = [
     { label: "ยาว 4–20 ตัว", ok: (v) => v.length >= 4 && v.length <= 20 },
-    { label: "ใช้ได้เฉพาะ a-z, 0-9 และ _", ok: (v) => /^[a-z0-9_]*$/.test(v) && v.length > 0 },
+    {
+        label: "ใช้ได้เฉพาะ a-z, 0-9 และ _",
+        ok: (v) => /^[a-z0-9_]*$/.test(v) && v.length > 0,
+    },
     { label: "ขึ้นต้นด้วยตัวอักษร a-z", ok: (v) => /^[a-z]/.test(v) },
     {
         label: "ห้ามขึ้นต้น/ลงท้ายด้วย _ หรือมี __ ติดกัน",
