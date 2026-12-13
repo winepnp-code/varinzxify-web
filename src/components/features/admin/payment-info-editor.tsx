@@ -132,7 +132,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                     [
                         ["promptpay", "PromptPay QR · เลือกผู้ให้บริการเติมเครดิตด้านล่าง"],
                         ["truemoney", "TrueMoney (Omise) · ยืนยันอัตโนมัติ"],
-                        ["bank_transfer", "โอนเงิน + แนบสลิป · ใช้บัญชีด้านล่างทั้งหน้าชำระเงินและหน้าเติมเงิน"],
+                        ["bank_transfer", "โอนเงิน + แนบสลิป · ใช้บัญชีด้านล่างกับช่องทางโอนที่เปิดอยู่"],
                         ["wallet_gift", "ซองทรูมันนี่ · โหมดทดสอบในฐานข้อมูลจำลอง"],
                     ] as const
                 ).map(([k, label]) => (

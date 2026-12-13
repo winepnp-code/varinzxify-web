@@ -11,6 +11,7 @@ export declare function reconcileWalletCharge(charge: OmiseCharge): Promise<{
 } | null>;
 export declare const walletGatewayService: {
     methods(actor: Actor | null): Promise<{
+        bank: boolean;
         promptpay: boolean;
         truemoney: boolean;
     }>;

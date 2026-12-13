@@ -39,8 +39,8 @@ export async function TopupPanel({
         accountApi.topupMethods(),
     ]);
     const pay = settings.payment_info;
-    const accounts = pay?.bank_transfer === false || !pay ? [] : visibleAccounts(pay)
-        .filter((row) => row.bank !== "promptpay" && row.bank !== "truemoney" && row.account_no.replace(/\D/g, "").length >= 6);
+    const accounts = methods.bank === true && pay ? visibleAccounts(pay)
+        .filter((row) => row.bank !== "promptpay" && row.bank !== "truemoney" && row.account_no.replace(/\D/g, "").length >= 6) : [];
     const activeCharge = typeof charge === "string" && /^[0-9a-f-]{36}$/i.test(charge) ? charge : undefined;
     const available = availableTopupOptions(methods, accounts.length > 0);
 

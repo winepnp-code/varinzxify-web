@@ -14,6 +14,7 @@ export declare const creditRules: z.ZodObject<{
     receiver_name: z.ZodDefault<z.ZodString>;
 }, z.core.$strip>;
 export type CreditRules = z.infer<typeof creditRules>;
+export declare function walletTopupQrOnly(): boolean;
 export declare function creditQuote(rules: CreditRules, method: 'bank' | 'promptpay' | 'gift', amount: number): {
     amount_satang: number;
     fee_bps: number;
