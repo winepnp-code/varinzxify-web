@@ -12,7 +12,7 @@
     --home-font: "Kanit";
 }
 
-.design:is([data-home-font="prompt"], [data-home-font="kanit"]) :is(h2, h3, a, p, summary) {
+.design:is([data-home-font="prompt"], [data-home-font="kanit"]) :is(h1, h2, h3, a, p, summary) {
     font-family: var(--home-font), ui-sans-serif, system-ui, sans-serif;
 }
 
@@ -49,7 +49,9 @@
 
 .heroText h1 {
     font-size: clamp(1.75rem, 4.1vw, 3.5rem);
+    font-weight: 700;
     line-height: 1.2;
+    text-wrap: balance;
 }
 
 .heroButton {
@@ -69,11 +71,64 @@
     border-radius: 1.2rem;
 }
 
+.design[data-home-template="lavender"] .hero {
+    background: radial-gradient(ellipse at 70% 30%, var(--secondary), var(--card) 72%);
+}
+
+.design[data-home-template="lavender"] .heroArt {
+    border: 0.35rem solid var(--card);
+    box-shadow: 0 0.75rem 1.75rem color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.design[data-home-template="mint"] .hero {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    gap: 0;
+    overflow: hidden;
+    background: linear-gradient(115deg, var(--accent), var(--secondary));
+    padding: 0;
+}
+
+.design[data-home-template="mint"] .heroText {
+    padding: clamp(1.25rem, 4vw, 3.5rem);
+}
+
+.design[data-home-template="mint"] .heroArt {
+    height: 100%;
+    border-radius: 0;
+    object-fit: cover;
+}
+
+.design[data-home-template="berry"] .hero {
+    background: var(--primary);
+    color: var(--primary-foreground);
+}
+
+.design[data-home-template="berry"] .heroButton {
+    background: var(--card);
+    color: var(--card-foreground);
+}
+
+.design[data-home-template="rose"] .hero {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    background: linear-gradient(120deg, var(--accent), var(--card));
+    padding-block: clamp(1rem, 2vw, 1.75rem);
+}
+
 .design[data-home-template="rose"] .heroArt { order: -1; }
 
+.design[data-home-template="pastel-sidebar"] .hero {
+    background: linear-gradient(115deg, var(--card), var(--secondary));
+    padding: clamp(1rem, 2.25vw, 1.75rem);
+}
+
+.design[data-home-template="pastel-sidebar"] .heroText h1 {
+    font-size: clamp(1.75rem, 3vw, 3rem);
+}
+
 @media (max-width: 39.99rem) {
-    .hero { grid-template-columns: minmax(0, 1fr); }
+    .design .hero { grid-template-columns: minmax(0, 1fr); }
     .heroArt { max-width: 19rem; justify-self: center; }
+    .design[data-home-template="mint"] .heroArt { max-width: none; }
     .design[data-home-template="rose"] .heroArt { order: 0; }
     .design .categoryList { grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr)); }
 }
@@ -147,13 +202,36 @@
 
 .design[data-home-template="berry"] .categoryList {
     gap: 0.25rem;
-    border-radius: 1.2rem;
+    border-radius: 1rem;
     padding: 0.3rem;
-    background: var(--secondary);
+    background: var(--primary);
 }
 
 .design[data-home-template="berry"] .categoryList a {
-    border-radius: 0.9rem;
+    flex-direction: row;
+    justify-content: center;
+    min-height: 2.8rem;
+    padding: 0.375rem 0.5rem;
+    border: 1px solid transparent;
+    border-radius: 0.75rem;
+    background: transparent;
+    color: var(--primary-foreground);
+}
+
+.design[data-home-template="berry"] .categoryList a:hover,
+.design[data-home-template="berry"] .categoryList a:focus-visible {
+    border-color: var(--primary-foreground);
+}
+
+.design[data-home-template="berry"] .categoryIcon {
+    width: auto;
+    height: auto;
+    background: transparent;
+    color: inherit;
+}
+
+.design[data-home-template="berry"] .categoryList a > svg {
+    display: none;
 }
 
 .shelf {
@@ -204,15 +282,26 @@
     align-self: start;
     margin-bottom: 1.25rem;
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: var(--secondary);
-    color: var(--secondary-foreground);
+    border-radius: 1rem;
+    background: var(--card);
+    color: var(--card-foreground);
     padding: 0.625rem;
 }
 
 .sidebar a {
-    background: transparent;
+    background: var(--card);
+    color: var(--card-foreground);
     border-color: transparent;
+}
+
+.sidebar a:hover,
+.sidebar a:focus-visible {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+}
+
+.sidebar li + li {
+    border-top: 1px solid var(--border);
 }
 
 .sidebarDesktop {
@@ -254,5 +343,13 @@
     }
     .sidebar {
         margin-bottom: 0;
+    }
+
+    .design[data-home-template="mint"] .categoryList {
+        grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+    }
+
+    .design[data-home-template="mint"] .categoryList a {
+        min-height: 5rem;
     }
 }

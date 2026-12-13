@@ -14,16 +14,18 @@ const retailBlocks: HomeDesignBlock[] = ["quick_actions", "categories", "apps", 
 export const HOME_PRESETS = {
     lavender: {
         name: "ม่วงละมุน",
-        description: "การ์ดหมวดหลักเหนือแถวสินค้า",
+        layout: "ฟอนต์ขึ้นก่อน",
+        description: "แบนเนอร์เน้นฟอนต์ มีปุ่มดูฟอนต์ และแสดงตัวอย่างงานก่อนหมวดอื่น",
         primary: "#6941ae",
         accent: "#9062cb",
         background: "#faf7fd",
         card: "standard",
-        blocks: retailBlocks,
+        blocks: ["quick_actions", "categories", "fonts", "apps", "games"],
     },
     mint: {
         name: "มิ้นต์–ลาเวนเดอร์",
-        description: "การ์ดหมวดสีสลับและเติมเกมขึ้นก่อน",
+        layout: "เกมขึ้นก่อน",
+        description: "แบนเนอร์เต็มแนวพร้อมภาพขนาดใหญ่ และการ์ดเกมแบบภาพปกกว้าง",
         primary: "#6847ad",
         accent: "#138475",
         background: "#f4fcfa",
@@ -32,7 +34,8 @@ export const HOME_PRESETS = {
     },
     berry: {
         name: "ชมพูเข้ม",
-        description: "แถบกระโดดไปยังแอป เกม และฟอนต์",
+        layout: "แถบสลับหมวด",
+        description: "เข้าถึงแอป เกม และฟอนต์จากแถบเมนู แล้วเลื่อนดูทีละหมวด",
         primary: "#a62556",
         accent: "#cc5277",
         background: "#fff6f7",
@@ -41,7 +44,8 @@ export const HOME_PRESETS = {
     },
     rose: {
         name: "ชมพูโรส",
-        description: "แอป เกม และฟอนต์อยู่ในสามคอลัมน์",
+        layout: "สามหมวดเคียงกัน",
+        description: "แสดงแอป เกม และฟอนต์พร้อมกันในสามคอลัมน์บนเดสก์ท็อป",
         primary: "#8a315d",
         accent: "#bd605d",
         background: "#fff7f5",
@@ -50,7 +54,8 @@ export const HOME_PRESETS = {
     },
     "pastel-sidebar": {
         name: "พาสเทลเมนูข้าง",
-        description: "เมนูหมวดด้านซ้ายใต้แบนเนอร์",
+        layout: "เมนูหมวดด้านข้าง",
+        description: "เปิดหมวดจากเมนูซ้ายบนเดสก์ท็อป หรือพับเมนูบนมือถือ",
         primary: "#4d50a8",
         accent: "#a04983",
         background: "#faf8ff",
@@ -61,6 +66,7 @@ export const HOME_PRESETS = {
     HomeTemplate,
     Pick<ResolvedHomeDesign, "primary" | "accent" | "background" | "card" | "blocks"> & {
         name: string;
+        layout: string;
         description: string;
     }
 >;

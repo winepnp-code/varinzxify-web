@@ -50,7 +50,24 @@ test("staff can preview, customize, publish and restore a storefront template", 
             .click();
         await expect(page).toHaveURL(new RegExp(path));
         const frame = page.frameLocator('iframe[title="ตัวอย่างหน้าร้าน"]');
+        const openPreview = page.getByRole("button", { name: "ดูพรีวิวหน้าร้าน" });
+        const closePreview = page.getByRole("button", { name: "ปิด", exact: true });
+        const choose = (name: string) => page.locator("label").getByText(name, { exact: true }).click();
+        const examples = page.locator('img[src*="-sample.webp"]');
+        await expect(examples).toHaveCount(6);
+        for (const image of await examples.all()) {
+            await image.scrollIntoViewIfNeeded();
+            await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+        }
+        await page.setViewportSize({ width: 390, height: 844 });
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await openPreview.click();
         const bannerBefore = await frame.locator("#main h1").first().textContent();
+        await closePreview.click();
+        await choose("ม่วงละมุน");
+        await openPreview.click();
+        const previewTemplate = page.getByLabel("เทมเพลตในพรีวิว");
         for (const [name, template] of [
             ["ม่วงละมุน", "lavender"],
             ["มิ้นต์–ลาเวนเดอร์", "mint"],
@@ -58,7 +75,8 @@ test("staff can preview, customize, publish and restore a storefront template", 
             ["ชมพูโรส", "rose"],
             ["พาสเทลเมนูข้าง", "pastel-sidebar"],
         ]) {
-            await page.getByText(name!, { exact: true }).click();
+            await previewTemplate.selectOption(template!);
+            await expect(page.getByRole("dialog")).toHaveAccessibleName(`พรีวิว ${name}`);
             await expect(frame.locator(`[data-home-template="${template}"]`)).toBeVisible();
             await expect(frame.locator("#main h1").first()).toHaveText(bannerBefore!);
             const artwork = frame.locator(`img[src*="${template}-hero.webp"]`);
@@ -68,10 +86,17 @@ test("staff can preview, customize, publish and restore a storefront template", 
 
         await page.getByRole("button", { name: "มือถือ", exact: true }).click();
         await expect(frame.getByText("หมวดสินค้า", { exact: true }).last()).toBeVisible();
+        expect(await frame.locator("html").evaluate((html) => html.clientWidth)).toBeLessThanOrEqual(390);
+        await closePreview.click();
         await page.getByLabel("ฟอนต์ไทย").selectOption("kanit");
         await page.getByLabel("พื้นหลัง").fill("#f8f0ff");
         await page.getByRole("checkbox", { name: "เมนูลัด" }).uncheck();
         await page.getByRole("button", { name: "เลื่อนแอปพรีเมียมขึ้น" }).click();
+        await choose("ชมพูโรส");
+        await choose("พาสเทลเมนูข้าง");
+        await expect(page.getByLabel("ฟอนต์ไทย")).toHaveValue("kanit");
+        await openPreview.click();
+        await page.getByRole("button", { name: "มือถือ", exact: true }).click();
         await expect(frame.locator('[data-home-font="kanit"]')).toBeVisible();
         await expect(frame.locator('[data-home-font="kanit"]')).toHaveCSS("background-color", "rgb(248, 240, 255)");
         await expect(frame.getByRole("navigation", { name: "เมนูลัด" })).toHaveCount(0);
@@ -82,6 +107,7 @@ test("staff can preview, customize, publish and restore a storefront template", 
                 return Boolean(menu && shelf.compareDocumentPosition(menu) & Node.DOCUMENT_POSITION_FOLLOWING);
             }),
         ).toBe(true);
+        await closePreview.click();
 
         await customer.goto("/");
         await expect(customer.locator("[data-home-template]")).toHaveCount(0);
@@ -97,7 +123,7 @@ test("staff can preview, customize, publish and restore a storefront template", 
         await expect(customer).toHaveURL(/\/games$/);
         await api(request, token, "PUT", channelPath, { ...channels, home: "shop", shop: true, games: false });
 
-        await page.locator("label").getByText("หน้าแรกแบบเดิม", { exact: true }).click();
+        await choose("หน้าแรกแบบเดิม");
         await page.getByRole("button", { name: "เผยแพร่", exact: true }).click();
         await expect(page.getByText("เผยแพร่รูปแบบหน้าแรกแล้ว")).toBeVisible();
         await customer.goto("/");

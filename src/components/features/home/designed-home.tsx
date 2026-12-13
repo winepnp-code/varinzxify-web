@@ -127,8 +127,9 @@ export default async function DesignedHome({
         );
     }
 
-    const focus = design.template === "lavender" && shelves.get("fonts")?.length ? "fonts"
-        : design.template === "mint" && shelves.get("games")?.length ? "games" : null;
+    const focus = design.template === "lavender" && visibleShelves.includes("fonts") ? "fonts"
+        : design.template === "mint" && visibleShelves.includes("games") ? "games" : null;
+    const heroDestination = focus ?? visibleShelves[0] ?? enabled[0];
     const hero = showHero && (
         <section className={styles.hero} aria-labelledby="home-design-title">
             <div className={styles.heroText}>
@@ -136,9 +137,11 @@ export default async function DesignedHome({
                     : focus === "games" ? "เติมเกม เลือกแพ็กเกจที่ใช่" : settings.home_text.hero_title}</h1>
                 <p>{focus === "fonts" ? "ดูตัวอย่างตัวอักษรและสิทธิ์ใช้งานก่อนเลือกซื้อ"
                     : focus === "games" ? "เลือกเกมและแพ็กเกจที่เปิดขายจากแคตตาล็อกของร้าน" : settings.home_text.hero_subtitle}</p>
-                <Link className={styles.heroButton} href={focus ? SHELVES[focus].href : "/products"}>
-                    {focus ? SHELVES[focus].action : "เลือกสินค้า"}<ArrowRight className="size-4" aria-hidden="true" />
-                </Link>
+                {heroDestination && (
+                    <Link className={styles.heroButton} href={SHELVES[heroDestination].href}>
+                        {focus ? SHELVES[focus].action : "เลือกสินค้า"}<ArrowRight className="size-4" aria-hidden="true" />
+                    </Link>
+                )}
             </div>
             <Image alt="" src={`/home-designs/${design.template}-hero.webp`} width={520} height={300} preload className={styles.heroArt} />
         </section>
