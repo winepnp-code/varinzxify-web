@@ -88,6 +88,15 @@ const config: NextConfig = {
                     { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
                 ],
             },
+            {
+                source: "/home-design-preview",
+                headers: [
+                    ...privateNoStore,
+                    { key: "Content-Security-Policy", value: csp.replace("frame-ancestors 'none'", "frame-ancestors 'self'") },
+                    { key: "X-Frame-Options", value: "SAMEORIGIN" },
+                    { key: "Referrer-Policy", value: "no-referrer" },
+                ],
+            },
         ];
     },
 };
