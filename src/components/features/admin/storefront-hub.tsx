@@ -32,6 +32,7 @@ const groups = [
         title: "หน้าแรกและแบนเนอร์",
         icon: LayoutTemplate,
         items: [
+            setting("home_design", "รูปแบบหน้าแรก", "เลือกเทมเพลต ปรับแต่ง และดูตัวอย่างบนมือถือกับเดสก์ท็อป"),
             {
                 href: "/admin/r/banners",
                 label: "แบนเนอร์และลิงก์ปุ่ม",

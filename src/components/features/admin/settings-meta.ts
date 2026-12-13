@@ -15,6 +15,7 @@ export const SETTING_GROUPS = {
         "product_display",
         "stock_push",
         "home_text",
+        "home_design",
         "legal",
     ],
     system: [
@@ -42,6 +43,11 @@ export const SETTING_META: Record<
         images?: Record<string, "logo" | "favicon">;
     }
 > = {
+    home_design: {
+        title: "รูปแบบหน้าแรก",
+        hint: "เลือกเทมเพลต ปรับสี ฟอนต์ และบล็อก แล้วดูตัวอย่างก่อนเผยแพร่",
+        fields: {},
+    },
     auth_providers: {
         title: "สมัครสมาชิกและเข้าสู่ระบบ",
         hint: "เปิดวิธีเข้าสู่ระบบด้วย Google, Discord หรือ Facebook",

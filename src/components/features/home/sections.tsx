@@ -184,6 +184,7 @@ export async function PopularCategoriesSection() {
 
 /** 07–10 ชั้นวางสินค้า (Featured / Best Sellers / New Arrivals / Special Offers) */
 const SHELVES = {
+    combined: { title: "สินค้าน่าเลือก", subtitle: undefined, href: "/products" },
     featured: { title: "สินค้าแนะนำ", subtitle: "คัดมาให้แล้ว คุ้มทุกแพ็กเกจ", href: "/products?featured=1" },
     bestSellers: { title: "สินค้าขายดี", subtitle: "ลูกค้าเลือกซื้อมากที่สุด", href: "/products?sort=popular" },
     newArrivals: { title: "สินค้ามาใหม่", subtitle: undefined, href: "/products?sort=newest" },
@@ -192,14 +193,18 @@ const SHELVES = {
 
 export async function ShelfSection({ shelf }: { shelf: keyof typeof SHELVES }) {
     const shelves = await getHomeShelves();
-    const items = shelves[shelf].slice(0, 8);
+    // ให้สินค้าแนะนำขึ้นก่อน และใช้สินค้าขายดีเติมรายการที่เหลือ
+    const products = shelf === "combined"
+        ? [...new Map([...shelves.featured, ...shelves.bestSellers].map((product) => [product.id, product])).values()]
+        : shelves[shelf];
+    const items = products.slice(0, 8);
     if (!items.length) return null;
     const meta = SHELVES[shelf];
     return (
         <section className="container-page section-gap">
             <Reveal>
                 <SectionHeading title={meta.title} subtitle={meta.subtitle} href={meta.href} />
-                <ProductGrid products={items} priorityCount={shelf === "featured" ? 2 : 0} />
+                <ProductGrid products={items} priorityCount={shelf === "featured" || shelf === "combined" ? 2 : 0} showCategory={shelf === "combined"} />
             </Reveal>
         </section>
     );

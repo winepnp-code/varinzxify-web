@@ -6,6 +6,7 @@ import ContactEditor from "@/components/features/admin/contact-editor";
 import EffectsEditor from "@/components/features/admin/effects-editor";
 import FeaturesEditor from "@/components/features/admin/features-editor";
 import HeroBannerEditor from "@/components/features/admin/hero-banner-editor";
+import HomeDesignEditor from "@/components/features/admin/home-design-editor";
 import MusicEditor from "@/components/features/admin/music-editor";
 import PaymentInfoEditor from "@/components/features/admin/payment-info-editor";
 import SettingForm from "@/components/features/admin/setting-form";
@@ -22,6 +23,8 @@ import { getContent, getSections, getSettings } from "@/lib/data";
 import { homeChannel } from "@/lib/channels";
 import { isOn } from "@/lib/features";
 import { requireStaff } from "@/lib/auth";
+import { parseHomeDesign } from "@/lib/home-design";
+import { normalizeTheme } from "@/lib/theme";
 import { isSettingKey, settingPermission } from "@/lib/validators/access";
 
 export default async function AdminSettingKey({ params }: { params: Promise<{ key: string }> }) {
@@ -33,7 +36,9 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
     const home = key === "home_text" ? await loadHomeContext() : undefined;
     const telegram = key === "telegram" ? await premiumApi.telegramToken() : undefined;
     const editor =
-        key === "theme" ? (
+        key === "home_design" ? (
+            await homeDesignEditor(value)
+        ) : key === "theme" ? (
             <ThemeEditor value={value} />
         ) : key === "auth_providers" ? (
             <AuthProvidersEditor value={value as Partial<{ google: boolean; discord: boolean; facebook: boolean }>} />
@@ -64,6 +69,7 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
     return (
         <div
             className={
+                key === "home_design" ? "w-full" :
                 key === "store" || key === "theme" || key === "ui" || key === "music" || key === "home_text"
                     ? "max-w-6xl"
                     : key === "contact" ||
@@ -98,6 +104,17 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
                 </>
             )}
         </div>
+    );
+}
+
+async function homeDesignEditor(value: unknown) {
+    const settings = await getSettings();
+    return (
+        <HomeDesignEditor
+            initial={parseHomeDesign(value)}
+            theme={normalizeTheme(settings.theme)}
+            redirectLabel={homeChannel(settings)?.label}
+        />
     );
 }
 
