@@ -15,7 +15,7 @@ const csp = [
     // youtube = กล่องเพลงประจำร้าน (components/music/use-youtube.ts โหลด iframe_api) · drive/googleusercontent = รูปปกแผ่นเสียง
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://cdn.omise.co https://www.youtube.com https://s.ytimg.com`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: https://*.supabase.co https://*.omise.co https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.googleusercontent.com${localApi}`,
+    `img-src 'self' data: blob: https://*.supabase.co https://*.omise.co https://lh3.googleusercontent.com https://cdn.discordapp.com https://media.discordapp.net https://i.ytimg.com https://drive.google.com https://*.googleusercontent.com${localApi}`,
     "font-src 'self'",
     // ไฟล์เสียงกล่องเพลง (แหล่ง file): แอดมินวางลิงก์ https ของที่ไหนก็ได้ (components/music/use-audio.ts)
     "media-src 'self' https:",

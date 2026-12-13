@@ -88,6 +88,7 @@ export const ADMIN_MENU: MenuGroup[] = [
         group: "สินค้า",
         icon: "package",
         items: [
+            { href: "/admin/discord-gifts", icon: "gift", label: "Discord Gift", permission: "settings.manage" },
             {
                 icon: "package",
                 label: "สินค้าและแพ็กเกจ",

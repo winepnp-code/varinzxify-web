@@ -69,7 +69,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                             <p className="text-sm text-muted-foreground">UID / เบอร์ {i.player_uid}</p>
                         )}
                         {i.player_server && <p className="text-sm text-muted-foreground">เซิร์ฟเวอร์ {i.player_server}</p>}
-                        {i.delivery_note === "font_email_sent" ? (
+                        {i.delivery_note?.startsWith("discord_gift_") ? (
+                            <Link href={`/discord-gifts/orders/${order.id}`} className="w-fit text-sm text-primary hover:underline">
+                                เปิดคำสั่งซื้อ Discord Gift
+                            </Link>
+                        ) : i.delivery_note === "font_email_sent" ? (
                             <p className="text-sm text-muted-foreground">ส่งฟอนต์ไปที่ {order.email} แล้ว</p>
                         ) : i.variant.product.kind === "font" && order.paid_at && !i.delivered_at ? (
                             <p className="text-sm text-muted-foreground">ร้านจะส่งฟอนต์ไปที่ {order.email} ภายใน 24 ชั่วโมงหลังชำระเงิน</p>

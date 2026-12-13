@@ -54,6 +54,9 @@ export async function SiteHeader({
 }) {
     const settings = await getSettings();
     const links = navLinks(settings);
+    if ("discord_gift_available" in settings && settings.discord_gift_available) {
+        links.push({ href: "/discord-gifts", label: "ของตกแต่ง Discord", more: true });
+    }
     const logo = publicImageUrl(settings.store.logo_path);
     // ลูกค้าซ่อนปุ่มเพลงได้เฉพาะแบบเครื่องดนตรี → มีปุ่มเปิดกลับในเมนู (components/music/music-restore.tsx)
     const musicRestore = Boolean(

@@ -197,6 +197,26 @@ export const taxApi = {
 /** ประเภทของ wePAY: gtopup = เติมเกม · mtopup = เติมเงินมือถือ · cashcard = บัตรเงินสด/บัตรเกม */
 export type WepayTab = "gtopup" | "mtopup" | "cashcard";
 
+export const discordGiftApi = {
+    catalog: () => api.get<{ enabled: boolean; products: {
+        sku: string; name: string; image_url: string | null; reference_satang: number | null; sale_satang: number;
+    }[] }>("/discord-gifts"),
+    buy: (input: { sku: string; price_satang: number; request_id: string }) =>
+        api.post<{ order_id: string }>("/discord-gifts/orders", input),
+    order: (id: string) => api.get<{
+        order_no: string; status: "queued" | "processing" | "review" | "succeeded" | "refunded"; gift_url: string | null;
+    }>(`/discord-gifts/orders/${seg(id)}`),
+    admin: (q: string) => api.get<{
+        enabled: boolean; configured: boolean; balance: { balance: number; workerOnline: boolean } | null;
+        catalog: { sku: string; name: string; reference_satang: number | null; cost_satang: number; sale_satang: number | null;
+            suggested_satang: number | null; active: boolean; checked_at: string }[];
+        queue: { order_id: string; sku: string; status: string; reason: string | null; attempts: number }[];
+    }>("/admin/discord-gifts", { q }),
+    sync: () => api.post<{ updated: number }>("/admin/discord-gifts/sync"),
+    save: (input: { sku: string; sale_satang: number; active: boolean }) => api.put<{ ok: boolean }>("/admin/discord-gifts/products", input),
+    recheck: (id: string) => api.post<{ updated: boolean }>(`/admin/discord-gifts/orders/${seg(id)}/recheck`),
+};
+
 export const gameTopupApi = {
     /** type: game (ค่าเริ่มต้น) / mobile = เติมเงินมือถือ / card = บัตรเงินสด/บัตรเกม */
     games: (type: "game" | "mobile" | "card" = "game") =>
