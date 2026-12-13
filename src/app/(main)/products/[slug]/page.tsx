@@ -153,7 +153,9 @@ export default async function ProductPage({ params }: { params: Params }) {
                     </div>
                 </div>
 
-                <ul className="flex flex-wrap gap-2">
+                {product.kind === "font" ? (
+                    <p className="rounded-xl bg-muted p-3 text-sm">จัดส่งทางอีเมลภายใน 24 ชั่วโมงหลังชำระเงิน</p>
+                ) : <ul className="flex flex-wrap gap-2">
                     <li>
                         <Badge tone="mint">
                             <Zap className="size-3.5" aria-hidden="true" />
@@ -166,7 +168,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                             มีประกัน
                         </Badge>
                     </li>
-                </ul>
+                </ul>}
 
                 <PackagePicker
                     requiresUid={product.requires_uid}
@@ -209,7 +211,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                 {product.description && (
                     <section aria-labelledby="desc" className="rounded-xl bg-muted/50 p-5">
                         <h2 id="desc" className="mb-2 text-lg">
-                            รายละเอียด
+                            {product.kind === "font" ? "รายละเอียดและสิทธิ์ใช้งาน" : "รายละเอียด"}
                         </h2>
                         <p className="whitespace-pre-line text-[15px] text-muted-foreground">{product.description}</p>
                     </section>

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { cancelOrder, checkFeelFreePay, deliverForm, refundForm, resendReceipt, reviewSlip, slipImageUrl } from "@/app/actions/admin";
+import { cancelOrder, checkFeelFreePay, confirmFontEmailSent, deliverForm, refundForm, resendReceipt, reviewSlip, slipImageUrl } from "@/app/actions/admin";
 import { ORDER_STATUS } from "@/components/features/account/order-list";
 import { ActionButton, ActionForm, SlipViewer } from "@/components/features/admin/controls";
 import { AdminHeader, dt, StatusBadge, thb } from "@/components/features/admin/ui";
@@ -36,7 +36,8 @@ type Order = {
         } | null;
         delivered_at: string | null;
         delivery_note: string | null;
-        variant: { name: string; delivery_mode: string; product: { name: string } };
+        delivery_mode_snapshot: string | null;
+        variant: { name: string; delivery_mode: string; product: { name: string; kind: string } };
     }[];
     payments: {
         id: string;
@@ -61,6 +62,10 @@ const NOTE_LABEL: Record<string, string> = {
     preorder: "พรีออเดอร์ · รอของเข้า (เติมสต๊อกแล้วส่งให้อัตโนมัติ)",
     made_to_order: "สั่งทำ · ส่งมอบเมื่อทำเสร็จ",
     awaiting_stock: "ของหมด · รอสต๊อก",
+    font_email_sent: "ส่งฟอนต์ทางอีเมลแล้ว",
+    discord_gift_pending: "กำลังจัดส่ง Discord Gift",
+    discord_gift_sent: "ส่ง Discord Gift แล้ว",
+    discord_gift_refunded: "คืนเงิน Discord Gift แล้ว",
 };
 
 export default async function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
@@ -134,9 +139,20 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                                     {it.game_delivery.provider_reference && ` · ${it.game_delivery.provider_reference}`}
                                 </p>
                             )}
+                            {o.paid_at && !it.delivered_at && ["paid", "processing"].includes(o.status)
+                                && it.variant.product.kind === "font" && it.delivery_mode_snapshot === "manual" && (
+                                    <div className="space-y-2 text-sm">
+                                        <p>ส่งฟอนต์ถึง <a href={`mailto:${encodeURIComponent(o.email)}`} className="text-primary hover:underline">{o.email}</a></p>
+                                        <p>กำหนดส่ง {dt(new Date(Date.parse(o.paid_at) + 86_400_000).toISOString())}</p>
+                                        <ActionButton action={confirmFontEmailSent.bind(null, it.id, o.id)}
+                                            label="บันทึกว่าส่งอีเมลแล้ว" confirm="ยืนยันว่าได้ส่งฟอนต์ให้ลูกค้าแล้ว" done="บันทึกการส่งแล้ว" />
+                                    </div>
+                                )}
                             {o.paid_at &&
                                 !it.delivered_at &&
                                 !it.game_delivery &&
+                                it.variant.product.kind !== "font" &&
+                                it.delivery_mode_snapshot !== "provider" &&
                                 actor.permissions.has("inventory.manage") && (
                                     <ActionForm
                                         action={deliverForm.bind(null, it.id, o.id)}

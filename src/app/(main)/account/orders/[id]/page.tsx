@@ -69,7 +69,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                             <p className="text-sm text-muted-foreground">UID / เบอร์ {i.player_uid}</p>
                         )}
                         {i.player_server && <p className="text-sm text-muted-foreground">เซิร์ฟเวอร์ {i.player_server}</p>}
-                        {i.variant.form_template_id && i.delivered_at ? (
+                        {i.delivery_note === "font_email_sent" ? (
+                            <p className="text-sm text-muted-foreground">ส่งฟอนต์ไปที่ {order.email} แล้ว</p>
+                        ) : i.variant.product.kind === "font" && order.paid_at && !i.delivered_at ? (
+                            <p className="text-sm text-muted-foreground">ร้านจะส่งฟอนต์ไปที่ {order.email} ภายใน 24 ชั่วโมงหลังชำระเงิน</p>
+                        ) : i.variant.form_template_id && i.delivered_at ? (
                             <p className="text-sm text-muted-foreground">ส่งมอบแล้ว · ดูข้อมูลการใช้งานด้านบน</p>
                         ) : i.delivery_mode_snapshot === "provider" && i.player_uid === "CARD" && i.delivered_at ? (
                             // รหัสบัตรจาก wePAY ถูกเข้ารหัสเก็บใน inventory → เปิดดูผ่าน API /order-items/:id/delivery (เจ้าของเท่านั้น)

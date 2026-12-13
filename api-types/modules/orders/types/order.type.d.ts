@@ -24,6 +24,7 @@ export interface OrderItemView {
         product: {
             slug: string;
             name: string;
+            kind?: string;
         };
     };
 }

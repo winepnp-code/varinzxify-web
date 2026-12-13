@@ -158,6 +158,9 @@ async function voidStock(variantId: string, count: number) {
 async function deliverManually(orderItemId: string, secret: string, orderId: string) {
     return run(async () => done((await adminApi.deliverManually(orderItemId, secret), `/admin/orders/${orderId}`)));
 }
+export async function confirmFontEmailSent(itemId: string, orderId: string) {
+    return run(async () => done((await adminApi.confirmFontEmailSent(itemId), `/admin/orders/${orderId}`)));
+}
 export async function cancelOrder(orderId: string) {
     return run(async () => done((await adminApi.cancelOrder(orderId), `/admin/orders/${orderId}`)));
 }

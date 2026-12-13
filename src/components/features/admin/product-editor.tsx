@@ -322,7 +322,8 @@ export default function ProductEditor({
                                 onChange={(e) => setP({ ...p, name: e.target.value })}
                             />
                         </Field>
-                        <Field label="รายละเอียดสินค้า / Description" hint="รายละเอียดสินค้าจะถูกแสดงบนหน้าร้าน">
+                        <Field label={p.kind === "font" ? "รายละเอียดและสิทธิ์ใช้งานฟอนต์" : "รายละเอียดสินค้า / Description"}
+                            hint={p.kind === "font" ? "ระบุชนิดไฟล์ งานที่อนุญาต และข้อจำกัดของสิทธิ์ ใช้รูปภาพสินค้าแสดงตัวอย่างตัวอักษร" : "รายละเอียดสินค้าจะถูกแสดงบนหน้าร้าน"}>
                             <Textarea
                                 rows={6}
                                 value={p.description}

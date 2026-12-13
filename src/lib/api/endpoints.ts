@@ -420,6 +420,7 @@ export const adminApi = {
     order: (id: string) => api.get<R<typeof opsService.orderDetail>>(`/admin/orders/${seg(id)}`),
     cancelOrder: (id: string) => api.post<R<typeof opsService.cancelOrder>>(`/admin/orders/${seg(id)}/cancel`),
     resendReceipt: (id: string) => api.post<null>(`/admin/orders/${seg(id)}/resend-receipt`),
+    confirmFontEmailSent: (itemId: string) => api.post<{ ok: boolean }>(`/admin/order-items/${seg(itemId)}/font-email-sent`),
     deliverManually: (orderItemId: string, secret: string) =>
         api.post<R<typeof inventoryService.deliverManually>>(`/admin/order-items/${seg(orderItemId)}/deliver`, {
             secret,
