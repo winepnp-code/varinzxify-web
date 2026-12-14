@@ -65,7 +65,7 @@ export default async function LineStickersPage({ searchParams }: { searchParams:
                     <Button type="submit"><Search aria-hidden="true" />ค้นหา</Button>
                 </form>
             </header>
-            {catalog && !melodies && !catalog.catalog_available && (
+            {catalog && !melodies && !catalog.catalog_available && !catalog.products.length && (
                 <p role="status" className="rounded-xl border border-border bg-card px-4 py-3 text-sm text-muted-foreground">โหลดแคตตาล็อกไม่สำเร็จ กรุณาลองใหม่</p>
             )}
             {sticker && (
