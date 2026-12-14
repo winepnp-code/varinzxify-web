@@ -3,7 +3,7 @@
 import { Send, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { askSecretary } from "@/app/actions/secretary";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,17 @@ import type { SecretaryReply } from "@/lib/secretary";
 
 import SecretaryMascot from "./mascot";
 import { PersonalMascot, useSecretaryAvatar } from "./personal-mascot";
+import SalesSummary from "./sales-summary";
+
+const shortcuts = [
+    ["sales", "ยอดขายวันนี้", "สรุปยอดขายวันนี้"],
+    ["orders", "เช็กออเดอร์", "เช็กออเดอร์ที่ยังรอส่ง"],
+    ["stock", "สต็อกใกล้หมด", "สินค้าไหนหมดหรือสต็อกใกล้หมด"],
+] as const;
+const destinations = {
+    orders: ["/admin/orders", "เปิดคำสั่งซื้อ"],
+    stock: ["/admin/inventory", "เปิดคลังสินค้า"],
+} as const;
 
 type Turn = { question: string; reply: SecretaryReply };
 
@@ -19,6 +30,7 @@ export default function SecretaryChat({
     canAskAi,
     external = false,
     admin = false,
+    reports,
     supportHref,
     avatarOwnerId,
     dailyLimit,
@@ -29,12 +41,17 @@ export default function SecretaryChat({
     dailyLimit?: number;
     external?: boolean;
     admin?: boolean;
+    reports?: Record<"sales" | "orders" | "stock", boolean>;
     supportHref?: string;
     avatarOwnerId?: string;
 }) {
     const id = useId();
     const [text, setText] = useState("");
     const [turns, setTurns] = useState<Turn[]>([]);
+    const history = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+        if (history.current) history.current.scrollTop = history.current.scrollHeight;
+    }, [turns]);
     const [allowAi, setAllowAi] = useState(false);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
@@ -42,8 +59,8 @@ export default function SecretaryChat({
     const mood = pending ? "thinking" : turns.length > 0 && !error ? "happy" : "idle";
     const prompt = admin ? "วันนี้มีอะไรที่ควรจัดการก่อน" : "ชำระเงินแล้ว แต่สถานะยังไม่เปลี่ยน ควรทำอย่างไร";
 
-    async function send() {
-        const message = text.trim();
+    async function send(shortcut?: string) {
+        const message = shortcut ?? text.trim();
         if (!message || pending) return;
         setPending(true);
         setError("");
@@ -51,15 +68,15 @@ export default function SecretaryChat({
             const reply = await askSecretary(
                 {
                     message,
-                    previous: turns.slice(-2).map((turn) => turn.question),
-                    allowAi: canAskAi && allowAi,
+                    previous: admin ? [] : turns.slice(-2).map((turn) => turn.question),
+                    allowAi: !shortcut && canAskAi && allowAi,
                 },
                 admin,
             );
             if (!reply.ok) setError(reply.error);
             else {
                 setTurns((current) => [...current, { question: message, reply: reply.data }]);
-                setText("");
+                if (!shortcut) setText("");
             }
         } catch {
             setError("ส่งข้อความไม่ได้ ลองใหม่อีกครั้งนะคะ");
@@ -84,12 +101,27 @@ export default function SecretaryChat({
                     </h2>
                     <p className="mt-1 text-sm">
                         {admin
-                            ? "ชวนคุยเรื่องร้าน หรือให้ช่วยเปิดตัวอย่างงานที่ต้องจัดการ"
+                            ? "กดดูรายงานได้ทันที หรือพิมพ์เลขออเดอร์เพื่อตรวจสถานะ"
                             : "เล่าอาการที่เจอได้เลยค่ะ เดี๋ยวช่วยหาวิธีจากคู่มือร้านให้"}
                     </p>
                 </div>
             </header>
-            <div aria-live="polite" className="max-h-[28rem] space-y-3 overflow-y-auto">
+            {admin && reports && Object.values(reports).some(Boolean) && (
+                <div className="space-y-2">
+                    <div className="flex flex-wrap gap-2">
+                        {shortcuts.filter(([key]) => reports[key]).map(([key, label, question]) => (
+                            <Button key={key} type="button" variant="soft" size="sm" disabled={pending}
+                                onClick={() => void send(question)}>
+                                {label}
+                            </Button>
+                        ))}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                        ปุ่มรายงานอ่านข้อมูลจากร้านโดยตรง ไม่ใช้โควตา AI
+                    </p>
+                </div>
+            )}
+            <div ref={history} aria-live="polite" className="max-h-[28rem] space-y-3 overflow-y-auto">
                 {turns.map(({ question, reply }, i) => (
                     <div key={i} className="space-y-2">
                         <p className="ml-auto w-fit max-w-[90%] break-words rounded-2xl rounded-tr-sm bg-primary px-4 py-2 text-sm text-primary-foreground">
@@ -116,6 +148,19 @@ export default function SecretaryChat({
                             <div className="min-w-0 max-w-[85%] rounded-2xl rounded-bl-sm bg-muted px-4 py-3 text-sm break-words">
                                 <span className="sr-only">{name}: </span>
                                 <p className="whitespace-pre-wrap">{reply.answer}</p>
+                                {admin && reply.links?.length ? (
+                                    <div className="mt-2 flex flex-wrap gap-3">
+                                        {reply.links.map((key) => (
+                                            <Link key={key} href={destinations[key][0]}
+                                                className="text-primary underline underline-offset-4">
+                                                {destinations[key][1]}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                ) : null}
+                                {admin && reply.financial && (
+                                    <div className="mt-3"><SalesSummary initial={reply.financial} /></div>
+                                )}
                                 <p className="mt-2 text-xs text-muted-foreground">
                                     {reply.quota === "user"
                                         ? "วันนี้ใช้ AI ครบโควตาของบัญชีแล้ว จึงตอบจากคู่มือร้าน (เริ่มนับใหม่เที่ยงคืน)"
@@ -126,7 +171,7 @@ export default function SecretaryChat({
                                         : reply.mode === "ai"
                                           ? `คำตอบจาก AI${reply.remaining !== undefined ? ` · ใช้ได้อีก ${reply.remaining} ครั้งวันนี้` : ""}`
                                           : reply.mode === "work"
-                                            ? "ข้อมูลล่าสุด"
+                                            ? reply.routedByAi ? "AI เลือกรายงาน · ข้อมูลจากระบบร้าน" : "ระบบร้าน · ไม่ใช้โควตา AI"
                                             : "คำแนะนำจากคู่มือร้าน"}
                                     {reply.sources.length > 0 && ` · ${reply.sources.join(" / ")}`}
                                 </p>
@@ -171,7 +216,7 @@ export default function SecretaryChat({
                     maxLength={1000}
                     rows={3}
                     disabled={pending}
-                    placeholder="พิมพ์คำถามหรืออธิบายสิ่งที่เจอ"
+                    placeholder={admin ? "เช่น ยอดขาย 7 วัน หรือเช็กสต็อกใกล้หมด" : "พิมพ์คำถามหรืออธิบายสิ่งที่เจอ"}
                     className="block w-full resize-y rounded-xl border border-input bg-background p-3 text-sm"
                 />
                 {canAskAi && (
@@ -184,7 +229,9 @@ export default function SecretaryChat({
                             className="mt-0.5 accent-primary"
                         />
                         {external
-                            ? "อนุญาตให้ส่งคำถามและข้อความก่อนหน้าไปยัง Google Gemini กรุณาละเว้นข้อมูลส่วนตัว รหัสผ่าน และ OTP"
+                            ? admin
+                                ? "ให้ Gemini ช่วยตีความคำถามเมื่อระบบร้านตอบไม่ได้ ส่งเฉพาะคำถามนี้และคู่มือสาธารณะ ห้ามใส่ข้อมูลลูกค้าหรือข้อมูลลับ"
+                                : "อนุญาตให้ส่งคำถามและข้อความก่อนหน้าไปยัง Google Gemini กรุณาละเว้นข้อมูลส่วนตัว รหัสผ่าน และ OTP"
                             : "ใช้โมเดล Ollama ที่ร้านตั้งค่าไว้เพื่อช่วยตอบ"}
                         {dailyLimit ? ` (ใช้ได้วันละ ${dailyLimit} ครั้ง ครบแล้วตอบจากคู่มือร้าน)` : ""}
                     </label>

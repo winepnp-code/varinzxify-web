@@ -1,18 +1,18 @@
 "use client";
 
-import { ClipboardList, LockKeyhole, Settings, ShieldCheck } from "lucide-react";
+import { ClipboardList, Settings, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
-import { readSecretaryFinancial, readSecretaryWork, saveSecretary, testSecretaryGemini } from "@/app/actions/secretary";
+import { readSecretaryWork, saveSecretary, testSecretaryGemini } from "@/app/actions/secretary";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm } from "@/components/ui/overlay";
-import { type Provider, PROVIDER_LABEL, type SecretaryAdmin, type SecretaryFinancial } from "@/lib/secretary";
-import { formatTHB } from "@/lib/validators";
+import { type Provider, PROVIDER_LABEL, type SecretaryAdmin } from "@/lib/secretary";
 import { AdminPreview } from "@/components/features/admin/admin-preview";
 
 import SecretaryChat from "./chat";
+import SalesSummary from "./sales-summary";
 
 const queues = [
     ["to_deliver", "รอส่งมอบ", "/admin/orders"],
@@ -35,7 +35,6 @@ export default function SecretaryDesk({
     const [saved, setSaved] = useState(initial.config);
     const [draft, setDraft] = useState(initial.config);
     const [work, setWork] = useState<Partial<Record<(typeof queues)[number][0], number>> | null>(null);
-    const [financial, setFinancial] = useState<SecretaryFinancial | null>(null);
     const [status, setStatus] = useState("");
     const [error, setError] = useState("");
     const [pending, run] = useTransition();
@@ -44,11 +43,11 @@ export default function SecretaryDesk({
     const accessibleLinks = new Set(groups.flatMap((group) => group.items.map((item) => item.href)));
     const usage = initial.usage;
 
-    // Gemini เป็นบริการภายนอกที่อาจคิดเงินเมื่อเกิน Free tier → ถามยืนยันครั้งแรก (API ตอบ 422 paid_confirm_required ถ้าไม่ยืนยัน)
-    async function confirmPaid() {
+    // ยืนยันก่อนส่งคำขอทดสอบครั้งแรก โดยใช้เพดานของค่าที่จะบันทึกจริง
+    async function confirmPaid(limits: SecretaryAdmin["config"]) {
         return confirm({
             title: "ยืนยันใช้ Google Gemini",
-            description: `Gemini เป็นบริการของ Google อาจมีค่าใช้จ่ายเมื่อใช้เกินโควตาฟรี และ Free tier อาจนำข้อความไปปรับปรุงบริการ · ร้านจำกัดไว้บัญชีละ ${draft.user_daily_limit} ครั้ง/วัน รวมทั้งร้าน ${draft.store_daily_limit} ครั้ง/วัน ครบแล้วตอบจากคู่มือร้านเอง`,
+            description: `ถ้าต้องการใช้ฟรี ให้ใช้โปรเจกต์ Free tier ที่ไม่ได้เปิด Billing เท่านั้น บัญชีแบบชำระเงินอาจมีค่าใช้จ่าย Google อาจใช้ข้อความในโควตาฟรีเพื่อปรับปรุงบริการ ร้านจำกัดไว้บัญชีละ ${limits.user_daily_limit} ครั้ง/วัน รวมทั้งร้าน ${limits.store_daily_limit} ครั้ง/วัน`,
             confirmText: "ยืนยัน ใช้ Gemini",
         });
     }
@@ -58,16 +57,13 @@ export default function SecretaryDesk({
             setGeminiTest(undefined);
             setStatus("");
             setError("");
+            if (!saved.paid_confirmed && !(await confirmPaid(saved))) return;
             const test = await testSecretaryGemini();
             if (!test.ok) {
                 setGeminiTest({ ok: false, message: test.error });
                 return;
             }
             if (saved.provider !== "gemini" || !saved.paid_confirmed) {
-                if (!saved.paid_confirmed && !(await confirmPaid())) {
-                    setGeminiTest({ ok: true, message: "Gemini ตอบได้ แต่ยังไม่ได้เปิดใช้ (ยังไม่ยืนยันค่าใช้จ่าย)" });
-                    return;
-                }
                 const result = await saveSecretary({ ...saved, provider: "gemini", paid_confirmed: true });
                 if (!result.ok) {
                     setGeminiTest({ ok: false, message: result.error });
@@ -86,7 +82,7 @@ export default function SecretaryDesk({
             setStatus("");
             let input = draft;
             if (draft.provider === "gemini" && !draft.paid_confirmed) {
-                if (!(await confirmPaid())) return;
+                if (!(await confirmPaid(draft))) return;
                 input = { ...draft, paid_confirmed: true };
             }
             const result = await saveSecretary(input);
@@ -107,16 +103,6 @@ export default function SecretaryDesk({
         });
     }
 
-    // ถามยืนยันด้วย confirm ของชุด UI (กฎ client/CLAUDE.md ห้ามใช้ window.confirm)
-    async function previewFinancial() {
-        if (!(await confirm({ title: "เปิดตัวอย่างยอดขายและกำไรในหน้านี้?", confirmText: "เปิดดู" }))) return;
-        run(async () => {
-            setError("");
-            const result = await readSecretaryFinancial();
-            if (result.ok) setFinancial(result.data);
-            else setError(result.error);
-        });
-    }
 
     return (
         <>
@@ -132,15 +118,20 @@ export default function SecretaryDesk({
                     dailyLimit={saved.user_daily_limit}
                     external={saved.provider === "gemini"}
                     admin
+                    reports={{
+                        sales: initial.canReadFinancial,
+                        orders: accessibleLinks.has("/admin/orders"),
+                        stock: accessibleLinks.has("/admin/inventory"),
+                    }}
                     avatarOwnerId={ownerId}
                 />
                 <div className="space-y-4">
                     <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
                         <h2 className="flex items-center gap-2 font-display text-lg">
-                            <ClipboardList className="size-4 text-primary" aria-hidden="true" /> ตัวอย่างงานจริง
+                            <ClipboardList className="size-4 text-primary" aria-hidden="true" /> สรุปงานของร้าน
                         </h2>
                         <Button type="button" variant="soft" disabled={pending} onClick={previewWork}>
-                            {work ? "อัปเดตคิวงาน" : "เปิดตัวอย่างคิวงาน"}
+                            {work ? "อัปเดตคิวงาน" : "ดูคิวงาน"}
                         </Button>
                         {work && (
                             <dl className="space-y-1">
@@ -164,38 +155,7 @@ export default function SecretaryDesk({
                                 )}
                             </dl>
                         )}
-                        {initial.canReadFinancial && (
-                            <div className="space-y-2 border-t border-border pt-3">
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    disabled={pending}
-                                    onClick={financial ? () => setFinancial(null) : previewFinancial}
-                                >
-                                    <LockKeyhole aria-hidden="true" />{" "}
-                                    {financial ? "ซ่อนตัวอย่างการเงิน" : "ยืนยันเปิดตัวอย่างการเงิน"}
-                                </Button>
-                                {financial && (
-                                    <dl className="grid gap-2 rounded-xl bg-muted p-3 text-sm">
-                                        <div>
-                                            <dt>ยอดขายวันนี้</dt>
-                                            <dd className="font-medium">{formatTHB(financial.sales)}</dd>
-                                        </div>
-                                        <div>
-                                            <dt>กำไรขั้นต้น</dt>
-                                            <dd className="font-medium">
-                                                {financial.profit === null ? "—" : formatTHB(financial.profit)}
-                                            </dd>
-                                        </div>
-                                        <div>
-                                            <dt>คำสั่งซื้อ</dt>
-                                            <dd className="font-medium">{financial.orders}</dd>
-                                        </div>
-                                    </dl>
-                                )}
-                            </div>
-                        )}
+                        {initial.canReadFinancial && <SalesSummary />}
                     </section>
                     <section className="space-y-3 rounded-2xl border border-border bg-card p-5">
                         <h2 className="flex items-center gap-2 font-display text-lg">
@@ -216,9 +176,9 @@ export default function SecretaryDesk({
                                     </p>
                                 ) : (
                                     <p className="text-muted-foreground">
-                                        สร้างคีย์ด้วยบัญชี Google ของเจ้าของร้าน แล้วใส่ <code>GEMINI_API_KEY</code> และ{" "}
-                                        <code>GEMINI_MODEL</code> ใน environment ของ API จากนั้นเริ่ม API ใหม่
-                                        และเปิดหน้านี้อีกครั้ง
+                                        ใช้โปรเจกต์ Free tier ที่ไม่ได้เปิด Billing แล้วตั้ง <code>GEMINI_API_KEY</code> และ{" "}
+                                        <code className="break-all">GEMINI_MODEL=gemini-3.1-flash-lite</code> ที่เซิร์ฟเวอร์ API
+                                        จากนั้นเผยแพร่ API ใหม่ เปิดหน้านี้แล้วกดเชื่อมต่อ
                                     </p>
                                 )}
                                 {initial.available.gemini ? (
@@ -234,7 +194,7 @@ export default function SecretaryDesk({
                                 ) : (
                                     <Button asChild size="sm">
                                         <a href="https://aistudio.google.com/api-keys" target="_blank" rel="noreferrer">
-                                            เชื่อม Google Gemini
+                                            สร้างคีย์ใน Google AI Studio
                                         </a>
                                     </Button>
                                 )}

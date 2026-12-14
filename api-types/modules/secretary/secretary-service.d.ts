@@ -46,24 +46,32 @@ export declare const secretaryService: {
     }>;
     workPreview(actor: Actor | null): Promise<import("../admin/worklist.service").WorkCounts>;
     financialPreview(actor: Actor | null, input: unknown): Promise<{
+        from: string;
+        to: string;
         sales: number;
         profit: number | null;
         orders: number;
     }>;
     chat(actor: Actor | null, input: unknown, admin: boolean): Promise<{
+        mode: 'work';
+        answer: string;
+        sources: string[];
+        links: ("orders" | "stock")[];
+        financial: "month" | "today" | "week" | "yesterday" | undefined;
+    } | {
         answer: string;
         sources: string[];
         mode: 'work';
         quota?: undefined;
-        remaining?: undefined;
         unavailable?: undefined;
+        remaining?: undefined;
     } | {
         answer: string;
         sources: string[];
         mode: 'guide';
         quota?: undefined;
-        remaining?: undefined;
         unavailable?: undefined;
+        remaining?: undefined;
     } | {
         answer: string;
         sources: string[];
@@ -75,15 +83,25 @@ export declare const secretaryService: {
         quota?: undefined;
         answer: string;
         sources: string[];
-        mode: 'ai';
-        remaining: number;
-        unavailable?: undefined;
-    } | {
-        quota?: undefined;
-        remaining?: undefined;
-        answer: string;
-        sources: string[];
         mode: 'guide';
         unavailable: boolean;
+        remaining?: undefined;
+    } | {
+        mode: 'work';
+        answer: string;
+        sources: string[];
+        links: ("orders" | "stock")[];
+        financial: "month" | "today" | "week" | "yesterday" | undefined;
+        quota?: undefined;
+        unavailable?: undefined;
+        routedByAi: boolean;
+        remaining: number;
+    } | {
+        quota?: undefined;
+        unavailable?: undefined;
+        answer: string;
+        sources: string[];
+        mode: 'ai';
+        remaining: number;
     }>;
 };

@@ -26,7 +26,7 @@ export default async function SecretaryPage() {
 
     return (
         <>
-            <AdminHeader title="เลขาส่วนตัว" subtitle="คุยเรื่องร้าน ดูตัวอย่างคิวงาน และตั้งค่าผู้ช่วยหน้าร้าน" />
+            <AdminHeader title="เลขาส่วนตัว" subtitle="ดูยอดขาย เช็กออเดอร์และสต็อก หรือถามเรื่องงานในร้าน" />
             <SecretaryDesk initial={initial} groups={groups} ownerId={actor.userId} />
         </>
     );

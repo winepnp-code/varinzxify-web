@@ -1,6 +1,7 @@
 import "server-only";
 
 import type {
+    SalesPeriod,
     SecretaryAdmin,
     SecretaryCustomer,
     SecretaryFinancial,
@@ -578,5 +579,6 @@ export const secretaryApi = {
     adminChat: (input: SecretaryMessage) => api.post<SecretaryReply>("/admin/secretary/chat", input),
     update: (input: SecretarySettings) => api.put<SecretarySettings>("/admin/secretary", input),
     work: () => api.get<R<typeof worklistService.counts>>("/admin/secretary/work"),
-    financial: () => api.post<SecretaryFinancial>("/admin/secretary/financial", { confirmed: true }),
+    financial: (period: SalesPeriod) =>
+        api.post<SecretaryFinancial>("/admin/secretary/financial", { confirmed: true, period }),
 };

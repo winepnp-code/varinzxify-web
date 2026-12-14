@@ -44,6 +44,11 @@ export interface WorkCounts {
     premium: number;
 }
 export declare const worklistService: {
+    lowStockExamples(actor: Actor): Promise<{
+        name: string;
+        available: number;
+        preorder: boolean;
+    }[]>;
     /** จำนวนงานค้าง (ป้ายตัวเลขบนเมนู) — คิวที่ไม่มีสิทธิ์เป็น 0 */
     counts(actor: Actor | null): Promise<WorkCounts>;
     list(actor: Actor | null): Promise<WorkSection[]>;

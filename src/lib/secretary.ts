@@ -34,6 +34,9 @@ export interface SecretaryReply {
     answer: string;
     sources: string[];
     mode: "guide" | "ai" | "work";
+    financial?: SalesPeriod;
+    links?: ("orders" | "stock")[];
+    routedByAi?: boolean;
     unavailable?: boolean;
     /** ครบโควตาวันนี้ → ตอบจากคู่มือ: user = บัญชีนี้ครบ, store = ทั้งร้านครบ */
     quota?: "user" | "store";
@@ -47,7 +50,11 @@ export interface SecretaryMessage {
     allowAi: boolean;
 }
 
+export type SalesPeriod = "today" | "yesterday" | "week" | "month";
+
 export interface SecretaryFinancial {
+    from: string;
+    to: string;
     sales: number;
     profit: number | null;
     orders: number;

@@ -2,7 +2,7 @@
 
 import { ApiError } from "@/lib/api/client";
 import { secretaryApi } from "@/lib/api/endpoints";
-import type { SecretaryMessage, SecretarySettings } from "@/lib/secretary";
+import type { SalesPeriod, SecretaryMessage, SecretarySettings } from "@/lib/secretary";
 
 async function result<T>(request: Promise<T>) {
     try {
@@ -32,6 +32,6 @@ export async function readSecretaryWork() {
     return result(secretaryApi.work());
 }
 
-export async function readSecretaryFinancial() {
-    return result(secretaryApi.financial());
+export async function readSecretaryFinancial(period: SalesPeriod = "today") {
+    return result(secretaryApi.financial(period));
 }
