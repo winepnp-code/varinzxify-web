@@ -18,7 +18,7 @@ import UiEditor from "@/components/features/admin/ui-editor";
 import { PreviewPlacement } from "@/components/features/admin/admin-preview";
 import { SETTING_DESTINATIONS } from "@/components/features/admin/preview-destinations";
 import { AdminHeader } from "@/components/features/admin/ui";
-import { adminApi, premiumApi } from "@/lib/api/endpoints";
+import { accountApi, adminApi, premiumApi } from "@/lib/api/endpoints";
 import { getContent, getSections, getSettings } from "@/lib/data";
 import { homeChannel } from "@/lib/channels";
 import { isOn } from "@/lib/features";
@@ -50,7 +50,7 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
             <ContactEditor value={value} />
         ) : key === "payment_info" ? (
             // บัญชีรับโอน + ไอคอนธนาคาร + โน้ตสลิป (components/features/admin/payment-info-editor.tsx)
-            <PaymentInfoEditor value={value as never} />
+            await paymentInfoEditor(value, actor.permissions.has("payments.manage"))
         ) : key === "channels" ? (
             // ช่องทางขาย / โหมดหน้าเว็บ: เปิดปิด + เลือกหน้าแรก (components/features/admin/channels-editor.tsx)
             <ChannelsEditor value={value} walletOn={isOn((await getSettings()).features, "wallet")} />
@@ -105,6 +105,16 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
             )}
         </div>
     );
+}
+
+// ตรวจช่องทางเดียวกับที่หน้า /topup ใช้ และอ่านสถานะคีย์เฉพาะผู้ดูแลการชำระเงิน
+async function paymentInfoEditor(value: Record<string, unknown>, canManagePayments: boolean) {
+    const [methods, gateway] = await Promise.all([
+        accountApi.topupMethods().catch(() => null),
+        canManagePayments ? adminApi.feelFreePay().catch(() => null) : null,
+    ]);
+    return <PaymentInfoEditor value={value as never} qrReady={methods?.promptpay}
+        gatewayIssues={gateway?.wallet_issues} canManagePayments={canManagePayments} />;
 }
 
 async function homeDesignEditor(value: unknown) {

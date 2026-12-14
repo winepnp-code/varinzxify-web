@@ -1,6 +1,7 @@
 "use client";
 
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -33,13 +34,18 @@ function normalizeAccountNo(value: string, bank: BankCode) {
  * บันทึกเป็น setting key "payment_info" → API ตรวจด้วย settingSchemas.payment_info
  * (varinzxify-api/src/modules/settings/dtos/settings.dto.ts) และใช้ตรวจบัญชีผู้รับในสลิป (payments/slip-check.ts)
  */
-export default function PaymentInfoEditor({ value }: { value: Value }) {
+export default function PaymentInfoEditor({ value, qrReady, gatewayIssues, canManagePayments }: {
+    value: Value;
+    qrReady?: boolean;
+    gatewayIssues?: string[];
+    canManagePayments: boolean;
+}) {
     const router = useRouter();
     const [pending, start] = useTransition();
     const [methods, setMethods] = useState({
         promptpay: value.promptpay === true,
         truemoney: value.truemoney === true,
-        bank_transfer: value.bank_transfer !== false,
+        bank_transfer: value.bank_transfer === true,
         wallet_gift: value.wallet_gift === true,
     });
     const storedCredit = value.wallet_credit;
@@ -50,9 +56,17 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
         bank: String((storedCredit?.bank_fee_bps ?? 0) / 100),
         qr: String((storedCredit?.qr_fee_bps ?? 0) / 100),
         gift: String((storedCredit?.gift_fee_bps ?? 290) / 100),
-        mode: storedCredit?.qr_provider ?? "omise",
+        mode: storedCredit?.qr_provider ?? (value.promptpay === undefined ? "feelfreepay" : "omise"),
         receiver: storedCredit?.receiver_name ?? "",
     });
+    const needsReceiver = methods.promptpay && credit.mode !== "omise" && !credit.receiver.trim();
+    const qrIssues = [
+        ...(!methods.promptpay ? ["ยังไม่ได้เปิด PromptPay QR"] : []),
+        ...(needsReceiver ? ["กรอกชื่อผู้รับตามบัญชีร้านค้าที่อนุมัติ"] : []),
+        ...(credit.mode === "feelfreepay" ? gatewayIssues ?? [
+            canManagePayments ? "ตรวจสถานะคีย์ FeelFreePay ไม่ได้" : "ให้ผู้ดูแลการชำระเงินตรวจสอบคีย์ FeelFreePay",
+        ] : []),
+    ];
     // ข้อมูลเก่ามีแค่บัญชีเดียว → แปลงเป็นรายการให้แก้ต่อได้เลย
     const [rows, setRows] = useState<PaymentAccount[]>(() =>
         value.accounts?.length ? value.accounts : visibleAccounts(value),
@@ -147,7 +161,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                     </label>
                 ))}
             </fieldset>
-            <fieldset className="grid gap-3 rounded-xl border border-border p-4 sm:grid-cols-2">
+            <fieldset className="grid min-w-0 grid-cols-1 gap-3 rounded-xl border border-border p-4 sm:grid-cols-2">
                 <legend className="px-1 text-sm font-semibold">ตั้งค่าเติมเครดิต</legend>
                 <label className="grid gap-1.5 text-sm">ผู้ให้บริการ QR เติมเครดิต
                     <select value={credit.mode} onChange={(e) => setCredit({ ...credit, mode: e.target.value as CreditRules["qr_provider"] })} className="h-11 rounded-md border border-border bg-card px-3">
@@ -155,7 +169,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                     </select>
                 </label>
                 <label className="grid gap-1.5 text-sm">ชื่อผู้รับตามบัญชีร้านค้าที่อนุมัติ
-                    <Input value={credit.receiver} maxLength={80} onChange={(e) => setCredit({ ...credit, receiver: e.target.value })} />
+                    <Input value={credit.receiver} maxLength={80} aria-invalid={needsReceiver} onChange={(e) => setCredit({ ...credit, receiver: e.target.value })} />
                 </label>
                 {([
                     ["min", "ขั้นต่ำ (บาท)"], ["max", "สูงสุด (บาท)"], ["bank", "ค่าธรรมเนียมโอนธนาคาร (%)"],
@@ -167,9 +181,23 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                     <Input value={credit.presets} onChange={(e) => setCredit({ ...credit, presets: e.target.value })} />
                 </label>
             </fieldset>
-            <p className="text-xs text-muted-foreground">
-                คีย์ FeelFreePay ตั้งได้ที่หน้าชำระเงินและตรวจสลิป บัญชีธนาคารสำหรับเติมเครดิตใช้รายการบัญชีด้านล่าง
-            </p>
+            <section className="space-y-2 rounded-xl border border-border p-4 text-sm" aria-label="สถานะ QR เติมเครดิต">
+                <p className="font-medium">
+                    QR เติมเครดิตตามค่าที่บันทึกไว้ · {qrReady === undefined ? "ตรวจไม่ได้ โปรดตรวจระบบกระเป๋าเงินและ API" : qrReady ? "เปิดให้ลูกค้าเลือกได้" : "ยังไม่พร้อมใช้งาน"}
+                </p>
+                {qrIssues.length > 0 && (
+                    <ul className="list-disc space-y-1 pl-5 text-muted-foreground">
+                        {qrIssues.map((issue) => <li key={issue}>{issue}</li>)}
+                    </ul>
+                )}
+                {credit.mode === "feelfreepay" && canManagePayments && (
+                    <Link href="/admin/payments#feelfreepay-title" className="inline-block text-primary hover:underline">
+                        ตั้งค่าคีย์และดู URL รับผลของ FeelFreePay
+                    </Link>
+                )}
+                {credit.mode === "feelfreepay_sandbox" && <p>UAT ใช้ได้กับฐานข้อมูลจำลองที่ตั้งค่า Token, Query Key และ Query URL สำหรับทดสอบแล้วเท่านั้น</p>}
+                {credit.mode === "omise" && !qrReady && <p>ตรวจสอบการตั้งค่า Omise Secret Key ฝั่ง API</p>}
+            </section>
 
             <div className="flex flex-col gap-3">
                 <p className="text-sm font-medium">
@@ -179,7 +207,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                     const meta = BANKS[row.bank];
                     return (
                         <div key={i} className="flex flex-col gap-3 rounded-lg border border-border p-3">
-                            <div className="flex items-center gap-3">
+                            <div className="flex flex-wrap items-center gap-3">
                                 <button
                                     type="button"
                                     onClick={() => setPicker(picker === i ? null : i)}
@@ -346,7 +374,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
             </div>
 
             <div className="flex flex-col gap-2 border-t border-border pt-4">
-                <p className="text-sm font-medium">ลูกค้าจะเห็นแบบนี้</p>
+                <p className="text-sm font-medium">ตัวอย่างช่องทางชำระค่าสินค้า</p>
                 <ul className="flex flex-wrap gap-2 text-xs">
                     {methods.promptpay && <li className="rounded-full bg-muted px-3 py-1">PromptPay QR</li>}
                     {methods.truemoney && <li className="rounded-full bg-muted px-3 py-1">TrueMoney Wallet</li>}

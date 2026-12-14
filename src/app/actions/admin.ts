@@ -47,12 +47,15 @@ export async function readNethinatCredit() {
     return run(() => adminApi.nethinatBalance());
 }
 
-export async function saveFeelFreePay(values: Record<string, string>) {
+export async function saveFeelFreePay(form: FormData) {
     return run(async () => {
+        const token = form.get("token");
+        const queryKey = form.get("query_key");
         await adminApi.saveFeelFreePay({
-            token: values.token?.trim() || undefined,
-            query_key: values.query_key?.trim() || undefined,
+            token: typeof token === "string" ? token.trim() || undefined : undefined,
+            query_key: typeof queryKey === "string" ? queryKey.trim() || undefined : undefined,
         });
+        revalidatePath("/admin/settings/payment_info");
         return done("/admin/payments");
     });
 }

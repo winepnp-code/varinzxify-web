@@ -19,12 +19,12 @@ export default function WalletOnlineTopup({
     method,
     charge,
     embedded = false,
-    choosePath = "/account/wallet/topup",
+    onChoose,
 }: {
     method?: OnlineTopupMethod;
     charge?: string;
     embedded?: boolean;
-    choosePath?: string;
+    onChoose?: () => void;
 }) {
     const router = useRouter();
     const [amount, setAmount] = useState("");
@@ -139,12 +139,14 @@ export default function WalletOnlineTopup({
                                 ตรวจสถานะ
                             </Button>
                         )}
-                        <Link
-                            href={status === "approved" ? "/account/wallet" : choosePath}
-                            className={buttonVariants({ variant: "outline" })}
-                        >
-                            {status === "approved" ? "กลับกระเป๋าเงิน" : "เลือกรายการเติมเงินใหม่"}
-                        </Link>
+                        {onChoose && status !== "approved" ? (
+                            <Button variant="outline" onClick={onChoose}>เลือกรายการเติมเงินใหม่</Button>
+                        ) : (
+                            <Link href={status === "approved" ? "/account/wallet" : "/account/wallet/topup"}
+                                className={buttonVariants({ variant: "outline" })}>
+                                {status === "approved" ? "กลับกระเป๋าเงิน" : "เลือกรายการเติมเงินใหม่"}
+                            </Link>
+                        )}
                     </div>
                 </>
             ) : (

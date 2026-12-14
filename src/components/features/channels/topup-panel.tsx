@@ -6,6 +6,7 @@ import WalletOnlineTopup from "@/components/features/account/wallet-online-topup
 import WalletGiftTopup from "@/components/features/account/wallet-gift-topup";
 import WalletTopup from "@/components/features/account/wallet-topup";
 import { accountApi } from "@/lib/api/endpoints";
+import { getActor } from "@/lib/auth";
 import { visibleAccounts } from "@/lib/banks";
 import { getSettings } from "@/lib/data";
 import { formatTHB } from "@/lib/validators";
@@ -33,10 +34,11 @@ export async function TopupPanel({
 }) {
     const option = topupOptions.find(({ id }) => id === method);
     if (method !== undefined && !option) notFound();
-    const [settings, wallet, methods] = await Promise.all([
+    const [settings, wallet, methods, actor] = await Promise.all([
         getSettings(),
         accountApi.wallet(),
         accountApi.topupMethods(),
+        getActor(),
     ]);
     const pay = settings.payment_info;
     const accounts = methods.bank === true && pay ? visibleAccounts(pay)
@@ -44,7 +46,7 @@ export async function TopupPanel({
     const activeCharge = typeof charge === "string" && /^[0-9a-f-]{36}$/i.test(charge) ? charge : undefined;
     const available = availableTopupOptions(methods, accounts.length > 0);
 
-    if (option) {
+    if (option && option.id !== "promptpay") {
         return (
             <div className="space-y-5">
                 <header className="space-y-2">
@@ -75,7 +77,9 @@ export async function TopupPanel({
 
     return (
         <div className="space-y-5">
-            <CreditTopup key={activeCharge ?? "new"} enabled={{ bank: accounts.length > 0, promptpay: methods.promptpay, gift: methods.gift }}
+            {option && <Link href={basePath} className="text-sm text-primary hover:underline">กลับไปเลือกช่องทาง</Link>}
+            <CreditTopup key={activeCharge ?? "new"} enabled={{ bank: !option && accounts.length > 0, promptpay: methods.promptpay, gift: !option && methods.gift }}
+                canConfigure={actor?.permissions.has("settings.manage")}
                 rules={methods.rules} balance={wallet.balance_satang} accounts={accounts} slipNote={pay?.slip_note?.trim()}
                 initialCharge={activeCharge} basePath={basePath} />
             {wallet.gateway_topups.length > 0 && (

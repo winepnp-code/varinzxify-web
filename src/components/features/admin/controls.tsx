@@ -83,13 +83,19 @@ export interface FormField {
 /** ฟอร์มเล็กสำหรับงานหลังบ้าน (ตอบลูกค้า ส่งของเอง ปรับดาว ฯลฯ) */
 export function ActionForm({
     action,
+    formAction,
     fields,
     submit,
     done = "บันทึกแล้ว",
     reset = true,
     inline = false,
-}: {
+}: ({
     action: (values: Record<string, string>) => Promise<ActionResult<unknown>>;
+    formAction?: never;
+} | {
+    formAction: (form: FormData) => Promise<ActionResult<unknown>>;
+    action?: never;
+}) & {
     fields: FormField[];
     submit: string;
     done?: string;
@@ -159,7 +165,8 @@ export function ActionForm({
                 });
                 if (!accepted) return;
                 start(async () => {
-                    const r = await action(values);
+                    // ฟอร์มคีย์ลับส่ง FormData โดยตรง เพื่อไม่ส่งคีย์เป็นอาร์กิวเมนต์ข้อความในโหมดพัฒนา
+                    const r = formAction ? await formAction(fd) : await action(values);
                     if (!r.ok) return void toast.error(r.message);
                     const extra =
                         r.data && typeof r.data === "object"

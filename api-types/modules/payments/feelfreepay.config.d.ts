@@ -4,6 +4,7 @@ export declare const feelFreePaySettings: {
         enabled: boolean;
         has_token: boolean;
         has_query_key: boolean;
+        wallet_issues: string[];
         callback_url: string;
         verify_url: string;
     }>;
@@ -11,6 +12,7 @@ export declare const feelFreePaySettings: {
         enabled: boolean;
         has_token: boolean;
         has_query_key: boolean;
+        wallet_issues: string[];
         callback_url: string;
         verify_url: string;
     }>;

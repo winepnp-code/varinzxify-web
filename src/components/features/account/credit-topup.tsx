@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Gift, History, Landmark, QrCode, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -28,11 +28,12 @@ const channels = [
 type Method = (typeof channels)[number]["id"];
 const plum = "w-full bg-[#60245e] text-white hover:bg-[#4c1b4b]";
 
-export default function CreditTopup({ enabled, rules, balance, accounts, slipNote, initialCharge, basePath }: {
+export default function CreditTopup({ enabled, rules, balance, accounts, slipNote, initialCharge, basePath, canConfigure }: {
     enabled: Record<Method, boolean>; rules: CreditRules; balance: number; accounts: PaymentAccount[];
-    slipNote?: string; initialCharge?: string; basePath: string;
+    slipNote?: string; initialCharge?: string; basePath: string; canConfigure?: boolean;
 }) {
     const router = useRouter();
+    const queryClient = useQueryClient();
     const visible = channels.filter(({ id }) => enabled[id]);
     const [chosen, setChosen] = useState<Method>();
     const channel = visible.find(({ id }) => id === chosen) ?? visible[0];
@@ -46,15 +47,17 @@ export default function CreditTopup({ enabled, rules, balance, accounts, slipNot
     const [pending, start] = useTransition();
     const [problem, setProblem] = useState("");
     const request = useRef<{ amount: number; id: string } | null>(null);
+    const validAmount = satang >= rules.min_satang && satang <= rules.max_satang;
 
     useEffect(() => {
         const timer = window.setTimeout(() => setDebouncedAmount(satang), 250);
         return () => window.clearTimeout(timer);
     }, [satang]);
 
+    const needsQuote = Boolean(method && method !== "gift" && validAmount && satang === debouncedAmount);
     const quote = useQuery({
         queryKey: ["credit-quote", method, debouncedAmount],
-        enabled: Boolean(method && method !== "gift" && debouncedAmount >= rules.min_satang && debouncedAmount <= rules.max_satang),
+        enabled: needsQuote,
         queryFn: async () => {
             if (!method || method === "gift") throw new Error("กรุณาเลือกช่องทาง");
             const result = await quoteTopup(method, debouncedAmount);
@@ -63,22 +66,30 @@ export default function CreditTopup({ enabled, rules, balance, accounts, slipNot
         },
         retry: false,
     });
+    const currentQuote = needsQuote && !quote.isError && quote.data?.amount_satang === satang ? quote.data : undefined;
+    const issue = problem || (needsQuote && quote.error?.message);
 
     function open() {
         setProblem("");
         if (method === "gift") { setDialog("gift"); return; }
-        if (!quote.data || quote.data.amount_satang !== satang) return;
-        if (method === "bank") { setBankQuote(quote.data); setDialog("bank"); return; }
+        if (pending || !currentQuote) return;
+        if (method === "bank") { setBankQuote(currentQuote); setDialog("bank"); return; }
         if (method !== "promptpay") return;
-        const expected = quote.data;
         if (request.current?.amount !== satang) request.current = { amount: satang, id: crypto.randomUUID() };
         const request_id = request.current.id;
         start(async () => {
-            const result = await startOnlineTopup({ method, amount_satang: satang, request_id, expected_fee_satang: expected.fee_satang });
-            if (!result.ok) { setProblem(result.message); void quote.refetch(); return; }
-            request.current = null;
-            setChargeId(result.data.id);
-            router.refresh();
+            try {
+                const result = await startOnlineTopup({ method, amount_satang: satang, request_id, expected_fee_satang: currentQuote.fee_satang });
+                if (!result.ok) { setProblem(result.message); void quote.refetch(); return; }
+                // ใช้ QR ที่ API ส่งกลับทันที ไม่ต้องรอตรวจยอดกับผู้ให้บริการอีกรอบ
+                queryClient.setQueryData(["wallet-topup", result.data.id], result.data);
+                request.current = null;
+                setChargeId(result.data.id);
+                router.refresh();
+            } catch {
+                // เก็บ request_id เดิมไว้กรณีการเชื่อมต่อขาดหลังสร้างรายการ
+                setProblem("เชื่อมต่อไม่สำเร็จ กรุณาลองสร้าง QR อีกครั้งด้วยยอดเดิม");
+            }
         });
     }
 
@@ -103,7 +114,9 @@ export default function CreditTopup({ enabled, rules, balance, accounts, slipNot
                 <label className="grid gap-1.5 text-sm">หรือกรอกยอดเอง (บาท)
                     <Input type="number" step="0.01" inputMode="decimal" min={rules.min_satang / 100} max={rules.max_satang / 100} value={amount} onChange={(e) => { setAmount(e.target.value); setProblem(""); }} />
                 </label>
-                <p className="text-xs text-muted-foreground">{formatTHB(rules.min_satang)} – {formatTHB(rules.max_satang)} ต่อรายการ</p>
+                <p className={cn("text-xs", validAmount ? "text-muted-foreground" : "text-destructive")}>
+                    กรอกยอด {formatTHB(rules.min_satang)} – {formatTHB(rules.max_satang)} ต่อรายการ ทศนิยมไม่เกิน 2 ตำแหน่ง
+                </p>
             </fieldset>}
             {visible.length > 0 ? <fieldset className="space-y-2" disabled={pending}>
                 <legend className="mb-2 font-display text-lg">เลือกช่องทางการชำระเงิน</legend>
@@ -112,11 +125,23 @@ export default function CreditTopup({ enabled, rules, balance, accounts, slipNot
                     <span className="min-w-0 flex-1"><span className="block font-medium">{label}</span><span className="text-xs text-muted-foreground">{description}</span></span>
                     <input type="radio" name="credit-method" value={id} checked={method === id} onChange={() => { setChosen(id); setProblem(""); }} className="size-4 accent-primary" />
                 </label>)}
-            </fieldset> : <p className="text-sm text-muted-foreground">ยังไม่มีช่องทางเติมเงินที่เปิดใช้งาน</p>}
-            {method !== "gift" && quote.data?.amount_satang === satang && <CreditSummary quote={quote.data} />}
+            </fieldset> : (
+                <div className="space-y-3 rounded-xl border border-border p-4 text-sm">
+                    <p className="font-medium">ยังไม่สามารถสร้าง QR เติมเงินได้ในขณะนี้</p>
+                    <p className="text-muted-foreground">หากชำระเงินแล้ว ให้ตรวจสอบรายการเดิมในประวัติการเติมเงินก่อนทำรายการใหม่</p>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <Button variant="outline" loading={pending} onClick={() => start(() => router.refresh())}>ตรวจสอบช่องทางอีกครั้ง</Button>
+                        {canConfigure && <Link href="/admin/settings/payment_info" className="text-primary hover:underline">ตรวจการตั้งค่า QR เติมเครดิต</Link>}
+                    </div>
+                </div>
+            )}
+            {issue && <p role="alert" className="text-sm text-destructive">{issue}</p>}
+            {needsQuote && quote.isError && (
+                <Button variant="outline" loading={quote.isFetching} onClick={() => void quote.refetch()}>ขอสรุปยอดอีกครั้ง</Button>
+            )}
+            {currentQuote && <CreditSummary quote={currentQuote} />}
             {method === "gift" && <p className="rounded-xl bg-primary/8 p-3 text-sm">โหมดทดสอบ · ค่าธรรมเนียม {rules.gift_fee_bps / 100}% คำนวณเมื่ออ่านยอดในซอง</p>}
-            {(problem || (method !== "gift" && quote.error?.message)) && <p role="alert" className="text-sm text-destructive">{problem || quote.error?.message}</p>}
-            {channel && <Button onClick={open} loading={pending} disabled={method !== "gift" && quote.data?.amount_satang !== satang} className={plum}>{channel.action}</Button>}
+            {channel && <Button onClick={open} loading={pending || quote.isFetching} disabled={method !== "gift" && !currentQuote} className={plum}>{channel.action}</Button>}
 
             <Modal open={dialog === "bank"} onOpenChange={(open) => { if (!open) setDialog(undefined); }} title="โอนธนาคารและแนบสลิป" className="bg-card!">
                 {bankQuote && <WalletTopup accounts={accounts} slipNote={slipNote} quote={bankQuote} />}
@@ -125,7 +150,7 @@ export default function CreditTopup({ enabled, rules, balance, accounts, slipNot
                 <WalletGiftTopup feeBps={rules.gift_fee_bps} />
             </Modal>
             <Modal open={Boolean(chargeId)} onOpenChange={(open) => { if (!open) closeCharge(); }} title="สถานะรายการเติมเครดิต" className="bg-card!">
-                {chargeId && <WalletOnlineTopup key={chargeId} charge={chargeId} embedded choosePath={basePath} />}
+                {chargeId && <WalletOnlineTopup key={chargeId} charge={chargeId} embedded onChoose={closeCharge} />}
             </Modal>
         </section>
     );

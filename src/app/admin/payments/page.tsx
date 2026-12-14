@@ -30,11 +30,11 @@ export default async function AdminPayments({ searchParams }: { searchParams: SP
                     <div className="flex flex-wrap items-center gap-2">
                         <h2 id="feelfreepay-title" className="text-lg">FeelFreePay · พร้อมเพย์ QR</h2>
                         <Badge tone={gateway.enabled ? "mint" : "neutral"}>
-                            {gateway.enabled ? "เปิดรับเงิน" : "ปิดรับเงิน"}
+                            {gateway.enabled ? "เปิดรับค่าสินค้า" : "ปิดรับค่าสินค้า"}
                         </Badge>
                     </div>
                     <p className="text-sm text-muted-foreground">
-                        เมื่อปิด ออเดอร์ใหม่จะหยุดออก QR ผ่าน FeelFreePay และ QR เดิมยังใช้ได้จนหมดเวลา
+                        สวิตช์นี้ใช้กับคำสั่งซื้อสินค้าเท่านั้น การเติมเครดิตใช้คีย์ชุดเดียวกันและเปิดแยกในข้อมูลรับชำระเงิน
                     </p>
                     <div>
                         <ActionButton
@@ -46,7 +46,7 @@ export default async function AdminPayments({ searchParams }: { searchParams: SP
                         />
                     </div>
                     <Link href="/admin/settings/payment_info" className="w-fit text-sm text-primary hover:underline">
-                        ตั้งค่าช่องทางพร้อมเพย์ที่แสดงหน้าร้าน
+                        ตั้งค่าและตรวจความพร้อม QR เติมเครดิต
                     </Link>
                     <dl className="grid gap-1 text-sm">
                         <dt className="font-medium">QR Verify URL</dt>
@@ -56,15 +56,16 @@ export default async function AdminPayments({ searchParams }: { searchParams: SP
                     </dl>
                 </div>
                 <ActionForm
-                    action={saveFeelFreePay}
+                    formAction={saveFeelFreePay}
                     submit="บันทึกคีย์ FeelFreePay"
                     fields={[
                         {
-                            name: "token", label: "Merchant Token", type: "password",
+                            name: "token", label: "Customer Key (Token) / Merchant Token", type: "password",
                             placeholder: gateway.has_token ? "บันทึกแล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "Token จากหน้า Profile ของ FeelFreePay",
                         },
                         {
                             name: "query_key", label: "Secret Key สำหรับ Query", type: "password",
+                            hint: "ใช้ Secret Key สำหรับตรวจผลธุรกรรม เว้นว่างหากต้องการเก็บค่าเดิม",
                             placeholder: gateway.has_query_key ? "บันทึกแล้ว · เว้นว่างเพื่อใช้ค่าเดิม" : "Secret Key จาก FeelFreePay",
                         },
                     ]}
