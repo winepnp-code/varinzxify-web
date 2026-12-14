@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import type { SecretaryReply } from "@/lib/secretary";
 
 import SecretaryMascot from "./mascot";
-import { PersonalMascot, useSecretaryAvatar } from "./personal-mascot";
+import { PersonalMascot, secretaryAvatarSrc, useSecretaryAvatar } from "./personal-mascot";
 import SalesSummary from "./sales-summary";
 
 const shortcuts = [
@@ -134,11 +134,11 @@ export default function SecretaryChat({
                             >
                                 {avatarOwnerId ? (
                                     <Image
-                                        src={`/secretary-avatars/${avatar.id}.webp`}
+                                        src={secretaryAvatarSrc(avatar)}
                                         alt=""
                                         width={40}
                                         height={40}
-                                        unoptimized
+                                        unoptimized={!("src" in avatar)}
                                         className="size-full object-contain"
                                     />
                                 ) : (

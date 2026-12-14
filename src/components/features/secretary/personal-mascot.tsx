@@ -16,6 +16,10 @@ const avatars = [
 
 type Avatar = (typeof avatars)[number];
 
+// ใช้ชื่อไฟล์เดียวกันทั้งหัวแชตและรูปข้างคำตอบ รวมอวาตาร์ที่กำหนดไฟล์เอง
+export const secretaryAvatarSrc = (avatar: Avatar) =>
+    "src" in avatar ? avatar.src : `/secretary-avatars/${avatar.id}.webp`;
+
 export function useSecretaryAvatar(ownerId?: string) {
     const storageKey = ownerId ? `vzx-secretary-avatar:${ownerId}` : undefined;
     const [avatar, setAvatar] = useState<Avatar>(avatars[0]);
@@ -55,7 +59,6 @@ export function PersonalMascot({
     mood: "idle" | "thinking" | "happy";
 }) {
     const selectId = useId();
-    const src = "src" in avatar ? avatar.src : `/secretary-avatars/${avatar.id}.webp`;
 
     return (
         <div className="flex max-w-full flex-col gap-2">
@@ -64,7 +67,7 @@ export function PersonalMascot({
                 <div className={styles.bounce}>
                     <Image
                         key={avatar.id}
-                        src={src}
+                        src={secretaryAvatarSrc(avatar)}
                         alt={avatar.name}
                         width={128}
                         height={128}
