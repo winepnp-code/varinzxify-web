@@ -299,7 +299,7 @@ export async function StarRewardsSection() {
                         ทุก {formatTHB(settings.star_rules.satang_per_star)} รับ 1 ดาว สะสมครบแลกคูปอง ส่วนลด หรือแพ็กเกจฟรี
                         ดาวมีอายุ {settings.star_rules.expire_days} วัน
                     </p>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                         <Link href="/rewards" className={buttonVariants()}>
                             ดูบัตรสะสมดาว
                         </Link>

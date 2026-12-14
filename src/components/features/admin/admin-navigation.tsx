@@ -9,6 +9,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { cn } from "@/lib/utils";
 
 import { matchHref, type ResolvedGroup, type ResolvedItem } from "./admin-menu";
+import AdminPageGuide from "./admin-page-guide";
 
 /** เมนูหลังบ้าน (ข้อมูลจาก admin-menu.ts resolveMenu ← app/admin/layout.tsx) */
 export type AdminNavItem = ResolvedItem;
@@ -153,26 +154,29 @@ export function AdminNavigation({
 
     return (
         <nav aria-label="เมนูหลังบ้าน" className="flex h-full flex-col text-sm">
-            <Link
-                href="/admin"
-                aria-label={`หน้าหลักหลังบ้าน ${brand.name}`}
-                className="flex items-center gap-3 px-5 pb-4 pt-6"
-            >
-                {brand.logo ? (
-                    // eslint-disable-next-line @next/next/no-img-element -- โลโก้ร้านจาก storage (ย่อไว้แล้วตอนอัปโหลด)
-                    <img src={brand.logo} alt="" className="size-10 rounded-xl object-contain" />
-                ) : (
-                    <span className="grid size-10 place-items-center rounded-xl bg-primary font-display text-lg font-semibold text-primary-foreground">
-                        {brand.name.slice(0, 1).toUpperCase()}
+            <div className="flex items-center gap-1 px-5 pb-4 pt-6">
+                <Link
+                    href="/admin"
+                    aria-label={`หน้าหลักหลังบ้าน ${brand.name}`}
+                    className="flex min-w-0 flex-1 items-center gap-3"
+                >
+                    {brand.logo ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- โลโก้ร้านจาก storage (ย่อไว้แล้วตอนอัปโหลด)
+                        <img src={brand.logo} alt="" className="size-10 shrink-0 rounded-xl object-contain" />
+                    ) : (
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary font-display text-lg font-semibold text-primary-foreground">
+                            {brand.name.slice(0, 1).toUpperCase()}
+                        </span>
+                    )}
+                    <span className="min-w-0">
+                        <span className="block truncate font-display text-lg font-semibold leading-tight">
+                            {brand.name}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">หลังบ้าน</span>
                     </span>
-                )}
-                <span className="min-w-0">
-                    <span className="block truncate font-display text-lg font-semibold leading-tight">
-                        {brand.name}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">หลังบ้าน</span>
-                </span>
-            </Link>
+                </Link>
+                <AdminPageGuide side="right" />
+            </div>
 
             <div className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
                 {groups.map((group) => {

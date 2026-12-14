@@ -125,6 +125,7 @@ export declare const variantSetupInput: z.ZodObject<{
         none: "none";
     }>>;
     claim_days: z.ZodDefault<z.ZodNullable<z.ZodNumber>>;
+    claim_replacement_limit: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     reseller_price_satang: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     reseller_quota: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     reseller_quota_period: z.ZodOptional<z.ZodEnum<{

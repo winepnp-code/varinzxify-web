@@ -1,9 +1,118 @@
 import { type Actor } from '../../common/guards/actor.guard';
 import type { SiteSection } from '../../database';
-import type { StoreSettings } from './types/settings.type';
 export declare const settingsService: {
     /** ค่าตั้งค่าหน้าร้าน (เฉพาะที่เป็นสาธารณะ) */
-    getPublic: () => Promise<StoreSettings>;
+    getPublic: () => Promise<{
+        home_design?: import("../../shared/validators/home-design").HomeDesign;
+        auth_providers?: {
+            google: boolean;
+            discord: boolean;
+            facebook: boolean;
+        };
+        store: {
+            name: string;
+            tagline: string;
+            logo_path: string | null;
+            favicon_path: string | null;
+        };
+        theme: {
+            preset?: string;
+            primary: string;
+            accent?: string;
+            background: string;
+            mode: 'light' | 'dark';
+            radius?: number;
+            heading_font?: import("../../shared/validators/theme-fonts").ThemeFont;
+            body_font?: import("../../shared/validators/theme-fonts").ThemeFont;
+        };
+        contact: {
+            hours: string | null;
+            channels?: import(".").ContactChannel[];
+            floating?: boolean;
+            line_oa?: string | null;
+            line_url?: string | null;
+            email?: string | null;
+            facebook?: string | null;
+            instagram?: string | null;
+            tiktok?: string | null;
+        };
+        effects?: import(".").EffectsSettings;
+        ui?: import(".").UiSettings;
+        stock_push?: import(".").StockPushSettings;
+        music?: import(".").MusicSettings;
+        channels?: import(".").ChannelSettings;
+        payment_info: {
+            bank_name: string;
+            account_name: string;
+            account_no: string;
+            promptpay_id?: string;
+            promptpay: boolean;
+            truemoney: boolean;
+            bank_transfer: boolean;
+            wallet_gift?: boolean;
+            wallet_credit?: import("../wallet/credit-rules").CreditRules;
+            accounts?: import(".").PaymentAccount[];
+            slip_note?: string;
+            slip_note_order_no?: boolean;
+        };
+        star_rules: {
+            satang_per_star: number;
+            expire_days: number;
+            review_stars: number;
+            referral_stars: number;
+            card_slots: number;
+        };
+        features: {
+            reviews: boolean;
+            rewards: boolean;
+            membership: boolean;
+            referrals: boolean;
+            coupons: boolean;
+            flash_sale: boolean;
+            wallet?: boolean;
+            promotions?: boolean;
+            support?: boolean;
+            faq?: boolean;
+            order_lookup?: boolean;
+            favorites?: boolean;
+        };
+        maintenance?: {
+            enabled: boolean;
+            message: string;
+            orders_paused: boolean;
+            orders_message: string;
+        };
+        product_display: {
+            page_size: number;
+            home_shelves?: 'separate' | 'bestsellers' | 'featured' | 'combined';
+            show_stock: boolean;
+            show_sold: boolean;
+            default_sort: string;
+        };
+        legal: {
+            terms_md: string;
+            privacy_md: string;
+        };
+        home_text: {
+            hero_title: string;
+            hero_subtitle: string;
+            hero_style?: import(".").HeroStyle;
+            hero_autoplay?: boolean;
+            hero_interval?: number;
+            hero_caption?: boolean;
+        };
+        mail_codes?: {
+            enabled: boolean;
+            public_access: boolean;
+            window_minutes: number;
+            email_domains: string;
+        } & Record<string, boolean | number | string>;
+        premium?: {
+            direct_promptpay: boolean;
+            direct_card: boolean;
+        };
+        discord_gift_available: boolean;
+    }>;
     /** ไทม์ไลน์ร้าน: ซื้อ (ชื่อปิดบางส่วน) สินค้าใหม่ ปรับราคา เติมสต๊อก — แคชสั้น ใกล้เคียงเรียลไทม์ */
     activity: (limit?: number) => Promise<{
         id: string;
@@ -28,6 +137,35 @@ export declare const settingsService: {
     /** อ่านค่าตั้งค่าหนึ่งคีย์ (รวมคีย์ที่ไม่สาธารณะ) — หลังบ้านเท่านั้น */
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
+        enabled: boolean;
+        chat_id: string;
+        on_order_paid: boolean;
+        on_low_stock: boolean;
+        on_claim: boolean;
+        on_delivery_failed: boolean;
+        on_paid_no_stock: boolean;
+        on_report: boolean;
+        on_tax_request: boolean;
+        on_topup: boolean;
+        on_system: boolean;
+        on_storage: boolean;
+        on_game_review: boolean;
+        on_wepay_balance: boolean;
+        on_nethinat_balance: boolean;
+        nethinat_low_balance_baht: number;
+        on_line_order_paid: boolean;
+        on_line_order_failed: boolean;
+    } | {
+        template: "original";
+    } | {
+        template: "berry" | "lavender" | "mint" | "pastel-sidebar" | "rose";
+        primary?: string | undefined;
+        accent?: string | undefined;
+        background?: string | undefined;
+        font?: "kanit" | "prompt" | "store" | undefined;
+        card?: "compact" | "cover" | "standard" | undefined;
+        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
+    } | {
         enabled: boolean;
         allow_customer: boolean;
         manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
@@ -121,13 +259,14 @@ export declare const settingsService: {
         badge: string;
         max_items: number;
     } | {
-        home: "cards" | "fonts" | "games" | "mobile" | "shop" | "topup";
+        home: "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup";
         shop: boolean;
         topup: boolean;
         games: boolean;
         fonts: boolean;
         mobile: boolean;
         cards: boolean;
+        'line-stickers': boolean;
     } | {
         name: string;
         tagline: string;
@@ -140,6 +279,8 @@ export declare const settingsService: {
         background: string;
         mode: "dark" | "light";
         radius: number;
+        heading_font: "anuphan" | "bai-jamjuree" | "ibm-plex-sans-thai" | "kanit" | "noto-sans-thai" | "prompt" | "sarabun";
+        body_font: "anuphan" | "bai-jamjuree" | "ibm-plex-sans-thai" | "kanit" | "noto-sans-thai" | "prompt" | "sarabun";
     } | {
         hours: string | null;
         channels: {
@@ -210,6 +351,7 @@ export declare const settingsService: {
         orders_message: string;
     } | {
         page_size: number;
+        home_shelves: "bestsellers" | "combined" | "featured" | "separate";
         show_stock: boolean;
         show_sold: boolean;
         default_sort: "newest" | "popular" | "price_asc" | "price_desc" | "rating";
@@ -262,21 +404,6 @@ export declare const settingsService: {
         report_enabled: boolean;
         report_emails: string;
         report_frequency: "daily" | "weekly";
-    } | {
-        enabled: boolean;
-        chat_id: string;
-        on_order_paid: boolean;
-        on_low_stock: boolean;
-        on_claim: boolean;
-        on_delivery_failed: boolean;
-        on_paid_no_stock: boolean;
-        on_report: boolean;
-        on_tax_request: boolean;
-        on_topup: boolean;
-        on_system: boolean;
-        on_storage: boolean;
-        on_game_review: boolean;
-        on_wepay_balance: boolean;
     } | {
         enabled: boolean;
         slip_days: number;

@@ -70,16 +70,14 @@ export default function SecretaryChat({
 
     return (
         <section aria-labelledby={id} className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
-            <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-pastel-pink p-4">
+            <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-pastel-pink p-4 text-foreground">
                 {avatarOwnerId ? (
                     <PersonalMascot avatar={avatar} onChoose={chooseAvatar} mood={mood} />
                 ) : (
                     <SecretaryMascot mood={mood} />
                 )}
                 <div
-                    className={
-                        avatarOwnerId ? "min-w-0 flex-[1_1_10rem] text-[#552a43]" : "min-w-0 flex-1 text-[#552a43]"
-                    }
+                    className={avatarOwnerId ? "min-w-0 flex-[1_1_10rem]" : "min-w-0 flex-1"}
                 >
                     <h2 id={id} className="break-words font-display text-2xl">
                         คุยกับ{name}

@@ -17,6 +17,13 @@
     "e2e:flow": "playwright test -c playwright.flow.config.ts"
   },
   "dependencies": {
+    "@fontsource-variable/anuphan": "5.3.1",
+    "@fontsource-variable/noto-sans-thai": "5.3.1",
+    "@fontsource/bai-jamjuree": "5.3.1",
+    "@fontsource/ibm-plex-sans-thai": "5.3.1",
+    "@fontsource/kanit": "5.3.1",
+    "@fontsource/prompt": "5.3.1",
+    "@fontsource/sarabun": "5.3.1",
     "@hookform/resolvers": "7.0.12",
     "@phosphor-icons/react": "2.1.10",
     "@supabase/ssr": "0.12.7",
@@ -29,6 +36,7 @@
     "canvas-confetti": "1.9.4",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
+    "jsqr": "1.4.0",
     "lucide-react": "1.88.0",
     "motion": "15.0.1",
     "next": "16.5.1",

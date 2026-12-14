@@ -33,7 +33,7 @@ export default async function AdminHelp() {
 
     return (
         <div className="max-w-5xl">
-            <AdminHeader title="คู่มือการใช้งาน" subtitle="วิธีใช้แต่ละหน้าและหมายเหตุสำคัญ · ทุกหน้ายังมีกล่อง «วิธีใช้หน้านี้» ด้านบนด้วย" />
+            <AdminHeader title="คู่มือการใช้งาน" subtitle="ค้นหาวิธีใช้แต่ละหน้า หรือกดไอคอนหนังสือข้างชื่อร้านในเมนูหลังบ้าน" />
             <section className="mb-6 rounded-2xl border border-border bg-card p-4 text-sm shadow-sm">
                 <h2 className="mb-2 font-medium">เริ่มต้นร้านใหม่ 5 ขั้น</h2>
                 <ol className="list-decimal space-y-1 ps-5 text-muted-foreground">

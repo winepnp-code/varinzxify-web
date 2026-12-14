@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import FestiveEffects, { EffectsButton } from "@/components/effects/festive-effects";
 import LiveTicker from "@/components/features/home/live-ticker";
+import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
 import { imageUrl } from "@/components/features/products/product-card";
 import AnnouncementPopup from "@/components/layout/announcement-popup";
 import FloatingContact from "@/components/layout/floating-contact";
@@ -10,15 +11,18 @@ import { MaintenanceScreen, OrdersPausedBar } from "@/components/layout/maintena
 import MobileBottomNav from "@/components/layout/mobile-bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { StoreSearch } from "@/components/layout/store-search";
 import MusicDock from "@/components/music/music-dock";
 import BackButton from "@/components/ui/back-button";
+import { getAccountProfile } from "@/lib/account-profile";
 import { accountApi, shopApi } from "@/lib/api/endpoints";
 import { canAccessBackOffice, getActor } from "@/lib/auth";
 import { hasCart } from "@/lib/cart-owner";
-import { homeChannel } from "@/lib/channels";
+import { homeChannel, storeShortcuts } from "@/lib/channels";
 import { contactChannels } from "@/lib/contact";
 import { demoMode, getActivity, getContent, getSections, getSettings } from "@/lib/data";
-import { isOn } from "@/lib/features";
+import { hiddenAccountSections, isOn } from "@/lib/features";
+import { avatarUrl } from "@/lib/storage-url";
 
 /** Header / Contact & Footer / Mobile Nav เปิด-ปิดได้จากหลังบ้าน (site_sections) */
 export default async function ShopLayout({ children }: { children: ReactNode }) {
@@ -53,13 +57,26 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
         }),
     };
 
-    const balance =
+    const [balance, profile] = await Promise.all([
         demoMode || !actor || !isOn(settings.features, "wallet")
             ? null
-            : await accountApi.wallet().then(
+            : accountApi.wallet().then(
                   (w) => w.balance_satang,
                   () => null,
-              );
+              ),
+        actor ? getAccountProfile().catch(() => null) : null,
+    ]);
+    const account: AccountMenuData | null = actor
+        ? {
+              name: profile?.display_name || profile?.username || "บัญชีของฉัน",
+              avatar: avatarUrl(profile?.avatar_path),
+              hidden: hiddenAccountSections(settings.features),
+              balance,
+              showBackOffice: canAccessBackOffice(actor),
+          }
+        : null;
+    const shortcuts = storeShortcuts(settings);
+    const bottomNav = on("mobile_nav");
 
     // กล่องเพลงประจำร้าน (ตั้งที่ /admin/settings/music) → components/music/music-dock.tsx (ปุ่มขึ้นหลังหน้าโหลดเสร็จ · แหล่ง file/melody = ปุ่มเครื่องดนตรี)
     const music = settings.music;
@@ -98,29 +115,44 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             >
                 ข้ามไปยังเนื้อหาหลัก
             </a>
-            {on("header") && (
-                <SiteHeader
-                    cart={cartDrawer}
-                    balance={balance}
-                    bottomNav={on("mobile_nav")}
-                    showBackOffice={isStaff}
-                    isAuthenticated={Boolean(actor)}
-                />
+            {on("header") ? (
+                <SiteHeader cart={cartDrawer} account={account} bottomNav={bottomNav} />
+            ) : (
+                <div className="container-page flex items-center justify-end gap-1">
+                    <StoreSearch shortcuts={shortcuts} />
+                    <div className={bottomNav ? "hidden lg:block" : undefined}>
+                        <AccountMenu account={account} variant="label" />
+                    </div>
+                </div>
             )}
             {maintenance?.orders_paused && !maintenance.enabled && (
                 <OrdersPausedBar message={maintenance.orders_message} />
             )}
             {on("live_ticker") && <LiveTicker initial={await getActivity(20)} />}
-            <main id="main">
+            <main
+                id="main"
+                className={
+                    bottomNav && !on("contact_footer")
+                        ? "pb-[calc(max(.75rem,env(safe-area-inset-bottom))+4rem)] lg:pb-0"
+                        : undefined
+                }
+            >
                 <BackButton wrap="container-page pt-4" />
                 {children}
             </main>
             {on("contact_footer") && <SiteFooter />}
-            {on("mobile_nav") && <MobileBottomNav cart={cartDrawer} rewards={isOn(settings.features, "rewards")} />}
+            {bottomNav && (
+                <MobileBottomNav
+                    cart={cartDrawer}
+                    account={account}
+                    shortcuts={shortcuts}
+                    rewards={isOn(settings.features, "rewards")}
+                />
+            )}
             {/* ปุ่มลอยทั้งหมดอยู่ใน FloatingDock (components/layout/floating-dock.tsx): เรียงแนวตั้งไม่ทับกัน
                 แอดมินเลือกอุปกรณ์ที่แสดง + ให้ลูกค้ากดซ่อนได้ ที่ /admin/settings/ui */}
             <FloatingDock
-                bottomNav={on("mobile_nav")}
+                bottomNav={bottomNav}
                 left={[
                     settings.effects?.allow_customer && (
                         <EffectsButton key="effects" config={settings.effects} homePath={homePath} />

@@ -41,7 +41,7 @@ export default async function GamesPage({
                     </p>
                 )}
             </header>
-            <GameGrid games={games.items} />
+            <GameGrid games={games.items} focusSearch={sp.focus === "search"} />
         </div>
     );
 }

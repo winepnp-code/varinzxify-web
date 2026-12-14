@@ -1,6 +1,6 @@
 /**
  * คู่มือการใช้งานของแต่ละหน้าหลังบ้าน (ข้อมูลที่เดียว)
- * ใช้ที่: admin-page-guide.tsx (กล่อง "วิธีใช้หน้านี้" บนทุกหน้า ← app/admin/layout.tsx)
+ * ใช้ที่: admin-page-guide.tsx (ไอคอน "วิธีใช้หน้านี้" ในเมนูหลังบ้าน)
  *        app/admin/help/page.tsx (หน้ารวมคู่มือ /admin/help)
  * เพิ่มหน้าใหม่: ใส่ path (ไม่มี ?query) → { steps, notes } · ฉบับไฟล์อยู่ที่ varinzxify-client/docs/USER_GUIDE.md
  */
@@ -76,6 +76,13 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
             "ตั้งสถานะ «เปิดขาย» แล้วเปิดหน้าสินค้าดูว่าแสดงถูกต้อง",
         ],
         notes: ["รูปจะถูกย่อและแปลงเป็น WebP ให้อัตโนมัติ", "เปลี่ยนราคาแล้ว ออเดอร์เก่าไม่เปลี่ยนตาม"],
+    },
+    "/admin/products/new": {
+        steps: [
+            "กรอกชื่อสินค้า เลือกหมวดหมู่ และใส่รายละเอียด",
+            "เพิ่มแพ็กเกจพร้อมราคา ระยะเวลา และวิธีส่งมอบ",
+            "บันทึกสินค้า แล้วจึงอัปโหลดรูปจากหน้าแก้ไข",
+        ],
     },
     "/admin/inventory": {
         steps: ["เลือกแพ็กเกจ", "นำเข้าสต๊อก (วางทีละบรรทัดหรือนำเข้าไฟล์)", "ดูจำนวนคงเหลือและรายการใกล้หมด"],
@@ -154,7 +161,7 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
         steps: [
             "ดูแถบสีด้านบน: เขียว = ปกติ · เหลือง = ควรตรวจ · แดง = มีปัญหา",
             "รายการ «ความพร้อมก่อนเปิดขาย» ควรเป็นสีเขียวทั้งหมดก่อนเปิดร้านจริง",
-            "เปิดแจ้งเตือน «ระบบมีปัญหา» ที่ ตั้งค่า → Telegram เพื่อรู้ทันที",
+            "อ่านการแจ้งเตือนระบบในหน้าบัญชีของ superadmin หรือ admin",
             "สมัครตัวเช็ก uptime ภายนอก (ฟรี) ใส่ลิงก์ตรวจระบบในหน้านี้",
         ],
         notes: [
@@ -224,15 +231,17 @@ export const PAGE_GUIDES: Record<string, PageGuide> = {
     },
 };
 
-/** หาคู่มือของหน้า: ตรงตัวก่อน แล้วค่อยใช้ของหน้าแม่ (เช่น /admin/orders/123 → /admin/orders) */
+/** หาคู่มือตรงหน้า แล้วจึงใช้หน้าแม่ในหมวดเดียวกัน เช่น /admin/orders/123 → /admin/orders */
 export function pageGuide(path: string | null): PageGuide | undefined {
     if (!path) return undefined;
-    const parts = path.split("?")[0]!.split("/");
-    for (let n = parts.length; n >= 2; n--) {
+    const pathname = path.split("?")[0]!.replace(/\/$/, "");
+    if (pathname === "/admin") return PAGE_GUIDES[pathname];
+    const parts = pathname.split("/");
+    for (let n = parts.length; n >= 3; n--) {
         const guide = PAGE_GUIDES[parts.slice(0, n).join("/")];
         if (guide) return guide;
     }
-    return undefined;
+    if (pathname.startsWith("/admin/r/")) return RESOURCE_GUIDE;
 }
 
 /** คู่มือหน้าเพิ่ม/แก้รายการทั่วไป (/admin/r/<ชนิด>) ที่ยังไม่มีคู่มือเฉพาะ */

@@ -1,10 +1,10 @@
 /*
  * varinzxify design tokens — Korean minimal · soft pastel · clean & luxury
- * ฟอนต์: Prompt (เนื้อหา/UI) + Kanit (หัวข้อ) เท่านั้น ทั้งหน้าร้านและหลังบ้าน
- * --font-prompt / --font-kanit มาจาก next/font ใน src/app/layout.tsx
+ * ฟอนต์เริ่มต้น: Prompt สำหรับเนื้อหา และ Kanit สำหรับหัวข้อ (fonts.css)
  */
 @import "tailwindcss";
 @import "tw-animate-css";
+@import "./fonts.css";
 /* ตัวโหลดและ Skeleton (สีตามธีม) */
 @import "../components/ui/loaders/loaders.css";
 @import "../components/ui/science-loaders.css";
@@ -80,8 +80,8 @@
 }
 
 @theme inline {
-    --font-sans: var(--font-prompt), ui-sans-serif, system-ui, sans-serif;
-    --font-display: var(--font-kanit), var(--font-prompt), ui-sans-serif, sans-serif;
+    --font-sans: var(--theme-body-font, "Prompt"), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--theme-heading-font, "Kanit"), var(--theme-body-font, "Prompt"), ui-sans-serif, system-ui, sans-serif;
 
     --color-background: var(--background);
     --color-foreground: var(--foreground);

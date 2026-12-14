@@ -29,6 +29,8 @@ interface Unit {
     /** ชิ้นที่ทีมงานส่งแทนชิ้นที่แจ้งเคลม */
     replacement?: boolean;
     account_expires_at: string | null;
+    claim_limit_reached?: boolean;
+    invite_accept_by?: string | null;
     /** ต่ออายุจอนี้: ok = ต่อได้ · set_ends = บัญชีหมดก่อนวันใหม่ → ซื้อซ้ำแทน · null = แพ็กเกจไม่เปิดต่ออายุ */
     renew?: { status: "ok" | "set_ends"; until: string; price_satang: number } | null;
     fields: Field[];
@@ -95,7 +97,7 @@ const shown = (f: Field) =>
 function datesOf(u: Unit) {
     const account = u.fields.find((f) => f.kind === "expires_at")?.value || null;
     const link = u.fields.find((f) => f.kind === "link_expires_at")?.value || null;
-    return { access: u.account_expires_at ?? account, link };
+    return { access: u.account_expires_at ?? account, link: u.invite_accept_by ?? link };
 }
 
 const slotText = (s: number | null) => (s ? `จอ ${s}` : "ไม่มีหมายเลขจอ");
@@ -109,7 +111,7 @@ function unitText(item: Item, u: Unit, full: boolean) {
     for (const f of u.fields) if (f.value && !isDateKind(f.kind)) lines.push(`${f.label}: ${shown(f)}`);
     const d = datesOf(u);
     if (d.access) lines.push(`ใช้ได้ถึง: ${thaiTime(d.access)}`);
-    if (d.link) lines.push(`ลิงก์หมดอายุ: ${thaiTime(d.link)}`);
+    if (d.link) lines.push(`${u.invite_accept_by ? "รับคำเชิญภายใน" : "ลิงก์หมดอายุ"}: ${thaiTime(d.link)}`);
     if (full && item.claim_until) lines.push(`แจ้งเคลมได้ถึง: ${thaiTime(item.claim_until)}`);
     return lines.join("\n");
 }
@@ -348,7 +350,7 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
                                             `คัดลอกรายการชิ้นที่ ${u.no} แล้ว`,
                                         )
                                     }
-                                    onClaim={it.can_claim ? () => setClaiming(u) : undefined}
+                                    onClaim={it.can_claim && !u.claim_limit_reached ? () => setClaiming(u) : undefined}
                                     onRenew={u.renew?.status === "ok" ? () => void renew(it, u) : undefined}
                                     buyAgainHref={u.renew?.status === "set_ends" ? (it.buy_again_href ?? null) : null}
                                 />
@@ -465,7 +467,7 @@ function UnitCard({
                         <div key={f.key + f.label} className="flex items-center justify-between gap-2 py-2 text-sm">
                             <div className="min-w-0">
                                 <dt className="text-xs text-muted-foreground">{f.label}</dt>
-                                <dd className="select-all break-all whitespace-pre-wrap font-medium">{shown(f)}</dd>
+                                <dd className="select-all break-words whitespace-pre-wrap font-medium [overflow-wrap:anywhere]">{shown(f)}</dd>
                             </div>
                             <Button
                                 size="sm"
@@ -474,7 +476,7 @@ function UnitCard({
                                 aria-label={`คัดลอกช่องนี้: ${f.label}`}
                                 onClick={() => void copy(shown(f), `คัดลอก${f.label}แล้ว`)}
                             >
-                                <Copy aria-hidden="true" /> คัดลอกช่องนี้
+                                <Copy aria-hidden="true" /> <span className="hidden sm:inline">คัดลอก</span>
                             </Button>
                         </div>
                     ))}
@@ -489,7 +491,7 @@ function UnitCard({
                     )}
                     {d.link && (
                         <div className="flex justify-between gap-2">
-                            <dt className="text-muted-foreground">ลิงก์หมดอายุ</dt>
+                            <dt className="text-muted-foreground">{u.invite_accept_by ? "รับคำเชิญภายใน" : "ลิงก์หมดอายุ"}</dt>
                             <dd className="font-medium">{thaiTime(d.link)}</dd>
                         </div>
                     )}

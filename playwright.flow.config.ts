@@ -1,24 +1,25 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { mkdtempSync } from "node:fs";
 
 import { defineConfig, devices } from "@playwright/test";
 
 /**
- * e2e ครบวงจรแบบ "ของจริง" (npm run e2e:flow) — ต่างจาก playwright.config.ts ที่เป็นโหมดตัวอย่างไม่มีฐานข้อมูล
+ * e2e ครบวงจร (npm run e2e:flow) ใช้ระบบสั่งซื้อและส่งมอบเดียวกับร้าน
  *   เปิด API (varinzxify-api) + หน้าเว็บ เป็น production build บนพอร์ตแยก 3201 / 3200
- *   ฐานข้อมูล = Supabase จำลอง (PGlite) ในโฟลเดอร์ชั่วคราว ลบทิ้งทุกครั้งที่เริ่ม → ไม่แตะข้อมูลของ npm run dev (3000/3001)
+ *   ใช้ Supabase จำลอง (PGlite) ในโฟลเดอร์ชั่วคราวใหม่ทุกครั้ง แยกจากฐานข้อมูลของ npm run dev (3000/3001)
  *   เทสต์อยู่ใน e2e-flow/ · ตัวช่วยเรียก API ตรง (สร้างสินค้า/สต๊อก) อยู่ใน e2e-flow/helpers.ts
  * หมายเหตุ: คำสั่งนี้ build หน้าเว็บใหม่ด้วยพอร์ต 3201 → ก่อน deploy ให้รัน npm run build ปกติอีกครั้ง
  */
 export const FLOW = {
-    web: 3200,
-    api: 3201,
+    web: Number(process.env.VARINZXIFY_TEMPLATE_QA_WEB ?? 3200),
+    api: Number(process.env.VARINZXIFY_TEMPLATE_QA_API ?? 3201),
     adminEmail: "admin@e2e.local",
     adminPassword: "e2e-admin-pass-1234",
 };
 const apiUrl = `http://localhost:${FLOW.api}`;
 const webUrl = `http://localhost:${FLOW.web}`;
-const dataDir = join(tmpdir(), "varinzxify-e2e-db");
+const dataDir = process.env.VARINZXIFY_FLOW_DATA_DIR ??= mkdtempSync(join(tmpdir(), "varinzxify-e2e-db-"));
 
 export default defineConfig({
     testDir: "./e2e-flow",
@@ -38,9 +39,9 @@ export default defineConfig({
     },
     webServer: [
         {
-            // API + Supabase จำลอง (ล้างฐานข้อมูลเดิมก่อน แล้วสร้างแอดมินแรกจาก LOCAL_ADMIN_*)
+            // API + Supabase จำลอง ใช้ฐานใหม่แยกตามรอบทดสอบ
             cwd: "../varinzxify-api",
-            command: `node -e "require('fs').rmSync(process.env.LOCAL_DATA_DIR,{recursive:true,force:true})" && npm run build && npx next start --port ${FLOW.api}`,
+            command: `node ../node_modules/next/dist/bin/next build && node ../node_modules/next/dist/bin/next start --hostname localhost --port ${FLOW.api}`,
             url: `${apiUrl}/api/v1/health`,
             timeout: 300_000,
             reuseExistingServer: false,
@@ -52,16 +53,30 @@ export default defineConfig({
                 LOCAL_ADMIN_PASSWORD: FLOW.adminPassword,
                 STAFF_REQUIRE_MFA: "false",
                 SUPABASE_URL: "",
+                NEXT_PUBLIC_SUPABASE_URL: "",
+                SUPABASE_SERVICE_ROLE_KEY: "",
                 SITE_URL: webUrl,
                 API_URL: apiUrl,
                 SLIP_PROVIDER: "none",
                 REDIS_URL: "",
                 TELEGRAM_BOT_TOKEN: "",
+                RESEND_API_KEY: "",
+                SMTP_HOST: "",
+                SMTP_USER: "",
+                SMTP_PASS: "",
+                OMISE_SECRET_KEY: "",
+                LINE_RECIPIENT_VERIFY_URL: "",
+                LINE_RECIPIENT_VERIFY_TOKEN: "",
+                WEPAY_API_URL: "http://127.0.0.1:1",
+                DISCORD_GIFT_ENABLED: "false",
+                DISCORD_GIFT_API_KEY: "",
+                DISCORD_GIFT_WEBHOOK_SECRET: "",
+                INVENTORY_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
             },
         },
         {
             // หน้าเว็บ: ค่า NEXT_PUBLIC_* ฝังตอน build จึงต้อง build ใหม่ให้ชี้ไปที่ API พอร์ต 3201
-            command: `npm run build && npx next start --port ${FLOW.web}`,
+            command: `node ../node_modules/next/dist/bin/next build && node ../node_modules/next/dist/bin/next start --hostname localhost --port ${FLOW.web}`,
             url: webUrl,
             timeout: 300_000,
             reuseExistingServer: false,
@@ -73,6 +88,7 @@ export default defineConfig({
                 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "local-anon",
                 STAFF_REQUIRE_MFA: "false",
                 REDIS_URL: "",
+                NEXT_PUBLIC_OMISE_PUBLIC_KEY: "",
             },
         },
     ],

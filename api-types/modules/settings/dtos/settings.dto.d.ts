@@ -28,6 +28,37 @@ export declare const MUSIC_SOURCES: readonly ['file', 'youtube', 'melody'];
 /** หน้าที่แสดงกล่องเพลง: ทุกหน้า / หน้าแรก / หน้าสินค้า+หมวดหมู่ */
 export declare const MUSIC_PAGES: readonly ['all', 'home', 'shop'];
 export declare const settingSchemas: {
+    readonly home_design: z.ZodDiscriminatedUnion<[z.ZodObject<{
+        template: z.ZodLiteral<"original">;
+    }, z.core.$strict>, z.ZodObject<{
+        template: z.ZodEnum<{
+            berry: "berry";
+            lavender: "lavender";
+            mint: "mint";
+            "pastel-sidebar": "pastel-sidebar";
+            rose: "rose";
+        }>;
+        primary: z.ZodOptional<z.ZodString>;
+        accent: z.ZodOptional<z.ZodString>;
+        background: z.ZodOptional<z.ZodString>;
+        font: z.ZodOptional<z.ZodEnum<{
+            kanit: "kanit";
+            prompt: "prompt";
+            store: "store";
+        }>>;
+        card: z.ZodOptional<z.ZodEnum<{
+            compact: "compact";
+            cover: "cover";
+            standard: "standard";
+        }>>;
+        blocks: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+            apps: "apps";
+            categories: "categories";
+            fonts: "fonts";
+            games: "games";
+            quick_actions: "quick_actions";
+        }>>>;
+    }, z.core.$strict>], "template">;
     readonly auth_providers: z.ZodObject<{
         google: z.ZodDefault<z.ZodBoolean>;
         discord: z.ZodDefault<z.ZodBoolean>;
@@ -141,6 +172,7 @@ export declare const settingSchemas: {
             cards: "cards";
             fonts: "fonts";
             games: "games";
+            "line-stickers": "line-stickers";
             mobile: "mobile";
             shop: "shop";
             topup: "topup";
@@ -151,6 +183,7 @@ export declare const settingSchemas: {
         fonts: z.ZodDefault<z.ZodBoolean>;
         mobile: z.ZodDefault<z.ZodBoolean>;
         cards: z.ZodDefault<z.ZodBoolean>;
+        'line-stickers': z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly store: z.ZodObject<{
         name: z.ZodString;
@@ -168,6 +201,24 @@ export declare const settingSchemas: {
             light: "light";
         }>;
         radius: z.ZodDefault<z.ZodNumber>;
+        heading_font: z.ZodDefault<z.ZodEnum<{
+            anuphan: "anuphan";
+            "bai-jamjuree": "bai-jamjuree";
+            "ibm-plex-sans-thai": "ibm-plex-sans-thai";
+            kanit: "kanit";
+            "noto-sans-thai": "noto-sans-thai";
+            prompt: "prompt";
+            sarabun: "sarabun";
+        }>>;
+        body_font: z.ZodDefault<z.ZodEnum<{
+            anuphan: "anuphan";
+            "bai-jamjuree": "bai-jamjuree";
+            "ibm-plex-sans-thai": "ibm-plex-sans-thai";
+            kanit: "kanit";
+            "noto-sans-thai": "noto-sans-thai";
+            prompt: "prompt";
+            sarabun: "sarabun";
+        }>>;
     }, z.core.$strip>;
     readonly contact: z.ZodObject<{
         hours: z.ZodNullable<z.ZodString>;
@@ -483,6 +534,12 @@ export declare const settingSchemas: {
     }, z.core.$strip>;
     readonly product_display: z.ZodObject<{
         page_size: z.ZodNumber;
+        home_shelves: z.ZodDefault<z.ZodEnum<{
+            bestsellers: "bestsellers";
+            combined: "combined";
+            featured: "featured";
+            separate: "separate";
+        }>>;
         show_stock: z.ZodBoolean;
         show_sold: z.ZodBoolean;
         default_sort: z.ZodEnum<{
@@ -576,6 +633,10 @@ export declare const settingSchemas: {
         on_storage: z.ZodDefault<z.ZodBoolean>;
         on_game_review: z.ZodDefault<z.ZodBoolean>;
         on_wepay_balance: z.ZodDefault<z.ZodBoolean>;
+        on_nethinat_balance: z.ZodDefault<z.ZodBoolean>;
+        nethinat_low_balance_baht: z.ZodDefault<z.ZodNumber>;
+        on_line_order_paid: z.ZodDefault<z.ZodBoolean>;
+        on_line_order_failed: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly retention: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;

@@ -103,7 +103,7 @@
 @layer utilities {
     .vz-font,
     .vz-font :is(h1, h2, h3, h4, .font-display, .font-sans) {
-        font-family: var(--font-plex), var(--font-prompt), ui-sans-serif, system-ui, sans-serif;
+        font-family: "IBM Plex Sans Thai", var(--theme-body-font, "Prompt"), ui-sans-serif, system-ui, sans-serif;
     }
     .vz-font :is(h1, h2, h3, h4) {
         font-weight: 600;

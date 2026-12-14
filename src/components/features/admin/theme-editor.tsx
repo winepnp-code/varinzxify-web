@@ -7,30 +7,89 @@ import { type CSSProperties, useMemo, useState, useTransition } from "react";
 import { saveSetting } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
-import { DEFAULT_THEME, normalizeTheme, THEME_PRESETS, type ThemeValue, themeVars } from "@/lib/theme";
+import { DEFAULT_THEME, normalizeTheme, THEME_FONT_OPTIONS, THEME_PRESETS, type ThemeValue, themeVars } from "@/lib/theme";
 import { cn } from "@/lib/utils";
+import { DEFAULT_BODY_FONT, DEFAULT_HEADING_FONT, THEME_FONTS, type ThemeFont } from "@/lib/validators/theme-fonts";
+
+const THEME_FILTERS = [
+    ["all", "ทั้งหมด"],
+    ["pastel", "พาสเทล"],
+    ["trend-2027", "เทรนด์ 2027"],
+    ["light", "สว่าง"],
+    ["dark", "มืด"],
+] as const;
 
 /** เลือกชุดสีสำเร็จรูป หรือปรับสีเอง — เห็นตัวอย่างทันทีก่อนบันทึก */
 export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
     const router = useRouter();
+    const [filter, setFilter] = useState<(typeof THEME_FILTERS)[number][0]>("all");
     const [theme, setTheme] = useState<ThemeValue>(() => normalizeTheme(value));
     const [pending, start] = useTransition();
     const preview = useMemo(() => themeVars(theme) as CSSProperties, [theme]);
     const set = (patch: Partial<ThemeValue>) => setTheme((t) => ({ ...t, ...patch, preset: patch.preset ?? "custom" }));
+    const presets = THEME_PRESETS.filter(
+        (preset) => filter === "all" || preset.value.mode === filter || preset.collection === filter,
+    );
 
     return (
         <div className="grid gap-6 lg:grid-cols-[1fr_1fr]">
             <div className="flex flex-col gap-6 rounded-2xl border border-border bg-card shadow-sm p-6">
+                <section className="space-y-3">
+                    <h2 className="text-lg">ฟอนต์หน้าร้าน</h2>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <FontField
+                            label="ฟอนต์หัวข้อ"
+                            value={theme.heading_font ?? DEFAULT_HEADING_FONT}
+                            onChange={(heading_font) => setTheme((current) => ({ ...current, heading_font }))}
+                        />
+                        <FontField
+                            label="ฟอนต์ข้อความ"
+                            value={theme.body_font ?? DEFAULT_BODY_FONT}
+                            onChange={(body_font) => setTheme((current) => ({ ...current, body_font }))}
+                        />
+                    </div>
+                    <div style={preview} className="space-y-1 rounded-xl border border-border bg-background p-3 font-sans text-foreground lg:hidden">
+                        <p className="font-display text-xl font-medium">ร้านของคุณ</p>
+                        <p className="text-sm">ค้นหาสินค้าและโปรโมชันที่คุณชอบ</p>
+                    </div>
+                </section>
                 <section>
-                    <h2 className="mb-3 text-lg">ชุดสีสำเร็จรูป</h2>
-                    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {THEME_PRESETS.map((p) => {
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <h2 className="text-lg">ชุดสีสำเร็จรูป</h2>
+                        <a
+                            href="#theme-preview"
+                            className="text-sm text-primary underline-offset-4 hover:underline lg:hidden"
+                        >
+                            ดูตัวอย่าง
+                        </a>
+                    </div>
+                    <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="กรองชุดสี">
+                        {THEME_FILTERS.map(([key, label]) => (
+                            <Button
+                                key={key}
+                                type="button"
+                                size="sm"
+                                variant={filter === key ? "soft" : "ghost"}
+                                aria-pressed={filter === key}
+                                onClick={() => setFilter(key)}
+                            >
+                                {label}
+                            </Button>
+                        ))}
+                    </div>
+                    <div
+                        className="grid max-h-[26rem] grid-cols-2 gap-3 overflow-y-auto p-0.5 sm:grid-cols-4 lg:max-h-none"
+                        role="group"
+                        aria-label="ชุดสีให้เลือก"
+                    >
+                        {presets.map((p) => {
                             const active = theme.preset === p.key;
                             return (
                                 <button
                                     key={p.key}
                                     type="button"
-                                    onClick={() => setTheme({ preset: p.key, ...p.value })}
+                                    onClick={() => setTheme((current) => ({ ...current, preset: p.key, ...p.value }))}
+                                    aria-label={p.name}
                                     aria-pressed={active}
                                     className={cn(
                                         "relative flex flex-col items-start gap-2 rounded-xl border-2 p-2 text-left text-xs transition",
@@ -52,6 +111,11 @@ export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
                                         )}
                                         {p.name}
                                     </span>
+                                    {p.collection === "trend-2027" && (
+                                        <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                                            เทรนด์ 2027
+                                        </span>
+                                    )}
                                     {active && (
                                         <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-primary text-primary-foreground">
                                             <Check className="size-3" aria-hidden="true" />
@@ -128,7 +192,7 @@ export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
                         onClick={() =>
                             start(async () => {
                                 const r = await saveSetting("theme", theme);
-                                toast.result(r, "บันทึกแล้ว — ทั้งเว็บเปลี่ยนสีทันที");
+                                toast.result(r, "บันทึกธีมแล้ว");
                                 if (r.ok) router.refresh();
                             })
                         }
@@ -144,9 +208,12 @@ export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
 
             {/* ตัวอย่างสด: ใช้ตัวแปร CSS ชุดใหม่เฉพาะกล่องนี้ */}
             <div
+                id="theme-preview"
+                role="region"
+                aria-label="ตัวอย่างหน้าร้าน"
                 style={preview}
                 className={cn(
-                    "sticky top-6 flex h-fit flex-col gap-4 overflow-hidden rounded-[var(--radius)] border border-border bg-background p-5 text-foreground shadow-sm",
+                    "flex h-fit scroll-mt-16 flex-col gap-4 overflow-hidden rounded-[var(--radius)] border border-border bg-background p-5 font-sans text-foreground shadow-sm lg:sticky lg:top-6",
                     theme.mode === "dark" && "dark",
                 )}
             >
@@ -179,6 +246,23 @@ export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
                 </div>
             </div>
         </div>
+    );
+}
+
+function FontField({ label, value, onChange }: { label: string; value: ThemeFont; onChange: (font: ThemeFont) => void }) {
+    return (
+        <label className="flex flex-col gap-1.5 text-sm">
+            {label}
+            <select
+                value={value}
+                onChange={(event) => onChange(event.target.value as ThemeFont)}
+                className="min-h-11 rounded-lg border border-input bg-card px-3 text-card-foreground"
+            >
+                {THEME_FONTS.map((font) => (
+                    <option key={font} value={font}>{THEME_FONT_OPTIONS[font].label}</option>
+                ))}
+            </select>
+        </label>
     );
 }
 

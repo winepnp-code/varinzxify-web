@@ -14,7 +14,7 @@ import { avatarUrl } from "@/lib/storage-url";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { GENDER_LABEL } from "@/lib/validators/profile";
 
-import { Avatar } from "./account-nav";
+import { Avatar } from "./avatar";
 
 /** ค่าเริ่มต้นของฟอร์ม (มาจาก GET /me/profile ใน app/(main)/account/page.tsx) */
 export interface ProfileDefaults {

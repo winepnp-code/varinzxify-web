@@ -13,6 +13,10 @@ import { IMAGE_PRESETS } from "@/lib/image-compress";
 import { ImageUploader } from "./image-uploader";
 import SettingPreview, { type HomePreviewContext } from "./setting-preview";
 
+const homeShelfLabels: Record<string, string> = {
+    separate: "แยกขายดีและแนะนำ", bestsellers: "ขายดี", featured: "แนะนำ", combined: "รวมขายดีและแนะนำ",
+};
+
 /** ฟอร์มตั้งค่าที่สร้างจากชนิดค่าปัจจุบัน (boolean/number/string) — ตรวจความถูกต้องซ้ำด้วย Zod ที่ server */
 export default function SettingForm({
     settingKey,
@@ -103,7 +107,7 @@ export default function SettingForm({
                                 >
                                     {meta.options[n]!.map((o) => (
                                         <option key={o} value={o}>
-                                            {o}
+                                            {n === "home_shelves" ? homeShelfLabels[o] ?? o : o}
                                         </option>
                                     ))}
                                 </select>

@@ -12,6 +12,10 @@ export declare const LIMITS: {
         readonly limit: 10;
         readonly windowSeconds: 60;
     };
+    readonly lineRecipient: {
+        readonly limit: 10;
+        readonly windowSeconds: 60;
+    };
     readonly auth: {
         readonly limit: 5;
         readonly windowSeconds: 60;

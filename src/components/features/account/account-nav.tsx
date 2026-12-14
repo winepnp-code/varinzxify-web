@@ -1,14 +1,17 @@
 "use client";
 
-import { ChevronRight, Database, LogOut } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-import { signOut } from "@/app/actions/account";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
 import { ACCOUNT_SECTIONS } from "./account-sections";
+import { AccountMenu } from "./account-menu";
+import { Avatar } from "./avatar";
+import { BackOfficeLink } from "./back-office-link";
+import { SignOutButton } from "./sign-out-button";
 
 /** ข้อมูลการ์ดโปรไฟล์ด้านบนเมนู (layout ของ /account ดึงจาก GET /me/profile + /memberships/current) */
 export interface AccountCard {
@@ -21,26 +24,7 @@ export interface AccountCard {
     tier: { label: string; vip: boolean } | null;
 }
 
-/** วงกลมรูปโปรไฟล์ ไม่มีรูป = ตัวอักษรแรกของชื่อ (ใช้ซ้ำในฟอร์มข้อมูลบัญชี) */
-export function Avatar({ src, name, className }: { src: string | null; name: string; className?: string }) {
-    return (
-        <span
-            className={cn(
-                "grid shrink-0 place-items-center overflow-hidden rounded-full bg-primary font-display text-primary-foreground",
-                className,
-            )}
-        >
-            {src ? (
-                // eslint-disable-next-line @next/next/no-img-element -- รูปจาก storage ขนาดเล็ก 256px อยู่แล้ว
-                <img src={src} alt="" className="size-full object-cover" />
-            ) : (
-                <span aria-hidden="true">{(name.trim()[0] ?? "?").toUpperCase()}</span>
-            )}
-        </span>
-    );
-}
-
-/** เมนูหน้าบัญชี: การ์ดโปรไฟล์ + รายการเมนู (จอใหญ่เรียงลง · มือถือเลื่อนแนวนอน) */
+/** เมนูหน้าบัญชี: มือถือใช้แผงบัญชีเดียวกับหน้าร้าน จอใหญ่ใช้แถบข้าง */
 export function AccountNav({
     hidden = [],
     showBackOffice = false,
@@ -54,7 +38,7 @@ export function AccountNav({
     const item =
         "flex shrink-0 items-center justify-between gap-2 rounded-full px-4 py-2 text-sm transition-colors lg:rounded-xl lg:px-4 lg:py-3";
     return (
-        <aside className="flex w-full flex-[1_1_240px] flex-col gap-4 lg:sticky lg:top-24 lg:max-w-72 lg:self-start lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-5 lg:shadow-sm">
+        <aside className="flex w-full min-w-0 flex-[1_1_240px] flex-col gap-4 lg:sticky lg:top-24 lg:max-w-72 lg:self-start lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-5 lg:shadow-sm">
             {card && (
                 <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4 lg:flex-col lg:border-0 lg:bg-transparent lg:p-0 lg:pb-2 lg:text-center">
                     <Avatar src={card.avatar} name={card.name} className="size-14 text-2xl lg:size-24 lg:text-4xl" />
@@ -75,11 +59,29 @@ export function AccountNav({
                     </div>
                 </div>
             )}
-            <nav aria-label="เมนูบัญชี">
-                <ul className="flex gap-1.5 overflow-x-auto pb-2 [scrollbar-width:none] lg:flex-col lg:overflow-visible lg:pb-0">
+            <div className="flex flex-wrap items-start justify-between gap-2 lg:hidden">
+                <AccountMenu
+                    account={{
+                        name: card?.name ?? "บัญชีของฉัน",
+                        avatar: card?.avatar ?? null,
+                        hidden,
+                        balance: null,
+                        showBackOffice,
+                    }}
+                    variant="label"
+                />
+                <SignOutButton className="border-destructive/35 text-destructive" />
+            </div>
+            <nav aria-label="เมนูบัญชี" className="hidden lg:block">
+                <ul className="flex flex-col gap-1.5">
+                    {showBackOffice && (
+                        <li className="mb-2">
+                            <BackOfficeLink />
+                        </li>
+                    )}
                     {ACCOUNT_SECTIONS.filter((s) => !hidden.includes(s.slug)).map((s) => {
                         const href = s.slug ? `/account/${s.slug}` : "/account";
-                        const active = s.slug ? path.startsWith(href) : path === "/account";
+                        const active = path === href || Boolean(s.slug && path.startsWith(`${href}/`));
                         return (
                             <li key={s.slug} className="shrink-0">
                                 <Link
@@ -98,30 +100,8 @@ export function AccountNav({
                             </li>
                         );
                     })}
-                    {showBackOffice && (
-                        <li className="shrink-0">
-                            <Link href="/admin" className={cn(item, "text-foreground/80 hover:bg-muted lg:bg-muted/50")}>
-                                <span className="flex items-center gap-2">
-                                    <Database aria-hidden="true" className="size-4" />
-                                    จัดการหลังบ้าน
-                                </span>
-                                <ChevronRight aria-hidden="true" className="hidden size-4 opacity-60 lg:block" />
-                            </Link>
-                        </li>
-                    )}
-                    <li className="shrink-0 lg:mt-2">
-                        <form action={signOut}>
-                            <button
-                                type="submit"
-                                className={cn(
-                                    item,
-                                    "w-full bg-destructive/10 font-medium text-destructive hover:bg-destructive/15",
-                                )}
-                            >
-                                ออกจากระบบ
-                                <LogOut aria-hidden="true" className="hidden size-4 lg:block" />
-                            </button>
-                        </form>
+                    <li className="mt-2">
+                        <SignOutButton className="w-full border-destructive/35 text-destructive" />
                     </li>
                 </ul>
             </nav>

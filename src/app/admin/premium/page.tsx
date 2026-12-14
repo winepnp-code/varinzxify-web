@@ -4,6 +4,7 @@ import { AdminHeader } from "@/components/features/admin/ui";
 import PremiumProviders, { type Provider } from "@/components/features/admin/premium/providers";
 import PremiumReport, { type ReportData } from "@/components/features/admin/premium/report";
 import StockIntake from "@/components/features/admin/premium/stock-intake";
+import StockDefaults from "@/components/features/admin/premium/stock-defaults";
 import TemplateEditor, { type Template } from "@/components/features/admin/premium/template-editor";
 import UnitsList, { type SetRow } from "@/components/features/admin/premium/units-list";
 import PremiumWorklist, { type WorkData } from "@/components/features/admin/premium/worklist";
@@ -33,7 +34,7 @@ type Search = Promise<Record<string, string | undefined>>;
  *   ?tab=work|stock|units|templates (work = งานค้าง: เคลมรอตรวจ · ส่งมีปัญหา · สต๊อกใกล้หมด · ชุดใกล้หมดอายุ)  &variant=<แพ็กเกจ>  (+ ตัวกรอง status, receipt, expires_before ของแท็บรายการสต๊อก)
  */
 export default async function AdminPremium({ searchParams }: { searchParams: Search }) {
-    await requireStaff("inventory.manage");
+    const staff = await requireStaff("inventory.manage");
     const q = await searchParams;
     const tab = TABS.some((t) => t.key === q.tab) ? q.tab! : "work";
     const [variants, templates] = await Promise.all([
@@ -134,6 +135,11 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                         <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">
                             เลือกแพ็กเกจก่อน (ที่ต่อท้ายว่า “พรีเมียม” = ตั้งเป็นแอปพรีเมียมแล้ว)
                         </p>
+                    ) : tab === "stock" && setup ? (
+                        <>
+                            <StockDefaults key={`${variant.id}:${setup.variant.form_template_id}:${setup.variant.rule_set_ids.join(",")}`} setup={setup} canEdit={staff.permissions.has("products.manage")} />
+                            {fields && <StockIntake key={`${variant.id}:${setup.variant.form_template_id}`} variantId={variant.id} fields={fields} />}
+                        </>
                     ) : !fields ? (
                         <p className="rounded-xl bg-pastel-peach p-4 text-sm">
                             ตัวเลือกนี้ยังไม่ได้ตั้งวิธีส่งเป็น "สต๊อกรายจอ" →{" "}
@@ -141,8 +147,6 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                                 ตั้งที่หน้าสินค้า
                             </Link>
                         </p>
-                    ) : tab === "stock" ? (
-                        <StockIntake key={variant.id} variantId={variant.id} fields={fields} />
                     ) : units ? (
                         <>
                             <div className="mb-3 flex flex-wrap gap-2 text-sm">

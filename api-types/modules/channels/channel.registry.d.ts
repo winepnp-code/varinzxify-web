@@ -21,7 +21,7 @@
 /** mobile = เติมเงินมือถือ · card = บัตรเงินสด/บัตรเกม (นำเข้าจาก wePAY — game-topup/) */
 export declare const PRODUCT_KINDS: readonly ['app', 'game', 'font', 'mobile', 'card'];
 export type ProductKind = (typeof PRODUCT_KINDS)[number];
-export declare const CHANNEL_KEYS: readonly ['shop', 'topup', 'games', 'fonts', 'mobile', 'cards'];
+export declare const CHANNEL_KEYS: readonly ['shop', 'topup', 'games', 'fonts', 'mobile', 'cards', 'line-stickers'];
 export type ChannelKey = (typeof CHANNEL_KEYS)[number];
 export interface ChannelDef {
     key: ChannelKey;

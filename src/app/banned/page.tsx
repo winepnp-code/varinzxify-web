@@ -1,8 +1,7 @@
 import { ShieldBan } from "lucide-react";
 import type { Metadata } from "next";
 
-import { signOut } from "@/app/actions/account";
-import { Button } from "@/components/ui/button";
+import { SignOutButton } from "@/components/features/account/sign-out-button";
 
 export const metadata: Metadata = { title: "บัญชีถูกระงับ", robots: { index: false } };
 
@@ -18,9 +17,7 @@ export default function BannedPage() {
                 <p className="text-sm text-muted-foreground">
                     บัญชีนี้ไม่สามารถเข้าสู่ระบบหรือสั่งซื้อได้ หากคิดว่าเป็นความผิดพลาด กรุณาติดต่อร้านผ่านหน้าติดต่อเรา
                 </p>
-                <form action={signOut}>
-                    <Button type="submit">ออกจากระบบ</Button>
-                </form>
+                <SignOutButton />
             </div>
         </main>
     );

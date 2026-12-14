@@ -11,7 +11,7 @@ import {
     unbanCustomer,
     updateCustomerForm,
 } from "@/app/actions/admin";
-import { Avatar } from "@/components/features/account/account-nav";
+import { Avatar } from "@/components/features/account/avatar";
 import { ProfileHistoryList } from "@/components/features/account/profile-history";
 import BalanceEditor from "@/components/features/admin/balance-editor";
 import { ActionButton, ActionForm } from "@/components/features/admin/controls";

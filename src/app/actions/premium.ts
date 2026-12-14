@@ -66,6 +66,10 @@ export async function savePremiumVariantSetup(variantId: string, input: unknown)
     });
 }
 
+export async function premiumRuleUsage(id: string) {
+    return run(() => premiumApi.ruleUsage(id));
+}
+
 /** เพิ่มสต๊อกหลายฟอร์ม (dry_run = ดูสรุปก่อน) */
 export async function savePremiumStock(input: unknown) {
     return run(() => premiumApi.saveStock(input));

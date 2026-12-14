@@ -1,8 +1,9 @@
 /* Service Worker แบบเรียบง่าย:
- * - cache เฉพาะไฟล์ static (/_next/static, รูป, ฟอนต์) แบบ cache-first
+ * - cache ไฟล์ build ของ Next ที่เป็น immutable รวมถึงรูปและฟอนต์สาธารณะ
  * - หน้าเว็บใช้ network-first และ fallback /offline เมื่อไม่มีเน็ต
  * - ไม่ cache ข้อมูลบัญชี, การชำระเงิน, API หรือหน้าที่ต้องล็อกอินเด็ดขาด */
-const CACHE = "vzx-static-v1";
+const CACHE_PREFIX = "vzx-static-";
+const CACHE = `${CACHE_PREFIX}v2`;
 const PRIVATE = [/^\/account/, /^\/admin/, /^\/payment/, /^\/checkout/, /^\/cart/, /^\/orders/, /^\/api/, /^\/auth/];
 
 self.addEventListener("install", (e) => {
@@ -11,7 +12,9 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()),
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key))))
+      .then(() => self.clients.claim()),
   );
 });
 
@@ -21,12 +24,20 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || PRIVATE.some((r) => r.test(url.pathname))) return;
 
-  if (url.pathname.startsWith("/_next/static") || /\.(?:png|jpg|jpeg|webp|avif|svg|woff2)$/.test(url.pathname)) {
+  const nextAsset = url.pathname.startsWith("/_next/static/");
+  if (nextAsset || /\.(?:png|jpg|jpeg|webp|avif|svg|woff2)$/.test(url.pathname)) {
     e.respondWith(
-      caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-        if (res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
+      caches.open(CACHE).then(async (cache) => {
+        const reload = req.cache === "reload" || req.cache === "no-cache";
+        const hit = reload ? undefined : await cache.match(req);
+        if (hit) return hit;
+
+        const res = await fetch(req);
+        // ไฟล์ dev ใช้ URL เดิมได้แม้คอมไพล์ใหม่ จึงเก็บเฉพาะไฟล์ build ที่ระบุ immutable
+        const immutable = /(?:^|,)\s*immutable\s*(?:,|$)/i.test(res.headers.get("Cache-Control") ?? "");
+        if (res.ok && (!nextAsset || immutable)) await cache.put(req, res.clone()).catch(() => undefined);
         return res;
-      })),
+      }),
     );
     return;
   }

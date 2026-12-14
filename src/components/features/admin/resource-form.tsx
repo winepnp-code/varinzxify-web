@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { assetUpload, deleteResource, saveResource } from "@/app/actions/admin";
+import { premiumRuleUsage } from "@/app/actions/premium";
 import { Button } from "@/components/ui/button";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Input, Textarea } from "@/components/ui/input";
@@ -275,10 +276,17 @@ export default function ResourceForm({
                         variant="outline"
                         disabled={pending}
                         onClick={async () => {
-                            // ถามยืนยันก่อน (ลบแล้วย้อนกลับไม่ได้)
+                            let description = softDelete ? "ลูกค้าจะไม่เห็นรายการนี้อีก" : "ลบแล้วย้อนกลับไม่ได้";
+                            if (resource === "rule_sets") {
+                                const usage = await premiumRuleUsage(id);
+                                if (!usage.ok) { toast.error(usage.message); return; }
+                                description = usage.data.length
+                                    ? `กฎนี้จะถูกนำออกจาก ${usage.data.length} แพ็กเกจ ได้แก่ ${usage.data.join(", ")}`
+                                    : "กฎนี้ยังไม่ได้ผูกกับแพ็กเกจ";
+                            }
                             const ok = await confirm({
                                 title: softDelete ? "ปิดการใช้งานรายการนี้?" : "ลบรายการนี้?",
-                                description: softDelete ? "ลูกค้าจะไม่เห็นรายการนี้อีก" : "ลบแล้วย้อนกลับไม่ได้",
+                                description,
                                 confirmText: softDelete ? "ปิดการใช้งาน" : "ลบ",
                                 danger: true,
                             });

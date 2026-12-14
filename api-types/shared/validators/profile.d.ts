@@ -12,7 +12,7 @@ import { z } from 'zod';
 export declare const RESERVED_USERNAMES: string[];
 /** คำต้องห้ามแบบ "มีปนอยู่ในชื่อ" — กันชื่อปลอมเป็นร้าน/ทีมงาน เช่น varinz_admin, support01 */
 export declare const BANNED_USERNAME_PARTS: string[];
-/** กติกาชื่อผู้ใช้ทีละข้อ — หน้าสมัครใช้แสดง ✓/✗ แบบสด (register-form.tsx) */
+/** กติกาชื่อผู้ใช้ทีละข้อ — หน้า register และ username setup ใช้กติกาชุดเดียวกัน */
 export declare const USERNAME_RULES: {
     label: string;
     ok: (v: string) => boolean;

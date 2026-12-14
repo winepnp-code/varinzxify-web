@@ -2,7 +2,7 @@
  * ย่อรูปในเบราว์เซอร์ก่อนอัปโหลด (canvas → WebP) — ไม่ต้องลงไลบรารีเพิ่ม
  * - ย่อให้พอดีกรอบ maxWidth × maxHeight (ไม่ขยายรูปเล็ก) — ไฟล์เล็กลงมาก ประหยัดพื้นที่ storage
  * - ตัด EXIF (ตำแหน่ง GPS, ข้อมูลกล้อง) ออกโดยอัตโนมัติ เพราะวาดใหม่บน canvas
- * - เบราว์เซอร์ที่เข้ารหัส WebP ไม่ได้ ใช้ JPEG แทน
+ * - เบราว์เซอร์ที่เข้ารหัส WebP ไม่ได้ ใช้ JPEG สำหรับภาพทึบและ PNG สำหรับภาพที่อาจมีพื้นโปร่งใส
  */
 export const IMAGE_INPUT_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif"];
 /** ขนาดไฟล์ต้นฉบับสูงสุดที่รับ (ก่อนย่อ) */
@@ -14,18 +14,19 @@ export interface ImagePreset {
     maxWidth: number;
     maxHeight: number;
     quality?: number;
+    targetKB?: number;
     label: string;
 }
 
 export const IMAGE_PRESETS = {
-    product: { maxWidth: 1000, maxHeight: 1000, label: "1000×1000px (1:1)" },
-    banner: { maxWidth: 1600, maxHeight: 600, label: "1600×600px (8:3)" },
-    logo: { maxWidth: 512, maxHeight: 512, label: "512×512px (สี่เหลี่ยมจัตุรัส พื้นโปร่งใส)" },
+    product: { maxWidth: 1000, maxHeight: 1000, quality: 0.8, targetKB: 180, label: "1000×1000px (1:1)" },
+    banner: { maxWidth: 1600, maxHeight: 600, quality: 0.8, targetKB: 220, label: "1600×600px (8:3)" },
+    logo: { maxWidth: 512, maxHeight: 512, targetKB: 65, label: "512×512px (สี่เหลี่ยมจัตุรัส พื้นโปร่งใส)" },
     // รูปปกแผ่นเสียงของกล่องเพลง (components/music/skins/vinyl.tsx)
-    cover: { maxWidth: 256, maxHeight: 256, quality: 0.85, label: "256×256px (สี่เหลี่ยมจัตุรัส)" },
-    favicon: { maxWidth: 128, maxHeight: 128, quality: 0.9, label: "128×128px (สี่เหลี่ยมจัตุรัส)" },
+    cover: { maxWidth: 256, maxHeight: 256, quality: 0.82, targetKB: 35, label: "256×256px (สี่เหลี่ยมจัตุรัส)" },
+    favicon: { maxWidth: 128, maxHeight: 128, quality: 0.9, targetKB: 20, label: "128×128px (สี่เหลี่ยมจัตุรัส)" },
     // รูปโปรไฟล์ลูกค้า (components/features/account/avatar-upload.tsx)
-    avatar: { maxWidth: 256, maxHeight: 256, quality: 0.85, label: "256×256px (สี่เหลี่ยมจัตุรัส)" },
+    avatar: { maxWidth: 256, maxHeight: 256, quality: 0.82, targetKB: 35, label: "256×256px (สี่เหลี่ยมจัตุรัส)" },
     // สลิปโอนเงิน: ด้านยาวไม่เกิน 1280px ยังอ่าน QR บนสลิปได้ชัด แต่ไฟล์เล็กลงมาก (components/features/payment/slip-upload.tsx)
     slip: { maxWidth: 1280, maxHeight: 1280, quality: 0.8, label: "สลิป (ย่ออัตโนมัติ)" },
 } satisfies Record<string, ImagePreset>;
@@ -57,18 +58,32 @@ export async function compressImage(file: File, preset: ImagePreset): Promise<Co
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
-    if (!ctx) throw new Error("เบราว์เซอร์นี้ย่อรูปไม่ได้");
-    ctx.imageSmoothingQuality = "high";
-    ctx.drawImage(bitmap, 0, 0, width, height);
-    bitmap.close();
+    try {
+        if (!ctx) throw new Error("เบราว์เซอร์นี้ย่อรูปไม่ได้");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(bitmap, 0, 0, width, height);
+    } finally {
+        bitmap.close();
+    }
 
     const encode = (type: string, quality: number) =>
         new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality));
     let quality = preset.quality ?? 0.82;
     let blob = await encode("image/webp", quality);
-    if (!blob || blob.type !== "image/webp") blob = await encode("image/jpeg", quality);
+    if (!blob || blob.type !== "image/webp") {
+        blob = await encode(preset.targetKB && file.type !== "image/jpeg" ? "image/png" : "image/jpeg", quality);
+    }
+    if (preset.targetKB && blob && blob.type !== "image/png") {
+        const target = Math.min(preset.targetKB * 1024, file.size);
+        while (blob.size > target && quality > 0.58) {
+            quality = Math.max(0.58, quality - 0.09);
+            const smaller = await encode(blob.type, quality);
+            if (!smaller || smaller.size >= blob.size) break;
+            blob = smaller;
+        }
+    }
     // ยังใหญ่เกินเพดาน: ลดคุณภาพทีละขั้น
-    while (blob && blob.size > IMAGE_OUTPUT_MAX && quality > 0.4) {
+    while (blob && blob.type !== "image/png" && blob.size > IMAGE_OUTPUT_MAX && quality > 0.4) {
         quality -= 0.15;
         blob = await encode(blob.type, quality);
     }

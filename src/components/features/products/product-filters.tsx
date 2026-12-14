@@ -61,6 +61,7 @@ export default function ProductFilters({
                 />
                 <Input
                     ref={input}
+                    id="catalog-search"
                     type="search"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}

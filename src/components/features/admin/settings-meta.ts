@@ -68,8 +68,8 @@ export const SETTING_META: Record<
         images: { logo_path: "logo", favicon_path: "favicon" },
     },
     theme: {
-        title: "สีและธีม",
-        hint: "เลือกชุดสีสำเร็จรูป 8 แบบ หรือกำหนดสีเอง (สว่าง/มืด) · มีตัวอย่างก่อนบันทึก",
+        title: "สี ฟอนต์ และธีม",
+        hint: "เลือกฟอนต์หัวข้อ ฟอนต์ข้อความ และชุดสี ดูตัวอย่างได้ก่อนบันทึก",
         fields: {},
     },
     ui: {
@@ -109,11 +109,12 @@ export const SETTING_META: Record<
         title: "การแสดงสินค้า",
         fields: {
             page_size: "สินค้าต่อหน้า",
+            home_shelves: "ชั้นสินค้าในหน้าแรก",
             show_stock: "แสดงจำนวนคงเหลือ",
             show_sold: "แสดงยอดขาย",
             default_sort: "เรียงเริ่มต้น",
         },
-        options: { default_sort: ["popular", "newest", "price_asc", "price_desc", "rating"] },
+        options: { default_sort: ["popular", "newest", "price_asc", "price_desc", "rating"], home_shelves: ["separate", "bestsellers", "featured", "combined"] },
     },
     // ดันสินค้าค้างสต๊อก → ฐานข้อมูล clearance_list() (varinzxify-api/supabase/migrations/20261213000100_clearance.sql)
     // ช่องทางขาย: หน้านี้ใช้ ChannelsEditor (ไม่ใช้ฟอร์มทั่วไป) → lib/channels.ts
@@ -264,9 +265,12 @@ export const SETTING_META: Record<
             on_tax_request: "คำขอใบกำกับภาษีใหม่ / แก้แล้วรอตรวจ",
             on_topup: "สลิปเติมเงินรอตรวจ + เงินเข้ากระเป๋า",
             on_storage: "พื้นที่เก็บข้อมูลใกล้เต็ม (≥ 80%)",
-            on_system: "ระบบมีปัญหา / กลับมาปกติ (ตรวจทุก 5 นาที)",
             on_game_review: "เติมเกม/มือถือ/บัตร รอทีมงานตรวจ",
             on_wepay_balance: "ยอดเงิน wePAY ต่ำกว่าที่ตั้ง",
+            on_nethinat_balance: "เครดิต Nethinat ใกล้หมด",
+            nethinat_low_balance_baht: "เตือนเมื่อเครดิต Nethinat เหลือไม่เกิน (บาท · 0 = ปิด)",
+            on_line_order_paid: "ออเดอร์ LINE ใหม่ที่ชำระแล้ว",
+            on_line_order_failed: "ชำระหรือส่งออเดอร์ LINE ไม่สำเร็จ / ต้องตรวจสอบ",
         },
     },
     // ลบสลิป/ประวัติเก่าอัตโนมัติ → varinzxify-api/src/modules/admin/retention.service.ts (ดูยอดที่จะลบที่หน้าพื้นที่เก็บข้อมูล)

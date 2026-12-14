@@ -275,7 +275,7 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                                                 ? "datetime-local"
                                                 : x.kind === "email"
                                                   ? "email"
-                                                  : "text"
+                                                  : x.kind === "password" ? "password" : "text"
                                         }
                                         autoComplete="off"
                                         value={f.values[x.key] ?? ""}
@@ -350,7 +350,7 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                 </section>
             ))}
 
-            <div className="sticky bottom-4 z-10 flex flex-wrap gap-2 rounded-full bg-background/90 p-2 backdrop-blur">
+            <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card/95 p-3 shadow-sm backdrop-blur">
                 <Button
                     size="sm"
                     variant="soft"

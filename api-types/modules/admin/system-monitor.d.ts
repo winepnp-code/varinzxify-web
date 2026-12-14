@@ -1,12 +1,10 @@
 import { type Actor } from '../../common/guards/actor.guard';
 /**
- * ตรวจสุขภาพระบบ + แจ้ง Telegram เมื่อมีปัญหา (ROADMAP §8 "ระบบล่ม" · §10 ระยะใกล้ ข้อ 3)
+ * ตรวจสุขภาพระบบและแจ้งผู้ดูแลในเว็บ (ROADMAP §8 "ระบบล่ม")
  *   GET /api/v1/health/ready       สาธารณะ: ok/ไม่ ok ต่อรายการ + HTTP 503 เมื่อฐานข้อมูลล่ม → ให้บริการ uptime ภายนอกเช็ก
  *                                   (ถ้า API ดับทั้งตัว API แจ้งเองไม่ได้ ต้องพึ่งตัวเช็กภายนอก ดูหน้า /admin/system)
  *   GET /api/v1/admin/system/status หลังบ้าน (settings.manage): รายละเอียด + ความพร้อมของค่าตั้ง
- *   งาน cron "monitor" ทุก 5 นาที (jobs/index.ts · vercel.json): ส่ง Telegram ตรง ไม่ผ่านคิว outbox
- *     (เพราะคิวอาจเป็นตัวที่เสียอยู่) · ส่งเมื่อสถานะเปลี่ยน + ซ้ำทุก 1 ชม. ระหว่างยังเสีย + แจ้ง "กลับมาปกติ"
- *     สวิตช์ telegram.enabled + on_system (/admin/settings/telegram) · สถานะล่าสุดเก็บใน store_settings key monitor_state (ไม่สาธารณะ)
+ *   งาน cron "monitor" ทุก 5 นาที ตรวจหน้าร้านและช่วยระบายคิวค้าง · เก็บผลใน monitor_state (ไม่สาธารณะ)
  */
 export type CheckLevel = 'ok' | 'warn' | 'fail';
 export interface Check {
@@ -14,17 +12,29 @@ export interface Check {
     label: string;
     level: CheckLevel;
     detail: string;
+    pending?: number;
 }
 export interface MonitorState {
     level: CheckLevel;
     /** key ของรายการที่มีปัญหาตอนแจ้งล่าสุด (เปลี่ยน = แจ้งใหม่) */
     issues: string[];
     alerted_at: string | null;
+    storefront?: StorefrontSample | null;
+    last_recovery_at?: string | null;
+    last_recovery_kind?: 'outbox' | 'cache' | null;
+    checked_at?: string;
+}
+export interface StorefrontSample {
+    level: CheckLevel;
+    ms: number;
+    http_status: number | null;
+    slow_streak: number;
+    checked_at: string;
 }
 /** รวมระดับ: มี fail = fail · มี warn = warn · นอกนั้น ok */
 export declare const overall: (checks: Check[]) => CheckLevel;
 /**
- * ตัดสินว่าจะส่ง Telegram ไหม (ฟังก์ชันล้วน ทดสอบได้ใน system-monitor.spec.ts)
+ * ตัดสินว่าจะแจ้งผู้ดูแลไหม (ทดสอบได้ใน system-monitor.spec.ts)
  *   ปกติ → ปกติ: ไม่ส่ง · ปกติ → มีปัญหา หรือรายการปัญหาเปลี่ยน: ส่ง
  *   ปัญหาเดิมค้าง: ส่งซ้ำเมื่อครบ 1 ชม. · มีปัญหา → ปกติ: ส่ง "กลับมาปกติ"
  */
@@ -32,6 +42,7 @@ export declare function decideAlert(prev: MonitorState | null, checks: Check[], 
     text: string | null;
     state: MonitorState;
 };
+export declare function probeStorefront(url: URL, previous: StorefrontSample | null | undefined): Promise<StorefrontSample>;
 /** รายการที่ใช้ทั้งหน้าสาธารณะ งาน cron และหลังบ้าน */
 export declare const runtimeChecks: () => Promise<[Check, Check]>;
 /** GET /health/ready — ไม่มีรายละเอียดภายใน มีแค่ชื่อรายการกับ ok/warn/fail · ฐานข้อมูลล่ม = 503 */
@@ -40,14 +51,22 @@ export declare function readiness(): Promise<Response>;
 export declare function systemStatus(actor: Actor | null): Promise<{
     status: CheckLevel;
     checked_at: string;
-    runtime: [Check, Check];
+    runtime: Check[];
     config: Check[];
     last_alert_at: string | null;
-    telegram_ready: boolean;
+    storefront: StorefrontSample | null;
+    last_recovery_at: string | null;
+    last_recovery_kind: "cache" | "outbox" | null;
 }>;
 /** งาน cron "monitor" (ทุก 5 นาที) */
 export declare function runMonitor(): Promise<{
+    level: string;
+    issues: string[];
+    alerted: boolean;
+    recovery_attempted?: undefined;
+} | {
     level: CheckLevel;
     issues: string[];
     alerted: boolean;
+    recovery_attempted: boolean;
 }>;
