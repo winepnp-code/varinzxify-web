@@ -93,6 +93,14 @@ export const CHANNELS: {
         title: "บัตรเงินสด/บัตรเกม",
         subtitle: "ซื้อบัตรแล้วรับรหัสทันที ดูรหัสได้ที่ประวัติคำสั่งซื้อ",
     },
+    {
+        key: "line-stickers",
+        label: "สติกเกอร์ LINE",
+        hint: "เลือกสติกเกอร์และส่งเป็นของขวัญผ่าน Nethinat",
+        href: "/line-stickers",
+        icon: "gift",
+        defaultOn: true,
+    },
 ];
 
 type Settings = Pick<StoreSettings, "channels" | "features">;
@@ -100,7 +108,7 @@ type Settings = Pick<StoreSettings, "channels" | "features">;
 /** ช่องทางนี้เปิดอยู่ไหม (ไม่เคยตั้ง = defaultOn · เติมเงินต้องเปิดระบบกระเป๋าเงินด้วย) — ตรรกะเดียวกับ channel.service.ts */
 export function channelOn(settings: Settings, key: ChannelKey) {
     const def = CHANNELS.find((c) => c.key === key)!;
-    if (key === "topup" && !isOn(settings.features, "wallet")) return false;
+    if ((key === "topup" || key === "line-stickers") && !isOn(settings.features, "wallet")) return false;
     const v = settings.channels?.[key];
     return typeof v === "boolean" ? v : def.defaultOn;
 }
@@ -122,3 +130,22 @@ export function homeChannel(settings: Settings) {
 }
 
 export const channelDef = (key: ChannelKey) => CHANNELS.find((c) => c.key === key)!;
+
+/** จุดหมายสำหรับค้นหาและเปิดแคตตาล็อกของช่องทางที่เปิดอยู่ */
+export function storeShortcuts(settings: Settings) {
+    const channels = openChannels(settings);
+    return {
+        catalogs: channels.filter(({ key, kind }) => key === "shop" || kind).map(({ key, href, label }) => ({
+            href,
+            label: key === "shop" ? "สินค้า" : label,
+            search: `${href}?focus=search`,
+        })),
+        topup: channels.some(({ key }) => key === "topup"),
+    };
+}
+
+export type StoreShortcuts = ReturnType<typeof storeShortcuts>;
+
+export function currentCatalog(path: string, { catalogs }: StoreShortcuts) {
+    return catalogs.find(({ href }) => path === href || path.startsWith(`${href}/`)) ?? catalogs[0];
+}

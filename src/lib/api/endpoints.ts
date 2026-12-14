@@ -23,11 +23,11 @@ import type { cartService } from "@api/modules/cart";
 import type { categoryService } from "@api/modules/categories";
 import type { couponService } from "@api/modules/coupons";
 import type { inventoryService } from "@api/modules/inventory";
+import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
+import type { gameTopupService, wepayConnection } from "@api/modules/game-topup";
 import type { getLineStickerImages } from "@api/modules/line-stickers/line-store.catalog";
 import type { nethinatConnection } from "@api/modules/line-stickers/nethinat.connection";
 import type { lineStickers } from "@api/modules/line-stickers/line-stickers.service";
-import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
-import type { gameTopupService, wepayConnection } from "@api/modules/game-topup";
 import type { mailCodeService } from "@api/modules/mail-codes";
 import type { taxService } from "@api/modules/invoices";
 import type { receiptService } from "@api/modules/invoices/receipt.service";
@@ -200,26 +200,6 @@ export const taxApi = {
 /** ประเภทของ wePAY: gtopup = เติมเกม · mtopup = เติมเงินมือถือ · cashcard = บัตรเงินสด/บัตรเกม */
 export type WepayTab = "gtopup" | "mtopup" | "cashcard";
 
-export const discordGiftApi = {
-    catalog: () => api.get<{ enabled: boolean; products: {
-        sku: string; name: string; image_url: string | null; reference_satang: number | null; sale_satang: number;
-    }[] }>("/discord-gifts"),
-    buy: (input: { sku: string; price_satang: number; request_id: string }) =>
-        api.post<{ order_id: string }>("/discord-gifts/orders", input),
-    order: (id: string) => api.get<{
-        order_no: string; status: "queued" | "processing" | "review" | "succeeded" | "refunded"; gift_url: string | null;
-    }>(`/discord-gifts/orders/${seg(id)}`),
-    admin: (q: string) => api.get<{
-        enabled: boolean; configured: boolean; balance: { balance: number; workerOnline: boolean } | null;
-        catalog: { sku: string; name: string; reference_satang: number | null; cost_satang: number; sale_satang: number | null;
-            suggested_satang: number | null; active: boolean; checked_at: string }[];
-        queue: { order_id: string; sku: string; status: string; reason: string | null; attempts: number }[];
-    }>("/admin/discord-gifts", { q }),
-    sync: () => api.post<{ updated: number }>("/admin/discord-gifts/sync"),
-    save: (input: { sku: string; sale_satang: number; active: boolean }) => api.put<{ ok: boolean }>("/admin/discord-gifts/products", input),
-    recheck: (id: string) => api.post<{ updated: boolean }>(`/admin/discord-gifts/orders/${seg(id)}/recheck`),
-};
-
 export const gameTopupApi = {
     /** type: game (ค่าเริ่มต้น) / mobile = เติมเงินมือถือ / card = บัตรเงินสด/บัตรเกม */
     games: (type: "game" | "mobile" | "card" = "game") =>
@@ -295,6 +275,7 @@ export const premiumApi = {
     variants: () => api.get<R<typeof premiumService.variants>>("/admin/premium/variants"),
     variantSetup: (variantId: string) =>
         api.get<R<typeof premiumService.variantSetup>>(`/admin/premium/variants/${seg(variantId)}/setup`),
+    ruleUsage: (ruleId: string) => api.get<R<typeof premiumService.ruleUsage>>(`/admin/premium/rules/${seg(ruleId)}/usage`),
     saveVariantSetup: (variantId: string, input: unknown) =>
         api.put<R<typeof premiumService.saveVariantSetup>>(`/admin/premium/variants/${seg(variantId)}/setup`, input),
     saveStock: (input: unknown) => api.post<R<typeof premiumService.saveStock>>("/admin/premium/stock", input),
@@ -362,6 +343,26 @@ export interface ResourceMeta {
     /** Rows are deactivated instead of deleted */
     softDelete: boolean;
 }
+
+export const discordGiftApi = {
+    catalog: () => api.get<{ enabled: boolean; products: {
+        sku: string; name: string; image_url: string | null; reference_satang: number | null; sale_satang: number;
+    }[] }>("/discord-gifts"),
+    buy: (input: { sku: string; price_satang: number; request_id: string }) =>
+        api.post<{ order_id: string }>("/discord-gifts/orders", input),
+    order: (id: string) => api.get<{
+        order_no: string; status: "queued" | "processing" | "review" | "succeeded" | "refunded"; gift_url: string | null;
+    }>(`/discord-gifts/orders/${seg(id)}`),
+    admin: (q: string) => api.get<{
+        enabled: boolean; configured: boolean; balance: { balance: number; workerOnline: boolean } | null;
+        catalog: { sku: string; name: string; reference_satang: number | null; cost_satang: number; sale_satang: number | null;
+            suggested_satang: number | null; active: boolean; checked_at: string }[];
+        queue: { order_id: string; sku: string; status: string; reason: string | null; attempts: number }[];
+    }>("/admin/discord-gifts", { q }),
+    sync: () => api.post<{ updated: number }>("/admin/discord-gifts/sync"),
+    save: (input: { sku: string; sale_satang: number; active: boolean }) => api.put<{ ok: boolean }>("/admin/discord-gifts/products", input),
+    recheck: (id: string) => api.post<{ updated: boolean }>(`/admin/discord-gifts/orders/${seg(id)}/recheck`),
+};
 
 export const lineStickerApi = {
     catalog: (q?: string, page?: string, tab?: string) => api.get<R<typeof lineStickers.catalog>>("/line-stickers", { q, page, tab, source: "storefront" }),

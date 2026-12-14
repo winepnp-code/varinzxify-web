@@ -182,8 +182,8 @@ export declare const settingSchemas: {
         games: z.ZodDefault<z.ZodBoolean>;
         fonts: z.ZodDefault<z.ZodBoolean>;
         mobile: z.ZodDefault<z.ZodBoolean>;
-        'line-stickers': z.ZodDefault<z.ZodBoolean>;
         cards: z.ZodDefault<z.ZodBoolean>;
+        'line-stickers': z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly store: z.ZodObject<{
         name: z.ZodString;
@@ -201,6 +201,24 @@ export declare const settingSchemas: {
             light: "light";
         }>;
         radius: z.ZodDefault<z.ZodNumber>;
+        heading_font: z.ZodDefault<z.ZodEnum<{
+            anuphan: "anuphan";
+            "bai-jamjuree": "bai-jamjuree";
+            "ibm-plex-sans-thai": "ibm-plex-sans-thai";
+            kanit: "kanit";
+            "noto-sans-thai": "noto-sans-thai";
+            prompt: "prompt";
+            sarabun: "sarabun";
+        }>>;
+        body_font: z.ZodDefault<z.ZodEnum<{
+            anuphan: "anuphan";
+            "bai-jamjuree": "bai-jamjuree";
+            "ibm-plex-sans-thai": "ibm-plex-sans-thai";
+            kanit: "kanit";
+            "noto-sans-thai": "noto-sans-thai";
+            prompt: "prompt";
+            sarabun: "sarabun";
+        }>>;
     }, z.core.$strip>;
     readonly contact: z.ZodObject<{
         hours: z.ZodNullable<z.ZodString>;
@@ -614,11 +632,11 @@ export declare const settingSchemas: {
         on_system: z.ZodDefault<z.ZodBoolean>;
         on_storage: z.ZodDefault<z.ZodBoolean>;
         on_game_review: z.ZodDefault<z.ZodBoolean>;
+        on_wepay_balance: z.ZodDefault<z.ZodBoolean>;
         on_nethinat_balance: z.ZodDefault<z.ZodBoolean>;
         nethinat_low_balance_baht: z.ZodDefault<z.ZodNumber>;
         on_line_order_paid: z.ZodDefault<z.ZodBoolean>;
         on_line_order_failed: z.ZodDefault<z.ZodBoolean>;
-        on_wepay_balance: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly retention: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;

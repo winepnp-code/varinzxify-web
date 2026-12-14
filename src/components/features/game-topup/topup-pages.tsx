@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 
-import { EmptyState } from "@/components/ui/states";
 import { ApiError } from "@/lib/api/client";
 import { accountApi, gameTopupApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
@@ -25,7 +24,7 @@ const PAGES = {
 type PageKey = keyof typeof PAGES;
 
 /** หน้ารวมค่าย (/mobile, /cards) */
-export async function TopupListPage({ page }: { page: PageKey }) {
+export async function TopupListPage({ page, focusSearch }: { page: PageKey; focusSearch?: boolean }) {
     const p = PAGES[page];
     await requireChannel(p.channel);
     const def = channelDef(p.channel);
@@ -43,11 +42,7 @@ export async function TopupListPage({ page }: { page: PageKey }) {
                     </p>
                 )}
             </header>
-            {data.items.length === 0 ? (
-                <EmptyState title="ยังไม่มีรายการเปิดขาย" hint="กลับมาดูใหม่เร็วๆ นี้" />
-            ) : (
-                <GameGrid games={data.items} kind={p.type} basePath={p.basePath} />
-            )}
+            <GameGrid games={data.items} kind={p.type} basePath={p.basePath} focusSearch={focusSearch} />
         </div>
     );
 }

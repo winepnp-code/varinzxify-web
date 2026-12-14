@@ -15,12 +15,12 @@ const csp = [
     // youtube = กล่องเพลงประจำร้าน (components/music/use-youtube.ts โหลด iframe_api) · drive/googleusercontent = รูปปกแผ่นเสียง
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://cdn.omise.co https://www.youtube.com https://s.ytimg.com`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: https://*.supabase.co https://*.omise.co https://lh3.googleusercontent.com https://cdn.discordapp.com https://media.discordapp.net https://i.ytimg.com https://drive.google.com https://*.googleusercontent.com${localApi}`,
+    `img-src 'self' data: blob: https://*.supabase.co https://*.omise.co https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.googleusercontent.com https://stickershop.line-scdn.net https://shop.line-scdn.net https://profile.line-scdn.net https://melody-assets.line-scdn.net https://cdn.discordapp.com https://media.discordapp.net${localApi}`,
     "font-src 'self'",
     // ไฟล์เสียงกล่องเพลง (แหล่ง file): แอดมินวางลิงก์ https ของที่ไหนก็ได้ (components/music/use-audio.ts)
     "media-src 'self' https:",
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.omise.co${localApi}`,
-    "frame-src https://*.omise.co https://www.youtube-nocookie.com https://www.youtube.com",
+    "frame-src 'self' https://*.omise.co https://www.youtube-nocookie.com https://www.youtube.com",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self' https://accounts.google.com",
@@ -73,10 +73,6 @@ const config: NextConfig = {
                 "/rewards/redeem",
                 "/auth/:path*",
             ].map((source) => ({ source, headers: privateNoStore })),
-            {
-                source: "/fonts/:path*",
-                headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
-            },
             {
                 source: "/:path*",
                 headers: [

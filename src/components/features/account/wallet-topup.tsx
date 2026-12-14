@@ -78,7 +78,7 @@ export default function WalletTopup({ accounts, slipNote, quote, presets = QUICK
 
     return (
         <section className={quote ? "space-y-4" : "rounded-2xl border border-border bg-card p-5"}>
-            {quote ? <p className="rounded-xl bg-pastel-pink px-4 py-3 text-center font-display text-3xl text-[#60245e]">{formatTHB(quote.amount_satang)}</p> :
+            {quote ? <p className="rounded-xl bg-pastel-pink px-4 py-3 text-center font-display text-3xl text-foreground">{formatTHB(quote.amount_satang)}</p> :
                 <h2 className="mb-1 text-lg">โอนเงินแล้วแนบสลิป</h2>}
             <p className="mb-4 text-sm text-muted-foreground">เลือกบัญชีรับเงินด้านล่าง แล้วส่งสลิปให้ทีมงานตรวจสอบ</p>
             <div className="mb-4">

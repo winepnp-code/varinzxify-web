@@ -69,7 +69,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                             <p className="text-sm text-muted-foreground">UID / เบอร์ {i.player_uid}</p>
                         )}
                         {i.player_server && <p className="text-sm text-muted-foreground">เซิร์ฟเวอร์ {i.player_server}</p>}
-                        {i.delivery_note?.startsWith("discord_gift_") ? (
+                        {i.line_sticker_delivery ? (
+                            <Link href={`/line-stickers/orders/${order.id}`} className="w-fit text-sm text-primary hover:underline">
+                                ติดตามการส่งของขวัญ LINE
+                            </Link>
+                        ) : i.delivery_note?.startsWith("discord_gift_") ? (
                             <Link href={`/discord-gifts/orders/${order.id}`} className="w-fit text-sm text-primary hover:underline">
                                 เปิดคำสั่งซื้อ Discord Gift
                             </Link>

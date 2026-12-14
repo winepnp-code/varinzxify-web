@@ -85,9 +85,16 @@ export async function markNotificationsRead() {
     });
 }
 
-export async function signOut() {
+export async function signOut(): Promise<string | null> {
     const supabase = await createClient();
-    await supabase?.auth.signOut();
+    if (supabase) {
+        try {
+            const { error } = await supabase.auth.signOut();
+            if (error) return "ออกจากระบบไม่สำเร็จ กรุณาลองใหม่";
+        } catch {
+            return "ออกจากระบบไม่สำเร็จ กรุณาลองใหม่";
+        }
+    }
     redirect("/");
 }
 

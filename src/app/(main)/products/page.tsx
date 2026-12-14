@@ -16,14 +16,17 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
     await requireChannel("shop");
     const sp = await searchParams;
     const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
+    const kind = one("kind") === "app" ? "app" : undefined;
     const params = {
         q: one("q"),
         category: one("category"),
         sort: one("sort") ?? "popular",
         featured: one("featured"),
+        kind,
         page: one("page") ?? "1",
     };
     const [{ items, meta }, categories] = await Promise.all([getProducts(params), getCategories()]);
+    const visibleCategories = kind ? categories.filter((category) => category.kind === kind) : categories;
 
     const pageHref = (page: number) => {
         const u = new URLSearchParams(
@@ -34,8 +37,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
 
     return (
         <div className="container-page pb-10">
-            <PageTitle title="สินค้าทั้งหมด" subtitle={`${meta.total.toLocaleString("th-TH")} รายการ`} />
-            <ProductFilters categories={categories.map((c) => ({ slug: c.slug, name: c.name }))} />
+            <PageTitle title={kind ? "แอปพรีเมียม" : "สินค้าทั้งหมด"} subtitle={`${meta.total.toLocaleString("th-TH")} รายการ`} />
+            <ProductFilters categories={visibleCategories.map((c) => ({ slug: c.slug, name: c.name }))} />
             <div className="mt-6">
                 {items.length ? (
                     <ProductGrid products={items} priorityCount={4} />
@@ -43,7 +46,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
                     <EmptyState
                         title="ไม่พบสินค้าที่ค้นหา"
                         hint="ลองใช้คำค้นอื่น หรือเลือกหมวดหมู่ใหม่"
-                        action={{ href: "/products", label: "ล้างตัวกรอง" }}
+                            action={{ href: kind ? "/products?kind=app" : "/products", label: "ล้างตัวกรอง" }}
                     />
                 )}
             </div>

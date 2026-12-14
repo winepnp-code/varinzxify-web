@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { FLOW } from "../playwright.flow.config";
-import { loginUi } from "./helpers";
+import { adminToken, api, loginUi } from "./helpers";
 
 /**
  * สถานะระบบ (ROADMAP §10 ระยะใกล้ ข้อ 3) — API ตรวจตัวเอง + หน้า /admin/system
@@ -16,6 +16,8 @@ test("ตรวจความพร้อม API + แอดมินเห็�
     await page.goto("/admin/system");
     await expect(page.getByRole("heading", { name: "สถานะระบบ", level: 1 })).toBeVisible();
     await expect(page.getByText("ฐานข้อมูล", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ความเร็วหน้าร้านและการกู้คืน" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "การแจ้งเตือนในบัญชี" })).toHaveAttribute("href", "/account/notifications");
     // ฐานข้อมูลจำลอง (PGlite) = ยังไม่พร้อมเปิดขาย → ต้องเตือน
     await expect(page.getByText(/ยังใช้ฐานข้อมูลจำลองในเครื่อง/)).toBeVisible();
     await expect(page.getByText(/\/api\/v1\/health\/ready/)).toBeVisible();
@@ -30,4 +32,97 @@ test("ตรวจความพร้อม API + แอดมินเห็�
     const privacy = page.locator("article");
     await expect(privacy).toContainText("สิทธิของเจ้าของข้อมูล");
     await expect(privacy).not.toContainText("[ใส่");
+});
+
+test("theme presets can be filtered, customized and published", async ({ page, request }) => {
+    const token = await adminToken(request);
+    const path = "/admin/settings/theme";
+    const saved = await api<Record<string, unknown>>(request, token, "GET", path);
+    try {
+        await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, path);
+        const filters = page.getByRole("group", { name: "กรองชุดสี" });
+        const presets = page.getByRole("group", { name: "ชุดสีให้เลือก" });
+        const preview = page.getByRole("region", { name: "ตัวอย่างหน้าร้าน" });
+        await expect(presets.getByRole("button")).toHaveCount(38);
+        await filters.getByRole("button", { name: "พาสเทล", exact: true }).click();
+        await expect(presets.getByRole("button")).toHaveCount(15);
+        await expect(presets.getByRole("button", { name: "ชมพูพาสเทล", exact: true })).toBeVisible();
+        await presets.getByRole("button", { name: "ฟ้าน้ำแข็ง", exact: true }).click();
+        await expect(preview).toHaveCSS("background-color", "rgb(240, 252, 252)");
+        await expect.poll(() => api(request, token, "GET", path)).toMatchObject(saved);
+
+        await filters.getByRole("button", { name: "เทรนด์ 2027", exact: true }).click();
+        await expect(presets.getByRole("button")).toHaveCount(12);
+        await presets.getByRole("button", { name: "โคบอลต์ไลม์", exact: true }).click();
+        await expect(preview).toHaveCSS("background-color", "rgb(16, 24, 55)");
+        await page.getByRole("button", { name: "บันทึกธีม" }).click();
+        await expect
+            .poll(() => api(request, token, "GET", path))
+            .toMatchObject({ preset: "luminous-cobalt", mode: "dark" });
+        await page.reload();
+        await expect(presets.getByRole("button", { name: "โคบอลต์ไลม์", exact: true })).toHaveAttribute(
+            "aria-pressed",
+            "true",
+        );
+
+        await page.setViewportSize({ width: 320, height: 750 });
+        await page.getByRole("link", { name: "ดูตัวอย่าง", exact: true }).click();
+        await expect(preview).toBeInViewport();
+        await filters.getByRole("button", { name: "สว่าง", exact: true }).click();
+        await expect(presets.getByRole("button")).toHaveCount(27);
+        await filters.getByRole("button", { name: "มืด", exact: true }).click();
+        await expect(presets.getByRole("button")).toHaveCount(11);
+        await expect(page.getByRole("button", { name: "มัทฉะ", exact: true })).toHaveCount(0);
+        await page.getByRole("button", { name: "ออโรรา", exact: true }).click();
+        const primary = page.getByRole("textbox", { name: "สีหลัก (รหัสสี)" });
+        await expect(primary).toHaveValue("#6ce3ba");
+        await primary.fill("#7adac4");
+        await page.getByRole("button", { name: "บันทึกธีม" }).click();
+        await expect
+            .poll(() => api(request, token, "GET", path))
+            .toMatchObject({ preset: "custom", mode: "dark", primary: "#7adac4" });
+    } finally {
+        await api(request, token, "PUT", path, saved);
+    }
+});
+
+test("storefront heading and body fonts preview independently and publish", async ({ page, request }) => {
+    const token = await adminToken(request);
+    const path = "/admin/settings/theme";
+    const saved = await api<Record<string, unknown>>(request, token, "GET", path);
+    try {
+        await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, path);
+        const heading = page.getByRole("combobox", { name: "ฟอนต์หัวข้อ" });
+        const body = page.getByRole("combobox", { name: "ฟอนต์ข้อความ" });
+        const preview = page.getByRole("region", { name: "ตัวอย่างหน้าร้าน" });
+        await expect(heading).toHaveValue("kanit");
+        await expect(body).toHaveValue("prompt");
+        await heading.selectOption("anuphan");
+        await body.selectOption("sarabun");
+        await expect(preview.getByText("ร้านของคุณ", { exact: true })).toHaveCSS("font-family", /^"Anuphan Variable"/);
+        await expect(preview.getByText("สั่งซื้อเลย", { exact: true })).toHaveCSS("font-family", /^Sarabun/);
+        expect(await page.evaluate(async () => {
+            const samples = await Promise.all([
+                document.fonts.load('600 18px "Anuphan Variable"', "ร้านของคุณ"),
+                document.fonts.load('400 14px "Sarabun"', "สั่งซื้อเลย"),
+            ]);
+            return samples.every((faces) => faces.some((face) => face.status === "loaded"));
+        })).toBe(true);
+        expect(await api(request, token, "GET", path)).toMatchObject(saved);
+
+        await page.getByRole("button", { name: "ฟ้าน้ำแข็ง", exact: true }).click();
+        await expect(heading).toHaveValue("anuphan");
+        await expect(body).toHaveValue("sarabun");
+        await page.getByRole("button", { name: "บันทึกธีม" }).click();
+        await expect.poll(() => api(request, token, "GET", path)).toMatchObject({
+            preset: "aqua-frost",
+            heading_font: "anuphan",
+            body_font: "sarabun",
+        });
+        await page.goto("/");
+        await expect(page.locator("body")).toHaveCSS("font-family", /^Sarabun/);
+        await expect(page.locator("main h1").first()).toHaveCSS("font-family", /^"Anuphan Variable"/);
+    } finally {
+        await api(request, token, "PUT", path, saved);
+    }
 });

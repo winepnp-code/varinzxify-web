@@ -47,15 +47,24 @@ function Checks({ title, items }: { title: string; items: Check[] }) {
 
 /**
  * สถานะระบบ (/admin/system · สิทธิ์ settings.manage) → API GET /admin/system/status (varinzxify-api/src/modules/admin/system-monitor.ts)
- *   บน: สรุประดับรวม · กลาง: รายการตรวจตอนนี้ + ความพร้อมก่อนเปิดขาย · ล่าง: วิธีตั้งแจ้งเตือน (Telegram + ตัวเช็ก uptime ภายนอก)
- *   ระบบตรวจซ้ำเองทุก 5 นาที (งาน cron monitor) และแจ้ง Telegram เมื่อสถานะเปลี่ยน
+ *   ระบบตรวจซ้ำทุก 5 นาที แจ้งผู้ดูแล และเรียกคิวซ้ำเมื่อพบงานค้าง
  */
 export default async function AdminSystem() {
     await requireStaff("settings.manage");
-    const s = await adminApi.systemStatus();
+    const s = await adminApi.systemStatus().catch(() => null);
+    if (!s)
+        return (
+            <section className={cn(ADMIN_CARD, "space-y-3 p-4")} role="status">
+                <h1 className="font-semibold">โหลดสถานะระบบไม่ได้</h1>
+                <Link href="/admin/system" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    ตรวจอีกครั้ง
+                </Link>
+            </section>
+        );
     const head = LEVEL[s.status];
     const HeadIcon = head.icon;
-    const readyUrl = `${(process.env.NEXT_PUBLIC_API_URL || process.env.API_URL || "").replace(/\/+$/, "")}/api/v1/health/ready`;
+    const apiOrigin = process.env.NEXT_PUBLIC_API_URL || process.env.API_URL;
+    const readyUrl = apiOrigin ? `${apiOrigin.replace(/\/+$/, "")}/api/v1/health/ready` : "/v1/health/ready";
 
     return (
         <div className="max-w-4xl space-y-4">
@@ -80,7 +89,7 @@ export default async function AdminSystem() {
                     </p>
                     <p className="text-sm opacity-80">
                         ตรวจเมื่อ {dt(s.checked_at)}
-                        {s.last_alert_at && ` · แจ้ง Telegram ล่าสุด ${dt(s.last_alert_at)}`}
+                        {s.last_alert_at && ` · แจ้งผู้ดูแลล่าสุด ${dt(s.last_alert_at)}`}
                     </p>
                 </div>
             </div>
@@ -90,34 +99,37 @@ export default async function AdminSystem() {
                 <Checks title="ความพร้อมก่อนเปิดขาย" items={s.config} />
             </div>
 
+            <section className={cn(ADMIN_CARD, "space-y-2 p-4 text-sm")}>
+                <h2 className="font-medium">ความเร็วหน้าร้านและการกู้คืน</h2>
+                <p className="text-muted-foreground">
+                    {s.storefront
+                        ? `เวลารอหน้าร้านตอบกลับ ${s.storefront.ms.toLocaleString("th-TH")} มิลลิวินาที · ตรวจล่าสุด ${dt(s.storefront.checked_at)}`
+                        : "ตัวตรวจความเร็วเริ่มทำงานเมื่อ API ใช้ฐานข้อมูลจริงและตั้ง URL หน้าร้านเป็น HTTPS"}
+                </p>
+                <p className="text-muted-foreground">
+                    ระบบลองระบายคิวค้างหรืออุ่นแคชหน้าร้านเมื่อพบความช้าที่ต่อเนื่อง แล้วเว้นอย่างน้อย 15 นาทีระหว่างการลอง
+                    {s.last_recovery_at &&
+                        ` · ${s.last_recovery_kind === "cache" ? "ลองอุ่นแคช" : "ลองระบายคิว"}ล่าสุด ${dt(s.last_recovery_at)}`}
+                </p>
+            </section>
+
             <section className={cn(ADMIN_CARD, "space-y-3 p-4 text-sm")}>
                 <h2 className="font-medium">ตั้งแจ้งเตือนเมื่อระบบล่ม</h2>
                 <ol className="list-decimal space-y-2 ps-5 text-muted-foreground">
                     <li>
-                        <b className="text-foreground">Telegram:</b>{" "}
-                        {s.telegram_ready ? (
-                            <span className="text-success">พร้อมแล้ว</span>
-                        ) : (
-                            <>
-                                ยังไม่พร้อม — เปิดใช้ ใส่ Chat ID และติ๊ก «ระบบมีปัญหา / กลับมาปกติ» ที่{" "}
-                                <Link href="/admin/settings/telegram" className="text-primary hover:underline">
-                                    ตั้งค่า Telegram
-                                </Link>
-                            </>
-                        )}{" "}
-                        ระบบตรวจทุก 5 นาที แจ้งเมื่อเริ่มมีปัญหา แจ้งซ้ำทุก 1 ชม. ถ้ายังไม่หาย และแจ้งเมื่อกลับมาปกติ
+                        ระบบตรวจทุก 5 นาที และส่งเฉพาะ superadmin กับ admin ผ่าน{" "}
+                        <Link href="/account/notifications" className="text-primary hover:underline">
+                            การแจ้งเตือนในบัญชี
+                        </Link>{" "}
+                        เมื่อมีปัญหา แจ้งซ้ำทุกชั่วโมงหากยังค้าง และแจ้งเมื่อกลับมาปกติ
                     </li>
                     <li>
-                        <b className="text-foreground">ตัวเช็กภายนอก (กรณี API ดับทั้งตัว):</b> สมัครบริการ uptime ฟรี เช่น
-                        UptimeRobot หรือ Better Stack ให้เช็กลิงก์นี้ทุก 5 นาที และเชื่อมแจ้งเตือนเข้า Telegram
+                        <b className="text-foreground">กรณี API หรือฐานข้อมูลหยุดตอบ</b>{" "}
+                        ใช้ตัวตรวจจากภายนอกตรวจหน้าร้านและลิงก์ด้านล่าง ตั้งผู้รับให้ตรงกับบัญชีผู้ดูแล
                         <code className="mt-1 block select-all break-all rounded-lg bg-muted px-3 py-2 text-foreground">
                             {readyUrl}
                         </code>
-                        ตอบ 200 = ปกติ · 503 = ฐานข้อมูลล่ม · ไม่ตอบ = API ดับ
-                    </li>
-                    <li>
-                        ถ้าฐานข้อมูลล่ม ระบบอ่าน Chat ID จากค่าตั้งไม่ได้ ให้ใส่ <code>TELEGRAM_BOT_TOKEN</code> และ{" "}
-                        <code>TELEGRAM_ALERT_CHAT_ID</code> ใน env ของ API เป็นทางสำรอง
+                        HTTP 503 หมายถึงการตรวจฐานข้อมูลหรือคิวงานพบปัญหา
                     </li>
                 </ol>
             </section>

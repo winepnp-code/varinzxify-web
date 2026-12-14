@@ -1,7 +1,6 @@
 import "@/styles/globals.css";
 
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans_Thai, Kanit, Prompt } from "next/font/google";
 import type { ReactNode } from "react";
 
 import { getSettings } from "@/lib/data";
@@ -11,29 +10,6 @@ import { normalizeTheme, themeCss } from "@/lib/theme";
 import { normalizeUi } from "@/lib/ui-settings";
 
 import { Providers } from "./providers";
-
-// ใช้เฉพาะ Prompt + Kanit ทั้งหน้าร้านและหลังบ้าน (ตัวบาง–ตัวหนา) — next/font โฮสต์เองและ preload ให้
-const prompt = Prompt({
-    subsets: ["thai", "latin"],
-    weight: ["300", "400", "500", "600", "700"],
-    variable: "--font-prompt",
-    display: "swap",
-});
-// ฟอนต์หน้าตัวเลข/ข้อมูลของหลังบ้าน (Dashboard + รายงาน ผ่านคลาส .vz-font ใน dashboard.css)
-// แคบและอ่านตัวเลขง่ายกว่า Prompt → ข้อความไม่ล้นในการ์ดเล็ก · preload: false = โหลดเฉพาะหน้าที่ใช้จริง (หน้าร้านไม่โหลด)
-const plex = IBM_Plex_Sans_Thai({
-    subsets: ["thai", "latin"],
-    weight: ["300", "400", "500", "600", "700"],
-    variable: "--font-plex",
-    display: "swap",
-    preload: false,
-});
-const kanit = Kanit({
-    subsets: ["thai", "latin"],
-    weight: ["300", "400", "500", "600", "700"],
-    variable: "--font-kanit",
-    display: "swap",
-});
 
 export async function generateMetadata(): Promise<Metadata> {
     const s = await getSettings();
@@ -74,7 +50,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
     return (
         <html
             lang="th"
-            className={`${prompt.variable} ${kanit.variable} ${plex.variable}${dark ? " dark" : ""}`}
+            className={dark ? "dark" : undefined}
             // data-motion: CSS ใช้ปรับความเร็ว/ปิดแอนิเมชัน (loaders.css, overlay)
             data-motion={ui.motion}
             data-button-effect={ui.button_effect}
@@ -83,7 +59,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             data-blur={ui.overlay_blur ? "on" : "off"}
         >
             <head>
-                {/* ค่าสีผ่านการตรวจรูปแบบ #RRGGBB แล้ว (lib/theme.ts) */}
+                {/* ค่าสีและฟอนต์ผ่าน normalizeTheme ก่อนฝังใน HTML (lib/theme.ts) */}
                 <style id="theme-vars" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
             </head>
             <body className="min-h-dvh">

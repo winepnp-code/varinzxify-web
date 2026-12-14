@@ -46,7 +46,7 @@ export default function ChannelsEditor({ value, walletOn }: { value: Value; wall
                 {CHANNELS.map((c) => {
                     const on = state[c.key];
                     // เติมเงินใช้ระบบกระเป๋าเงิน: ปิดกระเป๋าเงินอยู่ = ช่องทางนี้ไม่แสดงแม้เปิดสวิตช์
-                    const blocked = c.key === "topup" && !walletOn;
+                    const blocked = (c.key === "topup" || c.key === "line-stickers") && !walletOn;
                     const isHome = state.home === c.key;
                     return (
                         <li

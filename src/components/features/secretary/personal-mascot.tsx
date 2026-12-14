@@ -76,7 +76,7 @@ export function PersonalMascot({
                     {avatar.id}
                 </span>
             </div>
-            <label htmlFor={selectId} className="text-xs font-medium text-[#552a43]">
+            <label htmlFor={selectId} className="text-xs font-medium text-foreground">
                 เลือกอวาตาร์เลขา
             </label>
             <select

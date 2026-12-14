@@ -3,7 +3,7 @@
 import { CreditCard, Gamepad2, Search, Smartphone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Input } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/states";
@@ -33,14 +33,20 @@ export function GameGrid({
     games,
     kind = "game",
     basePath = "/games",
+    focusSearch = false,
 }: {
     games: Game[];
     kind?: keyof typeof KIND;
     basePath?: string;
+    focusSearch?: boolean;
 }) {
     const k = KIND[kind];
     const Icon = k.icon;
     const [q, setQ] = useState("");
+    const searchInput = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        if (focusSearch) searchInput.current?.focus();
+    }, [focusSearch]);
     const shown = useMemo(() => {
         const t = q.trim().toLowerCase();
         return t ? games.filter((g) => g.name.toLowerCase().includes(t)) : games;
@@ -55,6 +61,9 @@ export function GameGrid({
                     className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
                 />
                 <Input
+                    ref={searchInput}
+                    id="catalog-search"
+                    type="search"
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                     placeholder={k.placeholder}
@@ -62,7 +71,7 @@ export function GameGrid({
                 />
             </label>
             {shown.length === 0 ? (
-                <EmptyState title={k.empty} hint="ลองพิมพ์ชื่อเกมให้สั้นลง" />
+                <EmptyState title={games.length ? k.empty : "ยังไม่มีรายการเปิดขาย"} hint={games.length ? "ลองใช้คำค้นที่สั้นลง" : "กลับมาดูใหม่เร็ว ๆ นี้"} />
             ) : (
                 <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
                     {shown.map((g) => {

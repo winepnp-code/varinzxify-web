@@ -1,14 +1,16 @@
-import { ChevronDown, LayoutDashboard, Search, Store, UserRound, Wallet } from "lucide-react";
+import { ChevronDown, LayoutDashboard, Store, Wallet } from "lucide-react";
 import Link from "next/link";
 
+import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
 import CartDrawer, { type CartDrawerData } from "@/components/features/cart/cart-drawer";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { SiteUpdateBell } from "@/components/layout/site-update-bell";
+import { StoreSearch } from "@/components/layout/store-search";
 import { MusicRestore } from "@/components/music/music-restore";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
-import { channelOn, openChannels } from "@/lib/channels";
+import { channelOn, openChannels, storeShortcuts } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
-import { isOn, routeOff } from "@/lib/features";
+import { routeOff } from "@/lib/features";
 import { publicImageUrl } from "@/lib/storage-url";
 import { formatTHB } from "@/lib/validators";
 
@@ -41,22 +43,22 @@ function navLinks(settings: Awaited<ReturnType<typeof getSettings>>): NavLink[] 
 /** bottomNav = เปิดเมนูล่างมือถืออยู่ (มีปุ่มตะกร้าแล้ว) → ซ่อนปุ่มตะกร้าบนหัวเว็บในจอเล็ก ไม่ให้มี 2 ปุ่ม ← app/(main)/layout.tsx */
 export async function SiteHeader({
     cart,
-    balance = null,
     bottomNav = false,
-    showBackOffice = false,
-    isAuthenticated = false,
+    account = null,
 }: {
     cart: CartDrawerData;
-    balance?: number | null;
     bottomNav?: boolean;
-    showBackOffice?: boolean;
-    isAuthenticated?: boolean;
+    account?: AccountMenuData | null;
 }) {
     const settings = await getSettings();
     const links = navLinks(settings);
     if ("discord_gift_available" in settings && settings.discord_gift_available) {
         links.push({ href: "/discord-gifts", label: "ของตกแต่ง Discord", more: true });
     }
+    const primaryLinks = links.filter((link) => !link.more).slice(0, 3);
+    const extraLinks = links.filter((link) => !primaryLinks.includes(link));
+    const balance = account?.balance ?? null;
+    const showWallet = account && !account.hidden.includes("wallet");
     const logo = publicImageUrl(settings.store.logo_path);
     // ลูกค้าซ่อนปุ่มเพลงได้เฉพาะแบบเครื่องดนตรี → มีปุ่มเปิดกลับในเมนู (components/music/music-restore.tsx)
     const musicRestore = Boolean(
@@ -64,11 +66,11 @@ export async function SiteHeader({
     );
     return (
         <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
-            <div className="container-page flex h-16 items-center gap-4">
+            <div className="container-page flex h-16 min-w-0 items-center px-2 min-[360px]:gap-1 sm:gap-2 sm:px-6 lg:gap-3">
                 {/* เมนูมือถือ (Drawer) → mobile-nav.tsx · จอใหญ่ใช้ nav ด้านล่างแทน */}
-                <MobileNav title="เมนูหลัก" className="-me-2 lg:hidden">
+                <MobileNav title="เมนูหลัก" className="shrink-0 lg:hidden">
                     <nav aria-label="เมนูหลัก (มือถือ)" className="flex flex-col gap-1 pb-4">
-                        {showBackOffice && (
+                        {account?.showBackOffice && (
                             <Link
                                 href="/admin"
                                 className="mb-2 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-3 font-semibold text-primary"
@@ -82,44 +84,51 @@ export async function SiteHeader({
                                 {n.label}
                             </Link>
                         ))}
-                        <Link href="/account" className="rounded-lg px-3 py-3 text-base hover:bg-muted">
-                            บัญชีของฉัน
+                        <Link
+                            href={account ? "/account" : "/login?next=%2Faccount"}
+                            className="rounded-lg px-3 py-3 text-base hover:bg-muted"
+                        >
+                            {account ? "บัญชีของฉัน" : "เข้าสู่ระบบ"}
                         </Link>
                         {musicRestore && <MusicRestore variant="row" />}
                     </nav>
                 </MobileNav>
                 <Link
                     href="/"
-                    className="flex items-center gap-2 font-display text-xl font-semibold tracking-tight"
+                    className="flex min-w-0 items-center gap-1.5 font-display text-lg font-semibold tracking-tight sm:text-xl"
                     aria-label={`${settings.store.name} หน้าแรก`}
                 >
                     {logo ? (
                         // eslint-disable-next-line @next/next/no-img-element -- โลโก้ย่อเป็น WebP 512px ตอนอัปโหลดแล้ว
-                        <img src={logo} alt="" width={36} height={36} className="size-9 rounded-2xl object-contain" />
+                        <img
+                            src={logo}
+                            alt=""
+                            width={36}
+                            height={36}
+                            className="size-8 shrink-0 rounded-2xl object-contain sm:size-9"
+                        />
                     ) : (
                         <span
                             aria-hidden="true"
-                            className="grid size-9 place-items-center rounded-2xl bg-pastel-pink text-primary"
+                            className="grid size-8 shrink-0 place-items-center rounded-2xl bg-pastel-pink text-primary sm:size-9"
                         >
                             <Store className="size-5" />
                         </span>
                     )}
-                    {settings.store.name}
+                    <span className="truncate">{settings.store.name}</span>
                 </Link>
 
-                <nav aria-label="เมนูหลัก" className="ms-4 hidden flex-1 items-center gap-1 lg:flex">
-                    {links
-                        .filter((n) => !n.more)
-                        .map((n) => (
-                            <Link
-                                key={n.href}
-                                href={n.href}
-                                className="whitespace-nowrap rounded-full px-3.5 py-2 text-[15px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                            >
-                                {n.label}
-                            </Link>
-                        ))}
-                    {links.some((n) => n.more) && (
+                <nav aria-label="เมนูหลัก" className="hidden flex-1 items-center gap-1 lg:flex">
+                    {primaryLinks.map((n) => (
+                        <Link
+                            key={n.href}
+                            href={n.href}
+                            className="whitespace-nowrap rounded-full px-3.5 py-2 text-[15px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                        >
+                            {n.label}
+                        </Link>
+                    ))}
+                    {extraLinks.length > 0 && (
                         // เมนูรอง → Popover ของชุด UI (components/ui/overlay/popover.tsx)
                         <Popover
                             label="เมนูเพิ่มเติม"
@@ -136,62 +145,51 @@ export async function SiteHeader({
                             }
                         >
                             <div className="flex flex-col">
-                                {links
-                                    .filter((n) => n.more)
-                                    .map((n) => (
-                                        <PopoverClose asChild key={n.href}>
-                                            <Link
-                                                href={n.href}
-                                                className="rounded-lg px-3 py-2.5 text-sm hover:bg-muted"
-                                            >
-                                                {n.label}
-                                            </Link>
-                                        </PopoverClose>
-                                    ))}
+                                {extraLinks.map((n) => (
+                                    <PopoverClose asChild key={n.href}>
+                                        <Link href={n.href} className="rounded-lg px-3 py-2.5 text-sm hover:bg-muted">
+                                            {n.label}
+                                        </Link>
+                                    </PopoverClose>
+                                ))}
                             </div>
                         </Popover>
                     )}
                 </nav>
 
-                <div className="ms-auto flex items-center gap-1">
-                    {showBackOffice && (
+                <div className="ms-auto flex shrink-0 items-center min-[360px]:gap-0.5 sm:gap-1">
+                    {account?.showBackOffice && (
                         <Link
                             href="/admin"
-                            className="hidden h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-primary/30 bg-primary/5 px-3 text-xs font-medium text-primary transition hover:bg-primary/10 lg:flex"
+                            aria-label="จัดการหลังบ้าน"
+                            className="hidden size-11 place-items-center rounded-full hover:bg-muted xl:grid"
                         >
-                            <LayoutDashboard className="size-3.5" aria-hidden="true" />
-                            จัดการหลังบ้าน
+                            <LayoutDashboard className="size-5" aria-hidden="true" />
                         </Link>
                     )}
-                    {musicRestore && <MusicRestore variant="icon" />}
-                    {balance !== null && isOn(settings.features, "wallet") && (
+                    {musicRestore && (
+                        <div className="hidden lg:block">
+                            <MusicRestore variant="icon" />
+                        </div>
+                    )}
+                    {showWallet && (
                         <Link
                             href="/account/wallet"
-                            className="me-1 flex h-9 items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 text-sm font-medium text-primary transition hover:bg-primary/15"
-                            aria-label={`ยอดเงินในกระเป๋า ${formatTHB(balance)} — เติมเงิน`}
+                            className="flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 text-sm font-medium text-primary transition hover:bg-primary/15 sm:w-auto sm:max-w-36"
+                            aria-label={balance === null ? "กระเป๋าเงิน" : `กระเป๋าเงิน ยอดคงเหลือ ${formatTHB(balance)}`}
                         >
-                            <Wallet className="size-4" aria-hidden="true" />
-                            <span className="tabular-nums">{formatTHB(balance)}</span>
+                            <Wallet className="size-4 shrink-0" aria-hidden="true" />
+                            {balance !== null && (
+                                <span className="hidden truncate tabular-nums sm:inline">{formatTHB(balance)}</span>
+                            )}
                         </Link>
                     )}
-                    <Link
-                        href="/products?focus=search"
-                        className="grid size-11 place-items-center rounded-full hover:bg-muted"
-                        aria-label="ค้นหาสินค้า"
-                    >
-                        <Search className="size-5" aria-hidden="true" />
-                    </Link>
-                    <SiteUpdateBell isAuthenticated={isAuthenticated} />
+                    <StoreSearch shortcuts={storeShortcuts(settings)} />
+                    <SiteUpdateBell isAuthenticated={Boolean(account)} />
                     <div className={bottomNav ? "hidden lg:block" : undefined}>
                         <CartDrawer cart={cart} />
                     </div>
-                    <Link
-                        href="/account"
-                        className="hidden size-11 place-items-center rounded-full hover:bg-muted sm:grid"
-                        aria-label="บัญชีของฉัน"
-                    >
-                        <UserRound className="size-5" aria-hidden="true" />
-                    </Link>
+                    <AccountMenu account={account} />
                 </div>
             </div>
         </header>

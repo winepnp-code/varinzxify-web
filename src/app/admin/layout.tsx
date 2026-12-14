@@ -40,9 +40,10 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                 <MobileNav title="เมนูหลังบ้าน">
                     <AdminMobileLinks groups={groups} />
                 </MobileNav>
-                <Link href="/admin" className="font-display text-lg font-semibold">
+                <Link href="/admin" className="min-w-0 flex-1 truncate font-display text-lg font-semibold">
                     varinzxify Admin
                 </Link>
+                <AdminPageGuide side="bottom" />
             </div>
             {/* sidebar จอใหญ่ */}
             <aside className="hidden w-72 shrink-0 border-r border-border bg-card lg:sticky lg:top-0 lg:block lg:h-dvh">
@@ -70,7 +71,6 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                     </Link>
                 )}
                 <BackButton root="/admin" wrap="mb-4" />
-                <AdminPageGuide />
                 {/* แถบแท็บของหน้าที่ทำงานเดียวกัน (admin-menu.ts tabs) */}
                 <SectionTabs groups={groups} />
                 {children}

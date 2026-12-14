@@ -39,17 +39,19 @@ export default function SectionsManager({
     initial,
     hidden = [],
     redirectLabel,
+    replaced = [],
 }: {
     initial: Row[];
     hidden?: string[];
     redirectLabel?: string;
+    replaced?: string[];
 }) {
     const [rows, setRows] = useState(() => [...initial].sort((a, b) => a.sort - b.sort));
     const [pending, start] = useTransition();
     const enabled = (key: string) => rows.some((row) => row.key === key && row.enabled) && !hidden.includes(key);
     const content = rows.filter(
         (row) =>
-            row.enabled && !hidden.includes(row.key) && !["header", "contact_footer", "mobile_nav"].includes(row.key),
+            row.enabled && !replaced.includes(row.key) && !hidden.includes(row.key) && !["header", "contact_footer", "mobile_nav"].includes(row.key),
     );
 
     const move = (i: number, d: -1 | 1) =>
@@ -73,6 +75,7 @@ export default function SectionsManager({
                         <label className="flex flex-1 items-center gap-3 text-sm">
                             <input
                                 type="checkbox"
+                                disabled={replaced.includes(row.key)}
                                 checked={row.enabled}
                                 onChange={(e) =>
                                     setRows((r) =>
@@ -83,13 +86,14 @@ export default function SectionsManager({
                             />
                             <span className={row.enabled ? "" : "text-muted-foreground line-through"}>
                                 {LABELS[row.key] ?? row.key}
+                                {replaced.includes(row.key) && <span className="ms-2 text-xs text-muted-foreground">ตั้งในเทมเพลต</span>}
                             </span>
                         </label>
                         <button
                             type="button"
                             aria-label="เลื่อนขึ้น"
                             className="grid size-9 place-items-center rounded-full hover:bg-muted disabled:opacity-30"
-                            disabled={i === 0}
+                            disabled={i === 0 || replaced.includes(row.key)}
                             onClick={() => move(i, -1)}
                         >
                             <ArrowUp className="size-4" aria-hidden="true" />
@@ -98,7 +102,7 @@ export default function SectionsManager({
                             type="button"
                             aria-label="เลื่อนลง"
                             className="grid size-9 place-items-center rounded-full hover:bg-muted disabled:opacity-30"
-                            disabled={i === rows.length - 1}
+                            disabled={i === rows.length - 1 || replaced.includes(row.key)}
                             onClick={() => move(i, 1)}
                         >
                             <ArrowDown className="size-4" aria-hidden="true" />

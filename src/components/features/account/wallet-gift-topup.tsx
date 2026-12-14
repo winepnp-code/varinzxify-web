@@ -34,7 +34,7 @@ export default function WalletGiftTopup({ feeBps = 290 }: { feeBps?: number }) {
                 if (result.data.id) setReceipt(result.data.id);
             });
         }}>
-            <p className="rounded-xl bg-pastel-pink p-3 text-sm text-[#60245e]">โหมดทดสอบ · ค่าธรรมเนียม {feeBps / 100}% หักจากยอดในซอง</p>
+            <p className="rounded-xl bg-pastel-pink p-3 text-sm text-foreground">โหมดทดสอบ · ค่าธรรมเนียม {feeBps / 100}% หักจากยอดในซอง</p>
             {!receipt && <>
                 <label htmlFor="wallet-gift-url" className="block text-sm font-medium">ลิงก์อั่งเปา</label>
                 <div className="flex gap-2">

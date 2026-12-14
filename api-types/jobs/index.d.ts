@@ -105,11 +105,17 @@ export declare const jobs: {
         price_sync_log: number;
         slips: number;
     }>;
-    /** ตรวจสุขภาพระบบ + แจ้ง Telegram เมื่อมีปัญหา/กลับมาปกติ — ทุก 5 นาที (admin/system-monitor.ts) */
+    /** ตรวจระบบและหน้าร้าน แจ้งผู้ดูแล และช่วยระบายคิวค้าง — ทุก 5 นาที */
     readonly monitor: () => Promise<{
+        level: string;
+        issues: string[];
+        alerted: boolean;
+        recovery_attempted?: undefined;
+    } | {
         level: import("../modules/admin/system-monitor").CheckLevel;
         issues: string[];
         alerted: boolean;
+        recovery_attempted: boolean;
     }>;
     /** ใบกำกับภาษี: สร้าง PDF + ส่งอีเมลแนบไฟล์ที่ยังค้าง (ลองสูงสุด 3 ครั้ง) — ทุก 5 นาที (invoices/tax-document.ts) */
     readonly 'tax-invoice-pdf': () => Promise<{
@@ -120,11 +126,20 @@ export declare const jobs: {
 };
 export type JobName = keyof typeof jobs;
 export declare function runJob(name: string): Promise<number | {
+    processed: number;
+} | {
+    done: number;
+    failed: number;
+} | {
+    level: string;
+    issues: string[];
+    alerted: boolean;
+    recovery_attempted?: undefined;
+} | {
     level: import("../modules/admin/system-monitor").CheckLevel;
     issues: string[];
     alerted: boolean;
-} | {
-    processed: number;
+    recovery_attempted: boolean;
 } | {
     skipped: 'disabled';
 } | {
@@ -140,9 +155,6 @@ export declare function runJob(name: string): Promise<number | {
     disabled: number;
     enabled: number;
     errors: number;
-} | {
-    done: number;
-    failed: number;
 } | {
     reset: number;
     pdf_only: number;

@@ -7,6 +7,7 @@ type Variant = {
     rule_set_ids: string[];
     expiry_mode: 'none' | 'fixed' | 'from_paid';
     claim_days: number | null;
+    claim_replacement_limit: number | null;
     duration_days: number | null;
     delivery_mode: string;
     sale_type: string;
@@ -94,6 +95,7 @@ export declare const premiumService: {
     saveVariantSetup(actor: Actor | null, variantId: string, input: unknown): Promise<{
         ok: boolean;
     }>;
+    ruleUsage(actor: Actor | null, id: string): Promise<string[]>;
     saveStock(actor: Actor | null, input: unknown): Promise<{
         dry_run: boolean;
         summary: {
@@ -439,6 +441,8 @@ export declare const premiumService: {
                 slot: number | null;
                 under_review: boolean;
                 replacement: boolean;
+                claim_limit_reached: boolean;
+                invite_accept_by: string | null;
                 account_expires_at: string | null;
                 renew: {
                     status: "ok" | "set_ends";

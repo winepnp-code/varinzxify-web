@@ -22,6 +22,8 @@ export declare const settingsService: {
             background: string;
             mode: 'light' | 'dark';
             radius?: number;
+            heading_font?: import("../../shared/validators/theme-fonts").ThemeFont;
+            body_font?: import("../../shared/validators/theme-fonts").ThemeFont;
         };
         contact: {
             hours: string | null;
@@ -135,24 +137,6 @@ export declare const settingsService: {
     /** อ่านค่าตั้งค่าหนึ่งคีย์ (รวมคีย์ที่ไม่สาธารณะ) — หลังบ้านเท่านั้น */
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
-        template: "original";
-    } | {
-        template: "berry" | "lavender" | "mint" | "pastel-sidebar" | "rose";
-        primary?: string | undefined;
-        accent?: string | undefined;
-        background?: string | undefined;
-        font?: "kanit" | "prompt" | "store" | undefined;
-        card?: "compact" | "cover" | "standard" | undefined;
-        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
-    } | {
-        enabled: boolean;
-        min_units: number;
-        discount_percent: number;
-        title: string;
-        subtitle: string;
-        badge: string;
-        max_items: number;
-    } | {
         enabled: boolean;
         chat_id: string;
         on_order_paid: boolean;
@@ -166,11 +150,21 @@ export declare const settingsService: {
         on_system: boolean;
         on_storage: boolean;
         on_game_review: boolean;
+        on_wepay_balance: boolean;
         on_nethinat_balance: boolean;
         nethinat_low_balance_baht: number;
         on_line_order_paid: boolean;
         on_line_order_failed: boolean;
-        on_wepay_balance: boolean;
+    } | {
+        template: "original";
+    } | {
+        template: "berry" | "lavender" | "mint" | "pastel-sidebar" | "rose";
+        primary?: string | undefined;
+        accent?: string | undefined;
+        background?: string | undefined;
+        font?: "kanit" | "prompt" | "store" | undefined;
+        card?: "compact" | "cover" | "standard" | undefined;
+        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
     } | {
         enabled: boolean;
         allow_customer: boolean;
@@ -257,14 +251,22 @@ export declare const settingsService: {
             }[];
         }[];
     } | {
+        enabled: boolean;
+        min_units: number;
+        discount_percent: number;
+        title: string;
+        subtitle: string;
+        badge: string;
+        max_items: number;
+    } | {
         home: "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup";
         shop: boolean;
         topup: boolean;
         games: boolean;
         fonts: boolean;
         mobile: boolean;
-        'line-stickers': boolean;
         cards: boolean;
+        'line-stickers': boolean;
     } | {
         name: string;
         tagline: string;
@@ -277,6 +279,8 @@ export declare const settingsService: {
         background: string;
         mode: "dark" | "light";
         radius: number;
+        heading_font: "anuphan" | "bai-jamjuree" | "ibm-plex-sans-thai" | "kanit" | "noto-sans-thai" | "prompt" | "sarabun";
+        body_font: "anuphan" | "bai-jamjuree" | "ibm-plex-sans-thai" | "kanit" | "noto-sans-thai" | "prompt" | "sarabun";
     } | {
         hours: string | null;
         channels: {

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { type AccountCard, AccountNav } from "@/components/features/account/account-nav";
+import { getAccountProfile } from "@/lib/account-profile";
 import { accountApi } from "@/lib/api/endpoints";
 import { canAccessBackOffice, requireActor } from "@/lib/auth";
 import { demoMode, getSettings } from "@/lib/data";
@@ -40,7 +41,7 @@ async function profileCard(
 ): Promise<AccountCard | null> {
     try {
         const [p, vip] = await Promise.all([
-            accountApi.profile(),
+            getAccountProfile(),
             membership ? accountApi.membership() : Promise.resolve(null),
         ]);
         const tier = membership ? { label: vip ? `สมาชิก ${vip.plan.name}` : "สมาชิกทั่วไป", vip: !!vip } : null;

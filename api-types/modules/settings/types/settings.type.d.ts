@@ -1,5 +1,6 @@
-import type { HomeDesign } from '../../../shared/validators/home-design';
 import type { HomeSectionKey, SiteSection } from '../../../database';
+import type { HomeDesign } from '../../../shared/validators/home-design';
+import type { ThemeFont } from '../../../shared/validators/theme-fonts';
 import type { ChannelKey } from '../../channels/channel.registry';
 import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, EffectsSettings, HERO_STYLES, MOTION_LEVELS, MUSIC_PAGES, MUSIC_POSITIONS, MUSIC_SOURCES, MENU_ICONS, MENU_MOTIONS, TOAST_POSITIONS } from '../dtos/settings.dto';
 export type ToastPosition = (typeof TOAST_POSITIONS)[number];
@@ -119,6 +120,8 @@ export interface StoreSettings {
         background: string;
         mode: 'light' | 'dark';
         radius?: number;
+        heading_font?: ThemeFont;
+        body_font?: ThemeFont;
     };
     contact: {
         hours: string | null;
@@ -258,11 +261,11 @@ export interface PrivateSettings {
         on_topup: boolean;
         on_storage: boolean;
         on_game_review: boolean;
+        on_wepay_balance: boolean;
         on_nethinat_balance: boolean;
         nethinat_low_balance_baht: number;
         on_line_order_paid: boolean;
         on_line_order_failed: boolean;
-        on_wepay_balance: boolean;
         on_system: boolean;
     };
     /** ลบสลิป/ประวัติเก่าอัตโนมัติ → modules/admin/retention.service.ts */

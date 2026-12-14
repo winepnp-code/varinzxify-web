@@ -90,7 +90,7 @@ export default function WalletOnlineTopup({
                     {result.data && (
                         <div className="space-y-3">
                             <p className="text-sm text-muted-foreground">{labels[result.data.method]}</p>
-                            <p className="rounded-xl bg-pastel-lavender px-3 py-2 text-center font-display text-3xl text-[#60245e]">{formatTHB(result.data.amount_satang)}</p>
+                            <p className="rounded-xl bg-pastel-lavender px-3 py-2 text-center font-display text-3xl text-foreground">{formatTHB(result.data.amount_satang)}</p>
                             {result.data.receiver_name && <p className="text-center font-medium">{result.data.receiver_name}</p>}
                             {result.data.reference_no && <p className="break-all text-center text-xs text-muted-foreground">เลขอ้างอิง {result.data.reference_no}</p>}
                             {result.data.sandbox && <p className="text-center text-sm text-warning">FeelFreePay UAT · สำหรับทดสอบ</p>}
@@ -190,5 +190,5 @@ function QrExpiry({ until }: { until: string }) {
         return () => window.clearInterval(timer);
     }, []);
     const seconds = Math.max(0, Math.ceil((Date.parse(until) - now) / 1000));
-    return <p className="rounded-lg bg-pastel-pink p-2 text-center text-sm text-[#60245e] tabular-nums">เหลือเวลา {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</p>;
+    return <p className="rounded-lg bg-pastel-pink p-2 text-center text-sm text-foreground tabular-nums">เหลือเวลา {Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")}</p>;
 }
