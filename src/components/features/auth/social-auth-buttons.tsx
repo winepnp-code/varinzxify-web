@@ -1,23 +1,19 @@
 "use client";
 
+import { serializeCookieHeader } from "@supabase/ssr";
 import { useState } from "react";
 
 import { FieldError } from "@/components/ui/label";
 import { SocialButton } from "@/components/ui/social-button";
-import type { AuthProvider } from "@/lib/auth-providers";
-import { socialSignInEnabled } from "@/lib/env";
+import type { AuthProvider, SocialProvider } from "@/lib/auth-providers";
+import { OAUTH_CALLBACK, OAUTH_RETURN_COOKIE } from "@/lib/auth-redirect";
 import { getBrowserClient, setRememberLogin } from "@/lib/supabase/client";
+import { supabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
 const labels: Record<AuthProvider, string> = {
     google: "Google",
     discord: "Discord",
     facebook: "Facebook",
-};
-
-const scopes: Record<AuthProvider, string> = {
-    google: "email profile",
-    discord: "identify email",
-    facebook: "email,public_profile",
 };
 
 export default function SocialAuthButtons({
@@ -27,7 +23,7 @@ export default function SocialAuthButtons({
     remember,
     disabled = false,
 }: {
-    providers: AuthProvider[];
+    providers: SocialProvider[];
     next?: string;
     fallbackPath?: "login" | "register";
     remember?: boolean;
@@ -35,25 +31,34 @@ export default function SocialAuthButtons({
 }) {
     const [pending, setPending] = useState<AuthProvider | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const unavailable = !socialSignInEnabled;
 
     async function signIn(provider: AuthProvider) {
-        if (unavailable) return;
+        if (disabled || pending || !providers.some((item) => item.id === provider && item.ready)) return;
         setPending(provider);
         setError(null);
         try {
             if (remember !== undefined) setRememberLogin(remember);
-            const { error: authError } = await getBrowserClient().auth.signInWithOAuth({
+            // ใช้สิทธิ์พื้นฐานของ Supabase สำหรับระบุตัวตนและอีเมลเท่านั้น
+            const { data, error: authError } = await getBrowserClient().auth.signInWithOAuth({
                 provider,
                 options: {
-                    redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}&fallback=${fallbackPath}`,
-                    scopes: scopes[provider],
+                    redirectTo: `${window.location.origin}${OAUTH_CALLBACK}`,
+                    skipBrowserRedirect: true,
                 },
             });
             if (authError) throw authError;
+            // ใช้ callback ตรงตามรายการที่ Supabase อนุญาต เก็บปลายทางไว้ที่เว็บชั่วคราว
+            const state = new URLSearchParams({ next, fallback: fallbackPath });
+            if (data.flowId) state.set("flowId", data.flowId);
+            document.cookie = serializeCookieHeader(OAUTH_RETURN_COOKIE, state.toString(), {
+                ...supabaseCookieOptions,
+                path: OAUTH_CALLBACK,
+                maxAge: 600,
+            });
+            window.location.assign(data.url);
         } catch {
             setPending(null);
-            setError(`เชื่อมต่อ ${labels[provider]} ไม่สำเร็จ กรุณาตรวจสอบการตั้งค่า OAuth ใน Supabase`);
+            setError(`เชื่อมต่อ ${labels[provider]} ไม่สำเร็จ กรุณาลองอีกครั้ง`);
         }
     }
 
@@ -66,24 +71,28 @@ export default function SocialAuthButtons({
                 {fallbackPath === "register" ? "หรือสมัครด้วย" : "หรือเข้าสู่ระบบด้วย"}
                 <span className="h-px flex-1 bg-border" />
             </div>
-            <div className="grid grid-cols-3 gap-2">
-                {providers.map((provider) => (
+            <div className="grid auto-cols-fr grid-flow-col gap-2">
+                {providers.map(({ id: provider, ready }) => (
                     <SocialButton
                         key={provider}
                         brand={provider}
                         size="sm"
                         loading={pending === provider}
-                        disabled={disabled || unavailable || pending !== null}
-                        className={unavailable ? "min-w-0 px-2 text-xs opacity-50 grayscale" : "min-w-0 px-2 text-xs"}
+                        disabled={disabled || !ready || pending !== null}
+                        className={ready ? "min-w-0 px-2 text-xs" : "min-w-0 px-2 text-xs opacity-50 grayscale"}
                         onClick={() => void signIn(provider)}
                     >
                         {labels[provider]}
                     </SocialButton>
                 ))}
             </div>
-            {unavailable && (
+            {providers.some(({ ready }) => !ready) && (
                 <p className="text-center text-[11px] leading-4 text-muted-foreground">
-                    ต้องเชื่อมต่อ Supabase โปรเจกต์จริงและตั้งค่า OAuth ก่อนใช้งาน
+                    {providers
+                        .filter(({ ready }) => !ready)
+                        .map(({ id }) => labels[id])
+                        .join(", ")}{" "}
+                    ยังไม่เปิดให้บริการ
                 </p>
             )}
             <FieldError>{error}</FieldError>

@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { SuccessState } from "@/components/ui/states";
-import type { AuthProvider } from "@/lib/auth-providers";
+import type { SocialProvider } from "@/lib/auth-providers";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { usernameRule } from "@/lib/validators/profile";
 
@@ -40,13 +40,13 @@ export function RegisterForm({
     oauthError = false,
 }: {
     referralCode?: string;
-    providers: AuthProvider[];
+    providers: SocialProvider[];
     oauthError?: boolean;
 }) {
     const router = useRouter();
     const [sent, setSent] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(
-        oauthError ? "สมัครสมาชิกผ่านผู้ให้บริการไม่สำเร็จ กรุณาลองใหม่หรือตรวจสอบการตั้งค่า OAuth" : null,
+        oauthError ? "สมัครสมาชิกไม่สำเร็จ กรุณาลองอีกครั้งในเบราว์เซอร์เดิม" : null,
     );
     // ผลเช็กชื่อผู้ใช้ว่าง (เช็กตอนออกจากช่อง และก่อนส่ง) → checkUsername → GET /users/username-available
     // suggestions = ชื่อที่ว่างจริง 3 ชื่อ (API เสนอมาเมื่อชื่อที่พิมพ์มีคนใช้แล้ว) กดแล้วกรอกให้

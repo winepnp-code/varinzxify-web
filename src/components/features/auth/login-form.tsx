@@ -8,7 +8,7 @@ import { loginWithUsername, mergeGuestCart } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
-import type { AuthProvider } from "@/lib/auth-providers";
+import type { SocialProvider } from "@/lib/auth-providers";
 import { getBrowserClient, setRememberLogin } from "@/lib/supabase/client";
 
 import PasswordInput from "./password-input";
@@ -18,11 +18,13 @@ export default function LoginForm({
     next,
     providers,
     defaultRemember,
+    initialFactorId,
     oauthError = false,
 }: {
     next: string;
-    providers: AuthProvider[];
+    providers: SocialProvider[];
     defaultRemember: boolean;
+    initialFactorId?: string;
     oauthError?: boolean;
 }) {
     const router = useRouter();
@@ -31,9 +33,9 @@ export default function LoginForm({
     const [password, setPassword] = useState("");
     const [remember, setRemember] = useState(defaultRemember);
     const [otp, setOtp] = useState("");
-    const [mfa, setMfa] = useState<{ factorId: string } | null>(null);
+    const [mfa, setMfa] = useState(initialFactorId ? { factorId: initialFactorId } : null);
     const [error, setError] = useState<string | null>(
-        oauthError ? "เข้าสู่ระบบผ่านผู้ให้บริการไม่สำเร็จ กรุณาลองใหม่หรือตรวจสอบการตั้งค่า OAuth" : null,
+        oauthError ? "เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้งในเบราว์เซอร์เดิม" : null,
     );
     const [busy, setBusy] = useState(false);
 

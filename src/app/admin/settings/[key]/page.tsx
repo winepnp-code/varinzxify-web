@@ -23,6 +23,7 @@ import { getContent, getSections, getSettings } from "@/lib/data";
 import { homeChannel } from "@/lib/channels";
 import { isOn } from "@/lib/features";
 import { requireStaff } from "@/lib/auth";
+import { connectedProviders } from "@/lib/supabase/providers";
 import { parseHomeDesign } from "@/lib/home-design";
 import { normalizeTheme } from "@/lib/theme";
 import { isSettingKey, settingPermission } from "@/lib/validators/access";
@@ -41,7 +42,10 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
         ) : key === "theme" ? (
             <ThemeEditor value={value} />
         ) : key === "auth_providers" ? (
-            <AuthProvidersEditor value={value as Partial<{ google: boolean; discord: boolean; facebook: boolean }>} />
+            <AuthProvidersEditor
+                value={value as Partial<{ google: boolean; discord: boolean; facebook: boolean }>}
+                connected={await connectedProviders()}
+            />
         ) : key === "effects" ? (
             <EffectsEditor value={value} theme={(await getSettings()).theme} />
         ) : key === "features" ? (

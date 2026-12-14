@@ -18,7 +18,13 @@ const choices: { id: keyof Providers; label: string }[] = [
 
 const defaults: Providers = { google: true, discord: true, facebook: true };
 
-export default function AuthProvidersEditor({ value }: { value: Partial<Providers> }) {
+export default function AuthProvidersEditor({
+    value,
+    connected,
+}: {
+    value: Partial<Providers>;
+    connected: (keyof Providers)[] | null;
+}) {
     const router = useRouter();
     const [pending, start] = useTransition();
     const [providers, setProviders] = useState<Providers>(() => ({ ...defaults, ...value }));
@@ -36,7 +42,16 @@ export default function AuthProvidersEditor({ value }: { value: Partial<Provider
                             providers[id] ? "border-primary/40" : "border-border",
                         )}
                     >
-                        <span className="font-medium">{label}</span>
+                        <span className="font-medium">
+                            {label}
+                            <span className="block text-xs text-muted-foreground">
+                                {connected === null
+                                    ? "ตรวจสถานะไม่ได้"
+                                    : connected.includes(id)
+                                      ? "เปิดใน Supabase แล้ว"
+                                      : "ยังไม่ได้เปิดใน Supabase"}
+                            </span>
+                        </span>
                         <input
                             type="checkbox"
                             role="switch"
@@ -50,7 +65,7 @@ export default function AuthProvidersEditor({ value }: { value: Partial<Provider
                 ))}
             </fieldset>
             <p className="mt-4 text-xs text-muted-foreground">
-                ตั้งค่า Client ID และ Secret ใน Supabase → Authentication → Sign In / Providers ก่อนเปิดใช้ ระบบจำลองบนเครื่องไม่รองรับ OAuth
+                สวิตช์เลือกปุ่มที่แสดงในร้าน ลูกค้าจะกดปุ่มได้เมื่อเปิดผู้ให้บริการใน Supabase แล้ว ระบบตรวจสถานะใหม่ทุกนาทีเมื่อเปิดหน้า
             </p>
             <div className="mt-5 flex items-center justify-between gap-3">
                 <Button
@@ -67,7 +82,9 @@ export default function AuthProvidersEditor({ value }: { value: Partial<Provider
                 >
                     บันทึก
                 </Button>
-                <span className="text-xs text-muted-foreground">เปิดทั้งสาม provider เป็นค่าเริ่มต้น</span>
+                <Button type="button" variant="outline" onClick={() => router.refresh()}>
+                    ตรวจสถานะอีกครั้ง
+                </Button>
             </div>
         </section>
     );
