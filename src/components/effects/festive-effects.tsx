@@ -32,9 +32,16 @@ const subscribeClock = (onChange: () => void) => {
     return () => window.clearInterval(timer);
 };
 const readMinute = () => Math.floor(Date.now() / 60_000);
+// ผู้ช่วยหน้าเว็บ (public/assistant/widget.js) เปลี่ยนค่าแล้วส่ง event "vzx-effect-change" มา → วาดใหม่ทันที
 const subscribe = (l: () => void) => {
     listeners.add(l);
-    return () => listeners.delete(l);
+    window.addEventListener("vzx-effect-change", l);
+    window.addEventListener("storage", l);
+    return () => {
+        listeners.delete(l);
+        window.removeEventListener("vzx-effect-change", l);
+        window.removeEventListener("storage", l);
+    };
 };
 
 /** สถานะเอฟเฟคที่ใช้ร่วมกันระหว่างตัววาด (FestiveEffects) กับปุ่มเลือก (EffectsButton) */

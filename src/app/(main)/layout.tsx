@@ -1,11 +1,12 @@
+import Script from "next/script";
 import type { ReactNode } from "react";
 
-import FestiveEffects, { EffectsButton } from "@/components/effects/festive-effects";
+import { DEFAULT_EFFECTS, EFFECT_LIST } from "@/components/effects/effects-data";
+import FestiveEffects from "@/components/effects/festive-effects";
 import LiveTicker from "@/components/features/home/live-ticker";
 import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
 import { imageUrl } from "@/components/features/products/product-card";
 import AnnouncementPopup from "@/components/layout/announcement-popup";
-import FloatingContact from "@/components/layout/floating-contact";
 import FloatingDock from "@/components/layout/floating-dock";
 import { MaintenanceScreen, OrdersPausedBar } from "@/components/layout/maintenance-screen";
 import MobileBottomNav from "@/components/layout/mobile-bottom-nav";
@@ -19,7 +20,7 @@ import { accountApi, shopApi } from "@/lib/api/endpoints";
 import { canAccessBackOffice, getActor } from "@/lib/auth";
 import { hasCart } from "@/lib/cart-owner";
 import { homeChannel, storeShortcuts } from "@/lib/channels";
-import { contactChannels } from "@/lib/contact";
+import { channelHref, contactChannels } from "@/lib/contact";
 import { demoMode, getActivity, getContent, getSections, getSettings } from "@/lib/data";
 import { hiddenAccountSections, isOn } from "@/lib/features";
 import { avatarUrl } from "@/lib/storage-url";
@@ -91,6 +92,22 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
     const musicRight = music?.position === "bottom-right";
     const homePath = homeChannel(settings)?.href ?? "/";
 
+    // ค่าที่ส่งให้ผู้ช่วยหน้าเว็บ (public/assistant/widget.js อ่านจาก #vixie-config)
+    // ช่องทางติดต่อ + ปุ่มเลือกเอฟเฟกต์ ย้ายไปอยู่ในผู้ช่วยแล้ว (แทนปุ่มลอยเดิม) · กล่องเพลงยังลอยแยกเหมือนเดิม
+    const fx = settings.effects ?? DEFAULT_EFFECTS;
+    const fxAny = fx.enabled || fx.floating?.enabled || fx.click?.enabled || fx.trail?.enabled;
+    const assistantConfig = {
+        contact: contactChannels(settings.contact).map((c) => ({
+            label: c.label,
+            href: channelHref(c),
+            external: c.type !== "phone" && c.type !== "email",
+        })),
+        effects:
+            fxAny && fx.allow_customer
+                ? { list: EFFECT_LIST, homeOnly: fx.scope === "home" ? homePath : null }
+                : null,
+    };
+
     const maintenance = settings.maintenance;
     const isStaff = canAccessBackOffice(actor);
     if (maintenance?.enabled && !isStaff)
@@ -154,20 +171,24 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             <FloatingDock
                 bottomNav={bottomNav}
                 left={[
-                    settings.effects?.allow_customer && (
-                        <EffectsButton key="effects" config={settings.effects} homePath={homePath} />
-                    ),
                     musicOn && !musicRight && <MusicDock key="music" config={settings.music!} homePath={homePath} />,
                 ]}
                 right={[
                     musicOn && musicRight && <MusicDock key="music" config={settings.music!} homePath={homePath} />,
-                    settings.contact.floating !== false && (
-                        <FloatingContact key="contact" channels={contactChannels(settings.contact)} />
-                    ),
                 ]}
             />
             <FestiveEffects config={settings.effects} homePath={homePath} />
             {content.announcements[0] && <AnnouncementPopup announcement={content.announcements[0]} />}
+            {/* ผู้ช่วยหน้าเว็บ "Vixie Crew": สคริปต์ไฟล์เดียว public/assistant/widget.js (ซอร์ส: assistant-widget/)
+                แสดงใน Shadow DOM ไม่ชน CSS ของเว็บ · คุยผ่าน Supabase Edge Function assistant-chat (อ่านอย่างเดียว แก้เว็บไม่ได้)
+                โหลดหลังหน้าเว็บเสร็จ (lazyOnload) ไม่ถ่วงความเร็วหน้าแรก */}
+            <script
+                type="application/json"
+                id="vixie-config"
+                // JSON ล้วน (ไม่รันเป็นโค้ด) · แทน "<" กันปิดแท็ก script
+                dangerouslySetInnerHTML={{ __html: JSON.stringify(assistantConfig).replace(/</g, "\\u003c") }}
+            />
+            <Script src="/assistant/widget.js" strategy="lazyOnload" />
         </>
     );
 }
