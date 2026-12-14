@@ -1,10 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { accountApi, gameTopupApi, shopApi, taxApi } from "@/lib/api/endpoints";
 import { clearCartToken } from "@/lib/cart-owner";
+import { SESSION_ONLY_COOKIE } from "@/lib/supabase/cookie-options";
 import { createClient } from "@/lib/supabase/server";
 
 import { run } from "./result";
@@ -95,6 +97,7 @@ export async function signOut(): Promise<string | null> {
             return "ออกจากระบบไม่สำเร็จ กรุณาลองใหม่";
         }
     }
+    (await cookies()).delete(SESSION_ONLY_COOKIE);
     redirect("/");
 }
 

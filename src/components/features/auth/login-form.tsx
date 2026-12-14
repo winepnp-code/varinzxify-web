@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import type { AuthProvider } from "@/lib/auth-providers";
-import { getBrowserClient } from "@/lib/supabase/client";
+import { getBrowserClient, setRememberLogin } from "@/lib/supabase/client";
 
 import PasswordInput from "./password-input";
 import SocialAuthButtons from "./social-auth-buttons";
@@ -17,16 +17,19 @@ import SocialAuthButtons from "./social-auth-buttons";
 export default function LoginForm({
     next,
     providers,
+    defaultRemember,
     oauthError = false,
 }: {
     next: string;
     providers: AuthProvider[];
+    defaultRemember: boolean;
     oauthError?: boolean;
 }) {
     const router = useRouter();
     // ช่องเดียว: มี @ = อีเมล, ไม่มี @ = ชื่อผู้ใช้
     const [identifier, setIdentifier] = useState("");
     const [password, setPassword] = useState("");
+    const [remember, setRemember] = useState(defaultRemember);
     const [otp, setOtp] = useState("");
     const [mfa, setMfa] = useState<{ factorId: string } | null>(null);
     const [error, setError] = useState<string | null>(
@@ -44,6 +47,7 @@ export default function LoginForm({
         e.preventDefault();
         setBusy(true);
         setError(null);
+        setRememberLogin(remember);
         const supabase = getBrowserClient();
         const id = identifier.trim();
         if (!id.includes("@")) {
@@ -150,12 +154,23 @@ export default function LoginForm({
                         onChange={(e) => setPassword(e.target.value)}
                     />
                 </div>
+                <label className="flex cursor-pointer items-center gap-2.5 text-sm">
+                    <input
+                        type="checkbox"
+                        name="remember"
+                        checked={remember}
+                        onChange={(e) => setRemember(e.target.checked)}
+                        disabled={busy}
+                        className="size-4 shrink-0 accent-primary"
+                    />
+                    ให้ฉันอยู่ในระบบต่อบนอุปกรณ์นี้
+                </label>
                 <FieldError>{error}</FieldError>
                 <Button type="submit" size="lg" loading={busy}>
                     เข้าสู่ระบบ
                 </Button>
             </form>
-            <SocialAuthButtons providers={providers} next={next} />
+            <SocialAuthButtons providers={providers} next={next} remember={remember} disabled={busy} />
             <p className="text-center text-sm text-muted-foreground">
                 ยังไม่มีบัญชี?{" "}
                 <Link href="/register" className="text-primary hover:underline">

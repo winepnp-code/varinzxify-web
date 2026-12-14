@@ -6,7 +6,7 @@ import { FieldError } from "@/components/ui/label";
 import { SocialButton } from "@/components/ui/social-button";
 import type { AuthProvider } from "@/lib/auth-providers";
 import { socialSignInEnabled } from "@/lib/env";
-import { getBrowserClient } from "@/lib/supabase/client";
+import { getBrowserClient, setRememberLogin } from "@/lib/supabase/client";
 
 const labels: Record<AuthProvider, string> = {
     google: "Google",
@@ -24,10 +24,14 @@ export default function SocialAuthButtons({
     providers,
     next = "/account",
     fallbackPath = "login",
+    remember,
+    disabled = false,
 }: {
     providers: AuthProvider[];
     next?: string;
     fallbackPath?: "login" | "register";
+    remember?: boolean;
+    disabled?: boolean;
 }) {
     const [pending, setPending] = useState<AuthProvider | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -38,6 +42,7 @@ export default function SocialAuthButtons({
         setPending(provider);
         setError(null);
         try {
+            if (remember !== undefined) setRememberLogin(remember);
             const { error: authError } = await getBrowserClient().auth.signInWithOAuth({
                 provider,
                 options: {
@@ -68,7 +73,7 @@ export default function SocialAuthButtons({
                         brand={provider}
                         size="sm"
                         loading={pending === provider}
-                        disabled={unavailable || pending !== null}
+                        disabled={disabled || unavailable || pending !== null}
                         className={unavailable ? "min-w-0 px-2 text-xs opacity-50 grayscale" : "min-w-0 px-2 text-xs"}
                         onClick={() => void signIn(provider)}
                     >

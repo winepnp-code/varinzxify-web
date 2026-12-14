@@ -1,3 +1,5 @@
+import type { CookieOptions } from "@supabase/ssr";
+
 /**
  * ตัวเลือก cookie ของ Supabase SSR ให้ตรงกันทั้ง browser, server และ proxy
  *
@@ -12,3 +14,13 @@ export const supabaseCookieOptions = {
     httpOnly: false,
     maxAge: 400 * 24 * 60 * 60,
 };
+
+// เก็บเฉพาะตัวเลือกของผู้ใช้ในเบราว์เซอร์รอบนี้ ไม่มี token และไม่ใช้ตัดสินสิทธิ์
+export const SESSION_ONLY_COOKIE = "vzx_session_only";
+
+// @supabase/ssr ใส่ maxAge กลับมาตอน setAll ทุกครั้ง รวมถึงตอนต่ออายุ token
+// ตัดวันหมดอายุออกเฉพาะตอนเขียนคุกกี้ชั่วคราว ต้องคง maxAge=0 ไว้เพื่อลบคุกกี้เก่า
+export function sessionCookieOptions(options: CookieOptions, sessionOnly: boolean): CookieOptions {
+    if (!sessionOnly || options.maxAge === 0) return options;
+    return { ...options, maxAge: undefined, expires: undefined };
+}

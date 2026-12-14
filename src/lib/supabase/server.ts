@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { isSupabaseConfigured, publicEnv } from "@/lib/env";
 
-import { supabaseCookieOptions } from "./cookie-options";
+import { SESSION_ONLY_COOKIE, sessionCookieOptions, supabaseCookieOptions } from "./cookie-options";
 
 /** Supabase client ฝั่งเซิร์ฟเวอร์ที่ใช้ session ของผู้ใช้ (RLS ทำงานตามตัวผู้ใช้) */
 export async function createClient() {
@@ -17,7 +17,10 @@ export async function createClient() {
             },
             setAll(cookiesToSet) {
                 try {
-                    for (const { name, value, options } of cookiesToSet) cookieStore.set(name, value, options);
+                    const sessionOnly = cookieStore.has(SESSION_ONLY_COOKIE);
+                    for (const { name, value, options } of cookiesToSet) {
+                        cookieStore.set(name, value, sessionCookieOptions(options, sessionOnly));
+                    }
                 } catch {
                     // เรียกจาก Server Component ตั้ง cookie ไม่ได้ — proxy.ts รีเฟรช session ให้แล้ว
                 }
