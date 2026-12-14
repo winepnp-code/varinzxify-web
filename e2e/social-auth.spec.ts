@@ -29,7 +29,7 @@ test("ยกเลิก OAuth กลับหน้าร้านโดยไ�
     const res = await request.get("/auth/callback?error=access_denied&error_description=private&fallback=register", {
         maxRedirects: 0,
     });
-    expect(res.headers().location).toBe(`${baseURL}/register?error=oauth_failed`);
+    expect(res.headers().location).toBe(`${baseURL}/register?error=oauth_failed#`);
     expect(res.headers()["cache-control"]).toContain("no-store");
 });
 

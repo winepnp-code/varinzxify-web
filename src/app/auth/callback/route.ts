@@ -42,5 +42,8 @@ export async function GET(request: NextRequest) {
             return finish(next);
         }
     }
-    return finish(`${signup ? "/register" : "/login"}?error=oauth_failed`);
+    const retry = new URLSearchParams({ error: "oauth_failed" });
+    if (fromSocial && !signup && next !== "/account") retry.set("next", next);
+    // ระบุ fragment ว่างเพื่อไม่ให้เบราว์เซอร์พา #error_description จากผู้ให้บริการไปหน้าถัดไป
+    return finish(`${signup ? "/register" : "/login"}?${retry}#`);
 }

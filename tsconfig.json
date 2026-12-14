@@ -48,6 +48,7 @@
     "src/**/*.tsx",
     ".next/types/**/*.ts",
     "e2e/**/*.ts",
+    "e2e-oauth/**/*.ts",
     "*.ts",
     ".next/dev/types/**/*.ts"
   ],
