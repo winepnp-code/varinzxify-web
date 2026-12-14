@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { supabaseCookieOptions } from "@/lib/supabase/cookie-options";
+
 const PROTECTED = ["/account", "/admin", "/rewards/redeem"];
 
 /** Next 16: proxy (เดิมชื่อ middleware) — รีเฟรช session ของ Supabase และกันหน้าที่ต้องล็อกอิน */
@@ -24,6 +26,7 @@ export async function proxy(request: NextRequest) {
     if (!hasSession) return isProtected ? toLogin(request, path) : response;
 
     const supabase = createServerClient(url, key, {
+        cookieOptions: supabaseCookieOptions,
         cookies: {
             getAll() {
                 return request.cookies.getAll();

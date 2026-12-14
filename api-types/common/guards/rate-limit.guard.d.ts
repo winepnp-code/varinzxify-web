@@ -51,7 +51,7 @@ export declare const LIMITS: {
 };
 /**
  * Sliding window ด้วย sorted set: เก็บ timestamp ของแต่ละคำขอในหน้าต่างเวลา
- * Redis ล่มหรือไม่ได้ตั้งค่า → ปล่อยผ่าน (fail-open) แต่บันทึก error เพื่อไม่ให้ทั้งร้านล่มตาม
+ * Redis ล่ม: auth ใน production fail-closed; bucket อื่นและ local/test fail-open
  */
 export declare function rateLimit(bucket: keyof typeof LIMITS, identifier: string, now?: number): Promise<RateLimitResult>;
 export declare function clientIp(headers: Headers): string;

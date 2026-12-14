@@ -44,7 +44,7 @@ export async function checkUsername(username: string) {
 
 /**
  * เข้าสู่ระบบด้วยชื่อผู้ใช้ (หน้า /login · login-form.tsx) → API POST /auth/login-username
- * token อยู่ฝั่งเซิร์ฟเวอร์เท่านั้น: ตั้ง session เป็นคุกกี้ด้วย supabase server client (คุกกี้แบบเดียวกับเข้าด้วยอีเมล)
+ * token ถูกใช้ใน server action เพื่อให้ Supabase SSR ตั้ง session cookie (คุกกี้แบบเดียวกับเข้าด้วยอีเมล)
  * หน้าเว็บทำขั้นตอน 2FA / รวมตะกร้าต่อเองหลังได้ ok
  */
 export async function loginWithUsername(username: string, password: string) {
