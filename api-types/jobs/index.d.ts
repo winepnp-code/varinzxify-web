@@ -2,7 +2,9 @@ import { syncDiscordGiftCatalog, workDiscordGifts } from '../modules/discord-gif
 import { runGameDelivery } from '../modules/orders/game-delivery';
 import { runCreditWorker } from '../modules/wallet/credit-worker';
 /**
- * Background jobs — เรียกผ่าน Vercel Cron (varinzxify-api/vercel.json) ที่ /api/cron/<job>
+ * Background jobs — เรียกที่ /api/cron/<job> (ต้องส่ง Authorization: Bearer <CRON_SECRET>)
+ *   งานวันละครั้ง: Vercel Cron (vercel.json) · งานที่ถี่กว่านั้น: GitHub Actions (.github/workflows/cron.yml)
+ *   เพราะ Vercel แผนฟรีรัน cron ได้แค่วันละครั้ง — เพิ่ม/ย้ายงานต้องแก้ 2 ไฟล์นี้ให้ตรงกัน
  * ทุก job ทำซ้ำได้อย่างปลอดภัย (idempotent) และมี timeout ของ function กำกับ
  */
 export declare const jobs: {
