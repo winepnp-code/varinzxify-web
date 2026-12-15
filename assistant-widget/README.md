@@ -8,7 +8,7 @@
 | `build.cjs` | `node assistant-widget/build.cjs` → สร้าง `public/assistant/widget.js` (ตัดส่วนเดโม ห่อด้วย Shadow DOM) |
 | `../public/assistant/chars/` | รูปตัวละคร (ย่อเหลือสูง 360px) |
 | `supabase-function/index.ts` | สำเนาโค้ด Edge Function `assistant-chat` (Supabase project `exqqfuszwkqkahktofkd`) |
-| `src/app/(main)/layout.tsx` | โหลดสคริปต์ด้วย `<Script src="/assistant/widget.js" strategy="lazyOnload" />` |
+| `src/app/(main)/layout.tsx` | โหลดด้วย afterInteractive เฉพาะร้านหลัก ปิดอัตโนมัติเมื่อกำหนด RENTAL_TENANT หรือ RENTAL_PORTAL เพื่อแยกประวัติแชต |
 
 ## กฎของผู้ช่วย (เจ้าของร้านกำหนด)
 - ตอบได้เฉพาะ: รายละเอียดสินค้าที่ขาย · ลูกเล่น/ฟีเจอร์ของเว็บ · ช่องทางติดต่อ/แจ้งเคลม · เอฟเฟกต์ที่ลูกค้ากดเอง

@@ -179,7 +179,7 @@ const ORIGW={cat:1086,bunny:1168,strawberry:1140,duck:1168,dino:1149,frog:1111,p
 const pixCache={};
 async function pixels(c){
   if(pixCache[c]) return pixCache[c];
-  const im=new Image(); im.crossOrigin="anonymous"; im.src=BASE+"chars/"+c+".webp"; await im.decode();
+  const im=new Image(); if(new URL(BASE,location.href).origin!==location.origin) im.crossOrigin="anonymous"; im.src=BASE+"chars/"+c+".webp"; await im.decode();
   const cv=document.createElement("canvas"); cv.width=im.naturalWidth; cv.height=im.naturalHeight;
   const x=cv.getContext("2d",{willReadFrequently:true}); x.drawImage(im,0,0);
   return pixCache[c]={W:cv.width,H:cv.height,d:x.getImageData(0,0,cv.width,cv.height).data};

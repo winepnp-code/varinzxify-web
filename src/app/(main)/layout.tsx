@@ -107,6 +107,8 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
     // ช่องทางติดต่อ + ปุ่มเลือกเอฟเฟกต์ ย้ายไปอยู่ในผู้ช่วยแล้ว (แทนปุ่มลอยเดิม) · กล่องเพลงยังลอยแยกเหมือนเดิม
     const fx = settings.effects ?? DEFAULT_EFFECTS;
     const fxAny = fx.enabled || fx.floating?.enabled || fx.click?.enabled || fx.trail?.enabled;
+    // วิดเจ็ตนี้ส่งแชตไปที่ Edge Function ของร้านหลัก ห้ามโหลดบนร้านลูกค้าหรือศูนย์เช่า
+    const showAssistant = !process.env.RENTAL_TENANT && !process.env.RENTAL_PORTAL;
     const assistantConfig = {
         contact: contactChannels(settings.contact).map((c) => ({
             label: c.label,
@@ -132,6 +134,9 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
 
     return (
         <>
+            {showAssistant && (
+                <link rel="preload" as="image" href="/assistant/chars/cat.webp" fetchPriority="low" />
+            )}
             {maintenance?.enabled && (
                 <p className="bg-destructive px-4 py-1.5 text-center text-xs font-medium text-white">
                     โหมดปิดปรับปรุงเปิดอยู่ — ลูกค้าเห็นหน้าปิดปรับปรุง (คุณเห็นเว็บปกติเพราะเป็นทีมงาน)
@@ -196,16 +201,16 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             <Suspense fallback={null}>
                 <StoreAnnouncement content={content} />
             </Suspense>
-            {/* ผู้ช่วยหน้าเว็บ "Vixie Crew": สคริปต์ไฟล์เดียว public/assistant/widget.js (ซอร์ส: assistant-widget/)
-                แสดงใน Shadow DOM ไม่ชน CSS ของเว็บ · คุยผ่าน Supabase Edge Function assistant-chat (อ่านอย่างเดียว แก้เว็บไม่ได้)
-                โหลดหลังหน้าเว็บเสร็จ (lazyOnload) ไม่ถ่วงความเร็วหน้าแรก */}
-            <script
-                type="application/json"
-                id="vixie-config"
-                // JSON ล้วน (ไม่รันเป็นโค้ด) · แทน "<" กันปิดแท็ก script
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(assistantConfig).replace(/</g, "\\u003c") }}
-            />
-            <Script src="/assistant/widget.js" strategy="lazyOnload" />
+            {showAssistant && (
+                <>
+                    <script
+                        type="application/json"
+                        id="vixie-config"
+                        dangerouslySetInnerHTML={{ __html: JSON.stringify(assistantConfig).replace(/</g, "\\u003c") }}
+                    />
+                    <Script src="/assistant/widget.js" strategy="afterInteractive" />
+                </>
+            )}
         </>
     );
 }

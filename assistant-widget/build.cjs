@@ -13,7 +13,8 @@ js=js.split('document.querySelector(').join('R.querySelector(');
 R('document.body.appendChild(f)','R.appendChild(f)');
 R('"chars/"+','BASE+"chars/"+',true);
 R("'<img src=\"chars/'+k+'.webp\"","'<img src=\"'+BASE+'chars/'+k+'.webp\"",true);
-R('im.src=BASE+"chars/"+c+".webp";','im.crossOrigin="anonymous"; im.src=BASE+"chars/"+c+".webp";');
+// ใช้โหมดเดียวกับภาพบนหน้าและ preload เมื่อรูปอยู่โดเมนเดียวกัน เพื่อไม่ดาวน์โหลดซ้ำตอนวาด canvas
+R('im.src=BASE+"chars/"+c+".webp";','if(new URL(BASE,location.href).origin!==location.origin) im.crossOrigin="anonymous"; im.src=BASE+"chars/"+c+".webp";');
 R('const P=await pixels(c), E=RIG[c],','const P=await pixels(c), E=RIG[c].map(e=>e.map(v=>v*P.W/ORIGW[c])),');
 R('const pixCache={};','const ORIGW={cat:1086,bunny:1168,strawberry:1140,duck:1168,dino:1149,frog:1111,panda:1122,bear:1124};\nconst pixCache={};');
 // ตัดส่วนเดโม
