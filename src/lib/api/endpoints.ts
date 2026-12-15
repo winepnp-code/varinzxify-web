@@ -107,6 +107,7 @@ export const shopApi = {
 
 /* ---------- signed-in customer ---------- */
 export const accountApi = {
+    acceptOwnerInvite: () => api.post<{ accepted: boolean }>("/me/accept-owner-invite"),
     me: () => api.get<MeView>("/me"),
     profile: () => api.get<R<typeof userService.me>>("/me/profile"),
     updateProfile: (input: unknown) => api.patch<R<typeof userService.updateMe>>("/me/profile", input),

@@ -10,6 +10,7 @@ import { normalizeTheme, themeCss } from "@/lib/theme";
 import { normalizeUi } from "@/lib/ui-settings";
 
 import { Providers } from "./providers";
+import InviteRedirect from "./auth/accept-invite/invite-redirect";
 
 export async function generateMetadata(): Promise<Metadata> {
     const s = await getSettings();
@@ -63,6 +64,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
                 <style id="theme-vars" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
             </head>
             <body className="min-h-dvh">
+                <InviteRedirect />
                 <Providers ui={ui}>{children}</Providers>
             </body>
         </html>

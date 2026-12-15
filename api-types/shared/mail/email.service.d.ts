@@ -84,7 +84,7 @@ export declare function sendPremiumReport(input: {
     key: string;
 }): Promise<boolean>;
 /** ชนิดอีเมลบัญชีที่ API ส่งเอง (users/auth-email.ts) แทนตัวส่งของ Supabase ที่จำกัดจำนวนต่อชั่วโมง */
-export type AuthEmailKind = 'confirm' | 'recovery' | 'exists';
+export type AuthEmailKind = 'confirm' | 'recovery' | 'exists' | 'invite';
 /**
  * อีเมลยืนยันสมัคร / ตั้งรหัสใหม่ / แจ้งว่ามีบัญชีแล้ว — ผ่าน deliver() (Resend หรือ SMTP ของร้าน)
  * ส่งไม่ผ่าน = โยนข้อผิดพลาดให้ผู้เรียกแจ้งลูกค้า · ยังไม่ตั้งค่าอีเมล = คืน false

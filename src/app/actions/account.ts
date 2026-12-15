@@ -11,6 +11,11 @@ import { createClient } from "@/lib/supabase/server";
 
 import { run } from "./result";
 
+// API ตรวจบัญชีจาก JWT และยืนยัน 2FA ก่อนเปิดสิทธิ์เจ้าของร้าน
+export async function acceptOwnerInvite() {
+    return run(() => accountApi.acceptOwnerInvite());
+}
+
 /** หลังเข้าสู่ระบบ: ย้ายตะกร้าผู้เยี่ยมชม (cookie) เข้าบัญชี */
 export async function mergeGuestCart() {
     await shopApi.mergeCart().catch(() => undefined);

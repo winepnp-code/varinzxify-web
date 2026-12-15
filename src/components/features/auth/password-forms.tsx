@@ -54,7 +54,7 @@ export function ForgotPasswordForm({ linkExpired = false }: { linkExpired?: bool
     );
 }
 
-export function ResetPasswordForm() {
+export function ResetPasswordForm({ invited = false }: { invited?: boolean }) {
     const router = useRouter();
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
@@ -67,7 +67,7 @@ export function ResetPasswordForm() {
                 if (!check.success) return setError(check.error.issues[0]?.message ?? "รหัสผ่านไม่ปลอดภัย");
                 const { error: err } = await getBrowserClient().auth.updateUser({ password });
                 if (err) return setError("ลิงก์หมดอายุ กรุณาขอลิงก์ใหม่");
-                router.replace("/account");
+                router.replace(invited ? "/account/settings?mfa=required" : "/account");
             }}
         >
             <h1 className="text-2xl">ตั้งรหัสผ่านใหม่</h1>

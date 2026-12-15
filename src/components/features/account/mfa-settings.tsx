@@ -1,6 +1,7 @@
 "use client";
 
 import { ShieldCheck } from "lucide-react";
+import { acceptOwnerInvite } from "@/app/actions/account";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,8 @@ export default function MfaSettings() {
         if (err) return setError("รหัสไม่ถูกต้อง ลองใหม่อีกครั้ง");
         setFactorId(enroll.id);
         setEnroll(null);
+        const result = await acceptOwnerInvite();
+        if (result.ok && result.data.accepted) window.location.replace("/admin");
     }
 
     async function disable() {

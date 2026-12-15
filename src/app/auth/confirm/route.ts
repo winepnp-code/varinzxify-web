@@ -8,7 +8,7 @@ import { clearCartToken } from "@/lib/cart-owner";
 import { createClient } from "@/lib/supabase/server";
 
 /** ชนิดลิงก์ที่ API ส่งในอีเมล (varinzxify-api/src/modules/users/auth-email.ts confirmUrl) */
-const TYPES: EmailOtpType[] = ["signup", "magiclink", "recovery"];
+const TYPES: EmailOtpType[] = ["signup", "magiclink", "recovery", "invite"];
 
 /**
  * ลิงก์ในอีเมลบัญชี (ยืนยันสมัคร / ส่งซ้ำ / ตั้งรหัสใหม่) → /auth/confirm?token_hash=...&type=...&next=...
@@ -37,6 +37,7 @@ export async function GET(request: NextRequest) {
                 await shopApi.mergeCart(data.session.access_token).catch(() => undefined);
                 await clearCartToken();
             }
+            if (type === "invite") return go("/auth/accept-invite?verified=1");
             return go(type === "recovery" ? "/reset-password" : next);
         }
     }
