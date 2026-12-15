@@ -18,6 +18,7 @@ import { usernameRule } from "@/lib/validators/profile";
 
 import { PasswordStrength, passwordRule } from "./password-strength";
 import PasswordInput from "./password-input";
+import { ResendConfirmation } from "./resend-confirmation";
 import { signupErrorMessage } from "./signup-error";
 import SocialAuthButtons from "./social-auth-buttons";
 import { UsernameRules } from "./username-rules";
@@ -87,7 +88,13 @@ export function RegisterForm({
         void usernameFree(name);
     }
 
-    if (sent) return <SuccessState title="ตรวจสอบอีเมลของคุณ" hint={`ส่งลิงก์ยืนยันไปที่ ${sent} แล้ว กดลิงก์เพื่อเปิดใช้งานบัญชี`} />;
+    if (sent)
+        return (
+            <SuccessState title="ตรวจสอบอีเมลของคุณ" hint={`ส่งลิงก์ยืนยันไปที่ ${sent} แล้ว กดลิงก์เพื่อเปิดใช้งานบัญชี`}>
+                {/* ไม่ได้รับอีเมล → ส่งซ้ำได้ (resend-confirmation.tsx) */}
+                <ResendConfirmation email={sent} />
+            </SuccessState>
+        );
 
     return (
         <div className="flex flex-col gap-3">

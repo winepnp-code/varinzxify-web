@@ -12,6 +12,7 @@ import type { SocialProvider } from "@/lib/auth-providers";
 import { getBrowserClient, setRememberLogin } from "@/lib/supabase/client";
 
 import PasswordInput from "./password-input";
+import { ResendConfirmation } from "./resend-confirmation";
 import SocialAuthButtons from "./social-auth-buttons";
 
 export default function LoginForm({
@@ -38,6 +39,8 @@ export default function LoginForm({
         oauthError ? "เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้งในเบราว์เซอร์เดิม" : null,
     );
     const [busy, setBusy] = useState(false);
+    // อีเมลที่ยังไม่ยืนยัน → แสดงปุ่มส่งอีเมลยืนยันอีกครั้ง (resend-confirmation.tsx)
+    const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
 
     async function finish() {
         await mergeGuestCart();
@@ -49,6 +52,7 @@ export default function LoginForm({
         e.preventDefault();
         setBusy(true);
         setError(null);
+        setUnconfirmed(null);
         setRememberLogin(remember);
         const supabase = getBrowserClient();
         const id = identifier.trim();
@@ -65,6 +69,7 @@ export default function LoginForm({
             if (err) {
                 setBusy(false);
                 // ข้อความเดียวกันทุกกรณี — ไม่บอกว่าอีเมลมีอยู่จริงหรือไม่
+                if (err.message.includes("Email not confirmed")) setUnconfirmed(id);
                 return setError(
                     err.message.includes("Email not confirmed")
                         ? "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ"
@@ -168,6 +173,7 @@ export default function LoginForm({
                     ให้ฉันอยู่ในระบบต่อบนอุปกรณ์นี้
                 </label>
                 <FieldError>{error}</FieldError>
+                {unconfirmed && <ResendConfirmation email={unconfirmed} />}
                 <Button type="submit" size="lg" loading={busy}>
                     เข้าสู่ระบบ
                 </Button>
