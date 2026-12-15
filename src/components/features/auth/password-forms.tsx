@@ -21,7 +21,7 @@ export function ForgotPasswordForm({ linkExpired = false }: { linkExpired?: bool
     const [error, setError] = useState<string | null>(
         linkExpired ? "ลิงก์ตั้งรหัสผ่านหมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่" : null,
     );
-    if (sent) return <SuccessState title="ส่งลิงก์แล้ว" hint="ถ้าอีเมลนี้มีบัญชีอยู่ คุณจะได้รับลิงก์ตั้งรหัสผ่านใหม่ภายในไม่กี่นาที" />;
+    if (sent) return <SuccessState title="ส่งลิงก์แล้ว" hint="หากมีบัญชีอยู่ ให้เปิดอีเมลฉบับล่าสุดเพื่อตั้งรหัสผ่านใหม่ หากไม่พบให้ตรวจโฟลเดอร์สแปม" />;
     return (
         <form
             className="flex flex-col gap-4"
@@ -54,8 +54,9 @@ export function ForgotPasswordForm({ linkExpired = false }: { linkExpired?: bool
     );
 }
 
-export function ResetPasswordForm({ invited = false }: { invited?: boolean }) {
+export function ResetPasswordForm({ account }: { account: { id: string; email: string; invited: boolean } }) {
     const router = useRouter();
+    const [busy, setBusy] = useState(false);
     const [password, setPassword] = useState("");
     const [error, setError] = useState<string | null>(null);
     return (
@@ -65,12 +66,26 @@ export function ResetPasswordForm({ invited = false }: { invited?: boolean }) {
                 e.preventDefault();
                 const check = passwordRule.safeParse(password);
                 if (!check.success) return setError(check.error.issues[0]?.message ?? "รหัสผ่านไม่ปลอดภัย");
-                const { error: err } = await getBrowserClient().auth.updateUser({ password });
-                if (err) return setError("ลิงก์หมดอายุ กรุณาขอลิงก์ใหม่");
-                router.replace(invited ? "/account/settings?mfa=required" : "/account");
+                setBusy(true);
+                setError(null);
+                try {
+                    const auth = getBrowserClient().auth;
+                    const { data } = await auth.getUser();
+                    if (data.user?.id !== account.id) return setError("บัญชีเปลี่ยนไป กรุณาเปิดลิงก์จากอีเมลอีกครั้ง");
+                    const { error: err } = await auth.updateUser({ password });
+                    if (err?.code === "same_password") return setError("กรุณาตั้งรหัสผ่านที่ต่างจากรหัสเดิม");
+                    if (err?.code === "weak_password") return setError("กรุณาตั้งรหัสผ่านที่เดายากขึ้น");
+                    if (err) return setError("ตั้งรหัสผ่านไม่สำเร็จ กรุณาขอลิงก์ใหม่");
+                    router.replace(account.invited ? "/auth/owner-setup" : "/account");
+                } catch {
+                    setError("เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่");
+                } finally {
+                    setBusy(false);
+                }
             }}
         >
             <h1 className="text-2xl">ตั้งรหัสผ่านใหม่</h1>
+            <p className="break-all text-sm text-muted-foreground">{account.email}</p>
             <Label htmlFor="password">รหัสผ่านใหม่</Label>
             <Input
                 id="password"
@@ -82,7 +97,7 @@ export function ResetPasswordForm({ invited = false }: { invited?: boolean }) {
             />
             <PasswordStrength id="reset-password-strength" value={password} />
             <FieldError>{error}</FieldError>
-            <Button type="submit" size="lg">
+            <Button type="submit" size="lg" loading={busy}>
                 บันทึกรหัสผ่าน
             </Button>
         </form>

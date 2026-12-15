@@ -4,6 +4,8 @@
  */
 export function signupErrorMessage({ code, message }: { code: string; message?: string }) {
     switch (code) {
+        case "email_rate_limited":
+            return "ระบบส่งอีเมลถึงขีดจำกัดแล้ว กรุณาใช้ลิงก์ล่าสุดในอีเมล หรือรอแล้วลองใหม่";
         case "rate_limited":
             return "มีคำขอจากอุปกรณ์นี้หรืออีเมลนี้ถี่เกินไป กรุณารอประมาณ 10 นาทีแล้วลองใหม่";
         case "username_taken":

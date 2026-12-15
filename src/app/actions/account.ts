@@ -49,7 +49,7 @@ export async function checkUsername(username: string) {
     return run(() => accountApi.usernameAvailable(username));
 }
 
-/* ---------- อีเมลบัญชี (API ส่งเองผ่าน Resend/SMTP ของร้าน ไม่ใช้ตัวส่งของ Supabase ที่จำกัดต่อชั่วโมง) ---------- */
+/* ---------- อีเมลบัญชี (API เลือกช่องทางส่งอีเมลของร้านหรือช่องทางกู้บัญชีสำรอง) ---------- */
 /** สมัครสมาชิก (register-form.tsx) → POST /auth/signup → อีเมลยืนยันจากร้าน */
 export async function registerAccount(input: { email: string; password: string; username: string; referral_code?: string }) {
     return run(() => accountApi.signup(input));

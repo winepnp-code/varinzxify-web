@@ -38,7 +38,7 @@ export async function GET(request: NextRequest) {
                 await clearCartToken();
             }
             if (type === "invite") return go("/auth/accept-invite?verified=1");
-            return go(type === "recovery" ? "/reset-password" : next);
+            return go(type === "recovery" ? "/reset-password?verified=1" : next);
         }
     }
     // ลิงก์หมดอายุ/ใช้ไปแล้ว → หน้าเข้าสู่ระบบพร้อมคำแนะนำ (ลิงก์ตั้งรหัสใหม่ → ขอใหม่ที่หน้าลืมรหัสผ่าน)

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { ACCOUNT_SECTIONS } from "@/components/features/account/account-sections";
 import MarkReadButton from "@/components/features/account/mark-read";
@@ -41,7 +41,10 @@ export default async function AccountSectionPage({
     const meta = ACCOUNT_SECTIONS.find((s) => s.slug === section);
     if (!meta || !section) notFound();
     if (hiddenAccountSections((await getSettings()).features).includes(section)) notFound();
-    await requireActor(`/account/${section}`);
+    const actor = await requireActor(`/account/${section}`);
+    if (section === "settings" && actor.ownerInvitePending && (await searchParams).mfa === "required") {
+        redirect("/auth/owner-setup");
+    }
     const title = <h1 className="mb-6 text-3xl">{meta.label}</h1>;
     if (demoMode)
         return (

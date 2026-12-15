@@ -41,6 +41,16 @@ test("ลิงก์ยืนยันใช้ซ้ำไม่ได้ แ�
     await expect(page.getByText("ส่งลิงก์แล้ว")).toBeVisible();
 });
 
+test("ลิงก์เจ้าของไม่ครบหรือหมดอายุ แจ้งทางขอลิงก์ใหม่โดยไม่เปิดช่องตั้งรหัส", async ({ page }) => {
+    await page.goto("/auth/accept-invite");
+    await expect(page.getByRole("link", { name: "ขอลิงก์ตั้งรหัสผ่านใหม่" })).toBeVisible();
+    await page.goto("/auth/accept-invite#error=access_denied&error_code=otp_expired");
+    await expect(page.getByText(/คำเชิญหมดอายุ/)).toBeVisible();
+    await expect(page.locator("#password")).toHaveCount(0);
+    await page.getByRole("link", { name: "ขอลิงก์ตั้งรหัสผ่านใหม่" }).click();
+    await expect(page).toHaveURL(/\/forgot-password$/);
+});
+
 test("ลบบัญชีเองที่หน้าความปลอดภัย → ออกจากระบบ และเข้าสู่ระบบด้วยบัญชีเดิมไม่ได้", async ({ page }) => {
     const email = await registerAndConfirm(page);
 

@@ -6,6 +6,7 @@ export type Permission = 'products.manage' | 'inventory.manage' | 'orders.manage
 export type RoleCode = 'super_admin' | 'admin' | 'staff' | 'customer' | 'reseller';
 /** The signed-in user as the API reports it at GET /api/v1/me */
 export interface MeView {
+    ownerInvitePending?: boolean;
     userId: string;
     email: string | null;
     roles: RoleCode[];

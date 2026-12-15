@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
 import { OrderHistoryCard, type OrderTab } from "@/components/features/account/order-history-card";
 import ProfileForm from "@/components/features/account/profile-form";
@@ -20,7 +21,8 @@ type Search = Promise<{ tab?: string; page?: string }>;
  * การ์ดโปรไฟล์/เมนูซ้ายอยู่ใน layout.tsx · API: /me/profile, /orders?kind= (varinzxify-api/src/modules/users, orders)
  */
 export default async function AccountPage({ searchParams }: { searchParams: Search }) {
-    await requireActor();
+    const actor = await requireActor();
+    if (actor.ownerInvitePending) redirect("/auth/owner-setup");
     if (demoMode) return null;
     const sp = await searchParams;
     const settings = await getSettings();

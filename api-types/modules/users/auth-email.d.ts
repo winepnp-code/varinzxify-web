@@ -1,7 +1,7 @@
 /**
  * อีเมลบัญชีที่ API ส่งเอง: สมัครสมาชิก · ส่งอีเมลยืนยันซ้ำ · ลืมรหัสผ่าน
  * เดิมให้ Supabase ส่งเอง → ติดเพดานตัวส่งของ Supabase ("ระบบส่งอีเมลยืนยันถึงขีดจำกัด")
- * ตอนนี้: Supabase แค่ "สร้างลิงก์" (admin.generateLink ไม่ส่งอีเมล ไม่ติดเพดาน) → ส่งผ่าน Resend/SMTP ของร้าน (email.service.ts)
+ * ใช้ Resend/SMTP ของร้านก่อนเสมอ ถ้ายังไม่ตั้งค่าให้ Supabase ส่งอีเมลกู้บัญชีโดยตรง
  * ลิงก์ชี้ไปหน้าเว็บ /auth/confirm (varinzxify-client/src/app/auth/confirm/route.ts) ซึ่งเรียก verifyOtp แล้วตั้ง session
  *
  * กันบอท/สแปม: จำกัดต่อ IP (bucket signup) และต่ออีเมลปลายทาง (bucket authEmail) ไม่มีเพดานรวมทั้งร้าน

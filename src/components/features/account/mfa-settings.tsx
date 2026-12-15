@@ -10,23 +10,50 @@ import { FieldError, Label } from "@/components/ui/label";
 import { getBrowserClient } from "@/lib/supabase/client";
 
 /** เปิด/ปิด Two-Factor Authentication (TOTP) ผ่าน Supabase Auth MFA */
-export default function MfaSettings() {
+export default function MfaSettings({ ownerSetup = false }: { ownerSetup?: boolean }) {
+    const [loading, setLoading] = useState(true);
+    const [busy, setBusy] = useState(false);
     const [factorId, setFactorId] = useState<string | null>(null);
     const [enroll, setEnroll] = useState<{ id: string; qr: string; secret: string } | null>(null);
     const [code, setCode] = useState("");
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
+        let mounted = true;
         getBrowserClient()
             .auth.mfa.listFactors()
-            .then(({ data }) => setFactorId(data?.totp.find((f) => f.status === "verified")?.id ?? null));
+            .then(({ data, error }) => {
+                if (!mounted) return;
+                if (error) setError("ตรวจสอบสถานะ 2FA ไม่สำเร็จ กรุณาโหลดหน้านี้ใหม่");
+                setFactorId(data?.totp.find((f) => f.status === "verified")?.id ?? null);
+            })
+            .catch(() => {
+                if (mounted) setError("ตรวจสอบสถานะ 2FA ไม่สำเร็จ กรุณาโหลดหน้านี้ใหม่");
+            })
+            .finally(() => {
+                if (mounted) setLoading(false);
+            });
+        return () => {
+            mounted = false;
+        };
     }, []);
+
+    async function perform(action: () => Promise<void>) {
+        setBusy(true);
+        setError(null);
+        try {
+            await action();
+        } catch {
+            setError("เชื่อมต่อระบบไม่ได้ กรุณาลองใหม่");
+        } finally {
+            setBusy(false);
+        }
+    }
 
     async function start() {
         setError(null);
         const { data, error: err } = await getBrowserClient().auth.mfa.enroll({
             factorType: "totp",
-            friendlyName: "Authenticator",
         });
         if (err || !data) return setError("เริ่มตั้งค่าไม่สำเร็จ");
         setEnroll({ id: data.id, qr: data.totp.qr_code, secret: data.totp.secret });
@@ -41,8 +68,25 @@ export default function MfaSettings() {
         if (err) return setError("รหัสไม่ถูกต้อง ลองใหม่อีกครั้ง");
         setFactorId(enroll.id);
         setEnroll(null);
+        setCode("");
+        await finish();
+    }
+
+    async function finish() {
         const result = await acceptOwnerInvite();
-        if (result.ok && result.data.accepted) window.location.replace("/admin");
+        if (result.ok && result.data.accepted) {
+            window.location.replace("/admin");
+        } else if (ownerSetup) {
+            if (!result.ok && result.code === "forbidden") {
+                window.location.replace("/login?mfa=1&next=%2Fadmin");
+                return;
+            }
+            setError(
+                result.ok
+                    ? "ยังเปิดสิทธิ์ไม่ได้ โปรดตรวจว่าตั้งรหัสผ่านแล้วและคำเชิญยังไม่หมดอายุ"
+                    : "เปิด 2FA แล้ว แต่ยังตรวจสิทธิ์ไม่สำเร็จ กดลองเข้าหลังบ้านอีกครั้ง",
+            );
+        }
     }
 
     async function disable() {
@@ -58,12 +102,20 @@ export default function MfaSettings() {
                 <ShieldCheck className="size-5 text-success" aria-hidden="true" />
                 ยืนยันตัวตน 2 ขั้นตอน (2FA)
             </h2>
-            {factorId ? (
+            {loading ? (
+                <p role="status">กำลังตรวจสอบ 2FA</p>
+            ) : factorId ? (
                 <>
                     <p className="text-sm text-success">เปิดใช้งานแล้ว</p>
-                    <Button variant="outline" className="w-fit" onClick={disable}>
-                        ปิด 2FA
-                    </Button>
+                    {ownerSetup ? (
+                        <Button loading={busy} onClick={() => perform(finish)}>
+                            เข้าหลังบ้าน
+                        </Button>
+                    ) : (
+                        <Button variant="outline" loading={busy} className="w-fit" onClick={() => perform(disable)}>
+                            ปิด 2FA
+                        </Button>
+                    )}
                 </>
             ) : enroll ? (
                 <div className="flex flex-col gap-3">
@@ -79,7 +131,7 @@ export default function MfaSettings() {
                         className="rounded-lg bg-white p-2"
                     />
                     <p className="text-xs text-muted-foreground">
-                        หรือกรอกรหัส: <code>{enroll.secret}</code>
+                        ถ้าใช้โทรศัพท์เครื่องเดียว ให้เพิ่มบัญชีในแอปด้วยคีย์นี้ <code className="break-all">{enroll.secret}</code>
                     </p>
                     <Label htmlFor="mfa-code">รหัส 6 หลัก</Label>
                     <Input
@@ -88,19 +140,26 @@ export default function MfaSettings() {
                         maxLength={6}
                         autoComplete="one-time-code"
                         value={code}
-                        onChange={(e) => setCode(e.target.value)}
+                        onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                         className="max-w-40"
                     />
-                    <Button className="w-fit" onClick={verify} disabled={code.length !== 6}>
+                    <Button
+                        className="w-fit"
+                        loading={busy}
+                        onClick={() => perform(verify)}
+                        disabled={code.length !== 6}
+                    >
                         ยืนยันและเปิดใช้งาน
                     </Button>
                 </div>
             ) : (
                 <>
                     <p className="text-sm text-muted-foreground">
-                        เพิ่มความปลอดภัยด้วยรหัสจากแอป Authenticator ทุกครั้งที่เข้าสู่ระบบ
+                        {ownerSetup
+                            ? "กดเปิดใช้ 2FA แล้วสแกน QR ด้วย Google Authenticator กรอกรหัส 6 หลักที่แอปแสดง เมื่อยืนยันสำเร็จระบบจะพาเข้าหลังบ้าน"
+                            : "เพิ่มความปลอดภัยด้วยรหัสจากแอป Authenticator ทุกครั้งที่เข้าสู่ระบบ"}
                     </p>
-                    <Button className="w-fit" onClick={start}>
+                    <Button className="w-fit" loading={busy} onClick={() => perform(start)}>
                         เปิดใช้ 2FA
                     </Button>
                 </>

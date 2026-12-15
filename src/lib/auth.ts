@@ -9,6 +9,7 @@ import type { MeView, Permission, RoleCode } from "@/lib/validators/access";
 
 /** The signed-in user as the API sees them. Only used to decide what to show: the API enforces every permission itself. */
 export interface Actor {
+    ownerInvitePending?: boolean;
     userId: string;
     email: string | null;
     roles: RoleCode[];
@@ -44,6 +45,7 @@ export function canAccessBackOffice(actor: Actor | null): boolean {
 /** หลังบ้าน: ตรวจบทบาทและ 2FA ก่อนตรวจสิทธิ์รายเมนู */
 export async function requireStaff(permission?: Permission): Promise<Actor> {
     const actor = await requireActor("/admin");
+    if (actor.ownerInvitePending) redirect("/auth/owner-setup");
     if (!canAccessBackOffice(actor)) redirect("/account");
     // พนักงานต้องยืนยัน 2FA ก่อนเข้าหลังบ้าน (เปิดใช้ที่ ตั้งค่าบัญชี → ความปลอดภัย)
     if (actor.mfaRequired) redirect("/account/settings?mfa=required");
