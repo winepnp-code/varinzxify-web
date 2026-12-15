@@ -44,7 +44,7 @@ import type { rewardService } from "@api/modules/rewards";
 import type { settingsService } from "@api/modules/settings";
 import type { subscriptionService } from "@api/modules/subscriptions";
 import type { supportService } from "@api/modules/support";
-import type { memberService, userService } from "@api/modules/users";
+import type { authEmailService, memberService, userService } from "@api/modules/users";
 import type { walletService } from "@api/modules/wallet";
 import type { walletGatewayService } from "@api/modules/wallet/wallet-gateway.service";
 import type { CreditRules } from "@api/modules/wallet/credit-rules";
@@ -117,6 +117,13 @@ export const accountApi = {
     /** เข้าสู่ระบบด้วยชื่อผู้ใช้ → token (ใช้ใน server action loginWithUsername เท่านั้น ไม่ส่งถึงเบราว์เซอร์) */
     loginWithUsername: (username: string, password: string) =>
         api.post<R<typeof userService.loginWithUsername>>("/auth/login-username", { username, password }),
+    /** สมัคร / ส่งอีเมลยืนยันซ้ำ / ลืมรหัสผ่าน → API สร้างลิงก์และส่งอีเมลเอง (users/auth-email.ts) */
+    signup: (input: { email: string; password: string; username: string; referral_code?: string }) =>
+        api.post<R<typeof authEmailService.signup>>("/auth/signup", input),
+    resendConfirmation: (email: string) =>
+        api.post<R<typeof authEmailService.resend>>("/auth/resend", { email }),
+    passwordReset: (email: string) =>
+        api.post<R<typeof authEmailService.passwordReset>>("/auth/password-reset", { email }),
     avatarUpload: (contentType: string) =>
         api.post<R<typeof userService.createAvatarUpload>>("/me/avatar/upload", { content_type: contentType }),
     changePassword: (input: { current_password: string; new_password: string }) =>

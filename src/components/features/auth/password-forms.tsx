@@ -7,14 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { SuccessState } from "@/components/ui/states";
+import { requestPasswordReset } from "@/app/actions/account";
 import { getBrowserClient } from "@/lib/supabase/client";
 
 import { PasswordStrength, passwordRule } from "./password-strength";
+import { signupErrorMessage } from "./signup-error";
 
-export function ForgotPasswordForm() {
+/** ลืมรหัสผ่าน → server action requestPasswordReset → API POST /auth/password-reset (ส่งลิงก์ผ่านอีเมลของร้าน) */
+export function ForgotPasswordForm({ linkExpired = false }: { linkExpired?: boolean }) {
     const [email, setEmail] = useState("");
     const [sent, setSent] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(
+        linkExpired ? "ลิงก์ตั้งรหัสผ่านหมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่" : null,
+    );
     if (sent) return <SuccessState title="ส่งลิงก์แล้ว" hint="ถ้าอีเมลนี้มีบัญชีอยู่ คุณจะได้รับลิงก์ตั้งรหัสผ่านใหม่ภายในไม่กี่นาที" />;
     return (
         <form
@@ -22,10 +28,12 @@ export function ForgotPasswordForm() {
             onSubmit={async (e) => {
                 e.preventDefault();
                 setBusy(true);
-                await getBrowserClient().auth.resetPasswordForEmail(email, {
-                    redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
-                });
-                setSent(true); // ตอบเหมือนกันทุกกรณี ไม่เปิดเผยว่ามีบัญชีหรือไม่
+                setError(null);
+                const res = await requestPasswordReset(email.trim());
+                setBusy(false);
+                // API ตอบเหมือนกันทุกกรณี ไม่เปิดเผยว่ามีบัญชีหรือไม่ · ผิดพลาดจริง (ส่งถี่/ส่งไม่ได้) แจ้งวิธีแก้
+                if (!res.ok) return setError(signupErrorMessage(res));
+                setSent(true);
             }}
         >
             <h1 className="text-2xl">ลืมรหัสผ่าน</h1>
@@ -38,6 +46,7 @@ export function ForgotPasswordForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
             />
+            <FieldError>{error}</FieldError>
             <Button type="submit" size="lg" loading={busy}>
                 ส่งลิงก์ตั้งรหัสผ่านใหม่
             </Button>

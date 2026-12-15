@@ -44,6 +44,20 @@ export async function checkUsername(username: string) {
     return run(() => accountApi.usernameAvailable(username));
 }
 
+/* ---------- อีเมลบัญชี (API ส่งเองผ่าน Resend/SMTP ของร้าน ไม่ใช้ตัวส่งของ Supabase ที่จำกัดต่อชั่วโมง) ---------- */
+/** สมัครสมาชิก (register-form.tsx) → POST /auth/signup → อีเมลยืนยันจากร้าน */
+export async function registerAccount(input: { email: string; password: string; username: string; referral_code?: string }) {
+    return run(() => accountApi.signup(input));
+}
+/** ส่งอีเมลยืนยันอีกครั้ง (resend-confirmation.tsx) → POST /auth/resend */
+export async function resendConfirmation(email: string) {
+    return run(() => accountApi.resendConfirmation(email));
+}
+/** ลืมรหัสผ่าน (password-forms.tsx) → POST /auth/password-reset */
+export async function requestPasswordReset(email: string) {
+    return run(() => accountApi.passwordReset(email));
+}
+
 /**
  * เข้าสู่ระบบด้วยชื่อผู้ใช้ (หน้า /login · login-form.tsx) → API POST /auth/login-username
  * token ถูกใช้ใน server action เพื่อให้ Supabase SSR ตั้ง session cookie (คุกกี้แบบเดียวกับเข้าด้วยอีเมล)

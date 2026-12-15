@@ -2,18 +2,16 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
-import { checkUsername } from "@/app/actions/account";
+import { checkUsername, registerAccount } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { SuccessState } from "@/components/ui/states";
 import type { SocialProvider } from "@/lib/auth-providers";
-import { getBrowserClient } from "@/lib/supabase/client";
 import { usernameRule } from "@/lib/validators/profile";
 
 import { PasswordStrength, passwordRule } from "./password-strength";
@@ -45,8 +43,9 @@ export function RegisterForm({
     providers: SocialProvider[];
     oauthError?: boolean;
 }) {
-    const router = useRouter();
     const [sent, setSent] = useState<string | null>(null);
+    // โหมดพัฒนาบนเครื่องไม่ส่งอีเมลจริง → API คืนลิงก์ยืนยันมาให้กดจากหน้านี้
+    const [devLink, setDevLink] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(
         oauthError ? "สมัครสมาชิกไม่สำเร็จ กรุณาลองอีกครั้งในเบราว์เซอร์เดิม" : null,
     );
@@ -93,6 +92,11 @@ export function RegisterForm({
             <SuccessState title="ตรวจสอบอีเมลของคุณ" hint={`ส่งลิงก์ยืนยันไปที่ ${sent} แล้ว กดลิงก์เพื่อเปิดใช้งานบัญชี`}>
                 {/* ไม่ได้รับอีเมล → ส่งซ้ำได้ (resend-confirmation.tsx) */}
                 <ResendConfirmation email={sent} />
+                {devLink && (
+                    <a href={devLink} className="text-sm text-primary underline">
+                        เปิดลิงก์ยืนยัน (โหมดพัฒนาบนเครื่อง)
+                    </a>
+                )}
             </SuccessState>
         );
 
@@ -106,24 +110,15 @@ export function RegisterForm({
                     setError(null);
                     if (!(await usernameFree(data.username)))
                         return setFieldError("username", { message: "ชื่อผู้ใช้นี้มีคนใช้แล้ว เลือกชื่ออื่น" });
-                    const { data: result, error: err } = await getBrowserClient().auth.signUp({
+                    // สมัครผ่าน API → API สร้างลิงก์ยืนยันและส่งอีเมลจากร้านเอง (ไม่ติดเพดานอีเมลของ Supabase)
+                    const res = await registerAccount({
                         email: data.email,
                         password: data.password,
-                        options: {
-                            data: {
-                                username: data.username,
-                                ...(referralCode ? { referral_code: referralCode } : {}),
-                            },
-                            emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`,
-                        },
+                        username: data.username,
+                        ...(referralCode ? { referral_code: referralCode } : {}),
                     });
-                    if (err) return setError(signupErrorMessage(err));
-                    // ไม่ต้องยืนยันอีเมล (เช่น Supabase จำลองบนเครื่อง) = เข้าสู่ระบบแล้ว
-                    if (result.session) {
-                        router.replace("/account");
-                        router.refresh();
-                        return;
-                    }
+                    if (!res.ok) return setError(signupErrorMessage(res));
+                    setDevLink(res.data.dev_link ?? null);
                     setSent(data.email);
                 })}
             >

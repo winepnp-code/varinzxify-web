@@ -21,12 +21,15 @@ export default function LoginForm({
     defaultRemember,
     initialFactorId,
     oauthError = false,
+    linkExpired = false,
 }: {
     next: string;
     providers: SocialProvider[];
     defaultRemember: boolean;
     initialFactorId?: string;
     oauthError?: boolean;
+    /** มาจาก /auth/confirm เมื่อลิงก์ยืนยันในอีเมลใช้ไม่ได้ */
+    linkExpired?: boolean;
 }) {
     const router = useRouter();
     // ช่องเดียว: มี @ = อีเมล, ไม่มี @ = ชื่อผู้ใช้
@@ -36,7 +39,11 @@ export default function LoginForm({
     const [otp, setOtp] = useState("");
     const [mfa, setMfa] = useState(initialFactorId ? { factorId: initialFactorId } : null);
     const [error, setError] = useState<string | null>(
-        oauthError ? "เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้งในเบราว์เซอร์เดิม" : null,
+        oauthError
+            ? "เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้งในเบราว์เซอร์เดิม"
+            : linkExpired
+              ? "ลิงก์ยืนยันหมดอายุหรือถูกใช้ไปแล้ว — เข้าสู่ระบบด้วยอีเมลเพื่อขอลิงก์ใหม่"
+              : null,
     );
     const [busy, setBusy] = useState(false);
     // อีเมลที่ยังไม่ยืนยัน → แสดงปุ่มส่งอีเมลยืนยันอีกครั้ง (resend-confirmation.tsx)

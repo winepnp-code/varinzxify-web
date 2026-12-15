@@ -17,7 +17,7 @@ test("สมัคร → ใส่ตะกร้า → โอน+แนบส
     const id = uniq();
     const email = `buyer-${id}@e2e.local`;
 
-    // 1) ลูกค้าสมัครสมาชิกที่หน้า /register (Supabase จำลองไม่ต้องยืนยันอีเมล → เข้าระบบทันที)
+    // 1) ลูกค้าสมัครสมาชิกที่หน้า /register → กดลิงก์ยืนยัน → เข้าระบบ
     await page.goto("/register");
     await expect(page.getByLabel("ชื่อที่แสดง")).toHaveCount(0);
     await page.locator("#username").fill(`b_${id}`.slice(0, 20));
@@ -29,6 +29,8 @@ test("สมัคร → ใส่ตะกร้า → โอน+แนบส
     await page.getByLabel("ยืนยันรหัสผ่าน").fill(PASSWORD);
     await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "สมัครสมาชิก" }).click();
+    // API ส่งลิงก์ยืนยันของร้าน (โหมดพัฒนา: กดลิงก์จากหน้าเว็บแทนการเปิดอีเมล) → เข้าบัญชี
+    await page.getByRole("link", { name: /เปิดลิงก์ยืนยัน/ }).click();
     await expect(page).toHaveURL(/\/account/);
 
     // 2) ใส่ตะกร้า → ลิ้นชักตะกร้า → หน้าสั่งซื้อ → โอนผ่านธนาคาร

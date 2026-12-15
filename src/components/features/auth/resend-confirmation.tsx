@@ -4,15 +4,17 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
-import { getBrowserClient } from "@/lib/supabase/client";
 
-/** รอก่อนกดส่งซ้ำ (Supabase จำกัดการส่งอีเมลยืนยันต่ออีเมลไว้แล้ว ปุ่มนี้กันกดรัว) */
+import { signupErrorMessage } from "./signup-error";
+import { resendConfirmation } from "@/app/actions/account";
+
+/** รอก่อนกดส่งซ้ำ (API จำกัด 3 ฉบับ/10 นาทีต่ออีเมล ปุ่มนี้กันกดรัว) */
 const COOLDOWN_SECONDS = 60;
 
 /**
  * ปุ่ม "ส่งอีเมลยืนยันอีกครั้ง" — ใช้ที่หน้าสมัครหลังส่งลิงก์ (register-form.tsx)
  * และหน้าเข้าสู่ระบบเมื่อขึ้นว่ายังไม่ยืนยันอีเมล (login-form.tsx)
- * เรียก Supabase Auth resend({ type: "signup" }) ตรง ไม่ผ่าน API ของร้าน
+ * ส่งผ่าน API ของร้าน (users/auth-email.ts) ไม่ใช้ตัวส่งอีเมลของ Supabase ที่จำกัดต่อชั่วโมง
  * ตอบข้อความเดียวกันทุกกรณี ไม่บอกว่าอีเมลนี้มีบัญชีหรือไม่
  */
 export function ResendConfirmation({ email }: { email: string }) {
@@ -28,16 +30,13 @@ export function ResendConfirmation({ email }: { email: string }) {
 
     async function resend() {
         setBusy(true);
-        const { error } = await getBrowserClient().auth.resend({
-            type: "signup",
-            email,
-            options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=/account` },
-        });
+        // → server action resendConfirmation → API POST /auth/resend (ส่งผ่านอีเมลของร้าน)
+        const res = await resendConfirmation(email);
         setBusy(false);
         setWait(COOLDOWN_SECONDS);
-        if (error && /rate|too many|seconds/i.test(error.message))
-            return toast.warning("ส่งถี่เกินไป", { description: "กรุณารอสักครู่แล้วลองใหม่" });
-        if (error) return toast.error("ส่งอีเมลไม่สำเร็จ", { description: "กรุณาลองใหม่ภายหลัง หรือติดต่อร้าน" });
+        if (!res.ok && res.code === "rate_limited")
+            return toast.warning("ส่งถี่เกินไป", { description: "กรุณารอประมาณ 10 นาทีแล้วลองใหม่" });
+        if (!res.ok) return toast.error("ส่งอีเมลไม่สำเร็จ", { description: signupErrorMessage(res) });
         toast.success("ส่งอีเมลยืนยันอีกครั้งแล้ว", {
             description: "ถ้าไม่เห็นในกล่องจดหมาย ให้ดูในโฟลเดอร์สแปมหรือโปรโมชัน",
         });
