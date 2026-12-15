@@ -50,3 +50,25 @@ test("สมัครด้วยอีเมลแล้วเจอข้อ�
     await expect(page.getByText(email, { exact: false })).toBeVisible();
     await expect(page.locator("form [role=alert]")).toHaveCount(0);
 });
+
+test("ลบบัญชีเองที่หน้าความปลอดภัย → ออกจากระบบ และเข้าสู่ระบบด้วยบัญชีเดิมไม่ได้", async ({ page }) => {
+    const { email, submit } = await fillRegistration(page);
+    await submit.click();
+    await expect(page).toHaveURL(/\/account$/);
+
+    // การ์ดลบบัญชี (account-delete.tsx) → POST /me/delete
+    await page.goto("/account/settings");
+    await page.locator("#confirm_word").fill("ลบบัญชี");
+    await page.locator("#delete_password").fill("E2ePass8");
+    await page.getByRole("button", { name: "ลบบัญชีของฉัน" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "ลบบัญชี" }).click();
+    await expect(page).toHaveURL(/account=deleted/);
+
+    // บัญชีถูกปิดแล้ว: เข้าสู่ระบบด้วยอีเมล/รหัสเดิมไม่ได้
+    await page.goto("/login");
+    await page.locator("#identifier").fill(email);
+    await page.locator("#password").fill("E2ePass8");
+    await page.getByRole("button", { name: "เข้าสู่ระบบ", exact: true }).click();
+    await expect(page).toHaveURL(/\/login/);
+    await expect(page.getByText(/ไม่ถูกต้อง|ระงับ/)).toBeVisible();
+});

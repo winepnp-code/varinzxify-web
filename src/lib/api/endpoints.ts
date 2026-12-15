@@ -121,6 +121,9 @@ export const accountApi = {
         api.post<R<typeof userService.createAvatarUpload>>("/me/avatar/upload", { content_type: contentType }),
     changePassword: (input: { current_password: string; new_password: string }) =>
         api.post<R<typeof userService.changePassword>>("/me/password", input),
+    /** ลบบัญชีของตัวเอง → POST /me/delete (user.service.ts deleteMe) */
+    deleteAccount: (input: { confirm: string; password?: string }) =>
+        api.post<R<typeof userService.deleteMe>>("/me/delete", input),
     profileHistory: () => api.get<R<typeof userService.myHistory>>("/me/profile/history"),
     orders: (query: Query) => api.page<Item<typeof orderService.listMine>>("/orders", query),
     order: (id: string) => api.get<R<typeof orderService.getForActor>>(`/orders/${seg(id)}`),

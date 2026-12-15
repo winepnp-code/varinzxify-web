@@ -9,6 +9,7 @@ import { MyProducts } from "@/components/features/account/my-products";
 import { OrderList } from "@/components/features/account/order-list";
 import { ProfileHistoryList } from "@/components/features/account/profile-history";
 import { ReceiptList } from "@/components/features/account/receipt-list";
+import { AccountDeleteForm } from "@/components/features/account/account-delete";
 import { EmailChangeForm, PasswordChangeForm } from "@/components/features/account/security-forms";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -523,6 +524,7 @@ export default async function AccountSectionPage({
                             </p>
                             <ProfileHistoryList items={history} />
                         </section>
+                        <AccountDeleteForm hasPassword={me.has_password} />
                     </div>
                 </>
             );

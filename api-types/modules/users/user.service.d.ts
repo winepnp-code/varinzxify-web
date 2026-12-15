@@ -83,6 +83,15 @@ export declare const userService: {
     changePassword(actor: Actor | null, input: unknown): Promise<{
         ok: boolean;
     }>;
+    /**
+     * POST /me/delete — ลูกค้าลบบัญชีของตัวเอง (หน้าเว็บ account-delete.tsx → server action deleteAccount)
+     * ลบแถวจริงไม่ได้ เพราะคำสั่งซื้อ/บัญชีการเงินอ้างถึงบัญชีนี้และต้องเก็บไว้ตามกฎหมาย
+     * จึง "ลบข้อมูลส่วนตัว" แทน: เปลี่ยนอีเมลเป็นที่อยู่ปิดตาย · ล้างชื่อ/เบอร์/รูป/ข้อมูลภาษี · ระงับการเข้าสู่ระบบถาวร
+     * ข้อห้าม: พนักงานลบเองไม่ได้ · มีเงินในกระเป๋า หรือคำสั่งซื้อที่ยังไม่เสร็จ = ให้จัดการก่อน
+     */
+    deleteMe(actor: Actor | null, input: unknown): Promise<{
+        ok: boolean;
+    }>;
     /** GET /me/profile/history — ประวัติการแก้ไขบัญชีของตัวเอง 20 รายการล่าสุด */
     myHistory(actor: Actor | null): Promise<{
         id: number;

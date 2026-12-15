@@ -68,6 +68,13 @@ export declare const passwordChange: z.ZodObject<{
     current_password: z.ZodString;
     new_password: z.ZodString;
 }, z.core.$strip>;
+/** คำที่ต้องพิมพ์ยืนยันก่อนลบบัญชี (หน้าเว็บ account-delete.tsx และ API POST /me/delete ใช้ค่าเดียวกัน) */
+export declare const DELETE_CONFIRM_WORD = "\u0E25\u0E1A\u0E1A\u0E31\u0E0D\u0E0A\u0E35";
+/** ลบบัญชีของตัวเอง: พิมพ์คำยืนยัน + รหัสผ่าน (บัญชีที่สมัครด้วยโซเชียลอย่างเดียวไม่ต้องใส่) */
+export declare const accountDelete: z.ZodObject<{
+    confirm: z.ZodLiteral<"ลบบัญชี">;
+    password: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
 /** ข้อความภาษาไทยของแต่ละช่อง (ใช้แสดงประวัติการแก้ไข) */
 export declare const PROFILE_FIELD_LABEL: Record<string, string>;
 export declare const GENDER_LABEL: Record<string, string>;

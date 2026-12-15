@@ -74,6 +74,21 @@ export async function changePassword(input: { current_password: string; new_pass
     });
 }
 
+/**
+ * ลบบัญชีของตัวเอง (หน้า /account/settings → account-delete.tsx)
+ * → POST /me/delete (API ล้างข้อมูลส่วนตัว + ระงับถาวร) สำเร็จแล้วล้าง session ในเครื่องและกลับหน้าแรก
+ */
+export async function deleteAccount(input: { confirm: string; password?: string }) {
+    const res = await run(() => accountApi.deleteAccount(input));
+    if (!res.ok) return res;
+    const supabase = await createClient();
+    // บัญชีถูกระงับแล้ว ออกจากระบบเฉพาะเครื่องนี้ (ฝั่ง Supabase อาจปฏิเสธ token ไปแล้ว ไม่เป็นไร)
+    await supabase?.auth.signOut({ scope: "local" }).catch(() => undefined);
+    (await cookies()).delete(SESSION_ONLY_COOKIE);
+    await clearCartToken().catch(() => undefined);
+    redirect("/?account=deleted");
+}
+
 /** ถอดรหัสข้อมูลบัญชีที่ส่งมอบ (เจ้าของเท่านั้น) — ไม่ cache */
 export async function revealDelivery(orderItemId: string) {
     return run(() => accountApi.reveal(orderItemId));
