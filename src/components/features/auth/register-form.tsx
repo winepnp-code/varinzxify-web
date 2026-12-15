@@ -18,6 +18,7 @@ import { usernameRule } from "@/lib/validators/profile";
 
 import { PasswordStrength, passwordRule } from "./password-strength";
 import PasswordInput from "./password-input";
+import { signupErrorMessage } from "./signup-error";
 import SocialAuthButtons from "./social-auth-buttons";
 import { captchaError, useTurnstile } from "./turnstile";
 import { UsernameRules } from "./username-rules";
@@ -115,7 +116,7 @@ export function RegisterForm({
                     });
                     if (err) {
                         captcha.reset();
-                        return setError(err.code === "captcha_failed" ? captchaError : "สมัครไม่สำเร็จ กรุณาลองใหม่หรือใช้อีเมลอื่น");
+                        return setError(err.code === "captcha_failed" ? captchaError : signupErrorMessage(err));
                     }
                     // ไม่ต้องยืนยันอีเมล (เช่น Supabase จำลองบนเครื่อง) = เข้าสู่ระบบแล้ว
                     if (result.session) {
