@@ -49,9 +49,9 @@ export async function checkUsername(username: string) {
  * token ถูกใช้ใน server action เพื่อให้ Supabase SSR ตั้ง session cookie (คุกกี้แบบเดียวกับเข้าด้วยอีเมล)
  * หน้าเว็บทำขั้นตอน 2FA / รวมตะกร้าต่อเองหลังได้ ok
  */
-export async function loginWithUsername(username: string, password: string) {
+export async function loginWithUsername(username: string, password: string, captchaToken?: string) {
     return run(async () => {
-        const t = await accountApi.loginWithUsername(username, password);
+        const t = await accountApi.loginWithUsername(username, password, captchaToken);
         const supabase = await createClient();
         if (!supabase) throw new Error("ระบบเข้าสู่ระบบยังไม่พร้อม");
         const { error } = await supabase.auth.setSession(t);

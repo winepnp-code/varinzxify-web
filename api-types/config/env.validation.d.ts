@@ -8,6 +8,7 @@ declare const schema: z.ZodObject<{
     API_URL: z.ZodDefault<z.ZodURL>;
     SUPABASE_URL: z.ZodOptional<z.ZodURL>;
     SUPABASE_SERVICE_ROLE_KEY: z.ZodOptional<z.ZodString>;
+    TURNSTILE_SECRET_KEY: z.ZodOptional<z.ZodString>;
     OMISE_SECRET_KEY: z.ZodOptional<z.ZodString>;
     OMISE_WEBHOOK_SECRET: z.ZodOptional<z.ZodString>;
     REDIS_URL: z.ZodOptional<z.ZodString>;

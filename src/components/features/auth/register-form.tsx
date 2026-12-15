@@ -19,6 +19,7 @@ import { usernameRule } from "@/lib/validators/profile";
 import { PasswordStrength, passwordRule } from "./password-strength";
 import PasswordInput from "./password-input";
 import SocialAuthButtons from "./social-auth-buttons";
+import { captchaError, useTurnstile } from "./turnstile";
 import { UsernameRules } from "./username-rules";
 
 const schema = z
@@ -44,6 +45,7 @@ export function RegisterForm({
     oauthError?: boolean;
 }) {
     const router = useRouter();
+    const captcha = useTurnstile("register");
     const [sent, setSent] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(
         oauthError ? "สมัครสมาชิกไม่สำเร็จ กรุณาลองอีกครั้งในเบราว์เซอร์เดิม" : null,
@@ -95,6 +97,7 @@ export function RegisterForm({
                 noValidate
                 className="flex flex-col gap-3"
                 onSubmit={handleSubmit(async (data) => {
+                    if (!captcha.ready) return;
                     setError(null);
                     if (!(await usernameFree(data.username)))
                         return setFieldError("username", { message: "ชื่อผู้ใช้นี้มีคนใช้แล้ว เลือกชื่ออื่น" });
@@ -102,6 +105,7 @@ export function RegisterForm({
                         email: data.email,
                         password: data.password,
                         options: {
+                            captchaToken: captcha.token,
                             data: {
                                 username: data.username,
                                 ...(referralCode ? { referral_code: referralCode } : {}),
@@ -109,7 +113,10 @@ export function RegisterForm({
                             emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`,
                         },
                     });
-                    if (err) return setError("สมัครไม่สำเร็จ กรุณาลองใหม่หรือใช้อีเมลอื่น");
+                    if (err) {
+                        captcha.reset();
+                        return setError(err.code === "captcha_failed" ? captchaError : "สมัครไม่สำเร็จ กรุณาลองใหม่หรือใช้อีเมลอื่น");
+                    }
                     // ไม่ต้องยืนยันอีเมล (เช่น Supabase จำลองบนเครื่อง) = เข้าสู่ระบบแล้ว
                     if (result.session) {
                         router.replace("/account");
@@ -208,8 +215,9 @@ export function RegisterForm({
                     </span>
                 </label>
                 <FieldError>{errors.accept?.message}</FieldError>
+                {captcha.field}
                 <FieldError>{error}</FieldError>
-                <Button type="submit" size="lg" loading={isSubmitting}>
+                <Button type="submit" size="lg" loading={isSubmitting} disabled={!captcha.ready}>
                     สมัครสมาชิก
                 </Button>
             </form>

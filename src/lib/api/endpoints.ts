@@ -115,8 +115,8 @@ export const accountApi = {
     usernameAvailable: (username: string) =>
         api.get<R<typeof userService.usernameAvailable>>("/users/username-available", { username }),
     /** เข้าสู่ระบบด้วยชื่อผู้ใช้ → token (ใช้ใน server action loginWithUsername เท่านั้น ไม่ส่งถึงเบราว์เซอร์) */
-    loginWithUsername: (username: string, password: string) =>
-        api.post<R<typeof userService.loginWithUsername>>("/auth/login-username", { username, password }),
+    loginWithUsername: (username: string, password: string, captchaToken?: string) =>
+        api.post<R<typeof userService.loginWithUsername>>("/auth/login-username", { username, password, captchaToken }),
     avatarUpload: (contentType: string) =>
         api.post<R<typeof userService.createAvatarUpload>>("/me/avatar/upload", { content_type: contentType }),
     changePassword: (input: { current_password: string; new_password: string }) =>

@@ -10,21 +10,32 @@ import { SuccessState } from "@/components/ui/states";
 import { getBrowserClient } from "@/lib/supabase/client";
 
 import { PasswordStrength, passwordRule } from "./password-strength";
+import { captchaError, useTurnstile } from "./turnstile";
 
 export function ForgotPasswordForm() {
     const [email, setEmail] = useState("");
     const [sent, setSent] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const captcha = useTurnstile("recover");
     if (sent) return <SuccessState title="ส่งลิงก์แล้ว" hint="ถ้าอีเมลนี้มีบัญชีอยู่ คุณจะได้รับลิงก์ตั้งรหัสผ่านใหม่ภายในไม่กี่นาที" />;
     return (
         <form
             className="flex flex-col gap-4"
             onSubmit={async (e) => {
                 e.preventDefault();
+                if (busy || !captcha.ready) return;
+                setError(null);
                 setBusy(true);
-                await getBrowserClient().auth.resetPasswordForEmail(email, {
+                const { error } = await getBrowserClient().auth.resetPasswordForEmail(email, {
+                    captchaToken: captcha.token,
                     redirectTo: `${window.location.origin}/auth/callback?next=/reset-password`,
                 });
+                if (error?.code === "captcha_failed") {
+                    captcha.reset();
+                    setBusy(false);
+                    return setError(captchaError);
+                }
                 setSent(true); // ตอบเหมือนกันทุกกรณี ไม่เปิดเผยว่ามีบัญชีหรือไม่
             }}
         >
@@ -38,7 +49,9 @@ export function ForgotPasswordForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
             />
-            <Button type="submit" size="lg" loading={busy}>
+            {captcha.field}
+            <FieldError>{error}</FieldError>
+            <Button type="submit" size="lg" loading={busy} disabled={!captcha.ready}>
                 ส่งลิงก์ตั้งรหัสผ่านใหม่
             </Button>
         </form>

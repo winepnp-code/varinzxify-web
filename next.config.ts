@@ -10,17 +10,19 @@ const localSupabaseOrigin =
         : "";
 const localApi = localSupabaseOrigin ? ` ${localSupabaseOrigin}` : isDev ? " http://localhost:3001" : "";
 
+// Turnstile ใช้สคริปต์และ iframe จาก Cloudflare เฉพาะเมื่อเปิดใช้วิดเจ็ต
+const turnstile = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ? " https://challenges.cloudflare.com" : "";
 const csp = [
     "default-src 'self'",
     // youtube = กล่องเพลงประจำร้าน (components/music/use-youtube.ts โหลด iframe_api) · drive/googleusercontent = รูปปกแผ่นเสียง
-    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://cdn.omise.co https://www.youtube.com https://s.ytimg.com`,
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://cdn.omise.co https://www.youtube.com https://s.ytimg.com${turnstile}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: https://*.supabase.co https://*.omise.co https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.googleusercontent.com https://stickershop.line-scdn.net https://shop.line-scdn.net https://profile.line-scdn.net https://melody-assets.line-scdn.net https://cdn.discordapp.com https://media.discordapp.net${localApi}`,
     "font-src 'self'",
     // ไฟล์เสียงกล่องเพลง (แหล่ง file): แอดมินวางลิงก์ https ของที่ไหนก็ได้ (components/music/use-audio.ts)
     "media-src 'self' https:",
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.omise.co${localApi}`,
-    "frame-src 'self' https://*.omise.co https://www.youtube-nocookie.com https://www.youtube.com",
+    `frame-src 'self' https://*.omise.co https://www.youtube-nocookie.com https://www.youtube.com${turnstile}`,
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self' https://accounts.google.com",

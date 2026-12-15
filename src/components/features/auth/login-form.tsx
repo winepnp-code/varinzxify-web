@@ -13,6 +13,7 @@ import { getBrowserClient, setRememberLogin } from "@/lib/supabase/client";
 
 import PasswordInput from "./password-input";
 import SocialAuthButtons from "./social-auth-buttons";
+import { captchaError, useTurnstile } from "./turnstile";
 
 export default function LoginForm({
     next,
@@ -38,6 +39,7 @@ export default function LoginForm({
         oauthError ? "เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้งในเบราว์เซอร์เดิม" : null,
     );
     const [busy, setBusy] = useState(false);
+    const captcha = useTurnstile("login");
 
     async function finish() {
         await mergeGuestCart();
@@ -47,6 +49,7 @@ export default function LoginForm({
 
     async function signIn(e: FormEvent) {
         e.preventDefault();
+        if (busy || !captcha.ready) return;
         setBusy(true);
         setError(null);
         setRememberLogin(remember);
@@ -54,16 +57,23 @@ export default function LoginForm({
         const id = identifier.trim();
         if (!id.includes("@")) {
             // ชื่อผู้ใช้ → server action → API POST /auth/login-username (อีเมลไม่ถูกส่งกลับมาหน้าเว็บ)
-            const r = await loginWithUsername(id, password);
+            const r = await loginWithUsername(id, password, captcha.token);
             if (!r.ok) {
+                captcha.reset();
                 setBusy(false);
                 // ชื่อผิดรูปแบบก็ตอบข้อความกลางเหมือนรหัสผิด (ไม่บอกว่ามีชื่อนี้ไหม)
                 return setError(r.code === "validation_failed" ? "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง" : r.message);
             }
         } else {
-            const { error: err } = await supabase.auth.signInWithPassword({ email: id, password });
+            const { error: err } = await supabase.auth.signInWithPassword({
+                email: id,
+                password,
+                options: { captchaToken: captcha.token },
+            });
             if (err) {
+                captcha.reset();
                 setBusy(false);
+                if (err.code === "captcha_failed") return setError(captchaError);
                 // ข้อความเดียวกันทุกกรณี — ไม่บอกว่าอีเมลมีอยู่จริงหรือไม่
                 return setError(
                     err.message.includes("Email not confirmed")
@@ -167,8 +177,9 @@ export default function LoginForm({
                     />
                     ให้ฉันอยู่ในระบบต่อบนอุปกรณ์นี้
                 </label>
+                {captcha.field}
                 <FieldError>{error}</FieldError>
-                <Button type="submit" size="lg" loading={busy}>
+                <Button type="submit" size="lg" loading={busy} disabled={!captcha.ready}>
                     เข้าสู่ระบบ
                 </Button>
             </form>
