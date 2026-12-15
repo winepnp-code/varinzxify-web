@@ -7,6 +7,12 @@ const PROTECTED = ["/account", "/admin", "/rewards/redeem"];
 
 /** Next 16: proxy (เดิมชื่อ middleware) — รีเฟรช session ของ Supabase และกันหน้าที่ต้องล็อกอิน */
 export async function proxy(request: NextRequest) {
+    const portal = process.env.RENTAL_PORTAL;
+    if ((portal === "manage" || portal === "rent") && ["/", "/account"].includes(request.nextUrl.pathname)) {
+        const to = request.nextUrl.clone();
+        to.pathname = "/" + portal;
+        return NextResponse.redirect(to);
+    }
     // code.<โดเมน> (เช่น code.varinzxify.com) หน้าแรก = หน้ารับรหัสยืนยันจากอีเมล (app/(main)/code)
     // ต้องชี้ DNS ของ subdomain มาที่เว็บนี้ และเพิ่มโดเมนในโฮสต์ก่อน
     if (request.nextUrl.pathname === "/" && (request.headers.get("host") ?? "").toLowerCase().startsWith("code.")) {

@@ -49,7 +49,13 @@ import type { walletService } from "@api/modules/wallet";
 import type { walletGatewayService } from "@api/modules/wallet/wallet-gateway.service";
 import type { CreditRules } from "@api/modules/wallet/credit-rules";
 
+import type { RentalOverview, RentalResponse } from "@api/modules/rental/rental.controller";
 import { api, apiFetch, type Query, seg } from "./client";
+
+export const rentalApi = {
+    overview: (manage: boolean) => api.get<RentalOverview>(manage ? "/rental/manage" : "/rental"),
+    submit: (action: string, input: unknown) => api.post<RentalResponse>("/rental", { action, input }),
+};
 
 /**
  * Every API endpoint the storefront and back office use, in one place.
