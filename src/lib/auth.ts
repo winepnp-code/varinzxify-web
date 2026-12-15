@@ -3,9 +3,8 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 
-import { ApiError } from "@/lib/api/client";
+import { ApiError, hasAccessToken } from "@/lib/api/client";
 import { accountApi } from "@/lib/api/endpoints";
-import { isSupabaseConfigured } from "@/lib/env";
 import type { MeView, Permission, RoleCode } from "@/lib/validators/access";
 
 /** The signed-in user as the API sees them. Only used to decide what to show: the API enforces every permission itself. */
@@ -21,7 +20,7 @@ const toActor = (me: MeView): Actor => ({ ...me, permissions: new Set(me.permiss
 
 /** Current user from the session cookie, verified by the API (GET /api/v1/me); null when signed out */
 export const getActor = cache(async (): Promise<Actor | null> => {
-    if (!isSupabaseConfigured) return null;
+    if (!(await hasAccessToken())) return null;
     try {
         return toActor(await accountApi.me());
     } catch (err) {

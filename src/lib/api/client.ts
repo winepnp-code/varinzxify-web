@@ -1,8 +1,10 @@
 import "server-only";
 
 import { cookies, headers } from "next/headers";
+import { connection } from "next/server";
 import { cache } from "react";
 
+import { isLocalSupabase } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -53,6 +55,11 @@ const accessToken = cache(async (): Promise<string | null> => {
     return data.session?.access_token ?? null;
 });
 
+// getActor ใช้ข้าม /me ของผู้เยี่ยมชมเท่านั้น เมื่อมี token ต้องให้ API ตรวจสิทธิ์ตามเดิม
+export async function hasAccessToken() {
+    return Boolean(await accessToken());
+}
+
 async function buildHeaders(options: RequestOptions): Promise<Headers> {
     const [token, store, incoming] = await Promise.all([options.accessToken ?? accessToken(), cookies(), headers()]);
     const h = new Headers({ Accept: "application/json" });
@@ -78,12 +85,19 @@ function url(path: string, query?: Query): string {
     return u.toString();
 }
 
+// อนุญาตเฉพาะข้อมูลสาธารณะจาก settings.controller ที่ไม่ขึ้นกับผู้ใช้
+// หลังบ้านเรียก revalidatePath("/", "layout") เมื่อบันทึก ส่วนฐานจำลองอ่านค่าล่าสุดตรงจาก API
+const publicSettings = new Set(["/storefront/settings", "/storefront/sections"]);
+
 /** Raw fetch to the API (for non-JSON responses such as CSV). Throws ApiError on failure. */
 export async function apiFetch(method: string, path: string, options: RequestOptions = {}): Promise<Response> {
     // สร้าง headers (อ่าน cookies/session) "นอก" try เสมอ
     // เพราะ Next.js ใช้ error พิเศษจาก cookies() บอกว่าหน้านี้ต้องเรนเดอร์สด (dynamic)
     // ถ้าไปจับไว้ใน catch ด้านล่าง จะกลายเป็น "เชื่อมต่อระบบหลังบ้านไม่ได้" และทำให้ build พัง
-    const requestHeaders = await buildHeaders(options);
+    const shared = method === "GET" && publicSettings.has(path) && !isLocalSupabase;
+    // รอคำขอจริงก่อนดึงค่าร้าน เรายังไม่ต้องติดต่อ API ตอน build
+    if (shared) await connection();
+    const requestHeaders = shared ? new Headers({ Accept: "application/json" }) : await buildHeaders(options);
     let res: Response;
     try {
         // ยิงไปที่ varinzxify-api (/api/v1/...)
@@ -96,7 +110,7 @@ export async function apiFetch(method: string, path: string, options: RequestOpt
                     : options.csv
                       ? String(options.body)
                       : JSON.stringify(options.body),
-            cache: "no-store",
+            ...(shared ? { next: { revalidate: 30 } } : { cache: "no-store" as const }),
         });
     } catch (err) {
         throw new ApiError(503, "api_unreachable", "เชื่อมต่อระบบหลังบ้านไม่ได้ กรุณาลองใหม่อีกครั้ง", { cause: String(err) });

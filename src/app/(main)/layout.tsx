@@ -1,5 +1,5 @@
 import Script from "next/script";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { DEFAULT_EFFECTS, EFFECT_LIST } from "@/components/effects/effects-data";
 import FestiveEffects from "@/components/effects/festive-effects";
@@ -25,17 +25,37 @@ import { demoMode, getActivity, getContent, getSections, getSettings } from "@/l
 import { hiddenAccountSections, isOn } from "@/lib/features";
 import { avatarUrl } from "@/lib/storage-url";
 
+// แถบกิจกรรมและประกาศไม่ต้องขวางการแสดงเมนูและเนื้อหาหลัก
+async function StoreActivity() {
+    return <LiveTicker initial={await getActivity(20)} />;
+}
+
+async function StoreAnnouncement({ content }: { content: Promise<Awaited<ReturnType<typeof getContent>> | null> }) {
+    const announcement = (await content)?.announcements[0];
+    return announcement ? <AnnouncementPopup announcement={announcement} /> : null;
+}
+
 /** Header / Contact & Footer / Mobile Nav เปิด-ปิดได้จากหลังบ้าน (site_sections) */
 export default async function ShopLayout({ children }: { children: ReactNode }) {
-    const [sections, cart, actor, settings, content] = await Promise.all([
+    // หน้าแรกใช้ getContent() เดียวกันกับป๊อปอัป เริ่มโหลดแบนเนอร์พร้อมกับค่าร้าน
+    const content = getContent().catch(() => null);
+    const [sections, actor, settings, cart] = await Promise.all([
         getSections(),
-        hasCart(),
         getActor(),
         getSettings(),
-        getContent(),
+        hasCart(),
     ]);
     const on = (key: string) => sections.find((s) => s.key === key)?.enabled !== false;
-    const currentCart = demoMode || !cart ? null : await shopApi.cart().catch(() => null);
+    const [currentCart, balance, profile] = await Promise.all([
+        demoMode || !cart ? null : shopApi.cart().catch(() => null),
+        actor && isOn(settings.features, "wallet")
+            ? accountApi.wallet().then(
+                  (wallet) => wallet.balance_satang,
+                  () => null,
+              )
+            : null,
+        actor ? getAccountProfile().catch(() => null) : null,
+    ]);
     const cartDrawer = {
         count: currentCart?.count ?? 0,
         subtotal: currentCart?.subtotal_satang ?? 0,
@@ -58,15 +78,6 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
         }),
     };
 
-    const [balance, profile] = await Promise.all([
-        demoMode || !actor || !isOn(settings.features, "wallet")
-            ? null
-            : accountApi.wallet().then(
-                  (w) => w.balance_satang,
-                  () => null,
-              ),
-        actor ? getAccountProfile().catch(() => null) : null,
-    ]);
     const account: AccountMenuData | null = actor
         ? {
               name: profile?.display_name || profile?.username || "บัญชีของฉัน",
@@ -145,7 +156,11 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             {maintenance?.orders_paused && !maintenance.enabled && (
                 <OrdersPausedBar message={maintenance.orders_message} />
             )}
-            {on("live_ticker") && <LiveTicker initial={await getActivity(20)} />}
+            {on("live_ticker") && (
+                <Suspense fallback={null}>
+                    <StoreActivity />
+                </Suspense>
+            )}
             <main
                 id="main"
                 className={
@@ -178,7 +193,9 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                 ]}
             />
             <FestiveEffects config={settings.effects} homePath={homePath} />
-            {content.announcements[0] && <AnnouncementPopup announcement={content.announcements[0]} />}
+            <Suspense fallback={null}>
+                <StoreAnnouncement content={content} />
+            </Suspense>
             {/* ผู้ช่วยหน้าเว็บ "Vixie Crew": สคริปต์ไฟล์เดียว public/assistant/widget.js (ซอร์ส: assistant-widget/)
                 แสดงใน Shadow DOM ไม่ชน CSS ของเว็บ · คุยผ่าน Supabase Edge Function assistant-chat (อ่านอย่างเดียว แก้เว็บไม่ได้)
                 โหลดหลังหน้าเว็บเสร็จ (lazyOnload) ไม่ถ่วงความเร็วหน้าแรก */}
