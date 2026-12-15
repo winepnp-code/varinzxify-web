@@ -18,6 +18,7 @@ import { usernameRule } from "@/lib/validators/profile";
 
 import { PasswordStrength, passwordRule } from "./password-strength";
 import PasswordInput from "./password-input";
+import { signupErrorMessage } from "./signup-error";
 import SocialAuthButtons from "./social-auth-buttons";
 import { UsernameRules } from "./username-rules";
 
@@ -109,7 +110,7 @@ export function RegisterForm({
                             emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`,
                         },
                     });
-                    if (err) return setError("สมัครไม่สำเร็จ กรุณาลองใหม่หรือใช้อีเมลอื่น");
+                    if (err) return setError(signupErrorMessage(err));
                     // ไม่ต้องยืนยันอีเมล (เช่น Supabase จำลองบนเครื่อง) = เข้าสู่ระบบแล้ว
                     if (result.session) {
                         router.replace("/account");
