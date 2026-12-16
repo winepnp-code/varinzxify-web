@@ -48,9 +48,10 @@ export function storeNav(settings: Settings, account: { hidden: string[] } | nul
             key: "mine",
             title: "ของฉัน",
             // เฉพาะคนที่ล็อกอิน · ส่วนบัญชีที่แอดมินซ่อน (account.hidden) ไม่แสดง
+            // กระเป๋าเงินใช้ไอคอนเหรียญ (coins) ไม่ให้ซ้ำกับ "เติมเงิน" ที่ใช้ wallet (lib/channels.ts)
             items: account
                 ? open([
-                      !account.hidden.includes("wallet") && { href: "/account/wallet", label: "กระเป๋าเงิน", icon: "wallet" },
+                      !account.hidden.includes("wallet") && { href: "/account/wallet", label: "กระเป๋าเงิน", icon: "coins" },
                       !account.hidden.includes("orders") && { href: "/account/orders", label: "คำสั่งซื้อของฉัน", icon: "receipt" },
                       { href: "/membership", label: "สมาชิก VIP", icon: "crown" },
                       { href: "/rewards", label: "สะสมดาว", icon: "star" },
