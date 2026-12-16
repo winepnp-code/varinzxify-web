@@ -1,0 +1,83 @@
+/* ตุ๊กตาในแชตและปุ่มลอยใช้ชั้นภาพเดียวกัน */
+.vz-plush {
+    display: block;
+    position: relative;
+    isolation: isolate;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    cursor: pointer;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+    background: transparent;
+    container-type: inline-size;
+    -webkit-tap-highlight-color: transparent;
+}
+.vz-plush:focus-visible { outline: 3px solid var(--primary, var(--accent)); outline-offset: 3px; border-radius: 20%; }
+.vz-plush * { position: absolute; display: block; pointer-events: none; }
+.vz-doll, .vz-doll img, .vz-sparks { inset: 0; width: 100%; height: 100%; }
+.vz-doll {
+    transform-origin: 50% 92%;
+    animation: vz-breathe 3.8s ease-in-out infinite;
+    filter: drop-shadow(0 3px 2px rgb(55 34 48 / 12%));
+}
+.vz-doll .vz-wave, .vz-doll .vz-lenses, .vz-doll .vz-pupils, .vz-doll .vz-lid { display: none; }
+.vz-doll[data-pose=wave][data-wave] .vz-normal { visibility: hidden; }
+.vz-doll[data-pose=wave][data-wave] .vz-wave { display: block; }
+.vz-doll[data-pose=wave] { animation: vz-welcome 1s ease-out; }
+.vz-doll[data-mood=thinking] { animation: vz-think 1.7s ease-in-out infinite; }
+.vz-doll[data-pose=sleep] { animation: vz-nap 3.3s ease-in-out infinite; }
+.vz-doll[data-pose=dizzy] { animation: vz-dizzy .4s ease-in-out 4; }
+.vz-doll[data-pose=squish] { transform: scale(1.08,.82); transition: transform .2s; animation: none; }
+.vz-doll[data-pose=hop] { animation: vz-pop .68s ease-out; }
+.vz-doll[data-pose=giggle] { animation: vz-giggle .4s ease-in-out 3; }
+.vz-doll[data-pose=giggle]::after {
+    content: ""; position: absolute; inset: 0;
+    background: radial-gradient(ellipse 7% 4% at 37% calc(var(--level) + 6%), #ff6b8d90, transparent),
+                radial-gradient(ellipse 7% 4% at 63% calc(var(--level) + 6%), #ff6b8d90, transparent);
+}
+@supports (mask-image: radial-gradient(black, transparent)) {
+    .vz-doll[data-ready] .vz-lenses, .vz-doll[data-ready] .vz-pupils {
+        display: block;
+        mask-image: var(--eyes);
+        transition: translate .09s ease-out;
+    }
+    .vz-doll[data-ready] .vz-lenses {
+        object-fit: fill;
+        box-sizing: border-box;
+        /* แถบเลนส์ถูกขยายในกรอบ 50% × 16% โดยพิกัดมาสก์ยังอิงรูปเต็ม */
+        padding: calc(var(--level) - 8%) 25% calc(92% - var(--level));
+    }
+    .vz-doll[data-ready]:is([data-pose=sleep], [data-pose=dizzy], [data-pose=giggle]) .vz-pupils { display: none; }
+    .vz-doll[data-ready]:is([data-pose=sleep], [data-pose=giggle], [data-pose=dizzy]) .vz-lid {
+        display: block; width: calc(var(--radius) * 1.6); height: 4%; translate: -50% -50%;
+        top: var(--level); border-radius: 50%; border-bottom: max(1.4px, 1.5cqw) solid #40272b;
+        font-size: 0; filter: drop-shadow(0 0 1px #fff9);
+    }
+    .vz-doll[data-ready][data-pose=giggle] .vz-lid { rotate: 180deg; }
+    .vz-doll[data-ready][data-pose=dizzy] .vz-lid {
+        height: auto; width: auto; font: 9cqw/1 sans-serif; border: 0; animation: vz-spin .68s linear infinite;
+    }
+}
+.vz-marks { right: 7%; top: 0; font: bold 16cqw/1.2 system-ui; color: #614389; text-shadow: 0 0 3px white; }
+.vz-speech:not(:empty) {
+    box-sizing: border-box; bottom: 100%; left: 50%; translate: -50% 0; z-index: 2;
+    background: var(--card, white); color: var(--foreground, var(--ink)); border-radius: 16px;
+    width: max-content; max-width: min(180px, 60vw); padding: 6px 12px; box-shadow: 0 3px 18px rgb(48 27 66 / 18%);
+    text-align: center; font: 500 13px/1.5 Prompt, sans-serif;
+}
+.vz-flake { left: 45%; top: 44%; animation: vz-burst .9s ease-out forwards; font-size: 17px; }
+@keyframes vz-burst { from { transform: scale(.3); } to { transform: translate(var(--dx),var(--dy)) rotate(24deg); opacity: 0; } }
+@keyframes vz-spin { to { rotate: 1turn; } }
+@keyframes vz-breathe { 50% { transform: translateY(-2%) rotate(1deg); } }
+@keyframes vz-welcome { 25%,70% { transform: rotate(-6deg); } 50% { transform: rotate(4deg); } }
+@keyframes vz-think { 50% { transform: rotate(6deg); } }
+@keyframes vz-nap { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(-8deg) translateY(3%); } }
+@keyframes vz-dizzy { 25% { transform: rotate(9deg); } 75% { transform: rotate(-9deg); } }
+@keyframes vz-giggle { 30% { transform: rotate(4deg) translateY(-3%); } 70% { transform: rotate(-4deg); } }
+@keyframes vz-pop { 25% { transform: translateY(-12%); } 55% { transform: translateY(0); } 75% { transform: translateY(-5%); } }
+@media (prefers-reduced-motion: reduce) {
+    .vz-plush * { animation: none !important; transition: none !important; transform: none !important; }
+    .vz-doll .vz-pupils { translate: none !important; }
+}

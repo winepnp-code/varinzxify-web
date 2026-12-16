@@ -1,35 +1,33 @@
-// สร้าง public/assistant/widget.js จาก source.html (ตัดส่วนเดโมออก ห่อด้วย Shadow DOM กัน CSS ชนกับเว็บ)
-const fs=require('fs'),path=require('path');const s=fs.readFileSync(path.join(__dirname,'source.html'),'utf8');
-const between=(a,b)=>{const i=s.indexOf(a),j=s.indexOf(b,i);if(i<0||j<0)throw 'missing '+a;return s.slice(i+a.length,j)};
-let css=between('<style>','</style>').split('\n').filter(l=>!/^\s*(body\{|\.demo|\.panel|\.chips|\.chip\{|\.chip\.on|code\{|\.chars)/.test(l)).join('\n')
-  .replace(':root{',':host{all:initial;font-family:Prompt,system-ui,sans-serif;color:#26284a;');
-css+='\n#mj,#mj button,#mj input{font-family:inherit}';
-let html=between('<!-- ===== วิดเจ็ตน้องผู้ช่วย ===== -->','<script>').replace(/src="chars\/cat\.webp"/g,'src=""');
-let js=between('<script>','</script>');
-const R=(a,b,all)=>{if(!js.includes(a))throw 'missing js: '+a.slice(0,60);js=all?js.split(a).join(b):js.replace(a,b)};
-R('const $ = id => document.getElementById(id);','const $ = id => R.getElementById(id);');
-R('document.querySelectorAll(','R.querySelectorAll(',true);
-js=js.split('document.querySelector(').join('R.querySelector(');
-R('document.body.appendChild(f)','R.appendChild(f)');
-R('"chars/"+','BASE+"chars/"+',true);
-R("'<img src=\"chars/'+k+'.webp\"","'<img src=\"'+BASE+'chars/'+k+'.webp\"",true);
-// ใช้โหมดเดียวกับภาพบนหน้าและ preload เมื่อรูปอยู่โดเมนเดียวกัน เพื่อไม่ดาวน์โหลดซ้ำตอนวาด canvas
-R('im.src=BASE+"chars/"+c+".webp";','if(new URL(BASE,location.href).origin!==location.origin) im.crossOrigin="anonymous"; im.src=BASE+"chars/"+c+".webp";');
-R('const P=await pixels(c), E=RIG[c],','const P=await pixels(c), E=RIG[c].map(e=>e.map(v=>v*P.W/ORIGW[c])),');
-R('const pixCache={};','const ORIGW={cat:1086,bunny:1168,strawberry:1140,duck:1168,dino:1149,frog:1111,panda:1122,bear:1124};\nconst pixCache={};');
-// ตัดส่วนเดโม
-js=js.split('\n').filter(l=>!l.includes('$("stateChips")')&&!l.includes('$("charPick")')).join('\n');
-const out=`/*! VARINZXIFY Vixie Crew assistant widget — อ่านอย่างเดียว ไม่มีสิทธิ์แก้ไขเว็บ */
-(function(){
-if(window.__vixieAssistant)return; window.__vixieAssistant=1;
-var cs=document.currentScript; var BASE=(cs&&cs.dataset.base)||(cs?cs.src.replace(/[^/]*$/,""):"/assistant/");
-function start(){
-var host=document.createElement("div"); host.id="vixie-assistant"; document.body.appendChild(host);
-var R=host.attachShadow({mode:"open"});
-R.innerHTML="<style>"+${JSON.stringify(css)}+"</style>"+${JSON.stringify(html)};
-${js}
-}
-if(document.body)start(); else document.addEventListener("DOMContentLoaded",start);
+// วิดเจ็ตไฟล์เดียว หน้าเดโมและหน้าร้านจึงใช้โค้ดชุดเดียวกัน
+const fs = require("node:fs");
+const path = require("node:path");
+const { stripTypeScriptTypes } = require("node:module");
+const read = file => fs.readFileSync(path.join(__dirname, file), "utf8");
+const source = read("source.html");
+const part = tag => {
+    const block = source.match(new RegExp("<" + tag + ">([\\s\\S]*?)</" + tag + ">"));
+    if (!block) throw new Error("Missing " + tag);
+    return block[1].trim();
+};
+const css = part("style") + "\n" + read("plush.css");
+const html = part("template");
+const shared = stripTypeScriptTypes(read("plush.ts"))
+    .replace(/^import roster .*$/m, "const roster = " + read("supabase-function/crew.json").trim() + ";")
+    .replace(/^export /gm, "")
+    .replace(/[ \t]+$/gm, "");
+const output = `/*! VARINZXIFY Vixie Crew · สร้างด้วย node assistant-widget/build.cjs */
+(function () {
+    if (document.getElementById("vixie-assistant")) return;
+    const script = document.currentScript;
+    const BASE = script?.dataset.base || new URL(".", script.src).href;
+    const host = document.createElement("div");
+    host.id = "vixie-assistant";
+    document.body.appendChild(host);
+    const R = host.attachShadow({mode:"open"});
+    R.innerHTML = ${JSON.stringify("<style>" + css + "</style>" + html)};
+${shared}
+${part("script")}
 })();
-`;
-fs.writeFileSync(path.join(__dirname,'../public/assistant/widget.js'),out);console.log('widget.js',out.length,'bytes');
+`.replaceAll("\\r\\n", "\\n").replaceAll("\r\n", "\n");
+new Function(output); // ตรวจ syntax ของไฟล์ที่รวมก่อนเขียน
+fs.writeFileSync(path.join(__dirname, "../public/assistant/widget.js"), output);

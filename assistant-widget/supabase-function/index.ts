@@ -1,6 +1,7 @@
 // น้องผู้ช่วย VARINZXIFY — ตอบคำถามลูกค้าด้วย Claude
 // สิทธิ์: อ่านอย่างเดียว — ฟังก์ชันนี้ทำได้แค่ (1) GET API สาธารณะของร้าน (2) อ่านตาราง assistant_knowledge
 // ไม่มี tool ใด ๆ ให้ AI เรียก จึงแก้ไขเว็บ/สั่งซื้อ/คืนเงิน/แก้บัญชีไม่ได้ ทำได้แค่ตอบข้อความ
+import crew from "./crew.json" with { type: "json" };
 import Anthropic from "npm:@anthropic-ai/sdk";
 
 const SITE = "https://varinzxify.vizmi.xyz";
@@ -8,16 +9,8 @@ const ALLOWED_ORIGINS = [SITE, "http://localhost:5173", "http://localhost:3000",
 // ค่าเริ่มต้น Claude Opus 5.5; ตั้ง secret MODEL=claude-haiku-5-5 เพื่อประหยัดค่าใช้จ่ายได้
 const MODEL = Deno.env.get("MODEL") ?? "claude-opus-5-5";
 
-const PERSONAS: Record<string, { name: string; vibe: string; end: string }> = {
-  cat: { name: "โนวา (Nova)", vibe: "ช่างภาพสายวิ้ง ร่าเริง ชอบชมลูกค้า", end: "ค่ะ" },
-  bunny: { name: "เอคโค่ (Echo)", vibe: "ดีเจสายชิล พูดสนุกมีจังหวะ", end: "ค่ะ" },
-  strawberry: { name: "รูบี้ (Ruby)", vibe: "สาวหวาน อ่อนโยน ใจดีที่สุดในแก๊ง", end: "ค่ะ" },
-  duck: { name: "โซล (Sol)", vibe: "สายแดด มั่นใจ คูล ๆ พูดสั้นได้ใจความ", end: "ค่ะ" },
-  dino: { name: "เร็กซ์ (Rex)", vibe: "เกมเมอร์ตัวจี๊ด ขี้เล่น ชอบท้าทาย", end: "ค่ะ" },
-  frog: { name: "เจด (Jade)", vibe: "เนิร์ดใจดี อธิบายเป็นขั้นตอนชัดเจน", end: "ครับ" },
-  panda: { name: "แอช (Ash)", vibe: "เกมเมอร์สายนิ่ง พูดน้อยแต่ตรงประเด็น", end: "ครับ" },
-  bear: { name: "โมคา (Mocha)", vibe: "เลขาสายเป๊ะ จัดระเบียบเก่ง ตอบเป็นข้อ ๆ", end: "ค่ะ" },
-};
+// ตรวจจากรายชื่อเดียวกับตัวเลือกในเว็บ ไม่รับคำสั่งบุคลิกจากข้อความลูกค้า
+const PERSONAS = crew.map(c => ({ ...c, name: c.name + " (" + c.en + ")", end: "ค่ะ" }));
 
 const client = new Anthropic(); // อ่าน ANTHROPIC_API_KEY จาก Supabase secrets
 
@@ -157,7 +150,7 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch { return reply({ error: "json" }, 400); }
   const messages = cleanHistory(body.messages);
   const pid = String(body.persona ?? "");
-  const persona = Object.hasOwn(PERSONAS, pid) ? PERSONAS[pid] : PERSONAS.cat;
+  const persona = PERSONAS.find(p => p.id === pid) ?? PERSONAS[0]!;
   if (!messages) return reply({ error: "messages" }, 400);
 
   try {

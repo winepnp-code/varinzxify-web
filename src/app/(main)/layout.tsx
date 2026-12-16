@@ -134,9 +134,6 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
 
     return (
         <>
-            {showAssistant && (
-                <link rel="preload" as="image" href="/assistant/chars/cat.webp" fetchPriority="low" />
-            )}
             {maintenance?.enabled && (
                 <p className="bg-destructive px-4 py-1.5 text-center text-xs font-medium text-white">
                     โหมดปิดปรับปรุงเปิดอยู่ — ลูกค้าเห็นหน้าปิดปรับปรุง (คุณเห็นเว็บปกติเพราะเป็นทีมงาน)
