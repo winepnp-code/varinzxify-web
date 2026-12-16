@@ -8,7 +8,39 @@ export interface DashboardStats {
     open_claims: number;
     low_stock: number;
 }
+interface BalanceHolder {
+    id: string;
+    username: string | null;
+    display_name: string | null;
+    customer_code: string;
+    balance_satang: number;
+}
 export declare const adminService: {
+    /** ภาพรวมหน้าร้านและกระเป๋าเงิน แยกจากยอดขายที่เลือกช่วงวันได้ */
+    dashboardSummary(actor: Actor | null): Promise<{
+        report_day: string;
+        members: number;
+        products: number;
+        in_stock: number;
+        money: {
+            holders: number;
+            balance_satang: number;
+            today_satang: number;
+            week_satang: number;
+            month_satang: number;
+            total_satang: number;
+        } | null;
+    }>;
+    /** อ่านข้อมูลสมาชิกเฉพาะตอนเปิดรายชื่อ เรียงยอดเท่ากันด้วย id เพื่อให้แบ่งหน้าได้คงที่ */
+    balanceHolders(actor: Actor | null, params: Record<string, unknown>): Promise<{
+        items: BalanceHolder[];
+        meta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+        };
+    }>;
     dashboard(actor: Actor | null, day?: string): Promise<DashboardStats>;
     /** ยอดขาย + จำนวนออเดอร์รายวัน (ครบทุกวัน วันที่ไม่มียอด = 0) → Dashboard กราฟแท่ง/กราฟคลื่น */
     salesSeries(actor: Actor | null, days?: number): Promise<{
@@ -47,3 +79,4 @@ export declare const adminService: {
         ok: boolean;
     }>;
 };
+export {};

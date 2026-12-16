@@ -119,7 +119,7 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
             </div>
 
             {/* 3) ยอดเงิน (สำคัญสุด) | ออเดอร์ล่าสุด */}
-            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+            <div id="wallet" className="grid scroll-mt-24 grid-cols-1 gap-3 lg:grid-cols-2">
                 <DashCard title="ยอดเงิน" hint={editable ? "กรอกยอดใหม่ ระบบคำนวณให้เองว่าเพิ่มหรือหัก" : undefined}>
                     {editable ? (
                         <BalanceEditor key={p.balance_satang} customerId={id} balanceSatang={p.balance_satang} />

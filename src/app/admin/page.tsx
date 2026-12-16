@@ -6,6 +6,7 @@ import { DashCard, Delta, KpiCard } from "@/components/features/admin/dashboard/
 import { changePct, money } from "@/components/features/admin/dashboard/chart-utils";
 import { MonthBars, RangeTabs, RecentOrders, TopProducts } from "@/components/features/admin/dashboard/charts";
 import SalesDonut from "@/components/features/admin/dashboard/sales-donut";
+import ShopSummary from "@/components/features/admin/dashboard/shop-summary";
 import TrendChart, { TrendLegend } from "@/components/features/admin/dashboard/trend-chart";
 import TaxRequestCard from "@/components/features/admin/tax-request-card";
 import { Worklist, WorkSummary } from "@/components/features/admin/worklist";
@@ -16,7 +17,7 @@ import { demoMode } from "@/lib/data";
 
 /**
  * Dashboard หลังบ้าน (/admin) — เรียงตามความสำคัญ ภาพรวมจบในจอเดียว ใช้สีธีมร้าน (โหมดมืด/สว่างตามธีม)
- * บนลงล่าง: 1 หัวหน้า (ช่วง 7/14/30 วัน) → 2 แถบงานค้างบรรทัดเดียว → 3 ตัวเลขวันนี้ 4 ใบ (กราฟเส้นเล็ก)
+ * บนลงล่าง: 1 หัวหน้า (ช่วง 7/14/30 วัน) → 2 แถบงานค้างบรรทัดเดียว → 3 ภาพรวมร้าน + ตัวเลขวันนี้
  *   → 4 แนวโน้มยอดขายเทียบช่วงก่อน (trend-chart.tsx) | ออเดอร์ล่าสุด
  *   → 5 สินค้าขายดี | สัดส่วนยอดขาย | ยอดรายเดือน
  *   → 6 (พับไว้) คำขอใบกำกับภาษี (tax-request-card.tsx) + รายการงานค้างทั้งหมด (worklist.tsx)
@@ -50,8 +51,9 @@ export default async function AdminDashboard({
     const [y, m] = today.split("-").map(Number) as [number, number];
     const sixMonthsFrom = iso(new Date(Date.UTC(y, m - 6, 1, 12)));
 
-    const [sections, stats, yesterday, series, rangeReport, longReport, mix, recent, tax] = await Promise.all([
+    const [sections, summary, stats, yesterday, series, rangeReport, longReport, mix, recent, tax] = await Promise.all([
         adminApi.worklist(),
+        reports ? adminApi.dashboardSummary().catch(() => null) : null,
         reports ? adminApi.dashboard() : null,
         reports ? adminApi.dashboard(iso(new Date(now.getTime() - DAY))).catch(() => null) : null,
         // 60 วัน = ช่วงที่เลือก + ช่วงก่อนหน้าเท่ากัน (ไว้เทียบในกราฟแนวโน้ม)
@@ -112,7 +114,7 @@ export default async function AdminDashboard({
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     {reports && <RangeTabs value={range} options={RANGES} />}
-                    <AutoRefresh seconds={60} />
+                    <AutoRefresh seconds={60} label="รีเฟรชรายงานและงานค้าง" />
                     {can("products.manage") && (
                         <Link
                             href="/admin/products/new"
@@ -137,7 +139,20 @@ export default async function AdminDashboard({
                 />
             )}
 
-            {/* 3) ตัวเลขวันนี้ 4 ใบ */}
+            {/* 3) ภาพรวมร้านและยอดเติมเงินปัจจุบัน ตามด้วยยอดขายวันนี้ */}
+            {reports && (summary ? (
+                <ShopSummary
+                    summary={summary}
+                    viewerId={actor.userId}
+                    canRead={can("customers.read")}
+                    canEdit={can("customers.manage")}
+                    canCheckTopups={can("payments.manage")}
+                />
+            ) : (
+                <p role="status" className="text-sm text-muted-foreground">
+                    โหลดรายงานภาพรวมร้านไม่ได้ กรุณากดรีเฟรชอีกครั้ง
+                </p>
+            ))}
             {stats && (
                 <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                     <KpiCard

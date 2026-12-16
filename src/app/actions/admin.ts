@@ -15,6 +15,11 @@ const done = (path?: string) => {
     return undefined;
 };
 
+/** เปิดรายชื่อจากการ์ดยอดคงเหลือ โดย API ตรวจสิทธิ์รายงาน การเงิน และข้อมูลลูกค้าทุกหน้า */
+export async function dashboardBalances(page: number) {
+    return run(() => adminApi.balanceHolders(page));
+}
+
 export async function saveSections(rows: { key: string; enabled: boolean; sort: number }[]) {
     return run(async () => {
         await adminApi.saveSections(rows);
@@ -323,6 +328,7 @@ export async function adjustBalanceForm(id: string, v: V) {
     return run(async () => {
         const r = await adminApi.adjustBalance(id, sign * Math.round(Number(v.amount) * 100), v.note, kind);
         revalidatePath(customerPath(id));
+        revalidatePath("/admin");
         return { balance_baht: r.balance_satang / 100 };
     });
 }
@@ -337,6 +343,7 @@ export async function setCustomerBalance(
     return run(async () => {
         const r = await adminApi.setBalance(id, input);
         revalidatePath(customerPath(id));
+        revalidatePath("/admin");
         return { balance_satang: r.balance_satang };
     });
 }
