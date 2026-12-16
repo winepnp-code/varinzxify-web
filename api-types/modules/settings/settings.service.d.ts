@@ -138,35 +138,6 @@ export declare const settingsService: {
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
         enabled: boolean;
-        chat_id: string;
-        on_order_paid: boolean;
-        on_low_stock: boolean;
-        on_claim: boolean;
-        on_delivery_failed: boolean;
-        on_paid_no_stock: boolean;
-        on_report: boolean;
-        on_tax_request: boolean;
-        on_topup: boolean;
-        on_system: boolean;
-        on_storage: boolean;
-        on_game_review: boolean;
-        on_wepay_balance: boolean;
-        on_nethinat_balance: boolean;
-        nethinat_low_balance_baht: number;
-        on_line_order_paid: boolean;
-        on_line_order_failed: boolean;
-    } | {
-        template: "original";
-    } | {
-        template: "berry" | "lavender" | "mint" | "pastel-sidebar" | "rose";
-        primary?: string | undefined;
-        accent?: string | undefined;
-        background?: string | undefined;
-        font?: "kanit" | "prompt" | "store" | undefined;
-        card?: "compact" | "cover" | "standard" | undefined;
-        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
-    } | {
-        enabled: boolean;
         allow_customer: boolean;
         manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
         floating?: {
@@ -198,6 +169,35 @@ export declare const settingsService: {
             to: string;
             label: string;
         }[];
+    } | {
+        enabled: boolean;
+        chat_id: string;
+        on_order_paid: boolean;
+        on_low_stock: boolean;
+        on_claim: boolean;
+        on_delivery_failed: boolean;
+        on_paid_no_stock: boolean;
+        on_report: boolean;
+        on_tax_request: boolean;
+        on_topup: boolean;
+        on_system: boolean;
+        on_storage: boolean;
+        on_game_review: boolean;
+        on_wepay_balance: boolean;
+        on_nethinat_balance: boolean;
+        nethinat_low_balance_baht: number;
+        on_line_order_paid: boolean;
+        on_line_order_failed: boolean;
+    } | {
+        template: "original";
+    } | {
+        template: "berry" | "lavender" | "mint" | "pastel-sidebar" | "rose";
+        primary?: string | undefined;
+        accent?: string | undefined;
+        background?: string | undefined;
+        font?: "kanit" | "prompt" | "store" | undefined;
+        card?: "compact" | "cover" | "standard" | undefined;
+        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
     } | {
         google: boolean;
         discord: boolean;
