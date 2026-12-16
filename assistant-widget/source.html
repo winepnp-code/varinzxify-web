@@ -112,8 +112,9 @@
     <div class="mj-panel" id="mj-call"></div>
     <div id="mj-log" role="log"></div>
     <div class="quick" id="mj-quick"></div>
+    <label id="mj-consent" hidden style="font-size:12px;padding:4px 12px"><input id="mj-ai" type="checkbox"> อนุญาตให้ AI ของร้านช่วยตอบเมื่อคู่มือไม่พอ</label>
     <form id="mj-form">
-      <input id="mj-in" aria-label="ข้อความถึงผู้ช่วย" placeholder="พิมพ์ข้อความถึงน้องผู้ช่วย…" autocomplete="off">
+      <input maxlength="1000" id="mj-in" aria-label="ข้อความถึงผู้ช่วย" placeholder="พิมพ์ข้อความถึงน้องผู้ช่วย…" autocomplete="off">
       <button>ส่ง</button>
     </form>
   </div>
@@ -125,7 +126,7 @@
 </template>
 <script>
 const SHOP = {
-  api: "https://exqqfuszwkqkahktofkd.supabase.co/functions/v1/assistant-chat",
+  api: "/api/store-assistant",
   quick:["มีสินค้าอะไรบ้าง","สะสมดาวยังไง","แจ้งเคลมยังไง","เติมเกมได้ไหม"]
 };
 const $ = id => R.getElementById(id);
@@ -164,7 +165,7 @@ function showChat(open) {
       const member = findMember(curChar);
       const hour = new Date().getHours();
       const hello = hour < 11 ? "อรุณสวัสดิ์" : hour < 17 ? "สวัสดี" : "สวัสดีตอนเย็น";
-      add(hello+"ค่ะ ยินดีต้อนรับสู่ VARINZXIFY "+member.fx[0]+" "+member.name+" พร้อมช่วยเรื่องสินค้า เติมเงิน หรือแจ้งปัญหา ถามได้เลยนะคะ","b");
+      add(hello+"ค่ะ"+(CFG.username?" คุณ"+CFG.username:"")+" "+member.fx[0]+" "+member.name+" พร้อมช่วยเรื่องสินค้า เติมเงิน หรือแจ้งปัญหา ถามได้เลยนะคะ","b");
     }
     $("mj-in").focus({preventScroll:true});
   } else {
@@ -264,25 +265,39 @@ function add(text, who){
 }
 const wait = ms => new Promise(r=>setTimeout(r,ms));
 
-// ถาม AI ผ่าน Supabase Edge Function (อ่านอย่างเดียว ไม่มีสิทธิ์แก้เว็บ)
+// เก็บบริบทเฉพาะแท็บนี้ ล้างทันทีที่เซสชันเปลี่ยน
 const history=[];
-async function getReply(){
-  try{
-    const r=await fetch(SHOP.api,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages:history,persona:curChar})});
-    const j=await r.json(); return j.reply||"ขออภัยด้วยค่ะ ระบบขัดข้องชั่วคราว ลองใหม่อีกครั้งนะคะ 🙏";
-  }catch(e){ return "ขออภัยด้วยค่ะ ตอนนี้เชื่อมต่อไม่ได้ ลองใหม่อีกครั้งนะคะ 🙏"; }
+let generation=0;
+async function getReply(msg){
+  try {
+    const member = findMember(curChar);
+    const r = await fetch(SHOP.api,{method:"POST",headers:{"content-type":"application/json"},
+      signal:AbortSignal.timeout(18000),body:JSON.stringify({message:msg,previous:history.slice(-6),persona:member.id,allowAi:$("mj-ai").checked})});
+    const j=await r.json();
+    if(typeof j.answer==="string")return j;
+  } catch {}
+  return {answer:"ตอนนี้ยังเช็กข้อมูลสดไม่ได้ค่ะ เลือกดูสินค้า หรือให้ทีมงานช่วยได้นะคะ",links:[{label:"ดูสินค้า",href:"/products"},{label:"ติดต่อร้าน",href:"/support"}]};
 }
 let busy=false;
 async function send(msg){
   msg=msg.trim(); if(!msg||busy) return; busy=true;
-  add(msg,"u"); $("mj-in").value=""; history.push({role:"user",content:msg});
+  add(msg,"u"); $("mj-in").value=""; const turn=generation;
   setState("thinking");
-  const text=await getReply();
-  history.push({role:"assistant",content:text});
+  const {answer:text,links=[]}=await getReply(msg);
+  if(turn!==generation)return;
+  history.push(msg.slice(0,1000),text.slice(0,1000));history.splice(0,Math.max(0,history.length-6));
   setState("typing");
   const d=document.createElement("div"); d.className="m b"; $("mj-log").appendChild(d);
-  for(let i=0;i<text.length;i+=2){ d.textContent=text.slice(0,i+2); $("mj-log").scrollTop=1e9; await wait(18); }
-  linkChips(text);
+  const step=Math.max(3,Math.ceil(text.length/42));for(let i=0;i<text.length;i+=step){ if(turn!==generation)return; d.textContent=text.slice(0,i+step); $("mj-log").scrollTop=1e9; await wait(18); }
+  if(turn!==generation)return;
+  if(links.length){
+    const row=document.createElement("div");row.className="m links";
+    for(const item of links){
+      if(!/^\/[a-z0-9/-]+$/.test(item.href)||item.href.startsWith("//"))continue;
+      const a=linkEl(item.href);a.textContent=item.label;row.appendChild(a);
+    }
+    $("mj-log").appendChild(row);$("mj-log").scrollTop=1e9;
+  }else linkChips(text);
   // จบด้วยคำถาม → น้องรอคุณตอบ, ไม่งั้น = เสร็จแล้ว
   setState(/[?？]\s*\S{0,4}$|ไหมคะ|มั้ยคะ|หรือเปล่าคะ|ไหม\s*$/.test(text.slice(-30))?"waiting":"done");
   busy=false;
@@ -291,7 +306,7 @@ async function send(msg){
 $("mj-form").onsubmit = e=>{e.preventDefault(); send($("mj-in").value)};
 SHOP.quick.forEach(q=>{const b=document.createElement("button");b.textContent=q;b.onclick=()=>send(q);$("mj-quick").appendChild(b)});
 // ทางลัดหน้าเว็บ
-const SITE="https://varinzxify.vizmi.xyz";
+const SITE=location.origin;
 const PAGES={"/products":"🛍️ สินค้าทั้งหมด","/categories":"📂 หมวดหมู่","/topup":"💰 เติมเงิน","/games":"🎮 เติมเกม","/rewards":"⭐ สะสมดาว","/reviews":"💬 รีวิว","/faq":"❓ คำถามที่พบบ่อย","/support":"🛠️ แจ้งเคลม","/contact":"📞 ติดต่อร้าน"};
 const tgt=location.origin===SITE?"_self":"_blank";
 function linkEl(path){const a=document.createElement("a");a.className="chip-link";a.href=SITE+path;a.target=tgt;a.rel="noopener";a.textContent=PAGES[path];return a}
@@ -301,7 +316,19 @@ const PANELS={"mj-who-btn":"mj-who","mj-menu-btn":"mj-menu","mj-fx-btn":"mj-fxp"
 Object.entries(PANELS).forEach(([b,p])=>{$(b).onclick=()=>{Object.values(PANELS).forEach(o=>{if(o!==p)$(o).classList.remove("show")});if(p==="mj-fxp")drawFx();$(p).classList.toggle("show")}});
 // ค่าจากเว็บ: <script type="application/json" id="vixie-config"> ใน app/(main)/layout.tsx
 // { contact:[{label,href,external}], effects:{list:[{key,label}], homeOnly:"/"|null} | null }
-let CFG={};try{CFG=JSON.parse(window.document.getElementById("vixie-config")?.textContent||"{}")}catch(e){}
+function config(){try{return JSON.parse(document.getElementById("vixie-config")?.textContent||"{}")}catch{return {}}}
+let CFG=config();
+$("mj-consent").hidden=!CFG.account;
+function syncSession(){
+  const next=config();
+  if(next.account!==CFG.account){
+    generation++;busy=false;history.length=0;$("mj-log").replaceChildren();$("mj-in").value="";$("mj-ai").checked=false;
+    $("mj-consent").hidden=!next.account;setState("idle");showChat(false);
+  }
+  CFG=next;
+}
+new MutationObserver(syncSession).observe(document.body,{subtree:true,childList:true,characterData:true});
+window.addEventListener("pageshow",syncSession);
 // ช่องทางติดต่อ (แทนปุ่มติดต่อลอยเดิม components/layout/floating-contact.tsx)
 if(CFG.contact&&CFG.contact.length){$("mj-call-btn").hidden=false;
   const t=document.createElement("div");t.className="ttl";t.textContent="📞 ติดต่อแอดมิน";$("mj-call").appendChild(t);

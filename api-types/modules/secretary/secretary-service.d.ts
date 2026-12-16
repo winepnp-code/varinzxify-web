@@ -52,6 +52,14 @@ export declare const secretaryService: {
         profit: number | null;
         orders: number;
     }>;
+    /** ผู้เยี่ยมชมใช้ข้อมูลสาธารณะเท่านั้น สมาชิกเปิดใช้โมเดลตามโควตาร้านได้ */
+    storefront(actor: Actor | null, input: unknown): Promise<{
+        answer: string;
+        links: {
+            label: string;
+            href: string;
+        }[];
+    }>;
     chat(actor: Actor | null, input: unknown, admin: boolean): Promise<{
         mode: 'work';
         answer: string;

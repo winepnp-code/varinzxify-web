@@ -107,9 +107,11 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
     // ช่องทางติดต่อ + ปุ่มเลือกเอฟเฟกต์ ย้ายไปอยู่ในผู้ช่วยแล้ว (แทนปุ่มลอยเดิม) · กล่องเพลงยังลอยแยกเหมือนเดิม
     const fx = settings.effects ?? DEFAULT_EFFECTS;
     const fxAny = fx.enabled || fx.floating?.enabled || fx.click?.enabled || fx.trail?.enabled;
-    // วิดเจ็ตนี้ส่งแชตไปที่ Edge Function ของร้านหลัก ห้ามโหลดบนร้านลูกค้าหรือศูนย์เช่า
-    const showAssistant = !process.env.RENTAL_TENANT && !process.env.RENTAL_PORTAL;
+    // เรียก API บนโดเมนร้านนี้เท่านั้น ศูนย์เช่ามีหน้าใช้งานแยก
+    const showAssistant = !process.env.RENTAL_PORTAL;
     const assistantConfig = {
+        username: profile?.username || profile?.display_name || "",
+        account: profile?.customer_code ?? "",
         contact: contactChannels(settings.contact).map((c) => ({
             label: c.label,
             href: channelHref(c),
