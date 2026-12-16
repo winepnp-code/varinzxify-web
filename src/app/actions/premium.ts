@@ -26,6 +26,13 @@ export async function premiumBuy(input: {
     return demo<Awaited<ReturnType<typeof premiumApi.buy>>>() ?? run(() => premiumApi.buy(input));
 }
 
+/** ยอดพร้อมขาย + คิวรอ แบบสด (ปุ่มซื้อเปลี่ยนเป็น "สินค้าหมด" ทันที) → API GET /premium/products/:id */
+export async function premiumStock(productId: string) {
+    return run(async () =>
+        (await premiumApi.product(productId)).map(({ variant_id, available, waiting }) => ({ variant_id, available, waiting })),
+    );
+}
+
 /** ข้อมูลรับสินค้า (ถอดรหัสเมื่อกดดูเท่านั้น) — API คืน 404 ถ้าไม่ใช่เจ้าของออเดอร์ */
 export async function premiumDelivery(orderId: string) {
     return run(() => premiumApi.delivery(orderId));

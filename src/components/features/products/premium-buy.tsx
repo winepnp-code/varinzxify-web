@@ -3,13 +3,14 @@
 import { CreditCard, Minus, Plus, QrCode, Wallet } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { useRef, useState, useTransition } from "react";
 
-import { premiumBuy, premiumBuyDirect } from "@/app/actions/premium";
+import { premiumBuy, premiumBuyDirect, premiumStock } from "@/app/actions/premium";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError } from "@/components/ui/label";
-import { toast } from "@/components/ui/overlay";
+import { confirm, toast } from "@/components/ui/overlay";
 import { formatTHB } from "@/lib/validators";
 
 import CardTokenForm, { OMISE_PUBLIC_KEY } from "./card-token-form";
@@ -17,8 +18,15 @@ import CardTokenForm, { OMISE_PUBLIC_KEY } from "./card-token-form";
 /** ข้อมูลก่อนซื้อของแพ็กเกจพรีเมียม ← API GET /premium/products/:id (ไม่มีค่าความลับ) */
 export interface PremiumInfo {
     variant_id: string;
+    product_id: string;
     /** null = ผู้ให้บริการออกโค้ดให้ (ไม่ใช้สต๊อกร้าน) */
     available: number | null;
+    /** พร้อมส่ง = ของหมดกดซื้อไม่ได้ · พรีออเดอร์ = จ่ายเต็มแล้วรอคิว */
+    sale_type: "instant" | "preorder";
+    lead_days_min: number | null;
+    lead_days_max: number | null;
+    /** จำนวนคนที่จ่ายแล้วรอของ */
+    waiting: number;
     renewable?: boolean;
     /** ช่องทางจ่ายตรงที่ร้านเปิด (ค่าตั้ง premium + Omise ที่ API) */
     direct?: { promptpay: boolean; card: boolean };
@@ -64,7 +72,29 @@ export default function PremiumBuy({
     const [cardOpen, setCardOpen] = useState(false);
     // จำนวนสูงสุด: ของที่มี (ผู้ให้บริการ = ไม่จำกัด) · โควตาตัวแทนที่เหลือ · ครั้งละไม่เกิน 10
     const quota = info.my?.quota_left ?? null;
-    const max = Math.max(0, Math.min(10, info.available ?? 10, quota ?? 10));
+    // ยอดคงเหลือสด: ดึงทุก 10 วินาที + ตอนกลับมาที่แท็บ (premiumStock → API /premium/products/:id)
+    const live = useQuery({
+        queryKey: ["premium-stock", info.product_id],
+        queryFn: async () => {
+            const r = await premiumStock(info.product_id);
+            return r.ok ? r.data : null;
+        },
+        refetchInterval: 10_000,
+        refetchOnWindowFocus: true,
+    });
+    const now = live.data?.find((x) => x.variant_id === info.variant_id);
+    const available = now ? now.available : info.available;
+    const waiting = now?.waiting ?? info.waiting;
+    const preorder = info.sale_type === "preorder";
+    const lead =
+        info.lead_days_min != null || info.lead_days_max != null
+            ? [info.lead_days_min, info.lead_days_max].filter((d) => d != null).join("–") + " วัน"
+            : null;
+    // พรีออเดอร์สั่งได้แม้ของหมด · พร้อมส่งได้เท่าที่มีของ
+    const max = Math.max(0, Math.min(10, preorder ? 10 : (available ?? 10), quota ?? 10));
+    // พรีออเดอร์ที่จะได้ของทันที = ไม่มีคิวและของพอ ไม่งั้นเข้าคิว
+    const queued = preorder && available !== null && (waiting > 0 || available < qty);
+    const soldOut = !preorder && available !== null && available <= 0;
     const reseller = info.my?.tier === "reseller";
     // ราคาจริงของคนนี้ (หลังราคาตัวแทน/ส่วนลด VIP) · ยังไม่ล็อกอิน = ราคาปลีก
     const price = info.my?.final_unit_satang ?? unitPrice;
@@ -77,6 +107,7 @@ export default function PremiumBuy({
         ...(info.direct?.card && OMISE_PUBLIC_KEY ? (["card"] as const) : []),
     ];
 
+    if (qty > Math.max(1, max)) setQty(Math.max(1, max));
     const change = (fn: () => void) => {
         key.current = null;
         setError(null);
@@ -116,6 +147,7 @@ export default function PremiumBuy({
                 key.current = null;
                 setError(res.message);
                 toast.error(res.message);
+                void live.refetch();
                 router.refresh();
                 return;
             }
@@ -129,8 +161,16 @@ export default function PremiumBuy({
         });
     }
 
-    function buy() {
+    async function buy() {
         if (!check()) return;
+        if (
+            queued &&
+            !(await confirm({
+                title: "สั่งพรีออเดอร์?",
+                description: `ชำระเต็มจำนวน ${formatTHB(total)} แล้วรอคิว${waiting ? ` (ตอนนี้มีคิวรอ ${waiting} รายการ)` : ""} · ร้านเติมของแล้วระบบส่งให้ตามลำดับที่ชำระ${lead ? ` ภายในประมาณ ${lead}` : ""} · รอนานขอคืนเป็นยอดเงินในเว็บได้`,
+            }))
+        )
+            return;
         if (method === "card") return setCardOpen(true);
         if (method === "promptpay") return payDirect();
         key.current ??= crypto.randomUUID();
@@ -150,10 +190,15 @@ export default function PremiumBuy({
                         action: { label: "เติมเงิน", onClick: () => router.push("/account/wallet") },
                     });
                 else toast.error(res.message);
-                router.refresh(); // อัปเดตจำนวนคงเหลือ
+                void live.refetch(); // ของหมดระหว่างกด → ปุ่มเปลี่ยนเป็น "สินค้าหมด" ทันที
+                router.refresh();
                 return;
             }
-            toast.success(res.data.existing ? "คำสั่งซื้อนี้สำเร็จแล้ว" : "ซื้อสำเร็จ รับข้อมูลได้ทันที");
+            if (res.data.queue_position)
+                toast.success(`สั่งพรีออเดอร์แล้ว คุณอยู่คิวที่ ${res.data.queue_position}`, {
+                    description: "ระบบส่งข้อมูลให้อัตโนมัติเมื่อร้านเติมของ",
+                });
+            else toast.success(res.data.existing ? "คำสั่งซื้อนี้สำเร็จแล้ว" : "ซื้อสำเร็จ รับข้อมูลได้ทันที");
             router.push(`/account/orders/${res.data.order_id}`);
         });
     }
@@ -171,13 +216,25 @@ export default function PremiumBuy({
     return (
         <div className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm text-muted-foreground">
-                    {info.available === null
-                        ? "ระบบออกโค้ดให้อัตโนมัติหลังชำระ"
-                        : info.available > 0
-                          ? `พร้อมส่งทันที ${info.available} ที่`
-                          : "สินค้าหมด"}
-                    {quota !== null && <span className="ml-2 text-primary">· โควตาตัวแทนเหลือ {quota}</span>}
+                <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground" role="status">
+                    {available === null ? (
+                        "ระบบออกโค้ดให้อัตโนมัติหลังชำระ"
+                    ) : preorder ? (
+                        <>
+                            <span className="rounded-full bg-pastel-lavender px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                                พรีออเดอร์{lead ? ` · ได้รับภายใน ${lead}` : ""}
+                            </span>
+                            {waiting > 0 ? `มีคิวรอ ${waiting} รายการ` : available > 0 ? `มีของ ${available} ที่ ส่งทันที` : "รอของเข้า"}
+                        </>
+                    ) : available > 0 ? (
+                        <>
+                            <span className="rounded-full bg-success/15 px-2 py-0.5 text-xs font-medium text-success">พร้อมส่ง</span>
+                            เหลือ {available} ที่
+                        </>
+                    ) : (
+                        <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">สินค้าหมด</span>
+                    )}
+                    {quota !== null && <span className="text-primary">· โควตาตัวแทนเหลือ {quota}</span>}
                 </span>
                 <div className="flex items-center gap-2" aria-label="จำนวน">
                     <Button
@@ -311,15 +368,23 @@ export default function PremiumBuy({
                     </Link>
                 </p>
             )}
-            <Button size="lg" loading={pending} disabled={max < 1} onClick={buy}>
-                {pending ? null : method === "wallet" ? (
+            <Button size="lg" loading={pending} disabled={max < 1 || soldOut} onClick={buy}>
+                {soldOut ? "สินค้าหมด" : pending ? null : method === "wallet" ? (
                     <Wallet aria-hidden="true" />
                 ) : method === "promptpay" ? (
                     <QrCode aria-hidden="true" />
                 ) : (
                     <CreditCard aria-hidden="true" />
                 )}
-                {method === "wallet" ? "ซื้อทันทีด้วยยอดเงิน" : method === "promptpay" ? "สร้าง QR ชำระเงิน" : "ชำระด้วยบัตร"}
+                {soldOut
+                    ? null
+                    : queued
+                      ? "สั่งพรีออเดอร์ (ชำระเต็มจำนวน)"
+                      : method === "wallet"
+                        ? "ซื้อทันทีด้วยยอดเงิน"
+                        : method === "promptpay"
+                          ? "สร้าง QR ชำระเงิน"
+                          : "ชำระด้วยบัตร"}
             </Button>
             <CardTokenForm
                 open={cardOpen}
