@@ -2,7 +2,7 @@ import type { HomeSectionKey, SiteSection } from '../../../database';
 import type { HomeDesign } from '../../../shared/validators/home-design';
 import type { ThemeFont } from '../../../shared/validators/theme-fonts';
 import type { ChannelKey } from '../../channels/channel.registry';
-import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, EffectsSettings, HERO_STYLES, MOTION_LEVELS, MUSIC_PAGES, MUSIC_POSITIONS, MUSIC_SOURCES, MENU_ICONS, MENU_MOTIONS, TOAST_POSITIONS } from '../dtos/settings.dto';
+import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, EffectsSettings, HERO_STYLES, MOTION_LEVELS, MUSIC_PAGES, MUSIC_POSITIONS, MUSIC_SOURCES, MENU_ICONS, MENU_MOTIONS, TAB_BARS, TOAST_POSITIONS } from '../dtos/settings.dto';
 export type ToastPosition = (typeof TOAST_POSITIONS)[number];
 export type MotionLevel = (typeof MOTION_LEVELS)[number];
 export type HeroStyle = (typeof HERO_STYLES)[number];
@@ -22,6 +22,8 @@ export interface UiSettings {
     floating_desktop: boolean;
     floating_mobile: boolean;
     floating_hide: boolean;
+    /** หน้าตาแถบเมนูล่างมือถือ (classic / matte / glass) */
+    tab_bar: (typeof TAB_BARS)[number];
 }
 /** เพลงหนึ่งเพลง: รหัสวิดีโอ YouTube + ชื่อที่แสดง */
 export interface MusicTrack {

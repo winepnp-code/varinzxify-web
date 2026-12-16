@@ -216,6 +216,7 @@ export declare const settingsService: {
         floating_desktop: boolean;
         floating_mobile: boolean;
         floating_hide: boolean;
+        tab_bar: "classic" | "glass" | "matte";
     } | {
         enabled: boolean;
         source: "file" | "melody" | "youtube";
