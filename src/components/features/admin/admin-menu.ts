@@ -95,6 +95,7 @@ export const ADMIN_MENU: MenuGroup[] = [
                 tabs: [
                     { href: "/admin/products", label: "สินค้า", permission: "products.manage" },
                     { href: "/admin/r/categories", label: "หมวดหมู่", permission: "products.manage" },
+                    { href: "/admin/media", label: "คลังรูปภาพ", permission: "products.manage" },
                     { href: "/admin/r/rule_sets", label: "คลังกฎและวิธีใช้งาน", permission: "products.manage" },
                 ],
             },

@@ -17,6 +17,7 @@ import type { adminService, crudService, opsService, ResourceField } from "@api/
 import type { emailAdminService } from "@api/modules/admin/email-admin.service";
 import type { retentionService } from "@api/modules/admin/retention.service";
 import type { storageService } from "@api/modules/admin/storage.service";
+import type { mediaService } from "@api/modules/admin/media";
 import type { systemStatus } from "@api/modules/admin/system-monitor";
 import type { worklistService } from "@api/modules/admin/worklist.service";
 import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/game-delivery";
@@ -432,7 +433,10 @@ export const adminApi = {
         api.patch<R<typeof opsService.setProductStatus>>(`/admin/products/${seg(id)}/status`, { status }),
     setVariantActive: (id: string, active: boolean) =>
         api.patch<R<typeof opsService.setVariantActive>>(`/admin/variants/${seg(id)}`, { active }),
-    assetUpload: (kind: "branding" | "banner", contentType: string) =>
+    media: (page:number,q:string) => api.get<R<typeof mediaService.list>>("/admin/media",{page,q}),
+    saveMedia: (input: {path:string;folder:string;label:string}) => api.post<R<typeof mediaService.save>>("/admin/media",input),
+    moveMedia: (input: {path:string;folder:string}) => api.patch<R<typeof mediaService.organize>>("/admin/media",input),
+    assetUpload: (kind: "branding" | "banner" | "library", contentType: string) =>
         api.post<R<typeof opsService.assetUpload>>("/admin/uploads", { kind, content_type: contentType }),
 
     customers: (query: Query) => api.page<Item<typeof userService.search>>("/admin/customers", query),

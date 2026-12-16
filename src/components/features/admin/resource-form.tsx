@@ -326,9 +326,10 @@ function ImageField({
                 setPath(next);
                 onChange(next);
             }}
-            preset={{ maxWidth: spec.width, maxHeight: spec.height, label: `${spec.width}×${spec.height}px` }}
+            library={spec.kind==="library"}
+            preset={{ maxWidth: spec.width, maxHeight: spec.height, targetKB:spec.kind==="library"?100:220, label: `${spec.width}×${spec.height}px` }}
             requestUpload={assetUpload.bind(null, spec.kind)}
-            aspect={spec.width > spec.height * 1.5 ? "aspect-[8/3]" : "aspect-square"}
+            aspect={spec.kind==="library"?"aspect-video":spec.width > spec.height * 1.5 ? "aspect-[8/3]" : "aspect-square"}
         />
     );
 }

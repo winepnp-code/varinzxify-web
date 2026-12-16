@@ -132,7 +132,11 @@ export async function setVariantActive(id: string, active: boolean, productId: s
 export async function toggleProduct(id: string, onSale: boolean) {
     return setProductStatus(id, onSale ? "active" : "draft");
 }
-export async function assetUpload(kind: "branding" | "banner", contentType: string) {
+export async function listMedia(page:number,q:string){return run(()=>adminApi.media(page,q));}
+export async function saveMedia(input:{path:string;folder:string;label:string}){return run(()=>adminApi.saveMedia(input));}
+export async function moveMedia(input:{path:string;folder:string}){return run(()=>adminApi.moveMedia(input));}
+
+export async function assetUpload(kind: "branding" | "banner" | "library", contentType: string) {
     return run(() => adminApi.assetUpload(kind, contentType));
 }
 export async function productImageUpload(productId: string, contentType: string) {

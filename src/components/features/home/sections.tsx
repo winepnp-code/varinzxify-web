@@ -5,7 +5,7 @@ import { ProductGrid } from "@/components/features/products/product-card";
 import { PinnedBadge, ReviewReply } from "@/components/features/reviews/review-extras";
 import StarCardView from "@/components/features/rewards/star-card";
 import { buttonVariants } from "@/components/ui/button";
-import { CategoryIcon } from "@/components/ui/icon";
+import { CategoryCard } from "@/components/features/products/category-card";
 import { Reveal } from "@/components/ui/reveal";
 import { getCategories, getContent, getHomeShelves, getReviews, getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
@@ -165,18 +165,8 @@ export async function PopularCategoriesSection() {
     return (
         <section className="container-page section-gap">
             <SectionHeading title="หมวดหมู่ยอดนิยม" href="/categories" />
-            <ul className="flex snap-x gap-3 overflow-x-auto pb-2 [scrollbar-width:none] sm:grid sm:grid-cols-5 sm:overflow-visible lg:grid-cols-9">
-                {categories.map((c) => (
-                    <li key={c.slug} className="shrink-0 snap-start">
-                        <Link
-                            href={`/products?category=${c.slug}`}
-                            className="flex w-24 flex-col items-center gap-2 rounded-xl border border-border bg-card px-2 py-4 text-center text-[13px] hover:border-ring/60 sm:w-auto"
-                        >
-                            <CategoryIcon name={c.icon} className="size-6 text-primary" />
-                            <span className="line-clamp-2">{c.name}</span>
-                        </Link>
-                    </li>
-                ))}
+            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+                {categories.map((c,i) => <li key={c.slug}><CategoryCard category={c} index={i} /></li>)}
             </ul>
         </section>
     );

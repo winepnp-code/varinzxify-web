@@ -19,7 +19,11 @@ export interface ImagePreset {
 }
 
 export const IMAGE_PRESETS = {
-    product: { maxWidth: 1000, maxHeight: 1000, quality: 0.8, targetKB: 180, label: "1000×1000px (1:1)" },
+    product: { maxWidth: 800, maxHeight: 800, quality: 0.85, targetKB: 150, label: "800×800px (1:1)" },
+    category: {maxWidth:800,maxHeight:450,quality:0.85,targetKB:100,label:"800×450px (16:9)"},
+    game: {maxWidth:600,maxHeight:800,quality:0.85,targetKB:120,label:"600×800px"},
+    coin: {maxWidth:256,maxHeight:256,quality:0.86,targetKB:30,label:"256×256px"},
+    operator: {maxWidth:400,maxHeight:400,quality:0.86,targetKB:40,label:"400×400px"},
     banner: { maxWidth: 1600, maxHeight: 600, quality: 0.8, targetKB: 220, label: "1600×600px (8:3)" },
     logo: { maxWidth: 512, maxHeight: 512, targetKB: 65, label: "512×512px (สี่เหลี่ยมจัตุรัส พื้นโปร่งใส)" },
     // รูปปกแผ่นเสียงของกล่องเพลง (components/music/skins/vinyl.tsx)

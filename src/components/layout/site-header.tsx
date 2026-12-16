@@ -4,6 +4,7 @@ import Link from "next/link";
 import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
 import CartDrawer, { type CartDrawerData } from "@/components/features/cart/cart-drawer";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { ServiceMenu } from "./service-menu";
 import { SiteUpdateBell } from "@/components/layout/site-update-bell";
 import { StoreSearch } from "@/components/layout/store-search";
 import { MusicRestore } from "@/components/music/music-restore";
@@ -55,8 +56,9 @@ export async function SiteHeader({
     if ("discord_gift_available" in settings && settings.discord_gift_available) {
         links.push({ href: "/discord-gifts", label: "ของตกแต่ง Discord", more: true });
     }
-    const primaryLinks = links.filter((link) => !link.more).slice(0, 3);
-    const extraLinks = links.filter((link) => !primaryLinks.includes(link));
+    const shortcuts = storeShortcuts(settings);
+    const primaryLinks = links.filter(link => link.href === "/promotions");
+    const extraLinks = links.filter(link => !primaryLinks.includes(link) && !shortcuts.services.some(s => s.href===link.href));
     const balance = account?.balance ?? null;
     const showWallet = account && !account.hidden.includes("wallet");
     const logo = publicImageUrl(settings.store.logo_path);
@@ -119,6 +121,7 @@ export async function SiteHeader({
                 </Link>
 
                 <nav aria-label="เมนูหลัก" className="hidden flex-1 items-center gap-1 lg:flex">
+                    <ServiceMenu shortcuts={shortcuts} />
                     {primaryLinks.map((n) => (
                         <Link
                             key={n.href}
@@ -184,7 +187,7 @@ export async function SiteHeader({
                             )}
                         </Link>
                     )}
-                    <StoreSearch shortcuts={storeShortcuts(settings)} />
+                    <StoreSearch shortcuts={shortcuts} />
                     <SiteUpdateBell isAuthenticated={Boolean(account)} />
                     <div className={bottomNav ? "hidden lg:block" : undefined}>
                         <CartDrawer cart={cart} />

@@ -18,6 +18,8 @@ import {
 import { publicImageUrl } from "@/lib/storage-url";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { MediaPicker } from "./media-library";
+import { saveMedia } from "@/app/actions/admin";
 
 /**
  * อัปโหลดรูป 1 รูป (โลโก้ favicon แบนเนอร์): ย่อ + แปลง WebP ในเบราว์เซอร์ → signed upload URL → คืน path
@@ -28,6 +30,7 @@ export function ImageUploader({
     onChange,
     preset,
     requestUpload,
+    library,
     name,
     aspect = "aspect-square",
 }: {
@@ -37,6 +40,7 @@ export function ImageUploader({
     requestUpload: (contentType: string) => Promise<ActionResult<{ path: string; token: string }>>;
     /** ชื่อ hidden input สำหรับฟอร์มแบบ FormData */
     name?: string;
+    library?: boolean;
     aspect?: string;
 }) {
     const [busy, setBusy] = useState(false);
@@ -58,7 +62,11 @@ export function ImageUploader({
                 .storage.from("product-images")
                 .uploadToSignedUrl(signed.data.path, signed.data.token, img.blob, { contentType: img.type });
             if (up.error) return void toast.error("อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง");
-            onChange(signed.data.path);
+            if (library) {
+                const row=await saveMedia({path:signed.data.path,folder:"หมวดหมู่",label:file.name.slice(0,120)});
+                if(!row.ok)return void toast.error(row.message);
+                onChange(row.data.path);
+            } else onChange(signed.data.path);
             toast.success("อัปโหลดรูปแล้ว", { description: "อย่าลืมกดบันทึกด้านล่าง" });
             setInfo(
                 `${img.width}×${img.height}px · ${fmtBytes(img.before)} → ${fmtBytes(img.after)} (ประหยัด ${Math.max(0, Math.round((1 - img.after / img.before) * 100))}%)`,
@@ -117,6 +125,7 @@ export function ImageUploader({
                         ไฟล์ JPG / PNG / WebP / AVIF ไม่เกิน {fmtBytes(IMAGE_INPUT_MAX)} · ระบบย่อและแปลงเป็น WebP ให้อัตโนมัติ
                         (ไม่เกิน {fmtBytes(IMAGE_OUTPUT_MAX)})
                     </span>
+                    {library && <MediaPicker onPick={onChange}/>}
                     {info && <span className="text-success">{info}</span>}
                     {value && (
                         <button

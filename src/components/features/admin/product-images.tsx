@@ -12,6 +12,7 @@ import { Loader } from "@/components/ui/loaders/loader";
 import { confirm, toast } from "@/components/ui/overlay";
 import { checkImageFile, compressImage, fmtBytes, IMAGE_INPUT_TYPES, IMAGE_PRESETS } from "@/lib/image-compress";
 import { getBrowserClient } from "@/lib/supabase/client";
+import { MediaPicker } from "./media-library";
 
 /** อัปโหลดรูปสินค้าตรงไป Storage ด้วย signed upload URL (ไฟล์ไม่ผ่านเซิร์ฟเวอร์เว็บ, ไม่ใช้ service key ฝั่งลูกค้า) */
 export default function ProductImages({
@@ -74,6 +75,12 @@ export default function ProductImages({
                 แนะนำ <b className="text-foreground">{IMAGE_PRESETS.product.label}</b> · ไฟล์ JPG/PNG/WebP/AVIF ไม่เกิน
                 10MB · ระบบย่อและแปลงเป็น WebP ให้อัตโนมัติ (ประหยัดพื้นที่) · รูปแรกเป็นรูปปก
             </p>
+            <MediaPicker onPick={path=>start(async()=>{
+                const result=await productImageAttach(productId,path);
+                if(!result.ok) return void toast.error(result.message);
+                toast.success("เพิ่มรูปจากคลังแล้ว");
+                router.refresh();
+            })}/>
             <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3">
                 {images.map((im) => (
                     <li key={im.id} className="flex flex-col gap-2">
