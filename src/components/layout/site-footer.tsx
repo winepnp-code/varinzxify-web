@@ -8,6 +8,8 @@ import { getSettings } from "@/lib/data";
 import { routeOff } from "@/lib/features";
 
 const LINKS = [
+    // ศูนย์ช่วยเหลือ (app/(main)/help ← src/content/guides/customer)
+    { href: "/help", label: "ศูนย์ช่วยเหลือ" },
     { href: "/faq", label: "คำถามที่พบบ่อย" },
     { href: "/support", label: "แจ้งเคลมสินค้า" },
     { href: "/reviews", label: "รีวิวร้านค้า" },

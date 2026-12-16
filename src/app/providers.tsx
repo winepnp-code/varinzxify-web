@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MotionConfig } from "motion/react";
 import { type ReactNode, Suspense, useEffect, useState } from "react";
 
+import GuideTour from "@/components/features/help/guide-tour";
 import { RouteProgress } from "@/components/layout/route-progress";
 import { ConfirmHost, Toaster, TooltipProvider } from "@/components/ui/overlay";
 import { UiProvider } from "@/components/ui/ui-provider";
@@ -51,6 +52,8 @@ export function Providers({ children, ui }: { children: ReactNode; ui: UiSetting
                         {/* ตัวแสดง toast() และ confirm() ทั้งเว็บ (ดู components/ui/overlay) */}
                         <Toaster />
                         <ConfirmHost />
+                        {/* ชั้น "พาไปดู" ของคู่มือ ไฮไลต์ปุ่มจริง (components/features/help/guide-tour.tsx) */}
+                        <GuideTour />
                     </TooltipProvider>
                 </MotionConfig>
             </UiProvider>

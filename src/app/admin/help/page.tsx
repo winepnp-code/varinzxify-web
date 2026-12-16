@@ -1,50 +1,47 @@
-import { resolveMenu } from "@/components/features/admin/admin-menu";
-import HelpList, { type HelpEntry } from "@/components/features/admin/help-list";
-import { pageGuide } from "@/components/features/admin/page-guides";
+import { PenLine } from "lucide-react";
+import Link from "next/link";
+
 import { AdminHeader } from "@/components/features/admin/ui";
+import HelpCenter from "@/components/features/help/help-center";
+import { buttonVariants } from "@/components/ui/button";
+import { TOPICS } from "@/content/guides/topics";
 import { requireStaff } from "@/lib/auth";
-import { channelOn } from "@/lib/channels";
-import { getSettings } from "@/lib/data";
+import { loadGuides, toCards } from "@/lib/help";
 
 export const metadata = { title: "คู่มือการใช้งาน" };
 
 /**
- * หน้ารวมคู่มือหลังบ้าน (/admin/help)
- * รายการหน้า = เมนูตามสิทธิ์ของคนที่เปิด (admin-menu.ts resolveMenu) · เนื้อหาคู่มือ ← page-guides.ts
- * ค้นหา/แสดงผลอยู่ใน help-list.tsx · ฉบับไฟล์: varinzxify-client/docs/USER_GUIDE.md
+ * ศูนย์คู่มือหลังบ้าน (/admin/help)
+ * เนื้อหา = src/content/guides (ในโค้ด) + บทความของร้าน (/admin/help/articles) กรองตามสิทธิ์ของคนที่เปิด ← lib/help.ts
+ * บทความเดียว: ./[slug]/page.tsx · ฉบับไฟล์สรุป: varinzxify-client/docs/USER_GUIDE.md
  */
 export default async function AdminHelp() {
-    const [actor, settings] = await Promise.all([requireStaff(), getSettings()]);
-    const groups = resolveMenu(
-        (p) => actor.permissions.has(p),
-        (k) => channelOn(settings, k),
-        () => 0,
-    );
-    // แตกเมนูที่มีแท็บเป็นหน้าย่อย แล้วจับคู่กับคู่มือของแต่ละหน้า
-    const entries: HelpEntry[] = groups.flatMap(({ label: group, items }) =>
-        items.flatMap((item) => {
-            if (item.soon || !item.href) return [];
-            const pages = item.tabs.length
-                ? item.tabs.map((t) => ({ href: t.href, label: `${item.label} · ${t.label}` }))
-                : [{ href: item.href, label: item.label }];
-            return pages.map((page) => ({ ...page, group, guide: pageGuide(page.href) ?? null }));
-        }),
-    );
+    const actor = await requireStaff();
+    const guides = await loadGuides("admin", actor.permissions);
 
     return (
-        <div className="max-w-5xl">
-            <AdminHeader title="คู่มือการใช้งาน" subtitle="ค้นหาวิธีใช้แต่ละหน้า หรือกดไอคอนหนังสือข้างชื่อร้านในเมนูหลังบ้าน" />
-            <section className="mb-6 rounded-2xl border border-border bg-card p-4 text-sm shadow-sm">
-                <h2 className="mb-2 font-medium">เริ่มต้นร้านใหม่ 5 ขั้น</h2>
-                <ol className="list-decimal space-y-1 ps-5 text-muted-foreground">
-                    <li>ตั้งชื่อร้าน โลโก้ และสีธีม ที่ หน้าเว็บ → ข้อมูลร้าน</li>
-                    <li>ใส่บัญชีรับเงินที่ ตั้งค่า → ข้อมูลชำระเงิน</li>
-                    <li>เพิ่มสินค้าและแพ็กเกจ แล้วนำเข้าสต๊อก</li>
-                    <li>ตั้งแจ้งเตือน Telegram เพื่อรู้ทันทีเมื่อมีออเดอร์</li>
-                    <li>ลองสั่งซื้อเองหนึ่งครั้งจากหน้าร้าน ก่อนเปิดขายจริง</li>
-                </ol>
-            </section>
-            <HelpList entries={entries} />
+        <div className="max-w-6xl">
+            <AdminHeader
+                title="คู่มือการใช้งาน"
+                subtitle="พิมพ์สิ่งที่อยากทำ แล้วกด «พาไปดู» ให้ระบบชี้ปุ่มบนหน้าจริง"
+                actions={
+                    actor.permissions.has("content.manage") && (
+                        <Link
+                            href="/admin/help/articles"
+                            className={buttonVariants({ size: "sm", variant: "outline" })}
+                            data-guide="help.articles"
+                        >
+                            <PenLine aria-hidden="true" /> บทความของร้าน
+                        </Link>
+                    )
+                }
+            />
+            <HelpCenter
+                cards={toCards(guides)}
+                topics={TOPICS.admin}
+                basePath="/admin/help"
+                placeholder="อยากทำอะไร เช่น ตรวจสลิป เติมสต๊อก Telegram"
+            />
         </div>
     );
 }

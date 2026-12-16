@@ -46,7 +46,8 @@ export default function TicketForm({ items }: { items: { id: string; order_id: s
                 else toast.error(res.message);
             })}
         >
-            <fieldset className="flex gap-2">
+            {/* data-guide = จุดที่คู่มือเคลม "พาไปดู" ชี้ (src/content/guides/customer/claim.ts) */}
+            <fieldset className="flex gap-2" data-guide="support.type">
                 <legend className="mb-2 font-medium">ประเภท</legend>
                 {(["warranty", "support"] as const).map((t) => (
                     <label

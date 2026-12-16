@@ -7,6 +7,7 @@ import {
     CreditCard,
     FileText,
     Heart,
+    LifeBuoy,
     LogIn,
     MessageSquare,
     Package,
@@ -202,6 +203,16 @@ function AccountMenuLinks({ account, path, close }: { account: AccountMenuData; 
                     </div>
                 );
             })}
+            {/* ศูนย์ช่วยเหลือ (app/(main)/help) */}
+            <Link
+                href="/help"
+                onClick={close}
+                aria-current={path.startsWith("/help") ? "page" : undefined}
+                className="flex min-h-11 items-center gap-3 rounded-lg border-t border-border px-2 pt-3 hover:bg-muted aria-[current=page]:text-primary"
+            >
+                <LifeBuoy className="size-4 shrink-0" aria-hidden="true" />
+                <span className="flex-1">ศูนย์ช่วยเหลือ</span>
+            </Link>
         </nav>
     );
 }

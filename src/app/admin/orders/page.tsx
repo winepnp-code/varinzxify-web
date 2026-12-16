@@ -36,12 +36,16 @@ export default async function AdminOrders({ searchParams }: { searchParams: SP }
         <>
             <AdminHeader
                 title="คำสั่งซื้อ"
-                actions={<ExportButton href={`/admin/export/orders?from=${monthAgo}&to=${today}`} />}
+                // guide="..." = จุดที่คู่มือ "พาไปดู" ชี้ (src/content/guides/admin/sales.ts)
+                actions={
+                    <ExportButton href={`/admin/export/orders?from=${monthAgo}&to=${today}`} guide="orders.export" />
+                }
             />
-            <SearchBar q={sp.q} placeholder="เลขคำสั่งซื้อหรืออีเมล">
+            <SearchBar q={sp.q} placeholder="เลขคำสั่งซื้อหรืออีเมล" guide="orders.search">
                 <Select
                     name="status"
                     label="สถานะ"
+                    guide="orders.status"
                     value={sp.status}
                     options={Object.entries(ORDER_STATUS).map(([value, s]) => ({ value, label: s.label }))}
                 />
