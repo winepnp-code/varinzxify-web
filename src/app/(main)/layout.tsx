@@ -24,6 +24,7 @@ import { channelHref, contactChannels } from "@/lib/contact";
 import { demoMode, getActivity, getContent, getSections, getSettings } from "@/lib/data";
 import { hiddenAccountSections, isOn } from "@/lib/features";
 import { avatarUrl } from "@/lib/storage-url";
+import { normalizeUi } from "@/lib/ui-settings";
 
 // แถบกิจกรรมและประกาศไม่ต้องขวางการแสดงเมนูและเนื้อหาหลัก
 async function StoreActivity() {
@@ -89,6 +90,8 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
         : null;
     const shortcuts = storeShortcuts(settings);
     const bottomNav = on("mobile_nav");
+    // แถบเมนูล่างแบบ matte/glass มีวงกลมลอยสูงขึ้นมา → เว้นที่ด้านล่างเพิ่ม (components/layout/mobile-bottom-nav.tsx)
+    const tabBubble = normalizeUi(settings.ui).tab_bar !== "classic";
 
     // กล่องเพลงประจำร้าน (ตั้งที่ /admin/settings/music) → components/music/music-dock.tsx (ปุ่มขึ้นหลังหน้าโหลดเสร็จ · แหล่ง file/melody = ปุ่มเครื่องดนตรี)
     const music = settings.music;
@@ -169,7 +172,9 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                 id="main"
                 className={
                     bottomNav && !on("contact_footer")
-                        ? "pb-[calc(max(.75rem,env(safe-area-inset-bottom))+4rem)] lg:pb-0"
+                        ? tabBubble
+                            ? "pb-[calc(max(.75rem,env(safe-area-inset-bottom))+5.75rem)] lg:pb-0"
+                            : "pb-[calc(max(.75rem,env(safe-area-inset-bottom))+4rem)] lg:pb-0"
                         : undefined
                 }
             >
