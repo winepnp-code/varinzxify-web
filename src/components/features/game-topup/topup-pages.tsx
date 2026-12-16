@@ -6,6 +6,7 @@ import { getActor } from "@/lib/auth";
 import { channelDef } from "@/lib/channels";
 import { requireChannel } from "@/lib/feature-guard";
 
+import {ProviderArt} from "./provider-art";
 import { GameGrid } from "./game-grid";
 import { GameTopupForm } from "./game-topup-form";
 
@@ -74,11 +75,15 @@ export async function TopupItemPage({ page, slug }: { page: PageKey; slug: strin
 
     return (
         <div className="container-page max-w-4xl pb-12">
-            <header className="space-y-1 py-6">
+            <header className="flex items-center gap-4 py-6">
+                <div className="relative aspect-square w-24 shrink-0 overflow-hidden rounded-2xl"><ProviderArt company={item.company_id} name={item.name}/></div><div>
                 <p className="text-sm font-medium text-primary">{channelDef(p.channel).label}</p>
                 <h1 className="text-3xl">{item.name}</h1>
                 {item.description && <p className="text-sm text-muted-foreground">{item.description}</p>}
-            </header>
+            </div></header>
+            {item.input==="phone"&&<ol className="mb-5 grid gap-2 rounded-2xl bg-muted p-4 text-sm sm:grid-cols-3">
+             <li>① เลือกยอดหรือแพ็กเสริม</li><li>② กรอกเบอร์ในเครือข่ายนี้</li><li>③ ตรวจเบอร์และยอดจ่ายก่อนยืนยัน</li>
+            </ol>}
             <GameTopupForm
                 game={{
                     slug: item.slug,

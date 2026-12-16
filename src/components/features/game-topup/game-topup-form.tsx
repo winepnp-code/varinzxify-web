@@ -12,7 +12,8 @@ import { confirm, toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
-type Pkg = { variant_id: string; name: string; price_satang: number; original_price_satang: number | null };
+import {TokenArt} from "./provider-art";
+type Pkg = {face_satang?:number; variant_id: string; name: string; price_satang: number; original_price_satang: number | null };
 
 /** ช่องที่ลูกค้าต้องกรอก (มาจาก API game().input): uid = เกม · phone = เติมเงินมือถือ · none = บัตร */
 export type TopupInput = "uid" | "phone" | "none";
@@ -163,8 +164,10 @@ export function GameTopupForm({
                                         : "border-border hover:border-primary/50",
                                 )}
                             >
+                                {input!=="phone" && <TokenArt name={input==="none"?"gift":p.name+" "+game.name}/>}
+                                {input==="phone" && !!p.face_satang && <strong className="mb-1 block text-lg">{formatTHB(p.face_satang)}</strong>}
                                 <span className="line-clamp-3">{p.name}</span>
-                                <span className="mt-2 font-semibold text-primary">{formatTHB(p.price_satang)}</span>
+                                <span className="mt-2 font-semibold text-primary">{input==="phone"?"จ่าย ":""}{formatTHB(p.price_satang)}</span>
                             </button>
                         );
                     })}

@@ -51,6 +51,7 @@ export declare const gameTopupService: {
         uid_hint: string;
         packages: {
             variant_id: string;
+            face_satang: number;
             name: string;
             price_satang: number;
             original_price_satang: number | null;
@@ -114,9 +115,16 @@ export declare const gameTopupService: {
         } | null;
     }[]>;
     /** POST /admin/game-topup/import — สร้าง/อัปเดตสินค้าจากข้อมูล wePAY (ราคาตามกฎกำไร topup-pricing.ts) */
+    /** นำเข้าทีละชุด ปัญหารายค่ายไม่ยกเลิกงานของค่ายอื่น */
+    importBatch(actor: Actor | null, input: unknown): Promise<{
+        company: string;
+        status: string;
+        packages: number;
+    }[]>;
     importGame(actor: Actor | null, input: unknown): Promise<{
         product_id: string;
         slug: string;
+        status: "active" | "archived" | "draft" | "out_of_stock";
         packages: number;
         skipped: number;
         disabled: number;

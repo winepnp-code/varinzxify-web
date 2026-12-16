@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 
-import { importGameTopup } from "@/app/actions/admin";
+import { importGameTopup, importTopupBatch } from "@/app/actions/admin";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -43,14 +43,13 @@ function AmountPicker({
     const toggle = (price: number) => {
         const next = new Set(sel);
         if (next.has(price)) next.delete(price);
-        else if (next.size < 30) next.add(price);
-        else return toast.warning("เลือกได้ไม่เกิน 30 ยอดต่อสินค้า");
+        else next.add(price);
         picked.current = next;
         setSel(next);
     };
     return (
         <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">เลือกยอดที่จะขาย ({sel.size}/30)</legend>
+            <legend className="text-sm font-medium">เลือกยอดที่จะขาย ({sel.size}/{amounts.length})</legend>
             <div className="grid max-h-64 grid-cols-2 gap-1 overflow-y-auto rounded-lg border border-border p-2 text-sm">
                 {amounts.map((a) => (
                     <label key={`${a.price}-${a.label}`} className="flex items-start gap-2 rounded p-1 hover:bg-muted">
@@ -92,6 +91,27 @@ export default function GameCatalog({
     const [, start] = useTransition();
     const picked = useRef<Set<number>>(new Set());
 
+    const [report,setReport]=useState("");
+    async function importAll(){
+        if(!categoryId)return toast.error("กรุณาเลือกหมวดหมู่");
+        if(!await confirm({title:`นำเข้า ${games.length} ค่ายทั้งหมด?`,description:`รวมทุกยอดในแท็บนี้ แม้จะค้นหาอยู่ สินค้าเดิมคงสถานะเดิม สินค้าใหม่${publish?"จะเปิดขายเมื่อระบบพร้อม":"บันทึกเป็นฉบับร่าง"}`}))return;
+        setBusy("*");
+        const failed:string[]=[];
+        let draft=0,done=0;
+        try {
+            for(let i=0;i<games.length;i+=8){
+                setReport(`กำลังนำเข้า ${i}/${games.length} ค่าย`);
+                const companies=games.slice(i,i+8).map(g=>g.company_id);
+                const r=await importTopupBatch({companies,category_id:categoryId,type,status:publish?"active":"draft"});
+                if(!r.ok){failed.push(...companies);continue;}
+                for(const g of r.data){
+                    if(g.status==="failed")failed.push(g.company);
+                    else {done++; if(g.status==="draft")draft++;}
+                }
+            }
+            setReport(`สำเร็จ ${done} ค่าย · ฉบับร่าง ${draft}${failed.length?" · ไม่สำเร็จ "+failed.join(", "):""}`);
+        } catch {setReport("การเชื่อมต่อขัดข้อง ลองนำเข้าซ้ำได้")} finally {setBusy(null);router.refresh()}
+    }
     const shown = useMemo(() => {
         const t = q.trim().toLowerCase();
         return games.filter((g) => !t || g.name.toLowerCase().includes(t) || g.company_id.toLowerCase().includes(t));
@@ -101,10 +121,9 @@ export default function GameCatalog({
         if (busy) return;
         if (!g.imported && !categoryId) return toast.error("กรุณาเลือกหมวดหมู่");
         const label = g.imported ? "อัปเดตราคา/แพ็กเกจ" : "นำเข้า";
-        // เกิน 30 ยอด → เริ่มจาก 30 ยอดแรก (ราคาต่ำสุด) แล้วให้แก้ได้
         const many = g.amounts && g.amounts.length > 30;
         picked.current = new Set(
-            many ? [...new Set(g.amounts!.map((a) => a.price))].sort((a, b) => a - b).slice(0, 30) : [],
+            many ? [...new Set(g.amounts!.map((a) => a.price))].sort((a, b) => a - b) : [],
         );
         if (
             !(await confirm({
@@ -125,7 +144,7 @@ export default function GameCatalog({
                                         ? "หมวดเดิมของสินค้า"
                                         : choices.find((category) => category.id === categoryId)?.name,
                                 },
-                                { label: "แพ็กเกจ", value: many ? "เลือกด้านล่าง (ไม่เกิน 30)" : `${g.packages} แพ็กเกจ` },
+                                { label: "แพ็กเกจ", value: many ? "เลือกด้านล่าง" : `${g.packages} แพ็กเกจ` },
                                 {
                                     label: "ตัวอย่าง ยอด 100 บาท",
                                     value: `ขาย ${formatTHB(g.example_100.sale_satang)} · ทุน ${formatTHB(g.example_100.cost_satang)} · กำไร ${formatTHB(g.example_100.profit_satang)}`,
@@ -190,6 +209,7 @@ export default function GameCatalog({
                     <Input id="q" value={q} onChange={(e) => setQ(e.target.value)} placeholder={text.search} />
                 </div>
             </div>
+            <div className="flex flex-wrap items-center gap-3"><Button disabled={!!busy||!games.length} onClick={importAll}>นำเข้าทั้งหมด {games.length} ค่าย</Button><p role="status" className="text-sm">{report}</p></div>
             <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
                 <table className="w-full text-sm">
                     <thead className="text-left text-muted-foreground">
@@ -214,9 +234,6 @@ export default function GameCatalog({
                                 </td>
                                 <td className="p-3">
                                     {g.available}/{g.packages}
-                                    {g.packages > 30 && (
-                                        <span className="text-xs text-muted-foreground"> (เลือกขายได้ 30)</span>
-                                    )}
                                 </td>
                                 <td className="p-3">{g.discount_percent ? `${g.discount_percent}%` : "-"}</td>
                                 <td className="p-3">

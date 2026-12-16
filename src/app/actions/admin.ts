@@ -440,6 +440,9 @@ export async function runGameDeliveryQueue() {
     });
 }
 /* ---------- เติมเกม wePAY (หน้า /admin/game-topup และ /admin/game-delivery) ---------- */
+export async function importTopupBatch(input:{companies:string[]; category_id:string; type:WepayTab; status:"active"|"draft"}) {
+    return run(()=>gameTopupApi.importBatch(input));
+}
 /** นำเข้า/อัปเดตเกมจาก wePAY เป็นสินค้า → API POST /admin/game-topup/import */
 export async function importGameTopup(input: {
     type?: WepayTab;
