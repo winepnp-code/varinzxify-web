@@ -1,45 +1,20 @@
-import { ChevronDown, LayoutDashboard, Store, Wallet } from "lucide-react";
+import { LayoutDashboard, Store, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
 import CartDrawer, { type CartDrawerData } from "@/components/features/cart/cart-drawer";
 import { MobileNav } from "@/components/layout/mobile-nav";
-import { ServiceMenu } from "./service-menu";
 import { SiteUpdateBell } from "@/components/layout/site-update-bell";
 import { StoreSearch } from "@/components/layout/store-search";
 import { MusicRestore } from "@/components/music/music-restore";
-import { Popover, PopoverClose } from "@/components/ui/overlay";
-import { channelOn, openChannels, storeShortcuts } from "@/lib/channels";
+import { storeShortcuts } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
-import { routeOff } from "@/lib/features";
+import { desktopNav, storeNav } from "@/lib/store-nav";
 import { publicImageUrl } from "@/lib/storage-url";
 import { formatTHB } from "@/lib/validators";
 
-// เมนูทั่วไป (ซ่อนตามระบบที่ปิดใน lib/features.ts)
-//   shop: true = เป็นของช่องทาง "ร้านค้า" ปิดช่องทางแล้วซ่อน
-//   more: true = จอคอมย้ายไปอยู่ในปุ่ม "เพิ่มเติม" (เมนูยาวเกินเมื่อมีหลายช่องทางขาย) · มือถือแสดงครบใน Drawer
-type NavLink = { href: string; label: string; shop?: boolean; more?: boolean };
-const NAV: NavLink[] = [
-    { href: "/products", label: "สินค้าทั้งหมด", shop: true },
-    { href: "/categories", label: "หมวดหมู่", shop: true, more: true },
-    { href: "/promotions", label: "โปรโมชั่น" },
-    { href: "/membership", label: "สมาชิก VIP", more: true },
-    { href: "/rewards", label: "สะสมดาว", more: true },
-    { href: "/orders", label: "ตรวจสอบคำสั่งซื้อ", more: true },
-];
-
-/**
- * เมนูบนสุด = ช่องทางขายที่เปิด (เติมเงิน / เติมเกม / ฟอนต์ → lib/channels.ts) ตามด้วยเมนูทั่วไป
- * แอดมินเปิด/ปิดช่องทางที่ /admin/settings/channels
- */
-function navLinks(settings: Awaited<ReturnType<typeof getSettings>>): NavLink[] {
-    const shopOn = channelOn(settings, "shop");
-    const channels = openChannels(settings)
-        .filter((c) => c.key !== "shop") // ร้านค้าใช้ลิงก์ "สินค้าทั้งหมด" ใน NAV อยู่แล้ว
-        .map((c) => ({ href: c.href, label: c.label }));
-    const rest = NAV.filter((n) => (shopOn || !n.shop) && !routeOff(settings.features, n.href));
-    return [...rest.slice(0, shopOn ? 1 : 0), ...channels, ...rest.slice(shopOn ? 1 : 0)];
-}
+import { DesktopNav } from "./desktop-nav";
+import { StoreDrawerNav } from "./store-drawer-nav";
 
 /** bottomNav = เปิดเมนูล่างมือถืออยู่ (มีปุ่มตะกร้าแล้ว) → ซ่อนปุ่มตะกร้าบนหัวเว็บในจอเล็ก ไม่ให้มี 2 ปุ่ม ← app/(main)/layout.tsx */
 export async function SiteHeader({
@@ -52,13 +27,10 @@ export async function SiteHeader({
     account?: AccountMenuData | null;
 }) {
     const settings = await getSettings();
-    const links = navLinks(settings);
-    if ("discord_gift_available" in settings && settings.discord_gift_available) {
-        links.push({ href: "/discord-gifts", label: "ของตกแต่ง Discord", more: true });
-    }
+    // เมนูหน้าร้านชุดเดียว (lib/store-nav.ts): มือถือแสดงทุกหมวดใน Drawer · คอมแสดงหน้าสำคัญ + "เพิ่มเติม"
+    const sections = storeNav(settings, account);
+    const desktop = desktopNav(sections);
     const shortcuts = storeShortcuts(settings);
-    const primaryLinks = links.filter(link => link.href === "/promotions");
-    const extraLinks = links.filter(link => !primaryLinks.includes(link) && !shortcuts.services.some(s => s.href===link.href));
     const balance = account?.balance ?? null;
     const showWallet = account && !account.hidden.includes("wallet");
     const logo = publicImageUrl(settings.store.logo_path);
@@ -71,29 +43,23 @@ export async function SiteHeader({
             <div className="container-page flex h-16 min-w-0 items-center px-2 min-[360px]:gap-1 sm:gap-2 sm:px-6 lg:gap-3">
                 {/* เมนูมือถือ (Drawer) → mobile-nav.tsx · จอใหญ่ใช้ nav ด้านล่างแทน */}
                 <MobileNav title="เมนูหลัก" className="shrink-0 lg:hidden">
-                    <nav aria-label="เมนูหลัก (มือถือ)" className="flex flex-col gap-1 pb-4">
-                        {account?.showBackOffice && (
-                            <Link
-                                href="/admin"
-                                className="mb-2 flex items-center gap-2 rounded-xl border border-primary/30 bg-primary/10 px-3 py-3 font-semibold text-primary"
-                            >
-                                <LayoutDashboard className="size-5" aria-hidden="true" />
-                                จัดการหลังบ้าน
-                            </Link>
-                        )}
-                        {links.map((n) => (
-                            <Link key={n.href} href={n.href} className="rounded-lg px-3 py-3 text-base hover:bg-muted">
-                                {n.label}
-                            </Link>
-                        ))}
-                        <Link
-                            href={account ? "/account" : "/login?next=%2Faccount"}
-                            className="rounded-lg px-3 py-3 text-base hover:bg-muted"
-                        >
-                            {account ? "บัญชีของฉัน" : "เข้าสู่ระบบ"}
-                        </Link>
-                        {musicRestore && <MusicRestore variant="row" />}
-                    </nav>
+                    <StoreDrawerNav
+                        sections={sections}
+                        signedIn={Boolean(account)}
+                        backOffice={Boolean(account?.showBackOffice)}
+                        footer={
+                            (account || musicRestore) && (
+                            <>
+                                {account && (
+                                    <Link href="/account" className="flex min-h-12 items-center rounded-xl px-3 text-[15px] hover:bg-muted">
+                                        บัญชีของฉัน
+                                    </Link>
+                                )}
+                                {musicRestore && <MusicRestore variant="row" />}
+                            </>
+                            )
+                        }
+                    />
                 </MobileNav>
                 <Link
                     href="/"
@@ -120,45 +86,7 @@ export async function SiteHeader({
                     <span className="truncate">{settings.store.name}</span>
                 </Link>
 
-                <nav aria-label="เมนูหลัก" className="hidden flex-1 items-center gap-1 lg:flex">
-                    <ServiceMenu shortcuts={shortcuts} />
-                    {primaryLinks.map((n) => (
-                        <Link
-                            key={n.href}
-                            href={n.href}
-                            className="whitespace-nowrap rounded-full px-3.5 py-2 text-[15px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                        >
-                            {n.label}
-                        </Link>
-                    ))}
-                    {extraLinks.length > 0 && (
-                        // เมนูรอง → Popover ของชุด UI (components/ui/overlay/popover.tsx)
-                        <Popover
-                            label="เมนูเพิ่มเติม"
-                            align="start"
-                            className="w-56 p-2"
-                            trigger={
-                                <button
-                                    type="button"
-                                    className="flex items-center gap-1 whitespace-nowrap rounded-full px-3.5 py-2 text-[15px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                                >
-                                    เพิ่มเติม
-                                    <ChevronDown className="size-4" aria-hidden="true" />
-                                </button>
-                            }
-                        >
-                            <div className="flex flex-col">
-                                {extraLinks.map((n) => (
-                                    <PopoverClose asChild key={n.href}>
-                                        <Link href={n.href} className="rounded-lg px-3 py-2.5 text-sm hover:bg-muted">
-                                            {n.label}
-                                        </Link>
-                                    </PopoverClose>
-                                ))}
-                            </div>
-                        </Popover>
-                    )}
-                </nav>
+                <DesktopNav main={desktop.main} more={desktop.more} />
 
                 <div className="ms-auto flex shrink-0 items-center min-[360px]:gap-0.5 sm:gap-1">
                     {account?.showBackOffice && (
