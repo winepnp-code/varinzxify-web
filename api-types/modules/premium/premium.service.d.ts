@@ -11,6 +11,8 @@ type Variant = {
     duration_days: number | null;
     delivery_mode: string;
     sale_type: string;
+    lead_days_min: number | null;
+    lead_days_max: number | null;
     renewable: boolean;
     reseller_price_satang: number | null;
     reseller_quota: number | null;
@@ -206,7 +208,12 @@ export declare const premiumService: {
      */
     productInfo(productId: string): Promise<{
         variant_id: string;
+        product_id: string;
         available: number | null;
+        sale_type: 'instant' | 'preorder';
+        lead_days_min: number | null;
+        lead_days_max: number | null;
+        waiting: number;
         expiry_mode: "fixed" | "from_paid" | "none";
         duration_days: number | null;
         claim_days: number | null;
@@ -249,6 +256,7 @@ export declare const premiumService: {
         status: string;
         amount_satang: number;
         existing: boolean;
+        queue_position: number | null;
     }>;
     /**
      * POST /premium/buy-direct — จ่ายตรง QR พร้อมเพย์ / บัตร (Omise) ไม่ใช้ยอดเงิน
@@ -405,6 +413,7 @@ export declare const premiumService: {
         items: {
             order_item_id: string;
             waiting: "paid_no_stock" | "provider_pending" | "refunded" | null;
+            queue_position: number | null;
             renewal: {
                 slot: number | null;
                 until: string | null;
