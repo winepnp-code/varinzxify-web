@@ -8,6 +8,7 @@ import type { CSSProperties } from "react";
 import { DealTimer } from "@/components/features/products/deal-timer";
 import { ProductCard, soldOutLast } from "@/components/features/products/product-card";
 import { getAgentPrices } from "@/lib/agent-prices";
+import { HotBadge, isHot } from "@/components/ui/hot-badge";
 import { APP_LOGOS } from "@/components/ui/app-logos";
 import { CategoryIcon } from "@/components/ui/icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
@@ -238,6 +239,8 @@ function Tile({ product, deal, endsAt }: { product: ProductListItem; deal: boole
                 )}
             </span>
             {discount ? <span className={styles.discount}>-{discount}%</span> : null}
+            {/* ป้าย HOT ลูกไฟมุมซ้ายบน (ขายถึงเกณฑ์ + ยังไม่หมด) ← ui/hot-badge.tsx */}
+            {isHot(product) && <HotBadge className={styles.hot} />}
             <h3>{name}</h3>
             {short_description && <span className={styles.detail}>{short_description}</span>}
             <span className={styles.price}>

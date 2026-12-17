@@ -1,9 +1,9 @@
-import { BadgePlus, CalendarDays, Flame, Package, PackageCheck, ShoppingCart, Star } from "lucide-react";
+import { BadgePlus, CalendarDays, Package, PackageCheck, ShoppingCart, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
-import { HotBadge } from "@/components/ui/hot-badge";
+import { HotBadge, isHot } from "@/components/ui/hot-badge";
 import { Price } from "@/components/ui/price";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { DealTimer } from "@/components/features/products/deal-timer";
@@ -48,7 +48,7 @@ export function ProductCard({
         product.original_price_satang > product.from_price_satang
             ? Math.round((1 - product.from_price_satang / product.original_price_satang) * 100)
             : null;
-    const hot = product.sold_count >= 50;
+    const hot = isHot(product); // ขายถึงเกณฑ์ + ยังไม่หมด ← ui/hot-badge.tsx
     const isNew = Date.now() - new Date(product.created_at).getTime() < 14 * 86_400_000;
     const purchase = presentation === "purchase";
     const soldOut = product.status === "out_of_stock" || (purchase && product.stock_total === 0);
@@ -99,9 +99,7 @@ export function ProductCard({
                 )}
                 <span className={cn("absolute left-2 top-2 flex flex-col items-start gap-1", presentation === "compact" && "sr-only")}>
                     {discount && <Badge tone="peach">-{discount}%</Badge>}
-                    {hot && <Badge tone="pink">
-                            <Flame className="size-3" aria-hidden="true" /> ขายดี
-                        </Badge>}
+                    {hot && <HotBadge className="-ml-1 w-16" />}
                     {isNew && !hot && <Badge tone="mint">
                             <BadgePlus className="size-3" aria-hidden="true" /> ใหม่
                         </Badge>}

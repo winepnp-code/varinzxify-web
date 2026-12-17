@@ -37,3 +37,14 @@ export function HotBadge({ className }: { className?: string }) {
         </svg>
     );
 }
+
+/** ขายถึงกี่ชิ้นถึงขึ้นป้าย HOT */
+export const HOT_MIN_SOLD = 50;
+
+/**
+ * กติกาป้าย HOT ใช้ทุกที่ (การ์ดขาย/การ์ดแบบเดิม ← product-card.tsx · Tile หน้าแรก ← store-showcase.tsx · หน้าสินค้า products/[slug])
+ *   = ขายถึง HOT_MIN_SOLD และยังไม่หมด
+ */
+export function isHot(p: { sold_count: number; status: string; stock_total?: number | null }) {
+    return p.sold_count >= HOT_MIN_SOLD && p.status !== "out_of_stock" && p.stock_total !== 0;
+}

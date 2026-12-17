@@ -9,6 +9,7 @@ import PackagePicker from "@/components/features/products/package-picker";
 import { ProductFaq, ProductReviews } from "@/components/features/products/product-help";
 import { imageUrl, ProductGrid } from "@/components/features/products/product-card";
 import { Badge } from "@/components/ui/badge";
+import { HotBadge, isHot } from "@/components/ui/hot-badge";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { ApiError } from "@/lib/api/client";
 import { accountApi, premiumApi } from "@/lib/api/endpoints";
@@ -135,7 +136,11 @@ export default async function ProductPage({ params }: { params: Params }) {
             <div className="flex flex-col gap-5">
                 <div className="flex flex-col gap-2">
                     <p className="text-sm text-muted-foreground">{product.category?.name}</p>
-                    <h1 className="text-3xl sm:text-4xl">{product.name}</h1>
+                    <h1 className="flex flex-wrap items-center gap-x-2 text-3xl sm:text-4xl">
+                        {product.name}
+                        {/* ป้าย HOT ลูกไฟ (ขายถึงเกณฑ์ + ยังไม่หมด) ← ui/hot-badge.tsx */}
+                        {isHot(product) && <HotBadge className="w-20 sm:w-24" />}
+                    </h1>
                     <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
                         {product.rating_count > 0 && (
                             // กดแล้วเลื่อนลงไปส่วนรีวิวใต้ปุ่มซื้อ (product-help.tsx)

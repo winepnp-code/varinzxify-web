@@ -457,6 +457,14 @@
     color: white;
 }
 .cart svg { width: 1em; height: 1em; }
+/* ป้าย HOT ลูกไฟบน Tile (มุมซ้ายบน · ป้าย -% อยู่ขวาบน) ← store-showcase.tsx Tile */
+.hot {
+    position: absolute;
+    inset: 2% auto auto 3%;
+    width: 36cqw;
+    max-width: 5.5rem;
+    pointer-events: none;
+}
 .discount {
     position: absolute;
     inset: 4% 6% auto auto;
