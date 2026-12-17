@@ -3,6 +3,7 @@
 import { Badge, House, LayoutGrid, Package, Star, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { CSSProperties } from "react";
 
 import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
 import CartDrawer, { type CartDrawerData } from "@/components/features/cart/cart-drawer";
@@ -19,6 +20,7 @@ export default function MobileBottomNav({
     rewards,
     variant = "default",
     coupons = false,
+    pink,
 }: {
     cart: CartDrawerData;
     account: AccountMenuData | null;
@@ -28,6 +30,8 @@ export default function MobileBottomNav({
     variant?: "default" | "market";
     /** ร้านเปิดฟังก์ชันคูปองไหม → ปุ่ม "แจกโค้ด" */
     coupons?: boolean;
+    /** สีชมพูของป้ายแจกโค้ดและตัวเลขตะกร้า (สีรองของร้านแน่น) · ไม่ส่ง = สีแดงของธีม */
+    pink?: string;
 }) {
     const path = usePathname();
     const catalog = currentCatalog(path, shortcuts);
@@ -64,6 +68,7 @@ export default function MobileBottomNav({
         return (
             <nav
                 aria-label="เมนูมือถือ"
+                style={{ "--bar-pink": pink ?? "var(--destructive)" } as CSSProperties}
                 className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-primary/25 bg-linear-to-b from-primary/20 via-card to-card px-2 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-0.5 text-foreground shadow-[0_-4px_16px_color-mix(in_oklab,var(--primary)_12%,transparent)] lg:hidden"
             >
                 <ul className="grid auto-cols-fr grid-flow-col">
@@ -77,7 +82,7 @@ export default function MobileBottomNav({
                             label: "แจกโค้ด",
                             icon: Badge,
                             dark: true,
-                            iconClass: "text-destructive",
+                            iconClass: "text-(--bar-pink)",
                         })}
                     <li className="min-w-0">
                         <SiteUpdateBell isAuthenticated={Boolean(account)} bottom />

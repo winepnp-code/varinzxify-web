@@ -625,3 +625,47 @@
 @media (prefers-reduced-motion: reduce) {
     .chips a > span { transition: none; }
 }
+
+/* ===== ร้านแน่น: ปุ่มและแถบเป็นสีพาสเทล (ตัวหนังสือสีเข้มของโทนเดียวกันให้อ่านชัด) =====
+   ใช้ token pastel-* ของธีม + สีรอง (--deal) ของเทมเพลต · ไม่กระทบ showcase */
+.layout[data-variant="market"] {
+    --soft-pink: color-mix(in srgb, var(--deal) 16%, var(--card));
+    --soft-pink-line: color-mix(in srgb, var(--deal) 30%, var(--card));
+    --soft-lilac: color-mix(in srgb, var(--primary) 13%, var(--card));
+}
+/* ปุ่มหลัก (แบนเนอร์ สมัครเลย ดูโปร สมัครสมาชิก) */
+.layout[data-variant="market"] .action,
+.layout[data-variant="market"] .signup .action {
+    background: var(--soft-lilac);
+    color: var(--secondary-foreground);
+    border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--card));
+    box-shadow: none;
+}
+.layout[data-variant="market"] .signup:hover .action,
+.layout[data-variant="market"] .vip:hover .action,
+.layout[data-variant="market"] .promo:hover .action {
+    background: color-mix(in srgb, var(--primary) 22%, var(--card));
+}
+/* ปุ่มตะกร้าบนการ์ด ป้ายส่วนลด นาฬิกา แท็บที่เลือก */
+.layout[data-variant="market"] .cart,
+.layout[data-variant="market"] .discount,
+.layout[data-variant="market"] .clock b {
+    background: var(--soft-pink);
+    color: var(--hot);
+}
+.layout[data-variant="market"] .discount { border: 1px solid var(--soft-pink-line); }
+.layout[data-variant="market"] .tile:hover .cart { background: var(--soft-pink-line); }
+.layout[data-variant="market"] .filters button[data-state="active"] {
+    background: var(--soft-pink);
+    color: var(--hot);
+    border-color: var(--soft-pink-line);
+}
+/* แถบสมัครสมาชิก โปรโมชัน และแถบเมนูที่พับ */
+.layout[data-variant="market"] .signup {
+    background: linear-gradient(120deg, var(--pastel-pink), var(--card) 55%, var(--pastel-lavender));
+}
+.layout[data-variant="market"] .bar a[aria-current] {
+    background: var(--soft-lilac);
+    color: var(--secondary-foreground);
+}
+.layout[data-variant="market"] .heading h2 svg { fill: var(--soft-pink-line); }

@@ -32,6 +32,8 @@
     padding-block: clamp(0.75rem, 1.5vw, 1.25rem) 2rem;
     background-image: linear-gradient(115deg, var(--card), transparent 45%);
 }
+/* ร้านแน่น: พื้นเรียบสีเดียว (ขาวล้วนตามค่าเริ่มต้น) ไม่มีเงาไล่สี */
+.design[data-home-template="market"] { background-image: none; }
 
 .hero {
     display: grid;

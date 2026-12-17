@@ -19,7 +19,7 @@ export const HOME_PRESETS = {
         description: "แบนเนอร์เตี้ย ปุ่มหมวดแบบไอคอน ดีล 2 แถว และตารางสินค้าแต่ละหมวด เห็นสินค้ามากที่สุดในหน้าเดียว",
         primary: "#6838d3",
         accent: "#ff5178",
-        background: "#fcf9fd",
+        background: "#ffffff",
         card: "standard",
         blocks: ["categories", "apps", "games", "fonts", "quick_actions"],
     },

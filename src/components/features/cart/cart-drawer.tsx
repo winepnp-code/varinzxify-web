@@ -64,7 +64,7 @@ export default function CartDrawer({ cart, mobile = false, badge }: {
                             className={cn(
                                 "absolute top-0.5 min-w-5 rounded-full px-1 text-center text-[11px]",
                                 badge
-                                    ? "bg-destructive font-semibold leading-5 text-primary-foreground"
+                                    ? "bg-(--bar-pink,var(--destructive)) font-semibold leading-5 text-primary-foreground"
                                     : "bg-primary text-primary-foreground",
                                 mobile ? "right-[19%]" : "-right-1",
                             )}

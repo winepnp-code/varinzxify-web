@@ -59,6 +59,8 @@ export default async function DesignedHome({
                 data-home-template={design.template}
                 data-home-font={design.font}
             >
+                {/* ร้านแน่น: พื้นทั้งหน้าแรกใช้สีพื้นหลังของเทมเพลต (ค่าเริ่มต้นขาวล้วน ตั้งได้ที่หลังบ้าน) · ค่าเป็น hex ที่ผ่าน validator แล้ว */}
+                {design.template === "market" && <style>{`body{background-color:${design.background}}`}</style>}
                 <StoreShowcase {...{ settings, design, showHero, showPromo, tabs }} palette={palette as CSSProperties} />
             </div>
         );

@@ -23,7 +23,8 @@ import { homeChannel, storeShortcuts } from "@/lib/channels";
 import { channelHref, contactChannels } from "@/lib/contact";
 import { demoMode, getActivity, getContent, getSections, getSettings } from "@/lib/data";
 import { hiddenAccountSections, isOn } from "@/lib/features";
-import { parseHomeDesign } from "@/lib/home-design";
+import { parseHomeDesign, resolveHomeDesign } from "@/lib/home-design";
+import { normalizeTheme } from "@/lib/theme";
 import { avatarUrl } from "@/lib/storage-url";
 
 /** Header / Contact & Footer / Mobile Nav เปิด-ปิดได้จากหลังบ้าน (site_sections) */
@@ -79,6 +80,11 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
         : null;
     const shortcuts = storeShortcuts(settings);
     const bottomNav = on("mobile_nav");
+    // หน้าแรกแบบ market → แถบล่าง 4 ปุ่ม (mobile-bottom-nav.tsx) ใช้สีจากค่าเทมเพลต
+    const homeDesign = parseHomeDesign(settings.home_design);
+    const marketDesign = homeDesign.template === "market"
+        ? resolveHomeDesign(homeDesign, normalizeTheme(settings.theme))
+        : null;
 
     // กล่องเพลงประจำร้าน (ตั้งที่ /admin/settings/music) → components/music/music-dock.tsx (ปุ่มขึ้นหลังหน้าโหลดเสร็จ · แหล่ง file/melody = ปุ่มเครื่องดนตรี)
     const music = settings.music;
@@ -166,7 +172,9 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                     shortcuts={shortcuts}
                     rewards={isOn(settings.features, "rewards")}
                     // หน้าแรกแบบ market (ร้านแน่น) → แถบล่าง 4 ปุ่ม: เมนูผู้ใช้งาน/แจกโค้ด/แจ้งเตือน/ตะกร้า
-                    variant={parseHomeDesign(settings.home_design).template === "market" ? "market" : "default"}
+                    variant={marketDesign ? "market" : "default"}
+                    // ชมพูของแถบล่าง = สีรองของร้านแน่น (ค่าเริ่มต้น #ff5178 ตามรูปอ้างอิง ตั้งได้ที่หลังบ้าน)
+                    pink={marketDesign?.accent}
                     coupons={isOn(settings.features, "coupons")}
                 />
             )}
