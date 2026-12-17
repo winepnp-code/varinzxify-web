@@ -73,12 +73,15 @@ export default function HomeContent({
                     showHero={ordered.some(({ key }) => key === "hero")}
                 />
             </Suspense>
-            {ordered
-                .filter(({ key }) => {
-                    if (key === "promo_banner") return !showcase;
-                    return !intro.has(key) && !customBlocks.has(key) && !(showcase && key in tabShelves);
-                })
-                .map(render)}
+            {/* ร้านแน่น: ส่วนท้าย (สถิติ รีวิว FAQ ฯลฯ) ระยะชิดเท่าส่วนบน → [data-home-dense] ใน styles/globals.css */}
+            <div data-home-dense={design.template === "market" || undefined}>
+                {ordered
+                    .filter(({ key }) => {
+                        if (key === "promo_banner") return !showcase;
+                        return !intro.has(key) && !customBlocks.has(key) && !(showcase && key in tabShelves);
+                    })
+                    .map(render)}
+            </div>
         </>
     );
 }

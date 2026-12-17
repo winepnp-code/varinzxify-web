@@ -157,6 +157,13 @@
     .section-gap {
         @apply py-10 sm:py-14;
     }
+    /* หน้าแรกร้านแน่น (home-content.tsx): ส่วนท้ายชิดกันและกว้างเท่าบล็อกสินค้า */
+    [data-home-dense] .section-gap {
+        @apply py-3 sm:py-4;
+    }
+    [data-home-dense] .container-page {
+        @apply max-w-[89rem];
+    }
 }
 
 /* แถบวิ่งไทม์ไลน์ (หยุดเมื่อชี้/โฟกัส และเมื่อผู้ใช้ปิดการเคลื่อนไหว) */
