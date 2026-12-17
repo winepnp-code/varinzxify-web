@@ -86,6 +86,16 @@ test("search and mobile shortcuts follow the active sales channels", async ({ pa
     const allOff = { shop: false, topup: false, games: false, fonts: false, mobile: false, cards: false };
     const header = page.getByRole("banner");
     const bottom = page.getByRole("navigation", { name: mobileNav });
+    // หมวดหมู่อยู่ในแผง "บริการ" ของแถบล่าง (service-menu.tsx ← storeShortcuts ใน lib/channels.ts) ไม่ใช่ปุ่มบนแถบโดยตรง
+    const categoriesLinks = async () => {
+        await bottom.getByRole("button", { name: "บริการ" }).click();
+        const sheet = page.getByRole("dialog", { name: "เลือกบริการ" });
+        await expect(sheet).toBeVisible();
+        const count = await sheet.locator('a[href="/categories"]').count();
+        await page.keyboard.press("Escape");
+        await expect(sheet).toBeHidden();
+        return count;
+    };
 
     try {
         for (const [key, path] of [
@@ -97,7 +107,7 @@ test("search and mobile shortcuts follow the active sales channels", async ({ pa
         ]) {
             await api(request, token, "PUT", channelPath, { ...allOff, home: key, [key!]: true });
             await page.goto("/contact");
-            await expect(bottom.locator('a[href="/categories"]')).toHaveCount(key === "shop" ? 1 : 0);
+            expect(await categoriesLinks()).toBe(key === "shop" ? 1 : 0);
             const search = header.getByRole("link", { name: /^ค้นหา/ });
             await expect(search).toHaveAttribute("href", `${path}?focus=search`);
             await search.click();
@@ -108,7 +118,7 @@ test("search and mobile shortcuts follow the active sales channels", async ({ pa
         await api(request, token, "PUT", channelPath, { ...allOff, home: "topup", topup: true });
         await page.goto("/contact");
         await expect(header.getByRole("link", { name: "เติมเงิน" })).toHaveAttribute("href", "/topup");
-        await expect(bottom.locator('a[href="/categories"]')).toHaveCount(0);
+        expect(await categoriesLinks()).toBe(0);
     } finally {
         await api(request, token, "PUT", channelPath, channels);
         await restore();
