@@ -39,7 +39,7 @@ export function HotBadge({ className }: { className?: string }) {
 }
 
 /** ขายถึงกี่ชิ้นถึงขึ้นป้าย HOT */
-export const HOT_MIN_SOLD = 50;
+export const HOT_MIN_SOLD = 10;
 
 /**
  * กติกาป้าย HOT ใช้ทุกที่ (การ์ดขาย/การ์ดแบบเดิม ← product-card.tsx · Tile หน้าแรก ← store-showcase.tsx · หน้าสินค้า products/[slug])
