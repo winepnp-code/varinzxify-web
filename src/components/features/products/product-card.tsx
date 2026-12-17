@@ -92,12 +92,13 @@ export function ProductCard({
                     </span>
                 )}
                 <span className={cn("absolute left-2 top-2 flex flex-col items-start gap-1", presentation === "compact" && "sr-only",
-                    purchase && "left-1.5 top-1.5")}>
+                    purchase && "right-1.5 left-1.5 top-1.5 [&>*]:max-w-full [&>*]:truncate")}>
                     {discount && <Badge tone="peach" className={purchase ? "bg-accent px-2 py-0.5 text-[11px] text-accent-foreground" : undefined}>-{discount}%</Badge>}
                     {hot && !purchase && <Badge tone="pink">
                             <Flame className="size-3" aria-hidden="true" /> ขายดี
                         </Badge>}
-                    {isNew && !hot && <Badge tone="mint">
+                    {/* การ์ดขายรูปเล็ก: ป้ายสถานะแค่ 1 อัน (ค้างสต๊อกมาก่อน "ใหม่") ไม่ให้บังรูป */}
+                    {isNew && !hot && !(purchase && product.clearance_badge) && <Badge tone="mint">
                             <BadgePlus className="size-3" aria-hidden="true" /> ใหม่
                         </Badge>}
                     {product.sale_badge === "preorder" && <Badge tone="lavender">พรีออเดอร์</Badge>}
