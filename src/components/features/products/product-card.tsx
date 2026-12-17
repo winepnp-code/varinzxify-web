@@ -1,9 +1,8 @@
-import { BadgePlus, CalendarDays, Flame, Package, PackageCheck, Star } from "lucide-react";
+import { BadgePlus, CalendarDays, Crown, Eye, Flame, PackageCheck, PackageX, ShoppingBag, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
-import { APP_LOGOS } from "@/components/ui/app-logos";
 import { Price } from "@/components/ui/price";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { DealTimer } from "@/components/features/products/deal-timer";
@@ -52,11 +51,15 @@ export function ProductCard({
     const isNew = Date.now() - new Date(product.created_at).getTime() < 14 * 86_400_000;
     const purchase = presentation === "purchase";
     const soldOut = product.status === "out_of_stock" || (purchase && product.stock_total === 0);
-    const autoIcon = purchase && Object.hasOwn(APP_LOGOS, product.slug) ? `brand:${product.slug}` : null;
-    // การ์ดขาย: ไม่มีรูปอัปโหลด → ไฟล์ไอคอนแอป 1:1 เต็มกรอบ / โลโก้ใหญ่บนพื้นสีแบรนด์ ← lib/app-icons.ts
-    const brand = purchase ? brandOf(product) : null;
-    const iconFile = purchase && !product.image ? appIconUrl(product) : null;
     const imgSizes = presentation === "compact" ? "96px" : `(min-width: 1024px) ${actionLabel ? 370 : 270}px, (min-width: 640px) 33vw, 50vw`;
+
+    // การ์ดขาย → PurchaseCard (ด้านล่าง) · แบบอื่นใช้โค้ดเดิม
+    if (purchase) {
+        return (
+            <PurchaseCard product={product} priority={priority} soldOut={soldOut} hot={hot} discount={discount}
+                showStock={showStock} agentPrice={agentPrice} dealEndsAt={dealEndsAt} sizes={imgSizes} />
+        );
+    }
 
     return (
         <Link
@@ -67,17 +70,13 @@ export function ProductCard({
                 actionLabel && "h-full",
                 presentation === "compact" && "flex-row items-start gap-2",
                 presentation === "cover" && "gap-2 overflow-hidden p-0 pb-2",
-                purchase && "h-full gap-2 rounded-2xl border-border/60 p-2 shadow-[0_5px_18px_color-mix(in_srgb,var(--primary)_9%,transparent)] sm:p-3",
             )}
         >
             <div className={cn(
                 "relative aspect-[4/3] overflow-hidden rounded-lg", tint,
                 presentation === "compact" && "aspect-square w-[30%] max-w-24 shrink-0",
                 presentation === "cover" && "aspect-video rounded-none",
-                purchase && "aspect-square rounded-xl",
-                purchase && !product.image && !brandTile(brand) && "bg-linear-to-br from-transparent to-card/70",
-                purchase && soldOut && "[&_img]:grayscale [&>:not(.sold-tag)]:opacity-60",
-            )} style={purchase && !product.image && !iconFile && brandTile(brand) ? { background: brandTile(brand) } : undefined}>
+            )}>
                 {product.image ? (
                     <Image
                         src={imageUrl(product.image.storage_path)}
@@ -87,28 +86,22 @@ export function ProductCard({
                         className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         priority={priority}
                     />
-                ) : iconFile ? (
-                    <Image src={iconFile} alt={product.name} fill sizes={imgSizes} priority={priority}
-                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
                 ) : (
                     // ไม่มีรูป → โลโก้แอป/ไอคอนหมวด (ui/product-logo.tsx)
                     <span className="absolute inset-0 grid place-items-center">
                         <ProductLogo
-                            icon={product.icon || autoIcon}
+                            icon={product.icon}
                             categoryIcon={product.category?.icon}
-                            className={cn("size-14 transition-transform duration-500 group-hover:scale-105", presentation === "compact" && "size-1/2",
-                                purchase && (brand ? "size-[62%]" : "size-[42%]"))}
+                            className={cn("size-14 transition-transform duration-500 group-hover:scale-105", presentation === "compact" && "size-1/2")}
                         />
                     </span>
                 )}
-                <span className={cn("absolute left-2 top-2 flex flex-col items-start gap-1", presentation === "compact" && "sr-only",
-                    purchase && "right-1.5 left-1.5 top-1.5 [&>*]:max-w-full [&>*]:truncate")}>
-                    {discount && <Badge tone="peach" className={purchase ? "bg-accent px-2 py-0.5 text-[11px] text-accent-foreground" : undefined}>-{discount}%</Badge>}
-                    {hot && !purchase && <Badge tone="pink">
+                <span className={cn("absolute left-2 top-2 flex flex-col items-start gap-1", presentation === "compact" && "sr-only")}>
+                    {discount && <Badge tone="peach">-{discount}%</Badge>}
+                    {hot && <Badge tone="pink">
                             <Flame className="size-3" aria-hidden="true" /> ขายดี
                         </Badge>}
-                    {/* การ์ดขายรูปเล็ก: ป้ายสถานะแค่ 1 อัน (ค้างสต๊อกมาก่อน "ใหม่") ไม่ให้บังรูป */}
-                    {isNew && !hot && !(purchase && product.clearance_badge) && <Badge tone="mint">
+                    {isNew && !hot && <Badge tone="mint">
                             <BadgePlus className="size-3" aria-hidden="true" /> ใหม่
                         </Badge>}
                     {product.sale_badge === "preorder" && <Badge tone="lavender">พรีออเดอร์</Badge>}
@@ -120,21 +113,12 @@ export function ProductCard({
                         </Badge>
                     )}
                 </span>
-                {/* การ์ดขายสินค้าหมด: ป้ายกลางรูป (รูปเทาจาก class ของกรอบ) */}
-                {soldOut && purchase && (
-                    <span className="sold-tag absolute inset-0 grid place-items-center">
-                        <span className="rounded-lg bg-black/70 px-3 py-1.5 text-sm font-semibold text-white">สินค้าหมด</span>
-                    </span>
-                )}
-                {soldOut && !purchase && presentation !== "compact" && (
+                {soldOut && presentation !== "compact" && (
                     <Badge tone="neutral" className="absolute right-2 top-2">
                         สินค้าหมด
                     </Badge>
                 )}
             </div>
-            {purchase ? (
-                <PurchaseDetails product={product} soldOut={soldOut} showStock={showStock} agentPrice={agentPrice} dealEndsAt={dealEndsAt} />
-            ) : (
                 <div className={cn("flex min-w-0 flex-1 flex-col gap-1 px-1.5 pb-1.5", presentation === "cover" && "px-3")}>
                     <p className="text-xs text-muted-foreground">{product.category?.name}</p>
                     <h3 className="line-clamp-1 font-sans text-[15px] font-medium">{product.name}</h3>
@@ -161,54 +145,111 @@ export function ProductCard({
                         </span>
                     )}
                 </div>
-            )}
         </Link>
     );
 }
 
-// ลิงก์ทั้งใบไปหน้าเลือกแพ็กเกจเดิม ไม่เพิ่มสินค้าลงตะกร้าโดยไม่ได้เลือกรายการ
-// ราคา: ลูกค้าทั่วไปเห็นราคาปลีก · ตัวแทนเห็นราคาตัวแทนตัวใหญ่ + ราคาปลีกขีดฆ่า (ราคาจริงคิดใหม่ตอนซื้อเสมอ)
-function PurchaseDetails({ product, soldOut, showStock, agentPrice, dealEndsAt }: {
-    product: ProductListItem; soldOut: boolean; showStock: boolean; agentPrice: number | null; dealEndsAt: string | null;
+/**
+ * การ์ดขายสินค้า (แบบพาสเทล): รูป 1:1 + ป้ายส่วนลดซ้ายบน + ริบบิ้น HOT ขวาบน
+ *   ใต้รูป: ป้ายสถานะ (พร้อมส่ง/พรีออเดอร์/สั่งทำ/หมด) · ชื่อ · ราคาใหญ่ + ราคาเดิมขีดฆ่า · ปุ่มถุงช้อปปิ้งสี่เหลี่ยม
+ *   ราคา: ลูกค้าทั่วไปเห็นราคาปลีก · ตัวแทนเห็นราคาตัวแทน (ราคาจริงคิดใหม่ตอนซื้อเสมอ)
+ *   ทั้งใบเป็นลิงก์ไปหน้าเลือกแพ็กเกจ ไม่หยิบลงตะกร้าเองโดยไม่ได้เลือกรายการ
+ * รูป: อัปโหลด → ไฟล์ไอคอนแอป (lib/app-icons.ts) → โลโก้ในกรอบสีแบรนด์บนพื้นพาสเทล
+ */
+function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, agentPrice, dealEndsAt, sizes }: {
+    product: ProductListItem; priority: boolean; soldOut: boolean; hot: boolean; discount: number | null;
+    showStock: boolean; agentPrice: number | null; dealEndsAt: string | null; sizes: string;
 }) {
     const { from_price_satang: low, to_price_satang: high, stock_total: stock } = product;
+    const tint = TINTS[product.name.length % TINTS.length];
+    const brand = brandOf(product);
+    const src = product.image ? imageUrl(product.image.storage_path) : appIconUrl(product);
     const preorder = product.sale_badge === "preorder" || product.sale_badge === "made_to_order";
     const agent = agentPrice != null && low != null && agentPrice < low ? agentPrice : null;
-    const retail = low === null ? "ดูราคา" : high != null && high > low ? `${formatTHB(low)} – ${formatTHB(high)}` : `${high == null ? "เริ่ม " : ""}${formatTHB(low)}`;
-    const full = product.original_price_satang != null && low != null && product.original_price_satang > low ? product.original_price_satang : null;
+    const price = agent ?? low;
+    // ช่วงราคา: มือถือแสดงแค่ราคาเริ่ม (ที่แคบ มีปุ่มถุงข้างขวา) · จอใหญ่แสดงถึงราคาสูงสุด
+    const top = price !== null && agent == null && high != null && high > price ? high : null;
+    const range = price === null ? "ดูราคา" : formatTHB(price);
+    const struck = agent != null ? low : product.original_price_satang != null && low != null && product.original_price_satang > low ? product.original_price_satang : null;
+    const count = (n: number) => n.toLocaleString("th-TH");
+
+    // ป้ายสถานะใต้รูป
+    const status = soldOut
+        ? { tone: "bg-muted text-muted-foreground", icon: PackageX, text: "สินค้าหมด", extra: "" }
+        : preorder
+          ? { tone: "bg-pastel-lavender text-primary", icon: CalendarDays,
+              text: product.sale_badge === "preorder" ? "พรีออเดอร์" : "สั่งทำ", extra: product.sold_count > 0 ? ` · ขายแล้ว ${count(product.sold_count)}` : "" }
+          : { tone: "bg-success/12 text-success", icon: PackageCheck,
+              text: product.clearance_badge || "พร้อมส่งทันที", extra: showStock && stock != null ? ` · เหลือ ${count(stock)}` : "" };
+
     return (
-        <div className="flex flex-1 flex-col gap-1 px-0.5 pb-1">
-            <h3 className="truncate text-sm font-semibold sm:text-base">{product.name}</h3>
-            <div className="mb-auto min-w-0">
-                {agent != null ? (
-                    <>
-                        <span className="mb-0.5 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">ราคาตัวแทน</span>
-                        <p className="text-lg font-bold leading-tight text-primary sm:text-xl">เริ่ม {formatTHB(agent)}</p>
-                        <p className="text-xs text-muted-foreground">ปลีก <del>{retail}</del></p>
-                    </>
+        <Link
+            href={`/products/${product.slug}`}
+            prefetch={false}
+            className="group flex h-full flex-col gap-2.5 rounded-3xl border border-primary/10 bg-card p-2 shadow-[0_8px_24px_color-mix(in_srgb,var(--primary)_10%,transparent)] transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-primary/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-2.5"
+        >
+            <div className={cn("relative aspect-square overflow-hidden rounded-2xl", !src && tint, soldOut && "[&>:not(.sold-tag)]:opacity-55 [&_img]:grayscale")}>
+                {src ? (
+                    <Image src={src} alt={product.image?.alt ?? product.name} fill sizes={sizes} priority={priority}
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
                 ) : (
-                    <>
-                        <p className="truncate text-lg font-bold leading-tight text-primary sm:text-xl">{retail}</p>
-                        {full != null && <del className="text-xs text-muted-foreground">{formatTHB(full)}</del>}
-                    </>
+                    // ไม่มีรูป: โลโก้ในกรอบมนสีแบรนด์ กลางพื้นพาสเทล
+                    <span className="absolute inset-0 grid place-items-center">
+                        <span
+                            className={cn("grid size-[56%] place-items-center rounded-[24%] shadow-[0_10px_24px_color-mix(in_srgb,var(--primary)_22%,transparent)] transition-transform duration-500 group-hover:scale-105",
+                                !brandTile(brand) && "bg-card/80")}
+                            style={brandTile(brand) ? { background: brandTile(brand) } : undefined}
+                        >
+                            <ProductLogo icon={product.icon || (brand ? `brand:${brand}` : null)} categoryIcon={product.category?.icon} className="size-[64%]" />
+                        </span>
+                    </span>
                 )}
-                {dealEndsAt && !soldOut && <DealTimer endsAt={dealEndsAt} />}
+                {discount != null && !soldOut && (
+                    <span className="absolute left-2 top-2 rounded-full bg-pastel-pink px-2.5 py-0.5 text-sm font-bold text-primary shadow-sm">-{discount}%</span>
+                )}
+                {hot && !soldOut && (
+                    <span className="absolute right-0 top-2 flex items-center gap-0.5 rounded-l-lg bg-linear-to-r from-orange-400 to-orange-600 py-0.5 pl-1.5 pr-2 text-xs font-extrabold italic text-white shadow-md">
+                        <Flame className="size-3.5 fill-yellow-300 text-yellow-300" aria-hidden="true" />HOT
+                    </span>
+                )}
+                {soldOut && (
+                    <span className="sold-tag absolute inset-0 grid place-items-center">
+                        <span className="rounded-lg bg-black/70 px-3 py-1.5 text-sm font-semibold text-white">สินค้าหมด</span>
+                    </span>
+                )}
             </div>
-            {/* ปุ่มตามสถานะ: หมด = ปุ่มเทา · พรีออเดอร์/สั่งทำ = ดูสินค้า · พร้อมส่ง = ซื้อ (ทั้งใบยังเป็นลิงก์ไปหน้าสินค้า) */}
-            <span className={cn("mt-1.5 flex min-h-11 items-center justify-center rounded-xl px-1 text-[15px] font-semibold transition-colors",
-                soldOut ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground group-hover:bg-primary/90")}>
-                {soldOut ? "สินค้าหมด" : preorder || low === null ? "ดูสินค้า" : "ซื้อสินค้านี้"}
-            </span>
-            <span className="mt-1 flex min-h-4 items-center justify-center gap-1 text-center text-xs text-muted-foreground">
-                {soldOut ? (
-                    <><Package className="size-3.5 shrink-0" aria-hidden="true" /><span>เหลือ<span className="hidden sm:inline">ทั้งหมด</span> 0 ชิ้น</span></>
-                ) : !preorder && showStock && stock != null ? (
-                    <><Package className="size-3.5 shrink-0" aria-hidden="true" /><span>เหลือ<span className="hidden sm:inline">ทั้งหมด</span> {stock.toLocaleString("th-TH")} ชิ้น</span></>
-                ) : product.sold_count > 0 ? (
-                    <><CalendarDays className="size-3.5 shrink-0" aria-hidden="true" /><span>ขายไปแล้ว {product.sold_count.toLocaleString("th-TH")} ชิ้น</span></>
-                ) : product.category?.name}
-            </span>
-        </div>
+            <div className="flex flex-1 flex-col gap-1.5 px-1 pb-1">
+                <span className={cn("flex w-fit max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:text-xs", status.tone)}>
+                    <status.icon className="size-3.5 shrink-0" aria-hidden="true" />
+                    {/* จำนวนเหลือ/ขายแล้ว แสดงเฉพาะจอกว้าง (มือถือการ์ดแคบ) */}
+                    <span className="truncate">{status.text}<span className="hidden sm:inline">{status.extra}</span></span>
+                </span>
+                <h3 className="flex min-w-0 items-center gap-1 text-sm font-bold sm:text-base">
+                    <span className="truncate">{product.name}</span>
+                    {product.is_featured && (
+                        <span className="grid size-5 shrink-0 place-items-center rounded-md bg-pastel-pink text-primary" title="สินค้าแนะนำ">
+                            <Crown className="size-3.5" aria-hidden="true" /><span className="sr-only">สินค้าแนะนำ</span>
+                        </span>
+                    )}
+                </h3>
+                <div className="mt-auto flex items-end justify-between gap-2">
+                    <div className="min-w-0">
+                        {agent != null && <span className="block text-[11px] font-medium text-primary">ราคาตัวแทน</span>}
+                        <p className={cn("truncate text-lg font-extrabold leading-tight sm:text-xl", soldOut ? "text-muted-foreground" : "text-primary")}>{range}{top != null && <span className="hidden text-base sm:inline"> – {formatTHB(top)}</span>}</p>
+                        {struck != null && <del className="text-xs text-muted-foreground sm:text-sm">{formatTHB(struck)}</del>}
+                        {dealEndsAt && !soldOut && <DealTimer endsAt={dealEndsAt} />}
+                    </div>
+                    {/* ปุ่มสี่เหลี่ยม: พร้อมส่ง = ถุงช้อปปิ้ง · พรีออเดอร์ = ดูสินค้า · หมด = เทา */}
+                    <span
+                        aria-hidden="true"
+                        className={cn("grid size-11 shrink-0 place-items-center rounded-2xl transition-transform group-hover:scale-105 sm:size-12",
+                            soldOut ? "bg-muted text-muted-foreground" : "bg-linear-to-br from-primary/75 to-primary text-primary-foreground shadow-[0_6px_14px_color-mix(in_srgb,var(--primary)_25%,transparent)]")}
+                    >
+                        {preorder && !soldOut ? <Eye className="size-5" /> : <ShoppingBag className="size-5" />}
+                    </span>
+                </div>
+            </div>
+        </Link>
     );
 }
 
