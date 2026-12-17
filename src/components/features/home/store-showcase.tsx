@@ -317,7 +317,6 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
     const perRow = market ? design.items : 6;
     const categories = design.blocks.includes("categories");
     const quick = design.blocks.includes("quick_actions");
-    const mascot = market ? signupImageUrl(design.signup_image_path) : DEFAULT_SIGNUP_IMAGE;
     const channels = openChannels(settings).flatMap(({ key, kind, title, label }) => {
         const type = key === "shop" ? "app" : kind;
         if (!type) return [];
@@ -364,7 +363,8 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
         .map(({ key, title, items }) => ({ key, title, content: row(items) }));
     return (
         <div className={styles.layout} data-variant={market ? "market" : "showcase"}>
-            {categories && <StoreMenu settings={settings} quick={quick} palette={palette} mascot={mascot} />}
+            {/* ร้านแน่นไม่มีเมนูข้าง: คอมใช้แถวเมนูหมวดในหัวเว็บ (layout/market-nav.tsx) · มือถือใช้ลิ้นชัก ☰ (layout/market-menu.tsx) */}
+            {categories && !market && <StoreMenu settings={settings} quick={quick} palette={palette} mascot={DEFAULT_SIGNUP_IMAGE} />}
             <div className={styles.main}>
                 {showHero && <StoreHero settings={settings} short={market} />}
                 {market && <CategoryChips settings={settings} />}
@@ -392,7 +392,7 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
                 )}
                 {/* ร้านแน่นย้ายแถบสมัครสมาชิกไปล่างสุดของหน้า → MarketSignup (เรียกจาก home-content.tsx) */}
                 {quick && !market && (
-                    <Signup settings={settings} image={mascot} title="สมัครสมาชิก" text="รับสิทธิพิเศษและโปรโมชันก่อนใคร" />
+                    <Signup settings={settings} image={DEFAULT_SIGNUP_IMAGE} title="สมัครสมาชิก" text="รับสิทธิพิเศษและโปรโมชันก่อนใคร" />
                 )}
                 {showPromo && <StorePromo settings={settings} />}
             </div>
