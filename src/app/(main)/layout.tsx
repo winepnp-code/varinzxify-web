@@ -23,6 +23,7 @@ import { homeChannel, storeShortcuts } from "@/lib/channels";
 import { channelHref, contactChannels } from "@/lib/contact";
 import { demoMode, getActivity, getContent, getSections, getSettings } from "@/lib/data";
 import { hiddenAccountSections, isOn } from "@/lib/features";
+import { parseHomeDesign } from "@/lib/home-design";
 import { avatarUrl } from "@/lib/storage-url";
 
 /** Header / Contact & Footer / Mobile Nav เปิด-ปิดได้จากหลังบ้าน (site_sections) */
@@ -164,6 +165,9 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                     account={account}
                     shortcuts={shortcuts}
                     rewards={isOn(settings.features, "rewards")}
+                    // หน้าแรกแบบ market (ร้านแน่น) → แถบล่าง 4 ปุ่ม: เมนูผู้ใช้งาน/แจกโค้ด/แจ้งเตือน/ตะกร้า
+                    variant={parseHomeDesign(settings.home_design).template === "market" ? "market" : "default"}
+                    coupons={isOn(settings.features, "coupons")}
                 />
             )}
             {/* ปุ่มลอยทั้งหมดอยู่ใน FloatingDock (components/layout/floating-dock.tsx): เรียงแนวตั้งไม่ทับกัน

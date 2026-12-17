@@ -78,9 +78,12 @@ export type AccountMenuData = {
 export function AccountMenu({
     account,
     variant = "icon",
+    label,
 }: {
     account: AccountMenuData | null;
     variant?: "icon" | "bottom" | "label";
+    /** ป้ายใต้ไอคอนในแถบล่าง (market ใช้ "เมนูผู้ใช้งาน") · ไม่ใส่ = ข้อความเดิม */
+    label?: string;
 }) {
     const path = usePathname();
     const desktop = useSyncExternalStore(subscribeToViewport, isDesktop, serverViewport);
@@ -90,6 +93,7 @@ export function AccountMenu({
             key={`${path}-${desktop}`}
             account={account}
             variant={variant}
+            label={label}
             path={path}
             desktop={desktop}
         />
@@ -99,11 +103,13 @@ export function AccountMenu({
 function AccountMenuTrigger({
     account,
     variant,
+    label,
     path,
     desktop,
 }: {
     account: AccountMenuData | null;
     variant: "icon" | "bottom" | "label";
+    label?: string;
     path: string;
     desktop: boolean;
 }) {
@@ -121,8 +127,8 @@ function AccountMenuTrigger({
     if (!account)
         return (
             <Link href="/login?next=%2Faccount" aria-label="เข้าสู่ระบบ" className={triggerClass}>
-                <LogIn className="size-5" aria-hidden="true" />
-                {variant !== "icon" && "เข้าสู่ระบบ"}
+                {label ? <UserRound className="size-5" aria-hidden="true" /> : <LogIn className="size-5" aria-hidden="true" />}
+                {variant !== "icon" && (label ?? "เข้าสู่ระบบ")}
             </Link>
         );
 
@@ -133,7 +139,7 @@ function AccountMenuTrigger({
                 name={account.name}
                 className={variant === "bottom" ? "size-5 text-[11px]" : "size-8 text-sm"}
             />
-            {variant === "bottom" ? "บัญชี" : variant === "label" ? "เมนูบัญชี" : null}
+            {variant === "bottom" ? (label ?? "บัญชี") : variant === "label" ? "เมนูบัญชี" : null}
         </button>
     );
     const close = () => setOpen(false);
