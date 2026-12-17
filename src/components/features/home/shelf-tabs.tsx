@@ -5,7 +5,6 @@ import { Tabs } from "radix-ui";
 import type { ReactNode } from "react";
 
 import { useCountdown } from "@/components/features/products/deal-timer";
-import { DealIcon } from "@/components/ui/deal-icon";
 
 import styles from "./store-showcase.module.css";
 
@@ -15,8 +14,6 @@ export function DealClock({ endsAt }: { endsAt: string }) {
     if (!(left > 0)) return null;
     return (
         <span className={styles.clock} role="timer">
-            {/* ไอคอนนาฬิกาจับเวลาชุดเดียวกับหัวข้อดีล/การ์ด ← ui/deal-icon.tsx */}
-            <DealIcon className={styles.clockIcon} />
             <span>สิ้นสุดใน</span><b>{hours}</b> : <b>{minutes}</b> : <b>{seconds}</b>
         </span>
     );

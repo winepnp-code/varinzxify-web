@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-import { DealIcon } from "@/components/ui/deal-icon";
-
 /**
  * นับถอยหลังถึงเวลาจบ Flash Sale (วินาทีที่เหลือ) · หมดเวลา = 0
  * ใช้ร่วมกัน: นาฬิกาหัวข้อดีล (home/shelf-tabs.tsx DealClock) และแถบบนการ์ด (DealTimer ด้านล่าง)
@@ -26,24 +24,22 @@ export function useCountdown(endsAt: string) {
 }
 
 /**
- * แถบดีลเล็กใต้ราคาบนการ์ดสินค้าแถว "ดีลพิเศษวันนี้" (product-card.tsx, home/store-showcase.tsx Tile)
- * มีเวลาจบจริง (จากโปรโมชันของสินค้านั้น / Flash Sale) → ไอคอนนาฬิกา + นับถอยหลัง
- * ไม่มีวันจบ หรือหมดเวลาแล้ว → ไอคอนนาฬิกา + คำว่า "ดีลพิเศษ" (ไม่แต่งเวลาปลอม)
+ * ตัวเลขนับถอยหลังใต้ราคาบนการ์ดแถว "ดีลพิเศษวันนี้" (product-card.tsx, home/store-showcase.tsx Tile)
+ * กล่องตัวเลข ชม. : นาที : วินาที แบบเดียวกับหัวข้อ (shelf-tabs.tsx DealClock)
+ * ไม่มีวันจบ หรือหมดเวลาแล้ว → ไม่แสดง (ไม่ทำเวลาปลอม)
  */
 export function DealTimer({ endsAt }: { endsAt: string | null }) {
     const { left, parts } = useCountdown(endsAt ?? "");
-    if (!(left > 0)) return (
-        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-0.5 pr-2 text-xs font-bold text-primary">
-            <DealIcon className="size-[1.35rem]" />
-            ดีลพิเศษ
-        </p>
-    );
+    if (!(left > 0)) return null;
     return (
-        <p role="timer" className="mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-0.5 pr-2 text-xs font-bold tabular-nums text-primary">
-            {/* ไอคอนนาฬิกาจับเวลา+สายฟ้า ชุดเดียวกับหัวข้อดีล (ui/deal-icon.tsx) */}
-            <DealIcon className="size-[1.35rem]" />
+        <p role="timer" className="mt-1 flex items-center gap-0.5 text-xs font-bold tabular-nums text-primary">
             <span className="sr-only">ดีลจบใน</span>
-            {parts.join(":")}
+            {parts.map((part, i) => (
+                <span key={i} className="contents">
+                    {i > 0 && <span aria-hidden="true">:</span>}
+                    <b className="min-w-[1.9em] rounded-md bg-linear-to-b from-primary/75 to-primary px-1 py-0.5 text-center text-primary-foreground shadow-sm">{part}</b>
+                </span>
+            ))}
         </p>
     );
 }
