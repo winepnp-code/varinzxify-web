@@ -147,6 +147,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                     // ร้านแน่น → หัวเว็บ 3 ชั้น + ลิ้นชักมือถือแบบมีการ์ดสมาชิก (site-header.tsx)
                     pastel={Boolean(marketDesign)}
                     mascot={marketDesign ? signupImageUrl(marketDesign.signup_image_path) : null}
+                    topbar={marketDesign?.topbar}
                 />
             ) : (
                 <div className="container-page flex items-center justify-end gap-1">

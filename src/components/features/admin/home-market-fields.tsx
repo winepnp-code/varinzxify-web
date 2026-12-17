@@ -1,14 +1,14 @@
 "use client";
 
-import { Ban } from "lucide-react";
+import { Ban, Plus, RotateCcw, Trash2 } from "lucide-react";
 
 import { assetUpload } from "@/app/actions/admin";
 import { ImageUploader } from "@/components/features/admin/image-uploader";
-import { type ResolvedHomeDesign, SIGNUP_MASCOTS } from "@/lib/home-design";
+import { MARKET_TOPBAR, type ResolvedHomeDesign, SIGNUP_MASCOTS } from "@/lib/home-design";
 import { IMAGE_PRESETS } from "@/lib/image-compress";
 import { cn } from "@/lib/utils";
 
-type Fields = Pick<ResolvedHomeDesign, "items" | "signup_image_path" | "signup_title" | "signup_text">;
+type Fields = Pick<ResolvedHomeDesign, "items" | "signup_image_path" | "signup_title" | "signup_text" | "topbar">;
 
 const inputClass = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm";
 
@@ -96,10 +96,74 @@ export function HomeMarketFields({ value, onChange }: { value: Fields; onChange:
                     />
                 </label>
             </div>
+            <TopbarFields value={value.topbar} onChange={(topbar) => onChange({ topbar })} />
             <p className="text-xs text-muted-foreground">
-                แถบล่างบนมือถือจะเปลี่ยนเป็น เมนูผู้ใช้งาน · แจกโค้ด · แจ้งเตือน · ตะกร้า เมื่อเผยแพร่เทมเพลตนี้
-                (ปุ่มแจกโค้ดพาไปหน้าคูปองของลูกค้า แสดงเมื่อเปิดฟังก์ชันคูปอง)
+                เมื่อเผยแพร่เทมเพลตนี้ แถบล่างบนมือถือจะเป็นแบบกระจก มีตะกร้าอยู่ตรงกลาง ส่วนจอคอมไม่มีแถบล่างและเมนูข้าง
+                (ใช้แถวเมนูหมวดใต้หัวเว็บแทน)
             </p>
         </div>
+    );
+}
+
+/**
+ * แถบบนสุดของหัวเว็บร้านแน่น (จอคอม) → home_design.topbar · แสดงที่ components/layout/site-header.tsx
+ * ลิงก์ต้องเป็นหน้าในเว็บ (ขึ้นต้นด้วย /) หรือเว้นว่าง = ข้อความเฉยๆ · ลบหมด = ซ่อนแถบ
+ */
+function TopbarFields({ value, onChange }: { value: Fields["topbar"]; onChange: (topbar: Fields["topbar"]) => void }) {
+    const edit = (index: number, change: Partial<Fields["topbar"][number]>) =>
+        onChange(value.map((item, i) => (i === index ? { ...item, ...change } : item)));
+    return (
+        <fieldset className="grid gap-2">
+            <legend className="mb-1 text-sm font-semibold">แถบบนสุด (จอคอม)</legend>
+            <p className="text-xs text-muted-foreground">
+                ข้อความสั้นๆ เหนือโลโก้ สูงสุด 6 ข้อ · ลิงก์ขึ้นต้นด้วย / เช่น /promotions หรือเว้นว่างถ้าไม่ต้องการลิงก์ ·
+                ลิงก์สมัครสมาชิกซ่อนเองเมื่อลูกค้าเข้าระบบแล้ว · ลบหมดเพื่อซ่อนแถบ
+            </p>
+            {value.map((item, index) => (
+                <div key={index} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
+                    <input
+                        className={inputClass}
+                        aria-label={`ข้อความที่ ${index + 1}`}
+                        placeholder="ข้อความ"
+                        maxLength={40}
+                        value={item.label}
+                        onChange={(event) => edit(index, { label: event.target.value })}
+                    />
+                    <input
+                        className={inputClass}
+                        aria-label={`ลิงก์ของข้อความที่ ${index + 1}`}
+                        placeholder="ลิงก์ (เว้นว่างได้) เช่น /promotions"
+                        maxLength={200}
+                        value={item.href}
+                        onChange={(event) => edit(index, { href: event.target.value.trim() })}
+                    />
+                    <button
+                        type="button"
+                        aria-label={`ลบข้อความที่ ${index + 1}`}
+                        onClick={() => onChange(value.filter((_, i) => i !== index))}
+                        className="grid size-10 place-items-center rounded-lg border border-border text-destructive hover:bg-destructive/10"
+                    >
+                        <Trash2 className="size-4" aria-hidden="true" />
+                    </button>
+                </div>
+            ))}
+            <div className="flex flex-wrap gap-2">
+                <button
+                    type="button"
+                    disabled={value.length >= 6}
+                    onClick={() => onChange([...value, { label: "", href: "" }])}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm hover:bg-muted disabled:opacity-50"
+                >
+                    <Plus className="size-4" aria-hidden="true" />เพิ่มข้อความ
+                </button>
+                <button
+                    type="button"
+                    onClick={() => onChange(MARKET_TOPBAR)}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-border px-3 text-sm hover:bg-muted"
+                >
+                    <RotateCcw className="size-4" aria-hidden="true" />คืนค่าเริ่มต้น
+                </button>
+            </div>
+        </fieldset>
     );
 }

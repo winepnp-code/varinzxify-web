@@ -32,6 +32,8 @@ test("ร้านแน่นเป็นหน้าแรกเริ่ม�
             template: "market", items: 12,
             signup_title: "รับโค้ดลดทันที", signup_text: "สมัครฟรี รับคูปองต้อนรับ",
             signup_image_path: "/secretary-avatars/03.webp",
+            // แถบบนสุดของหัวเว็บแก้จากหลังบ้านได้ (home_design.topbar)
+            topbar: [{ label: "ทดสอบแถบบนสุด", href: "" }, { label: "ไปหน้าสินค้า", href: "/products" }],
         });
 
         // ซ่อนป๊อปอัปประกาศ (เหมือน showcase.spec.ts) ให้ภาพหน้าจอเห็นหน้าร้านชัด
@@ -59,6 +61,10 @@ test("ร้านแน่นเป็นหน้าแรกเริ่ม�
         await expect(page.getByRole("navigation", { name: "เมนูมือถือ" })).toBeHidden();
         await expect(page.locator("[data-store-header]").getByRole("searchbox", { name: "ค้นหาสินค้า" })).toBeVisible();
         await expect(page.getByRole("navigation", { name: "เมนูหมวด" }).getByRole("link", { name: "หน้าหลัก" })).toBeVisible();
+        const header = page.locator("[data-store-header]");
+        await expect(header.getByText("ทดสอบแถบบนสุด")).toBeVisible();
+        await expect(header.getByRole("link", { name: "ไปหน้าสินค้า" })).toHaveAttribute("href", "/products");
+        await expect(header.getByText("สินค้าอัปเดตทุกวัน")).toHaveCount(0);
         // แถบสมัครสมาชิกอยู่ล่างสุดของหน้า (นอกบล็อกร้านแน่น) และใช้ค่าจากหลังบ้าน
         const signup = page.locator('a[href="/register"][data-image]');
         await expect(signup).toContainText("รับโค้ดลดทันที");

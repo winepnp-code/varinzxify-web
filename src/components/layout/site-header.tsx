@@ -51,6 +51,7 @@ export async function SiteHeader({
     preview = false,
     pastel = false,
     mascot = null,
+    topbar = [],
 }: {
     cart: CartDrawerData;
     bottomNav?: boolean;
@@ -60,6 +61,8 @@ export async function SiteHeader({
     pastel?: boolean;
     /** รูปการ์ดสมาชิกในลิ้นชักมือถือของร้านแน่น (market-menu.tsx) */
     mascot?: string | null;
+    /** ข้อความแถบบนสุดของร้านแน่น (home_design.topbar ตั้งที่หลังบ้าน · ว่าง = ไม่แสดงแถบ) */
+    topbar?: { label: string; href: string }[];
 }) {
     const settings = await getSettings();
     const links = navLinks(settings);
@@ -76,11 +79,15 @@ export async function SiteHeader({
         settings.music?.enabled && (settings.music.source === "file" || settings.music.source === "melody"),
     );
     const { features } = settings;
-    // ร้านแน่น: แถบบนสุดบอกจุดเด่นร้าน (จอคอม) ซ่อนลิงก์ของฟังก์ชันที่ปิดไว้ (lib/features.ts)
-    const perks: { href: string | null; label: string }[] = [];
-    if (!account && isOn(features, "membership")) perks.push({ href: "/register", label: "สมัครสมาชิกฟรี" });
-    if (isOn(features, "coupons")) perks.push({ href: "/account/coupons", label: "โค้ดส่วนลดพิเศษ" });
-    perks.push({ href: "/products?sort=newest", label: "สินค้าอัปเดตทุกวัน" }, { href: null, label: "ส่งอัตโนมัติ 24 ชม." });
+    // ร้านแน่น: แถบบนสุดบอกจุดเด่นร้าน (จอคอม) ข้อความจากหลังบ้าน · ซ่อนลิงก์ของฟังก์ชันที่ปิดไว้ (lib/features.ts)
+    //   /register ซ่อนเมื่อเข้าระบบแล้ว · /account/coupons ซ่อนเมื่อปิดคูปอง
+    const perks = topbar.filter(({ href }) => {
+        const route = href.split(/[?#]/)[0];
+        if (!href) return true;
+        if (route === "/register") return !account && isOn(features, "membership");
+        if (route === "/account/coupons" && !isOn(features, "coupons")) return false;
+        return !routeOff(features, href);
+    });
     return (
         <header
             data-store-header
@@ -90,7 +97,7 @@ export async function SiteHeader({
                     : "sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70"
             }
         >
-            {pastel && (
+            {pastel && perks.length > 0 && (
                 <div className="hidden bg-primary/10 text-[13px] text-foreground/80 lg:block">
                     <div className="container-page flex h-8 items-center gap-4">
                         <ul className="flex min-w-0 flex-1 items-center justify-center gap-5">

@@ -168,6 +168,10 @@ export declare const settingsService: {
         signup_image_path?: string | null | undefined;
         signup_title?: string | undefined;
         signup_text?: string | undefined;
+        topbar?: {
+            label: string;
+            href: string;
+        }[] | undefined;
         blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
     } | {
         enabled: boolean;

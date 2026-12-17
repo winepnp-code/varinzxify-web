@@ -121,8 +121,20 @@ export function resolveHomeDesign(design: CustomDesign, storeTheme: ThemeValue):
         signup_image_path: design.signup_image_path === undefined ? DEFAULT_SIGNUP_IMAGE : design.signup_image_path,
         signup_title: design.signup_title || "สมัครสมาชิก",
         signup_text: design.signup_text || "รับสิทธิพิเศษ โค้ดส่วนลด และโปรโมชันก่อนใคร",
+        topbar: design.topbar ?? MARKET_TOPBAR,
     };
 }
+
+/**
+ * ข้อความแถบบนสุดของหัวเว็บร้านแน่น (จอคอม) เมื่อแอดมินยังไม่ตั้ง
+ * แก้ได้ที่ /admin/settings/home_design (home-market-fields.tsx) → แสดงที่ components/layout/site-header.tsx
+ */
+export const MARKET_TOPBAR: ResolvedHomeDesign["topbar"] = [
+    { label: "สมัครสมาชิกฟรี", href: "/register" },
+    { label: "โค้ดส่วนลดพิเศษ", href: "/account/coupons" },
+    { label: "สินค้าอัปเดตทุกวัน", href: "/products?sort=newest" },
+    { label: "ส่งอัตโนมัติ 24 ชม.", href: "" },
+];
 
 /** มาสคอตเริ่มต้นของแถบสมัครสมาชิก (กระต่ายสตรอว์เบอร์รี) → public/secretary-avatars */
 export const DEFAULT_SIGNUP_IMAGE = "/secretary-avatars/01.webp";
