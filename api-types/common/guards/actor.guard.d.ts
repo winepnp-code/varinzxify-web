@@ -6,7 +6,7 @@ export interface Actor {
     email: string | null;
     roles: RoleCode[];
     permissions: ReadonlySet<Permission>;
-    /** พนักงานที่ยังไม่ยืนยัน 2FA ในเซสชันนี้: สิทธิ์หลังบ้านถูกระงับจนกว่าจะยืนยัน */
+    /** super admin ที่ยังไม่ยืนยัน 2FA ในเซสชันนี้: สิทธิ์หลังบ้านถูกระงับจนกว่าจะยืนยัน (บทบาทอื่นไม่ต้องใช้ 2FA) */
     mfaRequired: boolean;
     aal?: 'aal1' | 'aal2' | null;
     invited?: boolean;

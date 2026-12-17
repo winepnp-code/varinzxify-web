@@ -9,8 +9,17 @@ import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { getBrowserClient } from "@/lib/supabase/client";
 
-/** เปิด/ปิด Two-Factor Authentication (TOTP) ผ่าน Supabase Auth MFA */
-export default function MfaSettings({ ownerSetup = false }: { ownerSetup?: boolean }) {
+/**
+ * เปิด/ปิด Two-Factor Authentication (TOTP) ผ่าน Supabase Auth MFA
+ * allowEnroll=false (สมาชิกที่ไม่ใช่ super admin): ไม่แสดงอะไรเลย ยกเว้นเคยเปิดไว้แล้ว จะแสดงปุ่มปิด 2FA
+ */
+export default function MfaSettings({
+    ownerSetup = false,
+    allowEnroll = true,
+}: {
+    ownerSetup?: boolean;
+    allowEnroll?: boolean;
+}) {
     const [loading, setLoading] = useState(true);
     const [busy, setBusy] = useState(false);
     const [factorId, setFactorId] = useState<string | null>(null);
@@ -95,6 +104,9 @@ export default function MfaSettings({ ownerSetup = false }: { ownerSetup?: boole
         if (err) return setError("ต้องยืนยันตัวตน 2 ขั้นตอนก่อนปิด กรุณาเข้าสู่ระบบใหม่");
         setFactorId(null);
     }
+
+    // ไม่ใช่ super admin และยังไม่ได้เปิด 2FA → ไม่ต้องตั้งค่า ซ่อนทั้งกล่อง
+    if (!allowEnroll && !ownerSetup && !factorId && !enroll && (loading || !error)) return null;
 
     return (
         <section className="flex flex-col gap-4 rounded-xl border border-border bg-card p-5">

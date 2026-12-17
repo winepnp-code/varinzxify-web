@@ -11,7 +11,7 @@ export interface MeView {
     email: string | null;
     roles: RoleCode[];
     permissions: Permission[];
-    /** Staff who have not passed 2FA in this session: back-office permissions are withheld until they do */
+    /** Super admin who has not passed 2FA in this session: back-office permissions are withheld until they do (other roles never need 2FA) */
     mfaRequired: boolean;
 }
 /** Store setting keys editable in the back office */

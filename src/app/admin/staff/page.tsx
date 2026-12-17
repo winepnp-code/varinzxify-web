@@ -17,7 +17,7 @@ export default async function AdminStaff() {
     const rows = await adminApi.staff();
     return (
         <>
-            <AdminHeader title="ผู้ดูแลหลังบ้าน" subtitle="ให้หรือถอนสิทธิ์ Admin/เลขาแก่บัญชีสมาชิก ผู้ดูแลต้องยืนยัน 2FA เพื่อเข้าหลังบ้าน" />
+            <AdminHeader title="ผู้ดูแลหลังบ้าน" subtitle="ให้หรือถอนสิทธิ์ Admin/เลขาแก่บัญชีสมาชิก (2FA บังคับเฉพาะ super admin)" />
             <section className="mb-6 rounded-2xl border border-border bg-card shadow-sm p-5">
                 <ActionForm
                     action={grantRoleForm}
