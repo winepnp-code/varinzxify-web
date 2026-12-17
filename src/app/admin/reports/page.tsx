@@ -3,6 +3,7 @@ import { Banknote, Percent, ShoppingBag, Tag, TrendingUp, Wallet } from "lucide-
 import { DashCard, KpiCard } from "@/components/features/admin/dashboard/cards";
 import { changePct, money } from "@/components/features/admin/dashboard/chart-utils";
 import { PillTabs, TopProducts } from "@/components/features/admin/dashboard/charts";
+import SalesPeriods from "@/components/features/admin/dashboard/sales-periods";
 import TrendChart, { TrendLegend } from "@/components/features/admin/dashboard/trend-chart";
 import { DataTable, ExportButton, flat, type SP, thb } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
@@ -12,7 +13,7 @@ export const metadata = { title: "รายงานยอดขาย" };
 
 /**
  * รายงานยอดขาย (/admin/reports) — ระบบหน้าตาเดียวกับ Dashboard (components/features/admin/dashboard/)
- * บนลงล่าง: หัวหน้า + ปุ่มช่วงด่วน/เลือกวันเอง → การ์ดตัวเลข (เทียบช่วงก่อนหน้าความยาวเท่ากัน)
+ * บนลงล่าง: หัวหน้า → แถบสรุปยอดขาย วันนี้/สัปดาห์/เดือน/สะสม (sales-periods.tsx) → ปุ่มช่วงด่วน/เลือกวันเอง → การ์ดตัวเลข (เทียบช่วงก่อนหน้าความยาวเท่ากัน)
  *   → กราฟยอดขายรายวัน (เส้นประ = ช่วงก่อน) | สินค้าขายดี 5 อันดับ → ตารางรายวัน → ตารางตามสินค้า
  * ข้อมูล: API GET /admin/reports?from&to (opsService.salesReport) เรียก 2 ครั้ง = ช่วงนี้ + ช่วงก่อนหน้า
  * ต้นทุน/กำไรแสดงเฉพาะคนที่มีสิทธิ์ reports.financial (API ส่ง showCost มาให้)
@@ -75,9 +76,11 @@ export default async function AdminReports({ searchParams }: { searchParams: SP 
     const prevFrom = add(from, -n);
     const prevTo = add(from, -1);
 
-    const [r, before] = await Promise.all([
+    const [r, before, periods] = await Promise.all([
         adminApi.salesReport({ from, to }),
         adminApi.salesReport({ from: prevFrom, to: prevTo }).catch(() => null),
+        // แถบสรุป 4 ช่อง (ไม่สำคัญถึงขั้นทำให้ทั้งหน้าพัง ถ้าโหลดไม่ได้ก็ซ่อนแถบ)
+        adminApi.salesPeriods().catch(() => null),
     ]);
     const days = fillDays(r.daily as Day[], from, n);
     const prevDays = before ? fillDays(before.daily as Day[], prevFrom, n) : null;
@@ -122,6 +125,9 @@ export default async function AdminReports({ searchParams }: { searchParams: SP 
                     <ExportButton href={`/admin/export/orders?from=${from}&to=${to}`} />
                 )}
             </header>
+
+            {/* 1.5) สรุปยอดขาย วันนี้/สัปดาห์/เดือน/สะสม (คงที่ กดเพื่อเปลี่ยนช่วงด้านล่าง) */}
+            {periods && <SalesPeriods periods={periods} from={from} to={to} />}
 
             {/* 2) ช่วงด่วน + เลือกวันเอง (ฟอร์ม GET ไม่ต้องใช้ JS) */}
             <div className="flex flex-wrap items-center gap-2">

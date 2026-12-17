@@ -427,6 +427,8 @@ export const adminApi = {
     // สัดส่วนยอดขาย (กราฟวงกลม Dashboard) → API GET /admin/sales-mix
     salesMix: (days = 30) => api.get<R<typeof adminService.salesMix>>("/admin/sales-mix", { days }),
     salesReport: (query: Query) => api.get<R<typeof opsService.salesReport>>("/admin/reports", query),
+    // แถบสรุปยอดขาย 4 ช่องบนหน้ารายงาน → opsService.salesPeriods
+    salesPeriods: () => api.get<R<typeof opsService.salesPeriods>>("/admin/reports/periods"),
     auditLogs: (query: Query) => api.page<Item<typeof adminService.auditLogs>>("/admin/audit-logs", query),
     /** CSV download: returns the API's Response to stream through */
     exportCsv: (resource: string, query: Query) => apiFetch("GET", `/admin/export/${seg(resource)}`, { query }),
