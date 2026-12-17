@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import DesignedHome from "@/components/features/home/designed-home";
+import DesignedHome, { DesignedSignup } from "@/components/features/home/designed-home";
 import { HOME_REGISTRY, RenderSection, SectionFallback } from "@/components/features/home/registry";
 import { ShelfSection } from "@/components/features/home/sections";
 import type { getSections, getSettings } from "@/lib/data";
@@ -59,6 +59,7 @@ export default function HomeContent({
             else if (key in tabShelves) tabs.add(tabShelves[key as keyof typeof tabShelves]);
         }
     }
+    const resolved = resolveHomeDesign(design, normalizeTheme(settings.theme));
     return (
         <>
             {ordered
@@ -66,7 +67,7 @@ export default function HomeContent({
                 .map(render)}
             <Suspense fallback={null}>
                 <DesignedHome
-                    design={resolveHomeDesign(design, normalizeTheme(settings.theme))}
+                    design={resolved}
                     settings={settings}
                     tabs={[...tabs]}
                     showPromo={showcase && ordered.some(({ key }) => key === "promo_banner")}
@@ -82,6 +83,10 @@ export default function HomeContent({
                     })
                     .map(render)}
             </div>
+            {/* ร้านแน่น: แถบสมัครสมาชิกอยู่ล่างสุดของหน้า → DesignedSignup (designed-home.tsx) */}
+            <Suspense fallback={null}>
+                <DesignedSignup design={resolved} settings={settings} />
+            </Suspense>
         </>
     );
 }

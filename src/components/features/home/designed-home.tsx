@@ -13,7 +13,7 @@ import type { HomeDesignBlock } from "@/lib/validators/home-design";
 
 import styles from "./designed-home.module.css";
 import type { SHELVES as StoreShelves } from "./sections";
-import StoreShowcase from "./store-showcase";
+import StoreShowcase, { MarketSignup } from "./store-showcase";
 
 const SHELVES = {
     apps: { channel: "shop", kind: "app", href: "/products?kind=app", icon: Play, action: "เลือกแพ็กเกจ" },
@@ -24,6 +24,33 @@ const SHELVES = {
 type Shelf = keyof typeof SHELVES;
 const shelfKeys = Object.keys(SHELVES) as Shelf[];
 const isShelf = (block: HomeDesignBlock): block is Shelf => block in SHELVES;
+
+/** สีของเทมเพลตหน้าแรก (primary/accent/พื้นหลังจาก home_design) แปลงเป็นตัวแปร CSS ของธีม */
+function homePalette(design: ResolvedHomeDesign, settings: Awaited<ReturnType<typeof getSettings>>) {
+    const mode = contrast(design.background, "#1a1320") < 4.5 ? "dark" : "light";
+    const palette = themeVars({
+        ...settings.theme,
+        mode,
+        primary: design.primary,
+        accent: design.accent,
+        background: design.background,
+    });
+    if (contrast(design.background, palette["--foreground"]!) < 4.5) {
+        palette["--foreground"] = mode === "dark" ? "#ffffff" : "#000000";
+        palette["--card-foreground"] = palette["--foreground"];
+    }
+    return palette;
+}
+
+/** แถบสมัครสมาชิกร้านแน่นที่ล่างสุดของหน้า (เรียกจาก home-content.tsx) → MarketSignup ใน store-showcase.tsx */
+export function DesignedSignup({ design, settings }: {
+    design: ResolvedHomeDesign;
+    settings: Awaited<ReturnType<typeof getSettings>>;
+}) {
+    if (design.template !== "market") return null;
+    const palette = { ...homePalette(design, settings), "--deal": design.accent } as CSSProperties;
+    return <MarketSignup settings={settings} design={design} palette={palette} />;
+}
 
 export default async function DesignedHome({
     design,
@@ -38,18 +65,7 @@ export default async function DesignedHome({
     showPromo: boolean;
     tabs: (keyof typeof StoreShelves)[];
 }) {
-    const mode = contrast(design.background, "#1a1320") < 4.5 ? "dark" : "light";
-    const palette = themeVars({
-        ...settings.theme,
-        mode,
-        primary: design.primary,
-        accent: design.accent,
-        background: design.background,
-    });
-    if (contrast(design.background, palette["--foreground"]!) < 4.5) {
-        palette["--foreground"] = mode === "dark" ? "#ffffff" : "#000000";
-        palette["--card-foreground"] = palette["--foreground"];
-    }
+    const palette = homePalette(design, settings);
     // showcase และ market (ร้านแน่น) ใช้ตัวเรนเดอร์เดียวกัน → store-showcase.tsx
     if (design.template === "showcase" || design.template === "market") {
         return (

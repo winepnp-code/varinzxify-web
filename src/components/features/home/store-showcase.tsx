@@ -275,6 +275,31 @@ function CategoryChips({ settings }: { settings: Settings }) {
     );
 }
 
+/**
+ * แถบสมัครสมาชิกของร้านแน่น วางไว้ล่างสุดของหน้าแรก (ต่อจากสถิติ รีวิว FAQ)
+ * ห่อด้วย .layout[data-variant="market"] เพื่อใช้สไตล์พาสเทลชุดเดียวกับบล็อกร้านแน่น
+ * palette มาจาก homePalette() ใน designed-home.tsx · รูป/ข้อความตั้งที่ /admin/settings/home_design
+ */
+export function MarketSignup({ settings, design, palette }: {
+    settings: Settings;
+    design: ResolvedHomeDesign;
+    palette: CSSProperties;
+}) {
+    if (!design.blocks.includes("quick_actions")) return null;
+    return (
+        <div className={styles.layout} data-variant="market" style={palette}>
+            <div className={styles.main}>
+                <Signup
+                    settings={settings}
+                    image={signupImageUrl(design.signup_image_path)}
+                    title={design.signup_title}
+                    text={design.signup_text}
+                />
+            </div>
+        </div>
+    );
+}
+
 const blocks: Partial<Record<ProductListItem["kind"], ResolvedHomeDesign["blocks"][number]>> = {
     app: "apps", game: "games", font: "fonts",
 };
@@ -365,13 +390,9 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
                         {row(fresh)}
                     </section>
                 )}
-                {quick && (
-                    <Signup
-                        settings={settings}
-                        image={mascot}
-                        title={market ? design.signup_title : "สมัครสมาชิก"}
-                        text={market ? design.signup_text : "รับสิทธิพิเศษและโปรโมชันก่อนใคร"}
-                    />
+                {/* ร้านแน่นย้ายแถบสมัครสมาชิกไปล่างสุดของหน้า → MarketSignup (เรียกจาก home-content.tsx) */}
+                {quick && !market && (
+                    <Signup settings={settings} image={mascot} title="สมัครสมาชิก" text="รับสิทธิพิเศษและโปรโมชันก่อนใคร" />
                 )}
                 {showPromo && <StorePromo settings={settings} />}
             </div>
