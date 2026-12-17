@@ -346,11 +346,23 @@
     padding: 0.25rem 0.48rem 0.25rem 0.9rem;
 }
 .clock span { margin-right: 0.5em; }
+/* ตัวเลขนับถอยหลังดีล: กล่องไล่สีธีม + เงา (DealClock ← shelf-tabs.tsx) */
 .clock b {
-    background: var(--pink);
+    min-width: 1.9em;
+    text-align: center;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 72%, var(--card)), var(--primary));
     padding: 0.15rem 0.4rem;
-    border-radius: 0.35rem;
-    color: white;
+    border-radius: 0.45rem;
+    color: var(--primary-foreground);
+    font-weight: 700;
+    box-shadow: 0 3px 8px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+/* ไอคอนนาฬิกาจับเวลา+สายฟ้า (ui/deal-icon.tsx) ใช้สีของตัวเอง ไม่ใช้สี coral ของไอคอนหัวข้ออื่น */
+.layout .heading h2 svg.dealIcon {
+    width: 1.5em;
+    height: 1.5em;
+    fill: none;
+    filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--primary) 30%, transparent));
 }
 .filters {
     margin-left: auto;
@@ -656,10 +668,9 @@
 .layout[data-variant="market"] .promo:hover .action {
     background: color-mix(in srgb, var(--primary) 22%, var(--card));
 }
-/* ปุ่มตะกร้าบนการ์ด ป้ายส่วนลด นาฬิกา แท็บที่เลือก */
+/* ปุ่มตะกร้าบนการ์ด ป้ายส่วนลด แท็บที่เลือก (ตัวเลขนาฬิกาดีลใช้แบบไล่สีด้านบน ไม่ทับที่นี่) */
 .layout[data-variant="market"] .cart,
-.layout[data-variant="market"] .discount,
-.layout[data-variant="market"] .clock b {
+.layout[data-variant="market"] .discount {
     background: var(--soft-pink);
     color: var(--hot);
 }

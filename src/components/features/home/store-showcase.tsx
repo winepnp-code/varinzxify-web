@@ -1,6 +1,6 @@
 import {
     ArrowRight, BadgePercent, ChevronDown, CircleHelp, Crown, Flame, Gift,
-    House, LayoutGrid, PackagePlus, Receipt, ShoppingCart, TicketPercent, UserRoundPlus, AlarmClock,
+    House, LayoutGrid, PackagePlus, Receipt, ShoppingCart, TicketPercent, UserRoundPlus,
 } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -9,6 +9,7 @@ import { DealTimer } from "@/components/features/products/deal-timer";
 import { ProductCard, soldOutLast } from "@/components/features/products/product-card";
 import { getAgentPrices } from "@/lib/agent-prices";
 import { HotBadge, isHot } from "@/components/ui/hot-badge";
+import { DealIcon } from "@/components/ui/deal-icon";
 import { APP_LOGOS } from "@/components/ui/app-logos";
 import { CategoryIcon } from "@/components/ui/icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
@@ -381,7 +382,7 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
                 {!!deals.length && (
                     <section aria-labelledby="deals-heading">
                         <div className={styles.heading}>
-                            <h2 id="deals-heading"><AlarmClock aria-hidden="true" />ดีลพิเศษวันนี้</h2>
+                            <h2 id="deals-heading"><DealIcon className={styles.dealIcon} />ดีลพิเศษวันนี้</h2>
                             {endsAt && <DealClock endsAt={endsAt} />}
                             {isOn(settings.features, "promotions") && (
                                 <Link href="/promotions">ดูทั้งหมด <ArrowRight aria-hidden="true" /></Link>
