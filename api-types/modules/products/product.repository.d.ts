@@ -1,6 +1,12 @@
 import type { ProductListQuery, ProductUpsert } from './dtos/product.dto';
 import type { ProductDetail, ProductListItem } from './types/product.type';
 export declare const productRepository: {
+    /**
+     * เวลาจบดีลจริงของแต่ละสินค้า { product_id: ends_at } ← โปรโมชันที่เปิดอยู่ (ทุกชนิด) ที่ผูกแพ็กเกจของสินค้านั้น
+     *   (promotions → promotion_items → product_variants) · หลายโปรเลือกอันที่จบก่อน · ไม่มีวันจบ = ไม่อยู่ในผลลัพธ์
+     *   ใช้นับถอยหลังบนการ์ดดีลหน้าแรก (client store-showcase.tsx → products/deal-timer.tsx)
+     */
+    dealEndsByProduct(productIds: string[]): Promise<Record<string, string>>;
     /** นับถึงเวลาจบ Flash Sale ที่เปิดอยู่และสิ้นสุดก่อนสุด */
     flashSaleEndsAt(): Promise<string | null>;
     list(query: ProductListQuery): Promise<{

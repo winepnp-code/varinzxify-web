@@ -18,6 +18,7 @@ export declare const productService: {
         newArrivals: import(".").ProductListItem[];
         specialOffers: import(".").ProductListItem[];
         flashSaleEndsAt: string | null;
+        dealEndsAt: Record<string, string>;
         clearance: import(".").ProductListItem[];
     }>;
     upsert(actor: Actor | null, input: unknown, id?: string, syncPrices?: ReadonlyMap<string, number>): Promise<{
