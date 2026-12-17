@@ -140,7 +140,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                 ข้ามไปยังเนื้อหาหลัก
             </a>
             {on("header") ? (
-                <SiteHeader cart={cartDrawer} account={account} bottomNav={bottomNav} />
+                <SiteHeader cart={cartDrawer} account={account} bottomNav={bottomNav} pastel={Boolean(marketDesign)} />
             ) : (
                 <div className="container-page flex items-center justify-end gap-1">
                     <StoreSearch shortcuts={shortcuts} />
@@ -152,7 +152,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             {maintenance?.orders_paused && !maintenance.enabled && (
                 <OrdersPausedBar message={maintenance.orders_message} />
             )}
-            {on("live_ticker") && <LiveTicker initial={await getActivity(20)} />}
+            {on("live_ticker") && <LiveTicker initial={await getActivity(20)} pastel={Boolean(marketDesign)} />}
             <main
                 id="main"
                 className={

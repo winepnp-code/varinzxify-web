@@ -12,6 +12,7 @@ import { channelOn, openChannels, storeShortcuts } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
 import { publicImageUrl } from "@/lib/storage-url";
+import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
 // เมนูทั่วไป (ซ่อนตามระบบที่ปิดใน lib/features.ts)
@@ -46,11 +47,14 @@ export async function SiteHeader({
     bottomNav = false,
     account = null,
     preview = false,
+    pastel = false,
 }: {
     cart: CartDrawerData;
     bottomNav?: boolean;
     account?: AccountMenuData | null;
     preview?: boolean;
+    /** หน้าแรกแบบร้านแน่น (market) → หัวเว็บไล่สีพาสเทล ← app/(main)/layout.tsx */
+    pastel?: boolean;
 }) {
     const settings = await getSettings();
     const links = navLinks(settings);
@@ -67,7 +71,14 @@ export async function SiteHeader({
         settings.music?.enabled && (settings.music.source === "file" || settings.music.source === "melody"),
     );
     return (
-        <header data-store-header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+        <header
+            data-store-header
+            className={
+                pastel
+                    ? "sticky top-0 z-40 border-b border-primary/10 bg-linear-to-r from-pastel-lavender/80 via-card/90 to-pastel-pink/80 backdrop-blur-md"
+                    : "sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70"
+            }
+        >
             <div inert={preview} data-brand-row className="container-page flex h-16 min-w-0 items-center px-2 min-[360px]:gap-1 sm:gap-2 sm:px-6 lg:gap-3">
                 {/* เมนูมือถือ (Drawer) → mobile-nav.tsx · จอใหญ่ใช้ nav ด้านล่างแทน */}
                 <MobileNav title="เมนูหลัก" className="shrink-0 lg:hidden">
@@ -195,7 +206,12 @@ export async function SiteHeader({
                     {showWallet && (
                         <Link
                             href="/account/wallet"
-                            className="flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 px-3 text-sm font-medium text-primary transition hover:bg-primary/15 sm:w-auto sm:max-w-36"
+                            className={cn(
+                                "flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-medium transition sm:w-auto sm:max-w-36",
+                                pastel
+                                    ? "border-transparent bg-pastel-pink/70 text-foreground hover:bg-pastel-pink"
+                                    : "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15",
+                            )}
                             aria-label={balance === null ? "กระเป๋าเงิน" : `กระเป๋าเงิน ยอดคงเหลือ ${formatTHB(balance)}`}
                         >
                             <Wallet className="size-4 shrink-0" aria-hidden="true" />
