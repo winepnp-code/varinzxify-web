@@ -1,11 +1,13 @@
 import {
     ArrowRight, BadgePercent, ChevronDown, CircleHelp, Crown, Flame, Gift,
-    House, LayoutGrid, PackagePlus, Receipt, ShoppingCart, TicketPercent, UserRoundPlus, Zap,
+    House, LayoutGrid, PackagePlus, Receipt, ShoppingCart, TicketPercent, UserRoundPlus, AlarmClock,
 } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
+import { DealTimer } from "@/components/features/products/deal-timer";
 import { ProductCard } from "@/components/features/products/product-card";
+import { getAgentPrices } from "@/lib/agent-prices";
 import { APP_LOGOS } from "@/components/ui/app-logos";
 import { CategoryIcon } from "@/components/ui/icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
@@ -220,7 +222,7 @@ async function StorePromo({ settings }: { settings: Settings }) {
     );
 }
 
-function Tile({ product, deal }: { product: ProductListItem; deal: boolean }) {
+function Tile({ product, deal, endsAt }: { product: ProductListItem; deal: boolean; endsAt: string | null }) {
     const { slug, name, short_description, from_price_satang: price, original_price_satang: original } = product;
     const discount = deal && original && price !== null && price < original
         ? Math.round((1 - price / original) * 100) : null;
@@ -243,6 +245,8 @@ function Tile({ product, deal }: { product: ProductListItem; deal: boolean }) {
                 {!!discount && original && !soldOut && <del>{formatTHB(original)}</del>}
                 {!soldOut && <span className={styles.cart}><ShoppingCart aria-hidden="true" /></span>}
             </span>
+            {/* ดีล Flash Sale: นับถอยหลังใต้ราคา ← products/deal-timer.tsx */}
+            {deal && endsAt && !soldOut && <DealTimer endsAt={endsAt} />}
         </Link>
     );
 }
@@ -342,6 +346,8 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
     const items = [...picks.flat().filter(allowed), ...catalogs.flatMap(group => group.items)];
     const all = [...new Map(items.map(product => [product.id, product])).values()];
     const fresh = newest.filter(allowed);
+    // ราคาตัวแทนบนการ์ด (เฉพาะคนที่เป็นตัวแทน) ← lib/agent-prices.ts
+    const agent = design.card === "standard" ? {} : await getAgentPrices([...new Set([...deals, ...all, ...fresh].map(p => p.id))].slice(0, 60));
 
     function row(items: ProductListItem[], deal = false) {
         const limit = deal ? (market ? 10 : 5) : perRow;
@@ -349,8 +355,9 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
             <ul className={styles.row} data-deals={deal} data-card={design.card}>
                 {items.slice(0, limit).map(product => (
                     <li key={product.id}>
-                        {design.card === "standard" ? <Tile product={product} deal={deal} /> : (
+                        {design.card === "standard" ? <Tile product={product} deal={deal} endsAt={endsAt} /> : (
                             <ProductCard product={product} presentation={design.card}
+                                agentPrice={agent[product.id] ?? null} dealEndsAt={deal ? endsAt : null}
                                 showStock={settings.product_display?.show_stock} />
                         )}
                     </li>
@@ -371,7 +378,7 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
                 {!!deals.length && (
                     <section aria-labelledby="deals-heading">
                         <div className={styles.heading}>
-                            <h2 id="deals-heading"><Zap aria-hidden="true" />ดีลพิเศษวันนี้</h2>
+                            <h2 id="deals-heading"><AlarmClock aria-hidden="true" />ดีลพิเศษวันนี้</h2>
                             {endsAt && <DealClock endsAt={endsAt} />}
                             {isOn(settings.features, "promotions") && (
                                 <Link href="/promotions">ดูทั้งหมด <ArrowRight aria-hidden="true" /></Link>

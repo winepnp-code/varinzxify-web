@@ -1,4 +1,4 @@
-import { Flame, Package, Sparkles, Star, Zap } from "lucide-react";
+import { BadgePlus, Flame, Package, PackageCheck, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -6,6 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { APP_LOGOS } from "@/components/ui/app-logos";
 import { Price } from "@/components/ui/price";
 import { ProductLogo } from "@/components/ui/product-logo";
+import { DealTimer } from "@/components/features/products/deal-timer";
+import { getAgentPrices } from "@/lib/agent-prices";
 import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
@@ -24,12 +26,18 @@ export function ProductCard({
     presentation = "standard",
     actionLabel,
     showStock = false,
+    agentPrice = null,
+    dealEndsAt = null,
 }: {
     product: ProductListItem;
     priority?: boolean;
     presentation?: ResolvedHomeDesign["card"];
     actionLabel?: string;
     showStock?: boolean;
+    /** ราคาตัวแทนต่ำสุด (สตางค์) เฉพาะคนที่เป็นตัวแทน ← lib/agent-prices.ts · null = ราคาปลีก */
+    agentPrice?: number | null;
+    /** เวลาจบ Flash Sale → แถบนับถอยหลังใต้ราคา (ดีลพิเศษหน้าแรก store-showcase.tsx) */
+    dealEndsAt?: string | null;
 }) {
     const tint = TINTS[product.name.length % TINTS.length];
     const discount =
@@ -60,7 +68,7 @@ export function ProductCard({
                 "relative aspect-[4/3] overflow-hidden rounded-lg", tint,
                 presentation === "compact" && "aspect-square w-[30%] max-w-24 shrink-0",
                 presentation === "cover" && "aspect-video rounded-none",
-                purchase && "aspect-[3/2] rounded-xl",
+                purchase && "aspect-square rounded-xl",
                 purchase && !product.image && "bg-linear-to-br from-transparent to-card/70",
             )}>
                 {product.image ? (
@@ -84,20 +92,20 @@ export function ProductCard({
                     </span>
                 )}
                 <span className={cn("absolute left-2 top-2 flex flex-col items-start gap-1", presentation === "compact" && "sr-only",
-                    purchase && "inset-x-1 top-1 flex-row flex-wrap justify-end")}>
+                    purchase && "left-1.5 top-1.5")}>
                     {discount && <Badge tone="peach" className={purchase ? "bg-accent px-2 py-0.5 text-[11px] text-accent-foreground" : undefined}>-{discount}%</Badge>}
                     {hot && !purchase && <Badge tone="pink">
                             <Flame className="size-3" aria-hidden="true" /> ขายดี
                         </Badge>}
-                    {isNew && !hot && !purchase && <Badge tone="mint">
-                            <Sparkles className="size-3" aria-hidden="true" /> ใหม่
+                    {isNew && !hot && <Badge tone="mint">
+                            <BadgePlus className="size-3" aria-hidden="true" /> ใหม่
                         </Badge>}
                     {product.sale_badge === "preorder" && <Badge tone="lavender">พรีออเดอร์</Badge>}
                     {product.sale_badge === "made_to_order" && <Badge tone="lavender">สั่งทำ</Badge>}
                     {/* ของค้างสต๊อกที่ระบบดันขาย: ข้อความแอดมินตั้ง (api products/clearance.ts) */}
-                    {product.clearance_badge && !purchase && (
+                    {product.clearance_badge && (
                         <Badge className="bg-primary text-primary-foreground shadow-sm">
-                            <Zap className="size-3" aria-hidden="true" /> {product.clearance_badge}
+                            <PackageCheck className="size-3" aria-hidden="true" /> {product.clearance_badge}
                         </Badge>
                     )}
                 </span>
@@ -108,7 +116,7 @@ export function ProductCard({
                 )}
             </div>
             {purchase ? (
-                <PurchaseDetails product={product} soldOut={soldOut} showStock={showStock} />
+                <PurchaseDetails product={product} soldOut={soldOut} showStock={showStock} agentPrice={agentPrice} dealEndsAt={dealEndsAt} />
             ) : (
                 <div className={cn("flex min-w-0 flex-1 flex-col gap-1 px-1.5 pb-1.5", presentation === "cover" && "px-3")}>
                     <p className="text-xs text-muted-foreground">{product.category?.name}</p>
@@ -142,24 +150,33 @@ export function ProductCard({
 }
 
 // ลิงก์ทั้งใบไปหน้าเลือกแพ็กเกจเดิม ไม่เพิ่มสินค้าลงตะกร้าโดยไม่ได้เลือกรายการ
-function PurchaseDetails({ product, soldOut, showStock }: { product: ProductListItem; soldOut: boolean; showStock: boolean }) {
+// ราคา: ลูกค้าทั่วไปเห็นราคาปลีก · ตัวแทนเห็นราคาตัวแทนตัวใหญ่ + ราคาปลีกขีดฆ่า (ราคาจริงคิดใหม่ตอนซื้อเสมอ)
+function PurchaseDetails({ product, soldOut, showStock, agentPrice, dealEndsAt }: {
+    product: ProductListItem; soldOut: boolean; showStock: boolean; agentPrice: number | null; dealEndsAt: string | null;
+}) {
     const { from_price_satang: low, to_price_satang: high, stock_total: stock } = product;
+    const agent = agentPrice != null && low != null && agentPrice < low ? agentPrice : null;
+    const retail = low === null ? "ดูราคา" : high != null && high > low ? `${formatTHB(low)} – ${formatTHB(high)}` : `${high == null ? "เริ่ม " : ""}${formatTHB(low)}`;
+    const full = product.original_price_satang != null && low != null && product.original_price_satang > low ? product.original_price_satang : null;
     return (
         <div className="flex flex-1 flex-col gap-1 px-0.5 pb-1">
             <h3 className="truncate text-sm font-semibold sm:text-base">{product.name}</h3>
-            <div className="mb-auto flex flex-wrap items-center gap-x-1 text-sm font-semibold text-accent-foreground sm:text-base">
-                {low === null ? "ดูราคา" : high != null && high > low ? (
-                    <>{formatTHB(low)} – {formatTHB(high)}</>
+            <div className="mb-auto min-w-0">
+                {agent != null ? (
+                    <>
+                        <span className="mb-0.5 inline-block rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">ราคาตัวแทน</span>
+                        <p className="text-lg font-bold leading-tight text-primary sm:text-xl">เริ่ม {formatTHB(agent)}</p>
+                        <p className="text-xs text-muted-foreground">ปลีก <del>{retail}</del></p>
+                    </>
                 ) : (
                     <>
-                        {high == null && "เริ่ม "}{formatTHB(low)}
-                        {product.original_price_satang != null && product.original_price_satang > low && (
-                            <del className="text-xs font-normal text-muted-foreground">{formatTHB(product.original_price_satang)}</del>
-                        )}
+                        <p className="truncate text-lg font-bold leading-tight text-primary sm:text-xl">{retail}</p>
+                        {full != null && <del className="text-xs text-muted-foreground">{formatTHB(full)}</del>}
                     </>
                 )}
+                {dealEndsAt && !soldOut && <DealTimer endsAt={dealEndsAt} />}
             </div>
-            <span className="mt-1 flex min-h-10 items-center justify-center rounded-lg bg-primary px-1 text-sm font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90">
+            <span className="mt-1.5 flex min-h-11 items-center justify-center rounded-xl bg-primary px-1 text-[15px] font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90">
                 {soldOut || low === null ? "ดูรายละเอียด" : "ซื้อสินค้านี้"}
             </span>
             <span className="mt-1 flex min-h-4 items-center justify-center gap-1 text-center text-xs text-muted-foreground">
@@ -168,19 +185,24 @@ function PurchaseDetails({ product, soldOut, showStock }: { product: ProductList
                         <Package className="size-3.5 shrink-0" aria-hidden="true" />
                         <span>เหลือ<span className="hidden sm:inline">ทั้งหมด</span> {stock.toLocaleString("th-TH")} ชิ้น</span>
                     </>
-                ) : product.clearance_badge || product.category?.name}
+                ) : product.category?.name}
             </span>
         </div>
     );
 }
 
-export function ProductGrid({ products, priorityCount = 0, showCategory = false }: { products: ProductListItem[]; priorityCount?: number; showCategory?: boolean }) {
+/**
+ * ตารางการ์ดขายมาตรฐาน ใช้ทุกหน้าที่แสดงรายการสินค้า (สินค้าทั้งหมด โปรโมชั่น ช่องทาง สินค้าแนะนำ หน้าแรกแบบ sections)
+ * เป็น server component: ดึงราคาตัวแทนเฉพาะคนที่เป็นตัวแทน ← lib/agent-prices.ts
+ */
+export async function ProductGrid({ products, priorityCount = 0, showCategory = false }: { products: ProductListItem[]; priorityCount?: number; showCategory?: boolean }) {
+    const agent = await getAgentPrices(products.map((p) => p.id));
     return (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
             {products.map((p, i) => (
                 <li key={p.id}>
                     {showCategory && p.category?.name && <p className="mb-1 truncate px-1 text-xs font-medium text-muted-foreground">{p.category.name}</p>}
-                    <ProductCard product={p} priority={i < priorityCount} />
+                    <ProductCard product={p} priority={i < priorityCount} presentation="purchase" agentPrice={agent[p.id] ?? null} />
                 </li>
             ))}
         </ul>

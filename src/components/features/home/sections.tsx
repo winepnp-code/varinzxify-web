@@ -1,4 +1,4 @@
-import { Crown, Headset, PackageSearch, ShieldCheck, Sparkles, Star, Ticket, Zap } from "lucide-react";
+import { BadgePercent, Crown, Headset, PackageSearch, ShieldCheck, Star, Ticket } from "lucide-react";
 import Link from "next/link";
 
 import { ProductGrid } from "@/components/features/products/product-card";
@@ -159,7 +159,7 @@ export async function QuickActionsSection() {
     const { features } = await getSettings();
     const actions = [
         { href: "/orders", label: "ตรวจสอบคำสั่งซื้อ", icon: PackageSearch, tint: "bg-pastel-sky" },
-        { href: "/promotions", label: "โปรโมชั่น", icon: Zap, tint: "bg-pastel-peach" },
+        { href: "/promotions", label: "โปรโมชั่น", icon: BadgePercent, tint: "bg-pastel-peach" },
         { href: "/rewards", label: "สะสมดาว", icon: Star, tint: "bg-pastel-pink" },
         { href: "/membership", label: "สมาชิก VIP", icon: Crown, tint: "bg-pastel-lavender" },
         { href: "/support", label: "แจ้งเคลม", icon: ShieldCheck, tint: "bg-pastel-mint" },
@@ -315,7 +315,7 @@ export async function StarRewardsSection() {
             <Reveal className="grid items-center gap-8 lg:grid-cols-2">
                 <div className="flex flex-col gap-3">
                     <span className="flex w-fit items-center gap-1.5 rounded-full bg-pastel-pink px-3 py-1 text-xs text-secondary-foreground">
-                        <Sparkles className="size-3.5" aria-hidden="true" /> Star Rewards
+                        <Star className="size-3.5" aria-hidden="true" /> Star Rewards
                     </span>
                     <h2 className="text-3xl">ซื้อ รีวิว ชวนเพื่อน รับดาว</h2>
                     <p className="text-muted-foreground">
