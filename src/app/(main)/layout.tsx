@@ -23,7 +23,7 @@ import { homeChannel, storeShortcuts } from "@/lib/channels";
 import { channelHref, contactChannels } from "@/lib/contact";
 import { demoMode, getActivity, getContent, getSections, getSettings } from "@/lib/data";
 import { hiddenAccountSections, isOn } from "@/lib/features";
-import { parseHomeDesign, resolveHomeDesign } from "@/lib/home-design";
+import { parseHomeDesign, resolveHomeDesign, signupImageUrl } from "@/lib/home-design";
 import { normalizeTheme } from "@/lib/theme";
 import { avatarUrl } from "@/lib/storage-url";
 
@@ -140,7 +140,14 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                 ข้ามไปยังเนื้อหาหลัก
             </a>
             {on("header") ? (
-                <SiteHeader cart={cartDrawer} account={account} bottomNav={bottomNav} pastel={Boolean(marketDesign)} />
+                <SiteHeader
+                    cart={cartDrawer}
+                    account={account}
+                    bottomNav={bottomNav}
+                    // ร้านแน่น → หัวเว็บ 3 ชั้น + ลิ้นชักมือถือแบบมีการ์ดสมาชิก (site-header.tsx)
+                    pastel={Boolean(marketDesign)}
+                    mascot={marketDesign ? signupImageUrl(marketDesign.signup_image_path) : null}
+                />
             ) : (
                 <div className="container-page flex items-center justify-end gap-1">
                     <StoreSearch shortcuts={shortcuts} />

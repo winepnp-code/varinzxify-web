@@ -1,8 +1,10 @@
-import { ChevronDown, LayoutDashboard, Receipt, Search, Store, Wallet } from "lucide-react";
+import { ChevronDown, LayoutDashboard, Receipt, Search, Sparkles, Store, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
 import CartDrawer, { type CartDrawerData } from "@/components/features/cart/cart-drawer";
+import { MarketMenu } from "@/components/layout/market-menu";
+import { MarketNav } from "@/components/layout/market-nav";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import { SiteUpdateBell } from "@/components/layout/site-update-bell";
 import { StoreSearch } from "@/components/layout/store-search";
@@ -48,6 +50,7 @@ export async function SiteHeader({
     account = null,
     preview = false,
     pastel = false,
+    mascot = null,
 }: {
     cart: CartDrawerData;
     bottomNav?: boolean;
@@ -55,6 +58,8 @@ export async function SiteHeader({
     preview?: boolean;
     /** หน้าแรกแบบร้านแน่น (market) → หัวเว็บไล่สีพาสเทล ← app/(main)/layout.tsx */
     pastel?: boolean;
+    /** รูปการ์ดสมาชิกในลิ้นชักมือถือของร้านแน่น (market-menu.tsx) */
+    mascot?: string | null;
 }) {
     const settings = await getSettings();
     const links = navLinks(settings);
@@ -70,6 +75,12 @@ export async function SiteHeader({
     const musicRestore = Boolean(
         settings.music?.enabled && (settings.music.source === "file" || settings.music.source === "melody"),
     );
+    const { features } = settings;
+    // ร้านแน่น: แถบบนสุดบอกจุดเด่นร้าน (จอคอม) ซ่อนลิงก์ของฟังก์ชันที่ปิดไว้ (lib/features.ts)
+    const perks: { href: string | null; label: string }[] = [];
+    if (!account && isOn(features, "membership")) perks.push({ href: "/register", label: "สมัครสมาชิกฟรี" });
+    if (isOn(features, "coupons")) perks.push({ href: "/account/coupons", label: "โค้ดส่วนลดพิเศษ" });
+    perks.push({ href: "/products?sort=newest", label: "สินค้าอัปเดตทุกวัน" }, { href: null, label: "ส่งอัตโนมัติ 24 ชม." });
     return (
         <header
             data-store-header
@@ -79,9 +90,43 @@ export async function SiteHeader({
                     : "sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70"
             }
         >
+            {pastel && (
+                <div className="hidden bg-primary/10 text-[13px] text-foreground/80 lg:block">
+                    <div className="container-page flex h-8 items-center gap-4">
+                        <ul className="flex min-w-0 flex-1 items-center justify-center gap-5">
+                            {perks.map(({ href, label }, index) => (
+                                <li key={label} className="flex items-center gap-5 whitespace-nowrap">
+                                    {index === 0 && <Sparkles className="size-3.5 text-primary" aria-hidden="true" />}
+                                    {href ? <Link href={href} prefetch={false} className="hover:text-primary">{label}</Link> : label}
+                                    {index < perks.length - 1 && <span aria-hidden="true" className="h-3 w-px bg-foreground/20" />}
+                                </li>
+                            ))}
+                        </ul>
+                        <nav aria-label="ช่วยเหลือ" className="flex shrink-0 gap-4">
+                            {!routeOff(features, "/faq") && <Link href="/faq" className="hover:text-primary">ช่วยเหลือ</Link>}
+                            {!routeOff(features, "/contact") && <Link href="/contact" className="hover:text-primary">ติดต่อเรา</Link>}
+                        </nav>
+                    </div>
+                </div>
+            )}
             <div inert={preview} data-brand-row className="container-page flex h-16 min-w-0 items-center px-2 min-[360px]:gap-1 sm:gap-2 sm:px-6 lg:gap-3">
                 {/* เมนูมือถือ (Drawer) → mobile-nav.tsx · จอใหญ่ใช้ nav ด้านล่างแทน */}
                 <MobileNav title="เมนูหลัก" className="shrink-0 lg:hidden">
+                    {pastel ? (
+                        <MarketMenu
+                            data={{
+                                channels: openChannels(settings).map(({ key, href, label, icon }) =>
+                                    key === "shop" ? { key, href: "/products?kind=app", label: "แอปพรีเมียม", icon: "crown" } : { key, href, label, icon }),
+                                promotions: isOn(features, "promotions") && !routeOff(features, "/promotions"),
+                                favorites: isOn(features, "favorites"),
+                                membership: isOn(features, "membership") && !routeOff(features, "/membership"),
+                                contact: !routeOff(features, "/contact"),
+                                mascot,
+                                loggedIn: Boolean(account),
+                                backOffice: Boolean(account?.showBackOffice),
+                            }}
+                        />
+                    ) : (
                     <nav aria-label="เมนูหลัก (มือถือ)" className="flex flex-col gap-1 pb-4">
                         {account?.showBackOffice && (
                             <Link
@@ -105,6 +150,7 @@ export async function SiteHeader({
                         </Link>
                         {musicRestore && <MusicRestore variant="row" />}
                     </nav>
+                    )}
                 </MobileNav>
                 <Link
                     href="/"
@@ -131,7 +177,7 @@ export async function SiteHeader({
                     <span className="truncate">{settings.store.name}</span>
                 </Link>
 
-                <nav aria-label="เมนูหลัก" className="hidden flex-1 items-center gap-1 lg:flex">
+                <nav aria-label="เมนูหลัก" className={cn("hidden flex-1 items-center gap-1", !pastel && "lg:flex")}>
                     {primaryLinks.map((n) => (
                         <Link
                             key={n.href}
@@ -170,7 +216,8 @@ export async function SiteHeader({
                     )}
                 </nav>
 
-                <div data-catalog-search className="mx-auto hidden min-w-0 flex-1 items-center justify-center gap-5">
+                {/* ร้านแน่น: ช่องค้นหากลางหัวเว็บบนคอมตลอด (แทนเมนูแนวนอน → เมนูหมวดอยู่ใน MarketNav ด้านล่าง) */}
+                <div data-catalog-search className={cn("mx-auto hidden min-w-0 flex-1 items-center justify-center gap-5", pastel && "lg:flex")}>
                     <form
                         action="/products"
                         role="search"
@@ -220,7 +267,10 @@ export async function SiteHeader({
                             )}
                         </Link>
                     )}
-                    <StoreSearch shortcuts={storeShortcuts(settings)} />
+                    {/* ร้านแน่นมีช่องค้นหากลางหัวเว็บบนคอมแล้ว → ปุ่มค้นหาเหลือเฉพาะมือถือ */}
+                    <div className={pastel ? "lg:hidden" : "contents"}>
+                        <StoreSearch shortcuts={storeShortcuts(settings)} />
+                    </div>
                     <SiteUpdateBell isAuthenticated={Boolean(account)} />
                     <div className={bottomNav ? "hidden lg:block" : undefined}>
                         <CartDrawer cart={cart} />
@@ -228,6 +278,7 @@ export async function SiteHeader({
                     <AccountMenu account={account} />
                 </div>
             </div>
+            {pastel && <MarketNav settings={settings} />}
             <div id="store-header-menu" />
         </header>
     );
