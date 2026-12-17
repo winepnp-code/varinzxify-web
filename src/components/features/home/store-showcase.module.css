@@ -346,6 +346,8 @@
     padding: 0.25rem 0.48rem 0.25rem 0.9rem;
 }
 .clock span { margin-right: 0.5em; }
+/* ไอคอนนาฬิกาจับเวลาหน้าตัวเลข (DealClock ← shelf-tabs.tsx) */
+.clock .clockIcon { width: 1.6em; height: 1.6em; flex: none; margin-right: 0.2em; }
 /* ตัวเลขนับถอยหลังดีล: กล่องไล่สีธีม + เงา (DealClock ← shelf-tabs.tsx) */
 .clock b {
     min-width: 1.9em;

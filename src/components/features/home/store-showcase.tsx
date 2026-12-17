@@ -249,8 +249,8 @@ function Tile({ product, deal, endsAt }: { product: ProductListItem; deal: boole
                 {!!discount && original && !soldOut && <del>{formatTHB(original)}</del>}
                 {!soldOut && <span className={styles.cart}><ShoppingCart aria-hidden="true" /></span>}
             </span>
-            {/* ดีล Flash Sale: นับถอยหลังใต้ราคา ← products/deal-timer.tsx */}
-            {deal && endsAt && !soldOut && <DealTimer endsAt={endsAt} />}
+            {/* แถวดีล: ไอคอนนาฬิกา + นับถอยหลัง (ไม่มีวันจบ = "ดีลพิเศษ") ← products/deal-timer.tsx */}
+            {deal && !soldOut && <DealTimer endsAt={endsAt} />}
         </Link>
     );
 }
@@ -355,13 +355,15 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
 
     function row(items: ProductListItem[], deal = false) {
         const limit = deal ? (market ? 10 : 5) : perRow;
+        // เวลาจบดีลของแต่ละใบ: โปรโมชันที่สินค้านั้นอยู่ (api homeShelves dealEndsAt) → ไม่มีก็ใช้เวลาจบ Flash Sale
+        const dealEnd = (id: string) => ("dealEndsAt" in shelves ? shelves.dealEndsAt[id] : undefined) ?? endsAt;
         return (
             <ul className={styles.row} data-deals={deal} data-card={design.card}>
                 {soldOutLast(items).slice(0, limit).map(product => (
                     <li key={product.id}>
-                        {design.card === "standard" ? <Tile product={product} deal={deal} endsAt={endsAt} /> : (
+                        {design.card === "standard" ? <Tile product={product} deal={deal} endsAt={dealEnd(product.id)} /> : (
                             <ProductCard product={product} presentation={design.card}
-                                agentPrice={agent[product.id] ?? null} dealEndsAt={deal ? endsAt : null}
+                                agentPrice={agent[product.id] ?? null} dealEndsAt={deal ? dealEnd(product.id) : undefined}
                                 showStock={settings.product_display?.show_stock} />
                         )}
                     </li>

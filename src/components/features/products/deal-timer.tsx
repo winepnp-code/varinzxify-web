@@ -25,10 +25,19 @@ export function useCountdown(endsAt: string) {
     return { left, parts };
 }
 
-/** แถบนับถอยหลังเล็กใต้ราคาบนการ์ดสินค้า (ไอคอนเดียวกับหัวข้อดีล) (components/features/products/product-card.tsx) · หมดเวลาแล้วซ่อนเอง */
-export function DealTimer({ endsAt }: { endsAt: string }) {
-    const { left, parts } = useCountdown(endsAt);
-    if (!(left > 0)) return null;
+/**
+ * แถบดีลเล็กใต้ราคาบนการ์ดสินค้าแถว "ดีลพิเศษวันนี้" (product-card.tsx, home/store-showcase.tsx Tile)
+ * มีเวลาจบจริง (จากโปรโมชันของสินค้านั้น / Flash Sale) → ไอคอนนาฬิกา + นับถอยหลัง
+ * ไม่มีวันจบ หรือหมดเวลาแล้ว → ไอคอนนาฬิกา + คำว่า "ดีลพิเศษ" (ไม่แต่งเวลาปลอม)
+ */
+export function DealTimer({ endsAt }: { endsAt: string | null }) {
+    const { left, parts } = useCountdown(endsAt ?? "");
+    if (!(left > 0)) return (
+        <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-0.5 pr-2 text-xs font-bold text-primary">
+            <DealIcon className="size-[1.35rem]" />
+            ดีลพิเศษ
+        </p>
+    );
     return (
         <p role="timer" className="mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-0.5 pr-2 text-xs font-bold tabular-nums text-primary">
             {/* ไอคอนนาฬิกาจับเวลา+สายฟ้า ชุดเดียวกับหัวข้อดีล (ui/deal-icon.tsx) */}

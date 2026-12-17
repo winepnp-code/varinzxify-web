@@ -29,7 +29,7 @@ export function ProductCard({
     actionLabel,
     showStock = false,
     agentPrice = null,
-    dealEndsAt = null,
+    dealEndsAt,
 }: {
     product: ProductListItem;
     priority?: boolean;
@@ -38,7 +38,10 @@ export function ProductCard({
     showStock?: boolean;
     /** ราคาตัวแทนต่ำสุด (สตางค์) เฉพาะคนที่เป็นตัวแทน ← lib/agent-prices.ts · null = ราคาปลีก */
     agentPrice?: number | null;
-    /** เวลาจบ Flash Sale → แถบนับถอยหลังใต้ราคา (ดีลพิเศษหน้าแรก store-showcase.tsx) */
+    /**
+     * การ์ดในแถวดีลพิเศษหน้าแรก (store-showcase.tsx) → แถบดีลใต้ราคา (deal-timer.tsx)
+     * เวลา = นับถอยหลัง · null = ดีลไม่มีวันจบ ("ดีลพิเศษ") · ไม่ส่ง = ไม่ใช่การ์ดดีล
+     */
     dealEndsAt?: string | null;
 }) {
     const tint = TINTS[product.name.length % TINTS.length];
@@ -158,7 +161,7 @@ export function ProductCard({
  */
 function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, agentPrice, dealEndsAt, sizes }: {
     product: ProductListItem; priority: boolean; soldOut: boolean; hot: boolean; discount: number | null;
-    showStock: boolean; agentPrice: number | null; dealEndsAt: string | null; sizes: string;
+    showStock: boolean; agentPrice: number | null; dealEndsAt?: string | null; sizes: string;
 }) {
     const { from_price_satang: low, to_price_satang: high, stock_total: stock } = product;
     const tint = TINTS[product.name.length % TINTS.length];
@@ -230,7 +233,7 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
                         </span>
                         {struck != null && <del className="min-w-0 truncate text-[clamp(0.7rem,5.5cqw,0.9rem)] text-muted-foreground">{formatTHB(struck)}</del>}
                     </p>
-                    {dealEndsAt && !soldOut && <DealTimer endsAt={dealEndsAt} />}
+                    {dealEndsAt !== undefined && !soldOut && <DealTimer endsAt={dealEndsAt} />}
                 </div>
                 {/* ปุ่มแคปซูลกว้าง: หมด = เทา · พรีออเดอร์/สั่งทำ/ไม่มีราคา = ดูสินค้า · พร้อมส่ง = ซื้อสินค้า */}
                 {/* การ์ดแคบ (แถวดีลมือถือ ~140px): ข้อความไม่ตัดบรรทัด ตัวเล็กลง */}
