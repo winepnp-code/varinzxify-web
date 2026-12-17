@@ -10,7 +10,7 @@ import { lineStickerApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { requireChannel } from "@/lib/feature-guard";
 
-export const metadata = { title: "ร้าน LINE", alternates: { canonical: "/line-stickers" } };
+export const metadata = { title: "สติกเกอร์ & ธีม LINE", alternates: { canonical: "/line-stickers" } };
 
 const tabs = {
     home: "หน้าแรก", bestseller: "ขายดี", new: "มาใหม่", stickers: "สติกเกอร์",
@@ -46,10 +46,10 @@ export default async function LineStickersPage({ searchParams }: { searchParams:
         <div className="container-page space-y-6 pb-14 pt-6">
             <header className="space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h1 className="text-3xl sm:text-4xl">ร้าน LINE</h1>
+                    <h1 className="text-3xl sm:text-4xl">สติกเกอร์ & ธีม LINE</h1>
                     {catalog?.reseller && <span className="rounded-full bg-primary/8 px-3 py-1 text-sm font-medium text-primary">บัญชีตัวแทน</span>}
                 </div>
-                <nav aria-label="หมวดร้าน LINE" className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted/45 px-2">
+                <nav aria-label="หมวดสติกเกอร์ & ธีม LINE" className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted/45 px-2">
                     {(Object.entries(tabs) as [Tab, string][]).map(([key, label]) => (
                         <Link key={key} href={key === "home" ? "/line-stickers" : `/line-stickers?tab=${key}`} prefetch={false}
                             aria-current={tab === key ? "page" : undefined}
