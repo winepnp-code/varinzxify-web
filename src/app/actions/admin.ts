@@ -133,7 +133,11 @@ export async function setVariantActive(id: string, active: boolean, productId: s
 export async function toggleProduct(id: string, onSale: boolean) {
     return setProductStatus(id, onSale ? "active" : "draft");
 }
-export async function assetUpload(kind: "branding" | "banner", contentType: string) {
+export async function listMedia(page:number,q:string){return run(()=>adminApi.media(page,q));}
+export async function saveMedia(input:{path:string;folder:string;label:string}){return run(()=>adminApi.saveMedia(input));}
+export async function moveMedia(input:{path:string;folder:string}){return run(()=>adminApi.moveMedia(input));}
+
+export async function assetUpload(kind: "branding" | "banner" | "library", contentType: string) {
     return run(() => adminApi.assetUpload(kind, contentType));
 }
 export async function productImageUpload(productId: string, contentType: string) {
@@ -437,6 +441,9 @@ export async function runGameDeliveryQueue() {
     });
 }
 /* ---------- เติมเกม wePAY (หน้า /admin/game-topup และ /admin/game-delivery) ---------- */
+export async function importTopupBatch(input:{companies:string[]; category_id:string; type:WepayTab; status:"active"|"draft"}) {
+    return run(()=>gameTopupApi.importBatch(input));
+}
 /** นำเข้า/อัปเดตเกมจาก wePAY เป็นสินค้า → API POST /admin/game-topup/import */
 export async function importGameTopup(input: {
     type?: WepayTab;

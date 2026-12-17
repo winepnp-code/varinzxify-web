@@ -57,6 +57,8 @@ interface Item {
     claims?: Claim[];
     /** รอส่ง: จ่ายแล้วของไม่พอ · รอผู้ให้บริการ · คืนเงินแล้ว (null = ส่งแล้ว) */
     waiting?: "paid_no_stock" | "provider_pending" | "refunded" | null;
+    /** รอของ: คิวที่เท่าไร (1 = คนถัดไปที่จะได้) */
+    queue_position?: number | null;
     /** รายการต่ออายุ (ข้อมูลใช้งานอยู่ที่ออเดอร์เดิม) */
     renewal?: { slot: number | null; until: string | null } | null;
     /** ซื้อซ้ำ → หน้าสินค้า */
@@ -67,7 +69,8 @@ interface Item {
 /** ป้ายสถานะของรายการ */
 function itemBadge(it: Item) {
     if (it.renewal) return { tone: "lavender" as const, text: "ต่ออายุ" };
-    if (it.waiting === "paid_no_stock") return { tone: "peach" as const, text: "ชำระแล้ว · รอของเข้า" };
+    if (it.waiting === "paid_no_stock")
+        return { tone: "peach" as const, text: it.queue_position ? `ชำระแล้ว · คิวที่ ${it.queue_position}` : "ชำระแล้ว · รอของเข้า" };
     if (it.waiting === "provider_pending") return { tone: "peach" as const, text: "ชำระแล้ว · กำลังออกสิทธิ์" };
     if (it.waiting === "refunded") return { tone: "neutral" as const, text: "คืนเงินเข้ายอดเงินแล้ว" };
     return { tone: "mint" as const, text: "รับทันที" };
@@ -240,7 +243,13 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
                     <p className="font-medium">คำสั่งซื้อ {data.order_no}</p>
-                    {data.paid_at && <p className="text-sm text-muted-foreground">ซื้อเมื่อ {thaiTime(data.paid_at)}</p>}
+                    {/* เวลาชำระละเอียดถึงวินาที = ลำดับคิวที่ระบบใช้ */}
+                    {data.paid_at && (
+                        <p className="text-sm text-muted-foreground">
+                            ซื้อเมื่อ{" "}
+                            {new Date(data.paid_at).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "medium", timeStyle: "medium" })}
+                        </p>
+                    )}
                 </div>
                 <Button size="sm" variant="ghost" onClick={() => setData(null)}>
                     <EyeOff aria-hidden="true" /> ซ่อนข้อมูล
@@ -305,7 +314,7 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
                     {(it.waiting === "paid_no_stock" || it.waiting === "provider_pending") && (
                         <p className="rounded-xl bg-pastel-peach/50 p-3 text-sm">
                             {it.waiting === "paid_no_stock"
-                                ? "ได้รับเงินแล้ว แต่ของหมดระหว่างชำระ ทีมงานจะส่งให้ทันทีที่เติมของ หรือคืนเงินเข้ายอดเงินในเว็บ (แจ้งเตือนให้ทราบ)"
+                                ? `ได้รับเงินแล้ว รอของเข้า${it.queue_position ? ` · คุณอยู่คิวที่ ${it.queue_position}` : ""} · ร้านเติมของแล้วระบบส่งให้ตามลำดับที่ชำระ หรือคืนเงินเข้ายอดเงินในเว็บ (แจ้งเตือนให้ทราบ)`
                                 : "ได้รับเงินแล้ว ระบบกำลังขอสิทธิ์จากผู้ให้บริการ ข้อมูลจะแสดงที่นี่เมื่อพร้อม"}
                         </p>
                     )}

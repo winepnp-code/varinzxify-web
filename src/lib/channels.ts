@@ -135,6 +135,12 @@ export const channelDef = (key: ChannelKey) => CHANNELS.find((c) => c.key === ke
 export function storeShortcuts(settings: Settings) {
     const channels = openChannels(settings);
     return {
+        services: [
+            ...channels.map(({ href, icon, label, key }) => ({ href, icon, label: key === "shop" ? "สินค้าทั้งหมด" : label })),
+            ...(channels.some(c => c.key === "shop") ? [{ href: "/categories", label: "หมวดหมู่", icon: "layout-grid" }] : []),
+            ...("discord_gift_available" in settings && settings.discord_gift_available ?
+                [{href:"/discord-gifts",label:"Discord",icon:"gift"}]:[]),
+        ],
         catalogs: channels.filter(({ key, kind }) => key === "shop" || kind).map(({ key, href, label }) => ({
             href,
             label: key === "shop" ? "สินค้า" : label,

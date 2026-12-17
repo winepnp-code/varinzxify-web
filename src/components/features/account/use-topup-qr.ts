@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 
 // FeelFreePay ส่งภาพรวมโลโก้และยอดเงินมาใน PNG เดียว ตัดตามตำแหน่ง QR จริงโดยไม่สร้างรหัสใหม่
-async function cropTopupQr(source: string) {
+export async function cropTopupQr(source: string) {
     const image = new Image();
+    image.crossOrigin = "anonymous";
     image.src = source;
     const [{ default: decode }] = await Promise.all([import("jsqr"), image.decode()]);
     const scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
@@ -12,7 +13,7 @@ async function cropTopupQr(source: string) {
     canvas.width = Math.round(image.naturalWidth * scale);
     canvas.height = Math.round(image.naturalHeight * scale);
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    if (!ctx) return source;
+    if (!ctx) return null;
 
     const readCode = () => {
         const { width, height } = canvas;
@@ -22,7 +23,7 @@ async function cropTopupQr(source: string) {
 
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
     const code = readCode();
-    if (!code) return source;
+    if (!code) return null;
 
     const { topLeftCorner, topRightCorner, bottomLeftCorner, bottomRightCorner } = code.location;
     const corners = [topLeftCorner, topRightCorner, bottomLeftCorner, bottomRightCorner];
@@ -38,33 +39,31 @@ async function cropTopupQr(source: string) {
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(image, x / scale, y / scale, side / scale, side / scale, padding, padding, side, side);
 
-    // ใช้รูปต้นฉบับหากอ่านภาพที่ตัดแล้วไม่ได้หรือข้อมูลไม่ตรงกัน
+    // งดแสดงรูปหากอ่านภาพที่ตัดแล้วไม่ได้หรือข้อมูลไม่ตรงกัน
     const check = readCode();
     if (
         !check ||
         check.binaryData.length !== code.binaryData.length ||
         !check.binaryData.every((byte, index) => byte === code.binaryData[index])
-    ) return source;
+    ) return null;
     return canvas.toDataURL("image/png");
 }
 
 // ใช้รูปเดียวกันทั้งตอนแสดงและบันทึก ไม่ตัดซ้ำเมื่อเช็กสถานะรายการเดิม
 export function useTopupQr(source?: string | null) {
-    const png = source?.startsWith("data:image/png;base64,") ? source : undefined;
-    const [qr, setQr] = useState<{ png: string; url: string }>();
+    const [attempt, setAttempt] = useState(0);
+    const [qr, setQr] = useState<{ source: string; url: string | null }>();
     useEffect(() => {
-        if (!png) return;
+        if (!source) return;
         let active = true;
-        cropTopupQr(png)
-            .catch(() => png)
-            .then((url) => {
-                if (active) setQr({ png, url });
-            });
-        return () => {
-            active = false;
-        };
-    }, [png]);
+        cropTopupQr(source).catch(() => null).then((url) => {
+            if (active) setQr({source, url});
+        });
+        return () => { active = false; };
+    }, [source, attempt]);
 
-    if (!png) return source;
-    return qr?.png === png ? qr.url : undefined;
+    return {
+        url: source && qr?.source === source ? qr.url : undefined,
+        retry: () => { setQr(undefined); setAttempt(n => n + 1); },
+    };
 }

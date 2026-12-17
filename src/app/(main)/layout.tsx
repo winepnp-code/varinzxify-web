@@ -1,5 +1,5 @@
 import Script from "next/script";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 
 import { DEFAULT_EFFECTS, EFFECT_LIST } from "@/components/effects/effects-data";
 import FestiveEffects from "@/components/effects/festive-effects";
@@ -26,18 +26,40 @@ import { hiddenAccountSections, isOn } from "@/lib/features";
 import { parseHomeDesign, resolveHomeDesign, signupImageUrl } from "@/lib/home-design";
 import { normalizeTheme } from "@/lib/theme";
 import { avatarUrl } from "@/lib/storage-url";
+import { normalizeUi } from "@/lib/ui-settings";
+
+// แถบกิจกรรมและประกาศไม่ต้องขวางการแสดงเมนูและเนื้อหาหลัก
+// pastel = หน้าแรกแบบร้านแน่น → แถบ LIVE สีพาสเทล (live-ticker.tsx)
+async function StoreActivity({ pastel }: { pastel: boolean }) {
+    return <LiveTicker initial={await getActivity(20)} pastel={pastel} />;
+}
+
+async function StoreAnnouncement({ content }: { content: Promise<Awaited<ReturnType<typeof getContent>> | null> }) {
+    const announcement = (await content)?.announcements[0];
+    return announcement ? <AnnouncementPopup announcement={announcement} /> : null;
+}
 
 /** Header / Contact & Footer / Mobile Nav เปิด-ปิดได้จากหลังบ้าน (site_sections) */
 export default async function ShopLayout({ children }: { children: ReactNode }) {
-    const [sections, cart, actor, settings, content] = await Promise.all([
+    // หน้าแรกใช้ getContent() เดียวกันกับป๊อปอัป เริ่มโหลดแบนเนอร์พร้อมกับค่าร้าน
+    const content = getContent().catch(() => null);
+    const [sections, actor, settings, cart] = await Promise.all([
         getSections(),
-        hasCart(),
         getActor(),
         getSettings(),
-        getContent(),
+        hasCart(),
     ]);
     const on = (key: string) => sections.find((s) => s.key === key)?.enabled !== false;
-    const currentCart = demoMode || !cart ? null : await shopApi.cart().catch(() => null);
+    const [currentCart, balance, profile] = await Promise.all([
+        demoMode || !cart ? null : shopApi.cart().catch(() => null),
+        actor && isOn(settings.features, "wallet")
+            ? accountApi.wallet().then(
+                  (wallet) => wallet.balance_satang,
+                  () => null,
+              )
+            : null,
+        actor ? getAccountProfile().catch(() => null) : null,
+    ]);
     const cartDrawer = {
         count: currentCart?.count ?? 0,
         subtotal: currentCart?.subtotal_satang ?? 0,
@@ -60,15 +82,6 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
         }),
     };
 
-    const [balance, profile] = await Promise.all([
-        demoMode || !actor || !isOn(settings.features, "wallet")
-            ? null
-            : accountApi.wallet().then(
-                  (w) => w.balance_satang,
-                  () => null,
-              ),
-        actor ? getAccountProfile().catch(() => null) : null,
-    ]);
     const account: AccountMenuData | null = actor
         ? {
               name: profile?.display_name || profile?.username || "บัญชีของฉัน",
@@ -85,6 +98,8 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
     const marketDesign = homeDesign.template === "market"
         ? resolveHomeDesign(homeDesign, normalizeTheme(settings.theme))
         : null;
+    // แถบเมนูล่างแบบ matte/glass มีวงกลมลอยสูงขึ้นมา → เว้นที่ด้านล่างเพิ่ม (components/layout/mobile-bottom-nav.tsx)
+    const tabBubble = normalizeUi(settings.ui).tab_bar !== "classic";
 
     // กล่องเพลงประจำร้าน (ตั้งที่ /admin/settings/music) → components/music/music-dock.tsx (ปุ่มขึ้นหลังหน้าโหลดเสร็จ · แหล่ง file/melody = ปุ่มเครื่องดนตรี)
     const music = settings.music;
@@ -103,7 +118,11 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
     // ช่องทางติดต่อ + ปุ่มเลือกเอฟเฟกต์ ย้ายไปอยู่ในผู้ช่วยแล้ว (แทนปุ่มลอยเดิม) · กล่องเพลงยังลอยแยกเหมือนเดิม
     const fx = settings.effects ?? DEFAULT_EFFECTS;
     const fxAny = fx.enabled || fx.floating?.enabled || fx.click?.enabled || fx.trail?.enabled;
+    // เรียก API บนโดเมนร้านนี้เท่านั้น ศูนย์เช่ามีหน้าใช้งานแยก
+    const showAssistant = !process.env.RENTAL_PORTAL;
     const assistantConfig = {
+        username: profile?.username || profile?.display_name || "",
+        account: profile?.customer_code ?? "",
         contact: contactChannels(settings.contact).map((c) => ({
             label: c.label,
             href: channelHref(c),
@@ -161,12 +180,19 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             {maintenance?.orders_paused && !maintenance.enabled && (
                 <OrdersPausedBar message={maintenance.orders_message} />
             )}
-            {on("live_ticker") && <LiveTicker initial={await getActivity(20)} pastel={Boolean(marketDesign)} />}
+            {on("live_ticker") && (
+                <Suspense fallback={null}>
+                    <StoreActivity pastel={Boolean(marketDesign)} />
+                </Suspense>
+            )}
             <main
                 id="main"
                 className={
                     bottomNav && !on("contact_footer")
-                        ? "pb-[calc(max(.75rem,env(safe-area-inset-bottom))+4rem)] lg:pb-0"
+                        ? // แถบกระจกร้านแน่นก็มีตะกร้าวงกลมลอยขึ้นมา → เว้นที่เท่าแบบ matte/glass
+                          tabBubble || marketDesign
+                            ? "pb-[calc(max(.75rem,env(safe-area-inset-bottom))+5.75rem)] lg:pb-0"
+                            : "pb-[calc(max(.75rem,env(safe-area-inset-bottom))+4rem)] lg:pb-0"
                         : undefined
                 }
             >
@@ -196,17 +222,19 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                 ]}
             />
             <FestiveEffects config={settings.effects} homePath={homePath} />
-            {content.announcements[0] && <AnnouncementPopup announcement={content.announcements[0]} />}
-            {/* ผู้ช่วยหน้าเว็บ "Vixie Crew": สคริปต์ไฟล์เดียว public/assistant/widget.js (ซอร์ส: assistant-widget/)
-                แสดงใน Shadow DOM ไม่ชน CSS ของเว็บ · คุยผ่าน Supabase Edge Function assistant-chat (อ่านอย่างเดียว แก้เว็บไม่ได้)
-                โหลดหลังหน้าเว็บเสร็จ (lazyOnload) ไม่ถ่วงความเร็วหน้าแรก */}
-            <script
-                type="application/json"
-                id="vixie-config"
-                // JSON ล้วน (ไม่รันเป็นโค้ด) · แทน "<" กันปิดแท็ก script
-                dangerouslySetInnerHTML={{ __html: JSON.stringify(assistantConfig).replace(/</g, "\\u003c") }}
-            />
-            <Script src="/assistant/widget.js" strategy="lazyOnload" />
+            <Suspense fallback={null}>
+                <StoreAnnouncement content={content} />
+            </Suspense>
+            {showAssistant && (
+                <>
+                    <script
+                        type="application/json"
+                        id="vixie-config"
+                        dangerouslySetInnerHTML={{ __html: JSON.stringify(assistantConfig).replace(/</g, "\\u003c") }}
+                    />
+                    <Script src="/assistant/widget.js" strategy="afterInteractive" />
+                </>
+            )}
         </>
     );
 }

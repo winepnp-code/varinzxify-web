@@ -14,7 +14,7 @@ test("ร้านแน่นเป็นหน้าแรกเริ่ม�
     const token = await adminToken(request);
     const path = "/admin/settings/home_design";
     const previous = await api<Record<string, unknown>>(request, token, "GET", path);
-    // migration 20270105002600_home_market_default.sql ตั้งค่าเริ่มต้นเป็น market
+    // migration 20270105003200_home_market_default.sql ตั้งค่าเริ่มต้นเป็น market
     expect(previous.template).toBe("market");
     const products: string[] = [];
     try {

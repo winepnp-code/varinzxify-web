@@ -46,7 +46,7 @@ export default function WalletOnlineTopup({
             query.state.status === "success" && query.state.data?.status === "pending" ? 8000 : false,
     });
     const status = result.data?.status;
-    const qrUrl = useTopupQr(result.data?.qr_url);
+    const {url: qrUrl, retry} = useTopupQr(status === "pending" ? result.data?.qr_url : null);
     useEffect(() => {
         if (status === "approved" || status === "rejected") router.refresh();
     }, [router, status]);
@@ -96,7 +96,7 @@ export default function WalletOnlineTopup({
                             <p className="rounded-xl bg-pastel-lavender px-3 py-2 text-center font-display text-3xl text-foreground">{formatTHB(result.data.amount_satang)}</p>
                             {result.data.receiver_name && <p className="text-center font-medium">{result.data.receiver_name}</p>}
                             {result.data.sandbox && <p className="text-center text-sm text-warning">FeelFreePay UAT · สำหรับทดสอบ</p>}
-                            {result.data.qr_url && (
+                            {status === "pending" && result.data.qr_url && (
                                 <div data-topup-qr className="mx-auto aspect-square w-full max-w-sm">
                                     {qrUrl ? (
                                         <Image
@@ -107,6 +107,11 @@ export default function WalletOnlineTopup({
                                             className="size-full bg-white object-contain"
                                             unoptimized
                                         />
+                                    ) : qrUrl === null ? (
+                                        <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 text-center text-sm">
+                                            อ่าน QR ไม่สำเร็จ ลองโหลดรูปเดิมอีกครั้ง
+                                            <Button type="button" onClick={() => { retry(); void result.refetch(); }}>โหลด QR อีกครั้ง</Button>
+                                        </div>
                                     ) : (
                                         <Skeleton className="size-full" />
                                     )}
@@ -132,7 +137,7 @@ export default function WalletOnlineTopup({
                                 </p>
                             )}
                             <CreditSummary quote={result.data} />
-                            {qrUrl && <a className={buttonVariants({ className: "w-full bg-[#60245e] text-white hover:bg-[#4b1c4a]" })} href={qrUrl} download={`VARINZXIFY-${result.data.reference_no ?? charge}.png`} target="_blank" rel="noreferrer">บันทึก QR</a>}
+                            {qrUrl && <a className={buttonVariants({ className: "w-full bg-primary text-primary-foreground hover:bg-primary/90" })} href={qrUrl} download={`VARINZXIFY-${result.data.reference_no ?? charge}.png`} target="_blank" rel="noreferrer">บันทึก QR</a>}
                             {result.data.authorize_uri && (
                                 <a href={result.data.authorize_uri} className={buttonVariants()}>
                                     เปิด TrueMoney เพื่อเติมเงิน

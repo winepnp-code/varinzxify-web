@@ -11,6 +11,11 @@ import { createClient } from "@/lib/supabase/server";
 
 import { run } from "./result";
 
+// API ตรวจบัญชีจาก JWT และยืนยัน 2FA ก่อนเปิดสิทธิ์เจ้าของร้าน
+export async function acceptOwnerInvite() {
+    return run(() => accountApi.acceptOwnerInvite());
+}
+
 /** หลังเข้าสู่ระบบ: ย้ายตะกร้าผู้เยี่ยมชม (cookie) เข้าบัญชี */
 export async function mergeGuestCart() {
     await shopApi.mergeCart().catch(() => undefined);
@@ -44,6 +49,27 @@ export async function checkUsername(username: string) {
     return run(() => accountApi.usernameAvailable(username));
 }
 
+/* ---------- อีเมลบัญชี (API เลือกช่องทางส่งอีเมลของร้านหรือช่องทางกู้บัญชีสำรอง) ---------- */
+/** สมัครสมาชิก (register-form.tsx) → POST /auth/signup → อีเมลยืนยันจากร้าน */
+export async function registerAccount(input: {
+    email: string;
+    password: string;
+    username: string;
+    referral_code?: string;
+    /** Cloudflare Turnstile (API ตรวจ) */
+    captchaToken?: string;
+}) {
+    return run(() => accountApi.signup(input));
+}
+/** ส่งอีเมลยืนยันอีกครั้ง (resend-confirmation.tsx) → POST /auth/resend */
+export async function resendConfirmation(email: string) {
+    return run(() => accountApi.resendConfirmation(email));
+}
+/** ลืมรหัสผ่าน (password-forms.tsx) → POST /auth/password-reset */
+export async function requestPasswordReset(email: string, captchaToken?: string) {
+    return run(() => accountApi.passwordReset(email, captchaToken));
+}
+
 /**
  * เข้าสู่ระบบด้วยชื่อผู้ใช้ (หน้า /login · login-form.tsx) → API POST /auth/login-username
  * token ถูกใช้ใน server action เพื่อให้ Supabase SSR ตั้ง session cookie (คุกกี้แบบเดียวกับเข้าด้วยอีเมล)
@@ -72,6 +98,21 @@ export async function changePassword(input: { current_password: string; new_pass
         revalidatePath("/account/settings");
         return undefined;
     });
+}
+
+/**
+ * ลบบัญชีของตัวเอง (หน้า /account/settings → account-delete.tsx)
+ * → POST /me/delete (API ล้างข้อมูลส่วนตัว + ระงับถาวร) สำเร็จแล้วล้าง session ในเครื่องและกลับหน้าแรก
+ */
+export async function deleteAccount(input: { confirm: string; password?: string }) {
+    const res = await run(() => accountApi.deleteAccount(input));
+    if (!res.ok) return res;
+    const supabase = await createClient();
+    // บัญชีถูกระงับแล้ว ออกจากระบบเฉพาะเครื่องนี้ (ฝั่ง Supabase อาจปฏิเสธ token ไปแล้ว ไม่เป็นไร)
+    await supabase?.auth.signOut({ scope: "local" }).catch(() => undefined);
+    (await cookies()).delete(SESSION_ONLY_COOKIE);
+    await clearCartToken().catch(() => undefined);
+    redirect("/?account=deleted");
 }
 
 /** ถอดรหัสข้อมูลบัญชีที่ส่งมอบ (เจ้าของเท่านั้น) — ไม่ cache */

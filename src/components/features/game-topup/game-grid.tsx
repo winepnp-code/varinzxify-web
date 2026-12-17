@@ -10,7 +10,9 @@ import { EmptyState } from "@/components/ui/states";
 import { publicImageUrl } from "@/lib/storage-url";
 import { formatTHB } from "@/lib/validators";
 
+import {ProviderArt} from "./provider-art";
 type Game = {
+    company_id?: string;
     slug: string;
     name: string;
     image: { storage_path: string; alt: string | null } | null;
@@ -41,7 +43,7 @@ export function GameGrid({
     focusSearch?: boolean;
 }) {
     const k = KIND[kind];
-    const Icon = k.icon;
+
     const [q, setQ] = useState("");
     const searchInput = useRef<HTMLInputElement>(null);
     useEffect(() => {
@@ -92,7 +94,7 @@ export function GameGrid({
                                                 className="object-cover"
                                             />
                                         ) : (
-                                            <Icon aria-hidden="true" className="size-12 text-accent-foreground" />
+                                            <ProviderArt company={g.company_id} name={g.name}/>
                                         )}
                                     </div>
                                     <div className="space-y-0.5 p-3">

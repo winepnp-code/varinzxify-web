@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
-import { loginWithUsername, mergeGuestCart } from "@/app/actions/account";
+import { acceptOwnerInvite, loginWithUsername, mergeGuestCart } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ import type { SocialProvider } from "@/lib/auth-providers";
 import { getBrowserClient, setRememberLogin } from "@/lib/supabase/client";
 
 import PasswordInput from "./password-input";
+import { ResendConfirmation } from "./resend-confirmation";
 import SocialAuthButtons from "./social-auth-buttons";
 import { captchaError, useTurnstile } from "./turnstile";
 
@@ -21,12 +22,15 @@ export default function LoginForm({
     defaultRemember,
     initialFactorId,
     oauthError = false,
+    linkExpired = false,
 }: {
     next: string;
     providers: SocialProvider[];
     defaultRemember: boolean;
     initialFactorId?: string;
     oauthError?: boolean;
+    /** มาจาก /auth/confirm เมื่อลิงก์ยืนยันในอีเมลใช้ไม่ได้ */
+    linkExpired?: boolean;
 }) {
     const router = useRouter();
     // ช่องเดียว: มี @ = อีเมล, ไม่มี @ = ชื่อผู้ใช้
@@ -36,10 +40,16 @@ export default function LoginForm({
     const [otp, setOtp] = useState("");
     const [mfa, setMfa] = useState(initialFactorId ? { factorId: initialFactorId } : null);
     const [error, setError] = useState<string | null>(
-        oauthError ? "เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้งในเบราว์เซอร์เดิม" : null,
+        oauthError
+            ? "เข้าสู่ระบบไม่สำเร็จ กรุณาลองอีกครั้งในเบราว์เซอร์เดิม"
+            : linkExpired
+              ? "ลิงก์ยืนยันหมดอายุหรือถูกใช้ไปแล้ว — เข้าสู่ระบบด้วยอีเมลเพื่อขอลิงก์ใหม่"
+              : null,
     );
     const [busy, setBusy] = useState(false);
     const captcha = useTurnstile("login");
+    // อีเมลที่ยังไม่ยืนยัน → แสดงปุ่มส่งอีเมลยืนยันอีกครั้ง (resend-confirmation.tsx)
+    const [unconfirmed, setUnconfirmed] = useState<string | null>(null);
 
     async function finish() {
         await mergeGuestCart();
@@ -52,6 +62,7 @@ export default function LoginForm({
         if (busy || !captcha.ready) return;
         setBusy(true);
         setError(null);
+        setUnconfirmed(null);
         setRememberLogin(remember);
         const supabase = getBrowserClient();
         const id = identifier.trim();
@@ -79,6 +90,8 @@ export default function LoginForm({
                 ) {
                     return setError("เชื่อมต่อระบบยืนยันตัวตนไม่สำเร็จ กรุณาลองใหม่ภายหลัง");
                 }
+                // ข้อความเดียวกันทุกกรณี — ไม่บอกว่าอีเมลมีอยู่จริงหรือไม่
+                if (err.message.includes("Email not confirmed")) setUnconfirmed(id);
                 return setError(
                     err.message.includes("Email not confirmed")
                         ? "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ"
@@ -113,6 +126,7 @@ export default function LoginForm({
             setBusy(false);
             return setError("รหัสยืนยันไม่ถูกต้อง");
         }
+        await acceptOwnerInvite();
         await finish();
     }
 
@@ -183,6 +197,7 @@ export default function LoginForm({
                 </label>
                 {captcha.field}
                 <FieldError>{error}</FieldError>
+                {unconfirmed && <ResendConfirmation email={unconfirmed} />}
                 <Button type="submit" size="lg" loading={busy} disabled={!captcha.ready}>
                     เข้าสู่ระบบ
                 </Button>

@@ -263,9 +263,10 @@ export default function ProductEditor({
                             renewable: v.renewable,
                             active: v.active,
                             sort: i,
-                            sale_type: premium ? "instant" : v.sale_type,
-                            lead_days_min: premium || v.sale_type === "instant" ? null : toInt(v.lead_days_min),
-                            lead_days_max: premium || v.sale_type === "instant" ? null : toInt(v.lead_days_max),
+                            // แอปพรีเมียมเลือกได้แค่ พร้อมส่ง/พรีออเดอร์ (สั่งทำไม่ใช้สต๊อกรายจอ)
+                            sale_type: premium && v.sale_type === "made_to_order" ? "instant" : v.sale_type,
+                            lead_days_min: v.sale_type === "instant" ? null : toInt(v.lead_days_min),
+                            lead_days_max: v.sale_type === "instant" ? null : toInt(v.lead_days_max),
                             // แอปพรีเมียม: แม่แบบ + กฎ (เรียงตามลำดับ) + วันหมดอายุ + ช่วงเคลม
                             form_template_id: premium ? v.form_template_id : null,
                             rule_set_ids: v.rule_set_ids,
@@ -636,7 +637,7 @@ function VariantCard({
                             value={v.delivery}
                             onChange={(e) => {
                                 const delivery = e.target.value as Delivery;
-                                set({ delivery, ...(delivery === "premium" ? { sale_type: "instant" as const } : {}) });
+                                set({ delivery, ...(delivery === "premium" && v.sale_type === "made_to_order" ? { sale_type: "instant" as const } : {}) });
                             }}
                             className="h-11 rounded-md border border-input bg-card px-3"
                         >
@@ -776,6 +777,31 @@ function PremiumSetup({
                     ))}
                 </select>
             </Field>
+
+            {/* พร้อมส่ง = ของหมดกดซื้อไม่ได้ · พรีออเดอร์ = ลูกค้าจ่ายเต็มแล้วรอคิว เติมสต๊อกแล้วระบบส่งตามลำดับ (DB premium_fulfil_waiting) */}
+            <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="ประเภทการขาย">
+                    <select
+                        value={v.sale_type === "preorder" ? "preorder" : "instant"}
+                        onChange={(e) => set({ sale_type: e.target.value as Variant["sale_type"] })}
+                        className="h-11 rounded-md border border-input bg-card px-3"
+                    >
+                        <option value="instant">พร้อมส่ง (ของหมด = ปิดปุ่มซื้อ)</option>
+                        <option value="preorder">พรีออเดอร์ (จ่ายเต็ม รอคิวรับของ)</option>
+                    </select>
+                </Field>
+                {v.sale_type === "preorder" && (
+                    <Field label="ได้รับภายใน (วัน) ต่ำสุด–สูงสุด" hint="แสดงให้ลูกค้าเห็นก่อนสั่ง">
+                        <span className="flex items-center gap-2">
+                            <Input type="number" min={0} max={365} value={v.lead_days_min} aria-label="ต่ำสุด (วัน)"
+                                onChange={(e) => set({ lead_days_min: e.target.value })} />
+                            –
+                            <Input type="number" min={0} max={365} value={v.lead_days_max} aria-label="สูงสุด (วัน)"
+                                onChange={(e) => set({ lead_days_max: e.target.value })} />
+                        </span>
+                    </Field>
+                )}
+            </div>
 
             <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="วันหมดอายุสิทธิ์ของลูกค้า">

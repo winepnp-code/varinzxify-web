@@ -48,6 +48,16 @@ export declare const LIMITS: {
         readonly limit: 6;
         readonly windowSeconds: 60;
     };
+    /** สมัครสมาชิก/ขอลิงก์อีเมลบัญชี ต่อ IP — กันบอทสมัครรัว (users/auth-email.ts) */
+    readonly signup: {
+        readonly limit: 10;
+        readonly windowSeconds: 600;
+    };
+    /** อีเมลบัญชีต่อ 1 อีเมลปลายทาง — กันยิงอีเมลใส่คนอื่น */
+    readonly authEmail: {
+        readonly limit: 3;
+        readonly windowSeconds: 600;
+    };
 };
 /**
  * Sliding window ด้วย sorted set: เก็บ timestamp ของแต่ละคำขอในหน้าต่างเวลา

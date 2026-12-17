@@ -1,8 +1,21 @@
 "use client";
 
-import { Check, PanelBottom, PanelLeft, RotateCcw, Share2, Sparkles, SquareStack } from "lucide-react";
+import {
+    Check,
+    House,
+    LayoutGrid,
+    PanelBottom,
+    PanelLeft,
+    RotateCcw,
+    Share2,
+    ShoppingCart,
+    Sparkles,
+    SquareStack,
+    Star,
+    UserRound,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { type CSSProperties, useEffect, useState, useTransition } from "react";
 
 import { saveSetting } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
@@ -34,6 +47,56 @@ const POSITIONS = [
     { key: "bottom", label: "ล่างกลาง" },
     { key: "bottom-right", label: "ล่างขวา" },
 ] as const;
+
+const TAB_BARS = [
+    { key: "classic", label: "คลาสสิก", hint: "แถบเรียบแบบเดิม ไอคอน + ชื่อทุกเมนู" },
+    { key: "matte", label: "Matte", hint: "พื้นทึบ วงกลมลอยตรงเมนูที่เปิด" },
+    { key: "glass", label: "Glass", hint: "กระจกโปร่งเบลอฉากหลัง ไล่แสงสีธีม" },
+] as const;
+
+/** พรีวิวแถบเมนูล่างตัวเล็ก (ไม่กดได้) ใช้คลาสเดียวกับของจริง .vz-tabbar ใน styles/globals.css */
+function TabBarPreview({ style }: { style: UiSettings["tab_bar"] }) {
+    const icons = [House, LayoutGrid, ShoppingCart, Star, UserRound];
+    const active = 1;
+    const floating = style !== "classic";
+    return (
+        <div
+            aria-hidden="true"
+            className="rounded-md bg-linear-to-br from-primary/35 via-accent to-secondary px-2 pt-8 pb-2"
+        >
+            <div
+                data-notch={floating ? "true" : "false"}
+                style={{ "--tab-x": `${((active + 0.5) / icons.length) * 100}%` } as CSSProperties}
+                className={cn(
+                    "relative",
+                    floating ? "vz-tabbar" : "rounded-[1.75rem] border border-border bg-card/95",
+                    style === "glass" && "vz-tabbar-glass",
+                )}
+            >
+                {floating && <div className="vz-tabbar-bg" />}
+                {floating && <span className="vz-tabbar-rim" />}
+                {floating && (
+                    <span className="vz-tabbar-bubble">
+                        <LayoutGrid className="size-6" />
+                    </span>
+                )}
+                <ul className="relative grid h-14 grid-cols-5">
+                    {icons.map((Icon, i) => (
+                        <li
+                            key={i}
+                            className={cn("grid place-items-center", i === active ? "text-primary" : "text-muted-foreground")}
+                        >
+                            {!(floating && i === active) && <Icon className="size-5" />}
+                            {floating && i === active && (
+                                <span className="self-end pb-1.5 text-[11px] font-semibold">หมวดหมู่</span>
+                            )}
+                        </li>
+                    ))}
+                </ul>
+            </div>
+        </div>
+    );
+}
 
 export default function UiEditor({ value }: { value: Partial<UiSettings> }) {
     const router = useRouter();
@@ -246,6 +309,35 @@ export default function UiEditor({ value }: { value: Partial<UiSettings> }) {
                             title="ให้ลูกค้ากดซ่อนปุ่มลอยได้"
                             hint="มีปุ่มรูปตาเล็กๆ ใต้ปุ่มลอย กดแล้วซ่อนทุกปุ่ม (จำไว้ในเครื่องลูกค้า) กดอีกครั้งเพื่อแสดงกลับ"
                         />
+                    </div>
+                </section>
+
+                {/* ---------- 3.6 แถบเมนูล่างมือถือ → components/layout/mobile-bottom-nav.tsx ---------- */}
+                <section className="rounded-xl border bg-card p-5 sm:p-6">
+                    <h2 className="text-base">แถบเมนูล่างมือถือ</h2>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                        Matte / Glass = เมนูที่เปิดอยู่ลอยขึ้นเป็นวงกลมในรอยเว้า เลื่อนตามเมื่อเปลี่ยนหน้า · ใช้สีตามธีมร้าน
+                    </p>
+                    <div role="radiogroup" aria-label="หน้าตาแถบเมนูล่าง" className="mt-4 grid gap-3 sm:grid-cols-3">
+                        {TAB_BARS.map((t) => (
+                            <button
+                                key={t.key}
+                                type="button"
+                                role="radio"
+                                aria-checked={ui.tab_bar === t.key}
+                                onClick={() => set("tab_bar", t.key)}
+                                className={cn(
+                                    "flex flex-col gap-3 rounded-lg border bg-background p-3 text-left text-sm transition outline-none hover:border-primary/50 focus-visible:ring-[3px] focus-visible:ring-ring/60",
+                                    ui.tab_bar === t.key && "border-primary bg-secondary/40 ring-2 ring-primary/30",
+                                )}
+                            >
+                                <TabBarPreview style={t.key} />
+                                <span>
+                                    <span className="block font-medium">{t.label}</span>
+                                    <span className="block text-xs text-muted-foreground">{t.hint}</span>
+                                </span>
+                            </button>
+                        ))}
                     </div>
                 </section>
 

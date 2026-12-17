@@ -18,6 +18,8 @@ export declare const BUTTON_EFFECTS: readonly ['classic', 'lift', 'shine', 'pres
 export declare const CHECK_EFFECTS: readonly ['native', 'rounded', 'outline', 'bounce'];
 export declare const MENU_ICONS: readonly ['classic', 'cross', 'offset', 'compact'];
 export declare const MENU_MOTIONS: readonly ['slide', 'fold', 'pop', 'stagger'];
+/** แถบเมนูล่างมือถือ: classic = แบบเดิม · matte = ทึบ · glass = กระจก (2 แบบหลังมีวงกลมลอยในรอยเว้า) */
+export declare const TAB_BARS: readonly ['classic', 'matte', 'glass'];
 /** กล่องเพลงประจำร้าน (setting key "music") → หน้าเว็บ components/music/ (MusicDock) */
 export declare const MUSIC_POSITIONS: readonly ['bottom-left', 'bottom-right'];
 /**
@@ -126,6 +128,11 @@ export declare const settingSchemas: {
         floating_desktop: z.ZodDefault<z.ZodBoolean>;
         floating_mobile: z.ZodDefault<z.ZodBoolean>;
         floating_hide: z.ZodDefault<z.ZodBoolean>;
+        tab_bar: z.ZodDefault<z.ZodEnum<{
+            classic: "classic";
+            glass: "glass";
+            matte: "matte";
+        }>>;
     }, z.core.$strip>;
     readonly music: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;

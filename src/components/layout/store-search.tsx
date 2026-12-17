@@ -23,7 +23,7 @@ export function StoreSearch({ shortcuts, bottom = false }: { shortcuts: StoreSho
                 "shrink-0 rounded-full hover:bg-muted",
                 bottom
                     ? "flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px]"
-                    : "grid size-11 place-items-center",
+                    : "flex size-11 items-center justify-center gap-2 2xl:w-auto 2xl:border 2xl:border-border 2xl:bg-card 2xl:px-4",
             )}
             onClick={(event) => {
                 if (
@@ -43,6 +43,7 @@ export function StoreSearch({ shortcuts, bottom = false }: { shortcuts: StoreSho
             }}
         >
             <Icon className="size-5" aria-hidden="true" />
+            {!bottom && <span className="hidden text-sm text-muted-foreground 2xl:inline">{label}</span>}
             {bottom && (catalog ? "ค้นหา" : label)}
         </Link>
     );

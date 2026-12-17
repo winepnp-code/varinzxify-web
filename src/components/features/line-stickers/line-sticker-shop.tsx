@@ -215,6 +215,7 @@ export function LineStickerShop({ products, signedIn, reseller, query, canManage
             </div>
             <div className="space-y-3 rounded-2xl border border-border bg-card p-4 sm:p-5">
                 <h3 className="font-semibold">สรุปยอดชำระ</h3>
+                {checkoutStatus==="open" && quote?.ok && verified && <p role="status" className="rounded-xl bg-emerald-500/10 px-3 py-2 text-sm">พร้อมส่งอัตโนมัติให้ {verified.display_name ?? "ผู้รับที่ตรวจแล้ว"} หลังชำระเงิน ติดตามสถานะได้ในคำสั่งซื้อ</p>}
                 {!quote && <p role="status" className="text-sm text-muted-foreground">กำลังตรวจราคา…</p>}
                 {quote?.ok === false && (
                     <div className="space-y-2">

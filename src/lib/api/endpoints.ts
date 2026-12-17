@@ -17,6 +17,7 @@ import type { adminService, crudService, opsService, ResourceField } from "@api/
 import type { emailAdminService } from "@api/modules/admin/email-admin.service";
 import type { retentionService } from "@api/modules/admin/retention.service";
 import type { storageService } from "@api/modules/admin/storage.service";
+import type { mediaService } from "@api/modules/admin/media";
 import type { systemStatus } from "@api/modules/admin/system-monitor";
 import type { worklistService } from "@api/modules/admin/worklist.service";
 import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/game-delivery";
@@ -44,12 +45,18 @@ import type { rewardService } from "@api/modules/rewards";
 import type { settingsService } from "@api/modules/settings";
 import type { subscriptionService } from "@api/modules/subscriptions";
 import type { supportService } from "@api/modules/support";
-import type { memberService, userService } from "@api/modules/users";
+import type { authEmailService, memberService, userService } from "@api/modules/users";
 import type { walletService } from "@api/modules/wallet";
 import type { walletGatewayService } from "@api/modules/wallet/wallet-gateway.service";
 import type { CreditRules } from "@api/modules/wallet/credit-rules";
 
+import type { RentalOverview, RentalResponse } from "@api/modules/rental/rental.controller";
 import { api, apiFetch, type Query, seg } from "./client";
+
+export const rentalApi = {
+    overview: (manage: boolean) => api.get<RentalOverview>(manage ? "/rental/manage" : "/rental"),
+    submit: (action: string, input: unknown) => api.post<RentalResponse>("/rental", { action, input }),
+};
 
 /**
  * Every API endpoint the storefront and back office use, in one place.
@@ -107,6 +114,7 @@ export const shopApi = {
 
 /* ---------- signed-in customer ---------- */
 export const accountApi = {
+    acceptOwnerInvite: () => api.post<{ accepted: boolean }>("/me/accept-owner-invite"),
     me: () => api.get<MeView>("/me"),
     profile: () => api.get<R<typeof userService.me>>("/me/profile"),
     updateProfile: (input: unknown) => api.patch<R<typeof userService.updateMe>>("/me/profile", input),
@@ -117,10 +125,21 @@ export const accountApi = {
     /** เข้าสู่ระบบด้วยชื่อผู้ใช้ → token (ใช้ใน server action loginWithUsername เท่านั้น ไม่ส่งถึงเบราว์เซอร์) */
     loginWithUsername: (username: string, password: string, captchaToken?: string) =>
         api.post<R<typeof userService.loginWithUsername>>("/auth/login-username", { username, password, captchaToken }),
+    /** สมัคร / ส่งอีเมลยืนยันซ้ำ / ลืมรหัสผ่าน → API สร้างลิงก์และส่งอีเมลเอง (users/auth-email.ts)
+     *  captchaToken = Cloudflare Turnstile (API ตรวจเมื่อตั้ง TURNSTILE_SECRET_KEY) */
+    signup: (input: { email: string; password: string; username: string; referral_code?: string; captchaToken?: string }) =>
+        api.post<R<typeof authEmailService.signup>>("/auth/signup", input),
+    resendConfirmation: (email: string) =>
+        api.post<R<typeof authEmailService.resend>>("/auth/resend", { email }),
+    passwordReset: (email: string, captchaToken?: string) =>
+        api.post<R<typeof authEmailService.passwordReset>>("/auth/password-reset", { email, captchaToken }),
     avatarUpload: (contentType: string) =>
         api.post<R<typeof userService.createAvatarUpload>>("/me/avatar/upload", { content_type: contentType }),
     changePassword: (input: { current_password: string; new_password: string }) =>
         api.post<R<typeof userService.changePassword>>("/me/password", input),
+    /** ลบบัญชีของตัวเอง → POST /me/delete (user.service.ts deleteMe) */
+    deleteAccount: (input: { confirm: string; password?: string }) =>
+        api.post<R<typeof userService.deleteMe>>("/me/delete", input),
     profileHistory: () => api.get<R<typeof userService.myHistory>>("/me/profile/history"),
     orders: (query: Query) => api.page<Item<typeof orderService.listMine>>("/orders", query),
     order: (id: string) => api.get<R<typeof orderService.getForActor>>(`/orders/${seg(id)}`),
@@ -222,6 +241,7 @@ export const gameTopupApi = {
     syncLog: () => api.get<R<typeof gameTopupService.syncLog>>("/admin/game-topup/sync-log"),
     /* กำไร/ทุน/คืนเงินรายวัน (reports.financial) → game-topup/game-topup.report.ts */
     report: (days: number) => api.get<R<typeof gameTopupService.report>>(`/admin/game-topup/report?days=${days}`),
+    importBatch: (input: unknown) => api.post<R<typeof gameTopupService.importBatch>>("/admin/game-topup/import-batch", input),
     importGame: (input: unknown) => api.post<R<typeof gameTopupService.importGame>>("/admin/game-topup/import", input),
     jobAction: (item: string, input: { action: "retry" | "succeed" | "refund"; note?: string }) =>
         api.post<R<typeof gameTopupService.jobAction>>(`/admin/game-topup/jobs/${seg(item)}`, input),
@@ -415,7 +435,10 @@ export const adminApi = {
         api.patch<R<typeof opsService.setProductStatus>>(`/admin/products/${seg(id)}/status`, { status }),
     setVariantActive: (id: string, active: boolean) =>
         api.patch<R<typeof opsService.setVariantActive>>(`/admin/variants/${seg(id)}`, { active }),
-    assetUpload: (kind: "branding" | "banner", contentType: string) =>
+    media: (page:number,q:string) => api.get<R<typeof mediaService.list>>("/admin/media",{page,q}),
+    saveMedia: (input: {path:string;folder:string;label:string}) => api.post<R<typeof mediaService.save>>("/admin/media",input),
+    moveMedia: (input: {path:string;folder:string}) => api.patch<R<typeof mediaService.organize>>("/admin/media",input),
+    assetUpload: (kind: "branding" | "banner" | "library", contentType: string) =>
         api.post<R<typeof opsService.assetUpload>>("/admin/uploads", { kind, content_type: contentType }),
 
     customers: (query: Query) => api.page<Item<typeof userService.search>>("/admin/customers", query),
@@ -577,6 +600,8 @@ export const adminApi = {
 export const secretaryApi = {
     customer: () => api.get<SecretaryCustomer>("/secretary"),
     customerChat: (input: SecretaryMessage) => api.post<SecretaryReply>("/secretary/chat", input),
+    storefront: (input: SecretaryMessage & { persona: string }) =>
+        api.post<{ answer: string; links: { label: string; href: string }[] }>("/secretary/storefront", input),
     admin: () => api.get<SecretaryAdmin>("/admin/secretary"),
     testGemini: () => api.post<{ connected: boolean }>("/admin/secretary/gemini/test", {}),
     adminChat: (input: SecretaryMessage) => api.post<SecretaryReply>("/admin/secretary/chat", input),

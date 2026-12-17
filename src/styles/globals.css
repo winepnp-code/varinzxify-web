@@ -183,6 +183,120 @@
         .vz-dock li svg,
         .vz-dock .vz-dock-cart > * { transform: none; transition: none; }
     }
+
+    /*
+     * แถบเมนูล่างมือถือแบบ matte / glass (ui.tab_bar) → components/layout/mobile-bottom-nav.tsx
+     * --tab-x = ตำแหน่งกึ่งกลางเมนูที่เปิดอยู่ (%) → รอยเว้า + วงกลมลอยเลื่อนตาม
+     * โครง: .vz-tabbar-bg (พื้น มีรู mask) · .vz-tabbar-rim (เส้นขอบโค้งของรอยเว้า) · .vz-tabbar-bubble (วงกลม)
+     */
+    .vz-tabbar {
+        --tab-notch: 2.25rem; /* รัศมีรอยเว้า = วงกลม 1.75rem + ช่องว่าง 0.5rem */
+        transition: --tab-x 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .vz-tabbar-bg {
+        position: absolute;
+        inset: 0;
+        border-radius: 1.75rem;
+        border: 1px solid var(--border);
+        background: var(--card);
+        box-shadow: 0 8px 30px color-mix(in oklab, var(--foreground) 12%, transparent);
+    }
+    .vz-tabbar[data-notch="true"] .vz-tabbar-bg {
+        -webkit-mask-image: radial-gradient(
+            circle at var(--tab-x) 0,
+            transparent calc(var(--tab-notch) - 0.5px),
+            #000 calc(var(--tab-notch) + 0.5px)
+        );
+        mask-image: radial-gradient(
+            circle at var(--tab-x) 0,
+            transparent calc(var(--tab-notch) - 0.5px),
+            #000 calc(var(--tab-notch) + 0.5px)
+        );
+    }
+    /* วงกลมขอบเท่ารอยเว้า ตัดเหลือครึ่งล่าง = เส้นขอบโค้งต่อจากขอบแถบ */
+    .vz-tabbar-rim {
+        position: absolute;
+        top: calc(var(--tab-notch) * -1);
+        left: calc(var(--tab-x) - var(--tab-notch));
+        width: calc(var(--tab-notch) * 2);
+        height: calc(var(--tab-notch) * 2);
+        border-radius: 9999px;
+        border: 1px solid var(--border);
+        clip-path: inset(50% 0 0 0);
+        pointer-events: none;
+    }
+    .vz-tabbar-bubble {
+        position: absolute;
+        top: -1.75rem;
+        left: calc(var(--tab-x) - 1.75rem);
+        display: grid;
+        place-items: center;
+        width: 3.5rem;
+        height: 3.5rem;
+        border-radius: 9999px;
+        background: var(--primary);
+        color: var(--primary-foreground);
+        box-shadow:
+            0 0 24px color-mix(in oklab, var(--primary) 45%, transparent),
+            inset 0 1px 0 color-mix(in oklab, var(--primary-foreground) 35%, transparent);
+        pointer-events: none;
+    }
+    /*
+     * เมนูที่ไม่ได้เปิด: เหลือไอคอนอย่างเดียว (ตัวอักษรขนาด 0 แต่ screen reader ยังอ่านได้) · ป้ายตะกร้ามีขนาดของตัวเอง
+     * ใช้ !important เพราะปุ่มตะกร้า/บัญชี/ค้นหา มีคลาส text-[11px] (ชั้น utilities ชนะชั้น components ถ้าไม่ใส่)
+     */
+    .vz-tabbar-item > * {
+        font-size: 0 !important;
+    }
+    /* เมนูที่เปิดอยู่: ไอคอนย้ายไปอยู่ในวงกลม → ซ่อนไอคอนเดิม โชว์ชื่อเมนูสี primary ด้านล่าง */
+    .vz-tabbar-item[data-active="true"] > * {
+        font-size: 11px !important;
+        font-weight: 600;
+        color: var(--primary) !important;
+        background: transparent !important; /* ลิงก์/ปุ่มบริการใส่พื้น bg-primary/10 ตอน active → แบบนี้ใช้วงกลมแทน */
+        justify-content: flex-end !important;
+        padding-bottom: 0.5rem;
+    }
+    /* ซ่อนทุก element ลูก (ไอคอน / รูปโปรไฟล์) เหลือแต่ชื่อเมนู (ข้อความเปล่า หรือ span.vz-tabbar-label) */
+    .vz-tabbar-item[data-active="true"] > * > :not(.vz-tabbar-label) {
+        display: none;
+    }
+
+    /* glass = พื้นโปร่ง เบลอฉากหลัง + ไล่แสงสีธีม */
+    .vz-tabbar-glass .vz-tabbar-bg {
+        border-color: color-mix(in oklab, var(--foreground) 14%, transparent);
+        background:
+            linear-gradient(
+                100deg,
+                color-mix(in oklab, var(--primary) 26%, transparent),
+                transparent 45%,
+                color-mix(in oklab, var(--accent) 30%, transparent)
+            ),
+            color-mix(in oklab, var(--card) 45%, transparent);
+        -webkit-backdrop-filter: blur(20px) saturate(1.5);
+        backdrop-filter: blur(20px) saturate(1.5);
+    }
+    .vz-tabbar-glass .vz-tabbar-rim {
+        border-color: color-mix(in oklab, var(--foreground) 14%, transparent);
+    }
+    .vz-tabbar-glass .vz-tabbar-bubble {
+        background:
+            radial-gradient(circle at 35% 25%, color-mix(in oklab, var(--primary-foreground) 35%, transparent), transparent 60%),
+            color-mix(in oklab, var(--primary) 78%, transparent);
+        -webkit-backdrop-filter: blur(12px);
+        backdrop-filter: blur(12px);
+    }
+
+    [data-motion="off"] .vz-tabbar {
+        transition: none;
+    }
+}
+
+/* ตัวแปรตำแหน่งต้องลงทะเบียนชนิด จึงจะเลื่อนลื่น (ไม่กระโดด) ทั้ง mask และวงกลม */
+@property --tab-x {
+    syntax: "<percentage>";
+    inherits: true;
+    initial-value: 50%;
 }
 
 /* แถบวิ่งไทม์ไลน์ (หยุดเมื่อชี้/โฟกัส และเมื่อผู้ใช้ปิดการเคลื่อนไหว) */

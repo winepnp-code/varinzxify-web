@@ -20,7 +20,7 @@ export declare const productService: {
         flashSaleEndsAt: string | null;
         clearance: import(".").ProductListItem[];
     }>;
-    upsert(actor: Actor | null, input: unknown, id?: string): Promise<{
+    upsert(actor: Actor | null, input: unknown, id?: string, syncPrices?: ReadonlyMap<string, number>): Promise<{
         id: string;
     }>;
     archive(actor: Actor | null, id: string): Promise<void>;

@@ -7,6 +7,7 @@ export declare const categoryUpsert: z.ZodObject<{
         game: "game";
     }>>;
     icon: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    image_path: z.ZodOptional<z.ZodNullable<z.ZodString>>;
     sort: z.ZodDefault<z.ZodNumber>;
     active: z.ZodDefault<z.ZodBoolean>;
 }, z.core.$strip>;

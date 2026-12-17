@@ -85,9 +85,12 @@ export default function FloatingDock({
     const hidden = canHide && hiddenByCustomer;
 
     // ระยะจากขอบล่าง: มือถือที่มีแถบเมนูล่าง = เหนือแถบ (สูง 3.5rem + ขอบ 0.75rem) · อื่นๆ = ชิดมุมจอ
+    // แถบแบบ matte/glass มีวงกลมลอยสูงกว่าแถบ 1.75rem (mobile-bottom-nav.tsx) → ยกปุ่มขึ้นอีก
     const bottom =
         screen !== "desktop" && bottomNav
-            ? "bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.5rem)]"
+            ? ui.tab_bar === "matte" || ui.tab_bar === "glass"
+                ? "bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+6.25rem)]"
+                : "bottom-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.5rem)]"
             : "bottom-[max(1rem,env(safe-area-inset-bottom))] lg:bottom-6";
     const column = cn(
         // shrink-0 = ปุ่มไม่ถูกบีบจนซ้อนกันบนจอเตี้ย (มือถือแนวนอน)

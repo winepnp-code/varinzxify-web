@@ -12,6 +12,7 @@ export interface SiteSection {
     settings: Record<string, unknown>;
 }
 export interface Category {
+    image_path?: string | null;
     id: string;
     slug: string;
     name: string;

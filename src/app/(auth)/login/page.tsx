@@ -30,6 +30,7 @@ export default async function LoginPage({
             initialFactorId={factors?.data?.totp[0]?.id}
             providers={enabledAuthProviders(settings.auth_providers, connected)}
             oauthError={error === "oauth_failed"}
+            linkExpired={error === "link_expired"}
         />
     );
 }
