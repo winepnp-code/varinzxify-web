@@ -1,8 +1,9 @@
-import { BadgePlus, CalendarDays, Crown, Eye, Flame, PackageCheck, PackageX, ShoppingBag, Star } from "lucide-react";
+import { BadgePlus, CalendarDays, Flame, Package, PackageCheck, ShoppingCart, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
+import { HotBadge } from "@/components/ui/hot-badge";
 import { Price } from "@/components/ui/price";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { DealTimer } from "@/components/features/products/deal-timer";
@@ -150,8 +151,9 @@ export function ProductCard({
 }
 
 /**
- * การ์ดขายสินค้า (แบบพาสเทล): รูป 1:1 + ป้ายส่วนลดซ้ายบน + ริบบิ้น HOT ขวาบน
- *   ใต้รูป: ป้ายสถานะ (พร้อมส่ง/พรีออเดอร์/สั่งทำ/หมด) · ชื่อ · ราคาใหญ่ + ราคาเดิมขีดฆ่า · ปุ่มถุงช้อปปิ้งสี่เหลี่ยม
+ * การ์ดขายสินค้า: รูป 1:1 + ป้าย HOT ลูกไฟซ้ายบน (ui/hot-badge.tsx) + ป้าย -% ขวาบน
+ *   ใต้รูป: ชื่อ · ราคาใหญ่ + ราคาเดิมขีดฆ่า · ปุ่มแคปซูลกว้าง · บรรทัดล่างมีเส้นสองข้าง (เหลือ/ขายไปแล้ว)
+ *   สถานะ: พร้อมส่ง = ซื้อสินค้า · พรีออเดอร์/สั่งทำ = ดูสินค้า · หมด = รูปเทา + ปุ่มเทา "สินค้าหมด"
  *   ราคา: ลูกค้าทั่วไปเห็นราคาปลีก · ตัวแทนเห็นราคาตัวแทน (ราคาจริงคิดใหม่ตอนซื้อเสมอ)
  *   ทั้งใบเป็นลิงก์ไปหน้าเลือกแพ็กเกจ ไม่หยิบลงตะกร้าเองโดยไม่ได้เลือกรายการ
  * รูป: อัปโหลด → ไฟล์ไอคอนแอป (lib/app-icons.ts) → โลโก้ในกรอบสีแบรนด์บนพื้นพาสเทล
@@ -167,28 +169,27 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
     const preorder = product.sale_badge === "preorder" || product.sale_badge === "made_to_order";
     const agent = agentPrice != null && low != null && agentPrice < low ? agentPrice : null;
     const price = agent ?? low;
-    // ช่วงราคา: มือถือแสดงแค่ราคาเริ่ม (ที่แคบ มีปุ่มถุงข้างขวา) · จอใหญ่แสดงถึงราคาสูงสุด
+    // ช่วงราคา: มือถือแสดงแค่ราคาเริ่ม · จอกว้างแสดงถึงราคาสูงสุด
     const top = price !== null && agent == null && high != null && high > price ? high : null;
-    const range = price === null ? "ดูราคา" : formatTHB(price);
     const struck = agent != null ? low : product.original_price_satang != null && low != null && product.original_price_satang > low ? product.original_price_satang : null;
     const count = (n: number) => n.toLocaleString("th-TH");
 
-    // ป้ายสถานะใต้รูป
-    const status = soldOut
-        ? { tone: "bg-muted text-muted-foreground", icon: PackageX, text: "สินค้าหมด", extra: "" }
-        : preorder
-          ? { tone: "bg-pastel-lavender text-primary", icon: CalendarDays,
-              text: product.sale_badge === "preorder" ? "พรีออเดอร์" : "สั่งทำ", extra: product.sold_count > 0 ? ` · ขายแล้ว ${count(product.sold_count)}` : "" }
-          : { tone: "bg-success/12 text-success", icon: PackageCheck,
-              text: product.clearance_badge || "พร้อมส่งทันที", extra: showStock && stock != null ? ` · เหลือ ${count(stock)}` : "" };
+    // บรรทัดล่าง: หมด → เหลือ 0 · พร้อมส่ง+เปิดแสดงสต๊อก → เหลือ N · ขายแล้ว → ขายไปแล้ว N · ไม่งั้นป้ายค้างสต๊อก/ชื่อหมวด
+    const foot = soldOut
+        ? { icon: Package, text: "เหลือทั้งหมด 0 ชิ้น" }
+        : !preorder && showStock && stock != null
+          ? { icon: Package, text: `เหลือทั้งหมด ${count(stock)} ชิ้น` }
+          : product.sold_count > 0
+            ? { icon: CalendarDays, text: `ขายไปแล้ว ${count(product.sold_count)} ชิ้น` }
+            : { icon: null, text: product.clearance_badge || product.category?.name || "" };
 
     return (
         <Link
             href={`/products/${product.slug}`}
             prefetch={false}
-            className="group flex h-full flex-col gap-2.5 rounded-3xl border border-primary/10 bg-card p-2 shadow-[0_8px_24px_color-mix(in_srgb,var(--primary)_10%,transparent)] transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-primary/30 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-2.5"
+            className="group flex h-full flex-col gap-2 rounded-3xl border border-primary/15 bg-card p-2 shadow-[0_8px_24px_color-mix(in_srgb,var(--primary)_12%,transparent)] transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-2.5"
         >
-            <div className={cn("relative aspect-square overflow-hidden rounded-2xl", !src && tint, soldOut && "[&>:not(.sold-tag)]:opacity-55 [&_img]:grayscale")}>
+            <div className={cn("relative aspect-square overflow-hidden rounded-2xl", !src && tint, soldOut && "[&>:not(.sold-tag)]:opacity-50 [&_img]:grayscale")}>
                 {src ? (
                     <Image src={src} alt={product.image?.alt ?? product.name} fill sizes={sizes} priority={priority}
                         className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
@@ -204,50 +205,48 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
                         </span>
                     </span>
                 )}
+                {hot && !soldOut && <HotBadge className="absolute -left-0.5 top-0.5 w-[38%] max-w-24" />}
                 {discount != null && !soldOut && (
-                    <span className="absolute left-2 top-2 rounded-full bg-pastel-pink px-2.5 py-0.5 text-sm font-bold text-primary shadow-sm">-{discount}%</span>
-                )}
-                {hot && !soldOut && (
-                    <span className="absolute right-0 top-2 flex items-center gap-0.5 rounded-l-lg bg-linear-to-r from-orange-400 to-orange-600 py-0.5 pl-1.5 pr-2 text-xs font-extrabold italic text-white shadow-md">
-                        <Flame className="size-3.5 fill-yellow-300 text-yellow-300" aria-hidden="true" />HOT
+                    <span className="absolute right-1.5 top-1.5 rounded-full bg-linear-to-r from-primary/75 to-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground shadow-md sm:text-sm">
+                        -{discount}%
                     </span>
                 )}
                 {soldOut && (
                     <span className="sold-tag absolute inset-0 grid place-items-center">
-                        <span className="rounded-lg bg-black/70 px-3 py-1.5 text-sm font-semibold text-white">สินค้าหมด</span>
+                        <span className="flex items-center gap-1.5 rounded-xl bg-foreground/75 px-3 py-1.5 text-sm font-semibold text-background shadow-lg">
+                            <Package className="size-4" aria-hidden="true" />สินค้าหมด
+                        </span>
                     </span>
                 )}
             </div>
-            <div className="flex flex-1 flex-col gap-1.5 px-1 pb-1">
-                <span className={cn("flex w-fit max-w-full items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold sm:text-xs", status.tone)}>
-                    <status.icon className="size-3.5 shrink-0" aria-hidden="true" />
-                    {/* จำนวนเหลือ/ขายแล้ว แสดงเฉพาะจอกว้าง (มือถือการ์ดแคบ) */}
-                    <span className="truncate">{status.text}<span className="hidden sm:inline">{status.extra}</span></span>
-                </span>
-                <h3 className="flex min-w-0 items-center gap-1 text-sm font-bold sm:text-base">
-                    <span className="truncate">{product.name}</span>
-                    {product.is_featured && (
-                        <span className="grid size-5 shrink-0 place-items-center rounded-md bg-pastel-pink text-primary" title="สินค้าแนะนำ">
-                            <Crown className="size-3.5" aria-hidden="true" /><span className="sr-only">สินค้าแนะนำ</span>
+            <div className="flex flex-1 flex-col gap-1 px-1 pb-0.5">
+                <h3 className="truncate text-sm font-bold sm:text-base">{product.name}</h3>
+                <div className="mb-auto min-w-0">
+                    {agent != null && <span className="block text-[11px] font-medium text-primary">ราคาตัวแทน</span>}
+                    <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                        <span className={cn("text-lg font-extrabold leading-tight sm:text-xl", soldOut ? "text-muted-foreground" : "text-primary")}>
+                            {price === null ? "ดูราคา" : formatTHB(price)}
+                            {top != null && <span className="hidden sm:inline"> – {formatTHB(top)}</span>}
                         </span>
-                    )}
-                </h3>
-                <div className="mt-auto flex items-end justify-between gap-2">
-                    <div className="min-w-0">
-                        {agent != null && <span className="block text-[11px] font-medium text-primary">ราคาตัวแทน</span>}
-                        <p className={cn("truncate text-lg font-extrabold leading-tight sm:text-xl", soldOut ? "text-muted-foreground" : "text-primary")}>{range}{top != null && <span className="hidden text-base sm:inline"> – {formatTHB(top)}</span>}</p>
                         {struck != null && <del className="text-xs text-muted-foreground sm:text-sm">{formatTHB(struck)}</del>}
-                        {dealEndsAt && !soldOut && <DealTimer endsAt={dealEndsAt} />}
-                    </div>
-                    {/* ปุ่มสี่เหลี่ยม: พร้อมส่ง = ถุงช้อปปิ้ง · พรีออเดอร์ = ดูสินค้า · หมด = เทา */}
-                    <span
-                        aria-hidden="true"
-                        className={cn("grid size-11 shrink-0 place-items-center rounded-2xl transition-transform group-hover:scale-105 sm:size-12",
-                            soldOut ? "bg-muted text-muted-foreground" : "bg-linear-to-br from-primary/75 to-primary text-primary-foreground shadow-[0_6px_14px_color-mix(in_srgb,var(--primary)_25%,transparent)]")}
-                    >
-                        {preorder && !soldOut ? <Eye className="size-5" /> : <ShoppingBag className="size-5" />}
-                    </span>
+                    </p>
+                    {dealEndsAt && !soldOut && <DealTimer endsAt={dealEndsAt} />}
                 </div>
+                {/* ปุ่มแคปซูลกว้าง: หมด = เทา · พรีออเดอร์/สั่งทำ/ไม่มีราคา = ดูสินค้า · พร้อมส่ง = ซื้อสินค้า */}
+                <span className={cn("mt-1.5 flex min-h-11 items-center justify-center gap-1.5 rounded-full px-2 text-[15px] font-semibold transition-[filter,transform]",
+                    soldOut ? "bg-muted text-muted-foreground"
+                        : "bg-linear-to-r from-primary/75 to-primary text-primary-foreground shadow-[0_6px_16px_color-mix(in_srgb,var(--primary)_30%,transparent)] group-hover:brightness-110")}>
+                    {soldOut ? <Package className="size-5" aria-hidden="true" /> : <ShoppingCart className="size-5" aria-hidden="true" />}
+                    {soldOut ? "สินค้าหมด" : preorder || price === null ? "ดูสินค้า" : "ซื้อสินค้า"}
+                </span>
+                {foot.text && (
+                    <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+                        <span className="flex min-w-0 items-center gap-1">
+                            {foot.icon && <foot.icon className="size-3.5 shrink-0" aria-hidden="true" />}
+                            <span className="truncate">{foot.text}</span>
+                        </span>
+                    </span>
+                )}
             </div>
         </Link>
     );
