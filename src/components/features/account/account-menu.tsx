@@ -119,6 +119,7 @@ function AccountMenuTrigger({
         "shrink-0 place-items-center hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
         variant === "icon" && "grid size-11 rounded-full",
         variant === "bottom" && "flex min-h-14 w-full flex-col justify-center gap-0.5 rounded-2xl text-[11px]",
+        label && "text-foreground",
         variant === "label" &&
             "inline-flex min-h-11 gap-2 rounded-full border border-border bg-card px-3 text-sm font-medium",
         active && "text-primary",
@@ -134,11 +135,11 @@ function AccountMenuTrigger({
 
     const trigger = (
         <button type="button" aria-label="เปิดเมนูบัญชี" className={triggerClass}>
-            <Avatar
+            {label ? <UserRound className="size-5" strokeWidth={2} aria-hidden="true" /> : <Avatar
                 src={account.avatar}
                 name={account.name}
                 className={variant === "bottom" ? "size-5 text-[11px]" : "size-8 text-sm"}
-            />
+            />}
             {variant === "bottom" ? (label ?? "บัญชี") : variant === "label" ? "เมนูบัญชี" : null}
         </button>
     );

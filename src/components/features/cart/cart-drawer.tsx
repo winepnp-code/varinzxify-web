@@ -21,7 +21,12 @@ export interface CartDrawerData {
     lines: Line[];
 }
 
-export default function CartDrawer({ cart, mobile = false }: { cart: CartDrawerData; mobile?: boolean }) {
+/** badge="always" = แถบล่างร้านแน่น (mobile-bottom-nav.tsx): ตัวเลขวงชมพูแดงขึ้นตลอดแม้เป็น 0 ตามรูปอ้างอิง */
+export default function CartDrawer({ cart, mobile = false, badge }: {
+    cart: CartDrawerData;
+    mobile?: boolean;
+    badge?: "always";
+}) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [clearing, startClear] = useTransition();
@@ -47,17 +52,20 @@ export default function CartDrawer({ cart, mobile = false }: { cart: CartDrawerD
                     className={cn(
                         "relative flex items-center justify-center hover:bg-muted",
                         mobile
-                            ? "min-h-14 w-full flex-col gap-0.5 text-[11px] text-muted-foreground"
+                            ? cn("min-h-14 w-full flex-col gap-0.5 text-[11px]", badge ? "text-foreground" : "text-muted-foreground")
                             : "size-11 rounded-2xl bg-primary/10 text-primary",
                     )}
                     aria-label={`ตะกร้าสินค้า ${cart.count} ชิ้น`}
                 >
-                    <ShoppingCart className="size-5" aria-hidden="true" />
+                    <ShoppingCart className="size-5" strokeWidth={badge ? 2 : undefined} aria-hidden="true" />
                     {mobile && "ตะกร้า"}
-                    {cart.count > 0 && (
+                    {(cart.count > 0 || badge === "always") && (
                         <span
                             className={cn(
-                                "absolute top-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] text-primary-foreground",
+                                "absolute top-0.5 min-w-5 rounded-full px-1 text-center text-[11px]",
+                                badge
+                                    ? "bg-destructive font-semibold leading-5 text-primary-foreground"
+                                    : "bg-primary text-primary-foreground",
                                 mobile ? "right-[19%]" : "-right-1",
                             )}
                         >

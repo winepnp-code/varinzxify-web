@@ -69,7 +69,8 @@ test("ร้านแน่นเป็นหน้าแรกเริ่ม�
         await expect(nav.getByRole("link", { name: "เข้าสู่ระบบ" })).toContainText("เมนูผู้ใช้งาน");
         await expect(nav.getByRole("link", { name: "แจกโค้ด" })).toHaveAttribute("href", /coupons/);
         await expect(nav.getByRole("button", { name: /การแจ้งเตือน/ })).toContainText("แจ้งเตือน");
-        await expect(nav.getByRole("button", { name: /ตะกร้าสินค้า/ })).toBeVisible();
+        // ตะกร้าแสดงตัวเลขตลอดแม้ยังว่าง (ตามรูปอ้างอิง)
+        await expect(nav.getByRole("button", { name: /ตะกร้าสินค้า/ })).toContainText("0");
         const columns = await all.getByRole("listitem").evaluateAll(items => new Set(items.map(item => item.getBoundingClientRect().left)).size);
         expect(columns).toBe(3);
         await page.evaluate(() => window.scrollTo({ top: 0 }));

@@ -164,7 +164,7 @@ export function SiteUpdateBell({ isAuthenticated, bottom = false }: { isAuthenti
                     type="button"
                     className={
                         bottom
-                            ? "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] hover:bg-muted"
+                            ? "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] text-foreground hover:bg-muted"
                             : "relative grid size-11 place-items-center rounded-full transition hover:bg-muted"
                     }
                     aria-label={`การแจ้งเตือน${unreadCount ? ` มีใหม่ ${unreadCount} รายการ` : ""}`}
