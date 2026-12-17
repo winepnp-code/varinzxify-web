@@ -40,8 +40,7 @@ function formatCreatedAt(value: string) {
     return new Intl.DateTimeFormat("th-TH", { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 }
 
-/** bottom = ปุ่มในแถบล่างมือถือ (mobile-bottom-nav.tsx แบบ market) มีป้ายชื่อใต้ไอคอน */
-export function SiteUpdateBell({ isAuthenticated, bottom = false }: { isAuthenticated: boolean; bottom?: boolean }) {
+export function SiteUpdateBell({ isAuthenticated }: { isAuthenticated: boolean }) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
@@ -162,22 +161,12 @@ export function SiteUpdateBell({ isAuthenticated, bottom = false }: { isAuthenti
             trigger={
                 <button
                     type="button"
-                    className={
-                        bottom
-                            ? "relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] text-foreground hover:bg-muted"
-                            : "relative grid size-11 place-items-center rounded-full transition hover:bg-muted"
-                    }
+                    className="relative grid size-11 place-items-center rounded-full transition hover:bg-muted"
                     aria-label={`การแจ้งเตือน${unreadCount ? ` มีใหม่ ${unreadCount} รายการ` : ""}`}
                 >
                     <Bell className="size-5" aria-hidden="true" />
-                    {bottom && "แจ้งเตือน"}
                     {unreadCount > 0 && (
-                        <span
-                            className={
-                                "absolute top-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground " +
-                                (bottom ? "right-[22%]" : "right-0.5")
-                            }
-                        >
+                        <span className="absolute right-0.5 top-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground">
                             {unreadCount > 99 ? "99+" : unreadCount}
                         </span>
                     )}

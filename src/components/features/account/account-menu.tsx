@@ -78,12 +78,9 @@ export type AccountMenuData = {
 export function AccountMenu({
     account,
     variant = "icon",
-    label,
 }: {
     account: AccountMenuData | null;
     variant?: "icon" | "bottom" | "label";
-    /** ป้ายใต้ไอคอนในแถบล่าง (market ใช้ "เมนูผู้ใช้งาน") · ไม่ใส่ = ข้อความเดิม */
-    label?: string;
 }) {
     const path = usePathname();
     const desktop = useSyncExternalStore(subscribeToViewport, isDesktop, serverViewport);
@@ -93,7 +90,6 @@ export function AccountMenu({
             key={`${path}-${desktop}`}
             account={account}
             variant={variant}
-            label={label}
             path={path}
             desktop={desktop}
         />
@@ -103,13 +99,11 @@ export function AccountMenu({
 function AccountMenuTrigger({
     account,
     variant,
-    label,
     path,
     desktop,
 }: {
     account: AccountMenuData | null;
     variant: "icon" | "bottom" | "label";
-    label?: string;
     path: string;
     desktop: boolean;
 }) {
@@ -119,7 +113,6 @@ function AccountMenuTrigger({
         "shrink-0 place-items-center hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
         variant === "icon" && "grid size-11 rounded-full",
         variant === "bottom" && "flex min-h-14 w-full flex-col justify-center gap-0.5 rounded-2xl text-[11px]",
-        label && "text-foreground",
         variant === "label" &&
             "inline-flex min-h-11 gap-2 rounded-full border border-border bg-card px-3 text-sm font-medium",
         active && "text-primary",
@@ -128,19 +121,19 @@ function AccountMenuTrigger({
     if (!account)
         return (
             <Link href="/login?next=%2Faccount" aria-label="เข้าสู่ระบบ" className={triggerClass}>
-                {label ? <UserRound className="size-5" aria-hidden="true" /> : <LogIn className="size-5" aria-hidden="true" />}
-                {variant !== "icon" && (label ?? "เข้าสู่ระบบ")}
+                <LogIn className="size-5" aria-hidden="true" />
+                {variant !== "icon" && "เข้าสู่ระบบ"}
             </Link>
         );
 
     const trigger = (
         <button type="button" aria-label="เปิดเมนูบัญชี" className={triggerClass}>
-            {label ? <UserRound className="size-5" strokeWidth={2} aria-hidden="true" /> : <Avatar
+            <Avatar
                 src={account.avatar}
                 name={account.name}
                 className={variant === "bottom" ? "size-5 text-[11px]" : "size-8 text-sm"}
-            />}
-            {variant === "bottom" ? (label ?? "บัญชี") : variant === "label" ? "เมนูบัญชี" : null}
+            />
+            {variant === "bottom" ? "บัญชี" : variant === "label" ? "เมนูบัญชี" : null}
         </button>
     );
     const close = () => setOpen(false);

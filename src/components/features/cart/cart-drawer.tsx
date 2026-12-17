@@ -21,11 +21,11 @@ export interface CartDrawerData {
     lines: Line[];
 }
 
-/** badge="always" = แถบล่างร้านแน่น (mobile-bottom-nav.tsx): ตัวเลขวงชมพูแดงขึ้นตลอดแม้เป็น 0 ตามรูปอ้างอิง */
-export default function CartDrawer({ cart, mobile = false, badge }: {
+/** raised = ปุ่มกลมใหญ่ลอยกลางแถบล่างกระจกของร้านแน่น (layout/mobile-bottom-nav.tsx) */
+export default function CartDrawer({ cart, mobile = false, raised = false }: {
     cart: CartDrawerData;
     mobile?: boolean;
-    badge?: "always";
+    raised?: boolean;
 }) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
@@ -50,23 +50,22 @@ export default function CartDrawer({ cart, mobile = false, badge }: {
                 <button
                     type="button"
                     className={cn(
-                        "relative flex items-center justify-center hover:bg-muted",
-                        mobile
-                            ? cn("min-h-14 w-full flex-col gap-0.5 text-[11px]", badge ? "text-foreground" : "text-muted-foreground")
-                            : "size-11 rounded-2xl bg-primary/10 text-primary",
+                        "relative flex items-center justify-center",
+                        raised
+                            ? "-mt-7 size-15 rounded-full bg-linear-to-br from-primary to-accent text-primary-foreground shadow-[0_8px_20px_color-mix(in_oklab,var(--primary)_40%,transparent)] ring-4 ring-card/80 active:scale-95"
+                            : mobile
+                              ? "min-h-14 w-full flex-col gap-0.5 text-[11px] text-muted-foreground hover:bg-muted"
+                              : "size-11 rounded-2xl bg-primary/10 text-primary hover:bg-muted",
                     )}
                     aria-label={`ตะกร้าสินค้า ${cart.count} ชิ้น`}
                 >
-                    <ShoppingCart className="size-5" strokeWidth={badge ? 2 : undefined} aria-hidden="true" />
-                    {mobile && "ตะกร้า"}
-                    {(cart.count > 0 || badge === "always") && (
+                    <ShoppingCart className={raised ? "size-6" : "size-5"} aria-hidden="true" />
+                    {mobile && !raised && "ตะกร้า"}
+                    {cart.count > 0 && (
                         <span
                             className={cn(
-                                "absolute top-0.5 min-w-5 rounded-full px-1 text-center text-[11px]",
-                                badge
-                                    ? "bg-(--bar-pink,var(--destructive)) font-semibold leading-5 text-primary-foreground"
-                                    : "bg-primary text-primary-foreground",
-                                mobile ? "right-[19%]" : "-right-1",
+                                "absolute top-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] text-primary-foreground",
+                                raised ? "-right-0.5 bg-card text-primary ring-2 ring-primary/30" : mobile ? "right-[19%]" : "-right-1",
                             )}
                         >
                             {cart.count}

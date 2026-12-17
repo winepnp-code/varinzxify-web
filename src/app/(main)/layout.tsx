@@ -80,7 +80,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
         : null;
     const shortcuts = storeShortcuts(settings);
     const bottomNav = on("mobile_nav");
-    // หน้าแรกแบบ market → แถบล่าง 4 ปุ่ม (mobile-bottom-nav.tsx) ใช้สีจากค่าเทมเพลต
+    // หน้าแรกแบบ market (ร้านแน่น) → หัวเว็บ/ลิ้นชัก/แถบล่างแบบร้านแน่น
     const homeDesign = parseHomeDesign(settings.home_design);
     const marketDesign = homeDesign.template === "market"
         ? resolveHomeDesign(homeDesign, normalizeTheme(settings.theme))
@@ -178,11 +178,8 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                     account={account}
                     shortcuts={shortcuts}
                     rewards={isOn(settings.features, "rewards")}
-                    // หน้าแรกแบบ market (ร้านแน่น) → แถบล่าง 4 ปุ่ม: เมนูผู้ใช้งาน/แจกโค้ด/แจ้งเตือน/ตะกร้า
+                    // หน้าแรกแบบ market (ร้านแน่น) → แถบกระจก ตะกร้าอยู่กลาง ไอคอนนูนตามเมาส์ (mobile-bottom-nav.tsx)
                     variant={marketDesign ? "market" : "default"}
-                    // ชมพูของแถบล่าง = สีรองของร้านแน่น (ค่าเริ่มต้น #ff5178 ตามรูปอ้างอิง ตั้งได้ที่หลังบ้าน)
-                    pink={marketDesign?.accent}
-                    coupons={isOn(settings.features, "coupons")}
                 />
             )}
             {/* ปุ่มลอยทั้งหมดอยู่ใน FloatingDock (components/layout/floating-dock.tsx): เรียงแนวตั้งไม่ทับกัน
