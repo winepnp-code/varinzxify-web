@@ -231,10 +231,11 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
                     {dealEndsAt && !soldOut && <DealTimer endsAt={dealEndsAt} />}
                 </div>
                 {/* ปุ่มแคปซูลกว้าง: หมด = เทา · พรีออเดอร์/สั่งทำ/ไม่มีราคา = ดูสินค้า · พร้อมส่ง = ซื้อสินค้า */}
-                <span className={cn("mt-1.5 flex min-h-11 items-center justify-center gap-1.5 rounded-full px-2 text-[15px] font-semibold transition-[filter,transform]",
+                {/* การ์ดแคบ (แถวดีลมือถือ ~140px): ข้อความไม่ตัดบรรทัด ตัวเล็กลง */}
+                <span className={cn("mt-1.5 flex min-h-11 items-center justify-center gap-1 whitespace-nowrap rounded-full px-2 text-sm font-semibold transition-[filter,transform] sm:gap-1.5 sm:text-[15px]",
                     soldOut ? "bg-muted text-muted-foreground"
                         : "bg-linear-to-r from-primary/75 to-primary text-primary-foreground shadow-[0_6px_16px_color-mix(in_srgb,var(--primary)_30%,transparent)] group-hover:brightness-110")}>
-                    {soldOut ? <Package className="size-5" aria-hidden="true" /> : <ShoppingCart className="size-5" aria-hidden="true" />}
+                    {soldOut ? <Package className="size-4 shrink-0 sm:size-5" aria-hidden="true" /> : <ShoppingCart className="size-4 shrink-0 sm:size-5" aria-hidden="true" />}
                     {soldOut ? "สินค้าหมด" : preorder || price === null ? "ดูสินค้า" : "ซื้อสินค้า"}
                 </span>
                 {foot.text && (
