@@ -20,7 +20,7 @@ export const HOME_PRESETS = {
         primary: "#6838d3",
         accent: "#ff5178",
         background: "#ffffff",
-        card: "standard",
+        card: "purchase",
         blocks: ["categories", "apps", "games", "fonts", "quick_actions"],
     },
     showcase: {
@@ -30,7 +30,7 @@ export const HOME_PRESETS = {
         primary: "#6838d3",
         accent: "#ff5178",
         background: "#fcf9fd",
-        card: "standard",
+        card: "purchase",
         blocks: ["categories", "apps", "games", "fonts", "quick_actions"],
     },
     lavender: {
