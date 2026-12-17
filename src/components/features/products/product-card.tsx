@@ -167,7 +167,7 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
     const preorder = product.sale_badge === "preorder" || product.sale_badge === "made_to_order";
     const agent = agentPrice != null && low != null && agentPrice < low ? agentPrice : null;
     const price = agent ?? low;
-    // ช่วงราคา: มือถือแสดงแค่ราคาเริ่ม · จอกว้างแสดงถึงราคาสูงสุด
+    // มีหลายราคา (แพ็กเกจต่างราคา) → แสดง "เริ่ม" หน้าราคาต่ำสุด
     const top = price !== null && agent == null && high != null && high > price ? high : null;
     const struck = agent != null ? low : product.original_price_satang != null && low != null && product.original_price_satang > low ? product.original_price_satang : null;
     const count = (n: number) => n.toLocaleString("th-TH");
@@ -185,7 +185,7 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
         <Link
             href={`/products/${product.slug}`}
             prefetch={false}
-            className="group flex h-full flex-col gap-2 rounded-3xl border border-primary/15 bg-card p-2 shadow-[0_8px_24px_color-mix(in_srgb,var(--primary)_12%,transparent)] transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-2.5"
+            className="@container group flex h-full flex-col gap-2 rounded-3xl border border-primary/15 bg-card p-2 shadow-[0_8px_24px_color-mix(in_srgb,var(--primary)_12%,transparent)] transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-2.5"
         >
             <div className={cn("relative aspect-square overflow-hidden rounded-2xl", !src && tint, soldOut && "[&>:not(.sold-tag)]:opacity-50 [&_img]:grayscale")}>
                 {src ? (
@@ -218,15 +218,17 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
                 )}
             </div>
             <div className="flex flex-1 flex-col gap-1 px-1 pb-0.5">
-                <h3 className="truncate text-sm font-bold sm:text-base">{product.name}</h3>
+                {/* ขนาดตัวอักษรชื่อ/ราคาอิงความกว้างการ์ด (cqw) ไม่ใช่ขนาดจอ → สมดุลทุกอุปกรณ์และทุกจำนวนคอลัมน์ */}
+                <h3 className="truncate text-[clamp(0.85rem,7cqw,1.05rem)] font-bold">{product.name}</h3>
                 <div className="mb-auto min-w-0">
                     {agent != null && <span className="block text-[11px] font-medium text-primary">ราคาตัวแทน</span>}
-                    <p className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
-                        <span className={cn("text-lg font-extrabold leading-tight sm:text-xl", soldOut ? "text-muted-foreground" : "text-primary")}>
+                    {/* ราคาแถวเดียว: (เริ่ม) ราคาใหญ่ + ราคาเดิมขีดฆ่าเล็ก · มีหลายราคา = ขึ้นคำว่า "เริ่ม" แทนการโชว์ช่วงราคา (ไม่ล้นบนการ์ดแคบ) */}
+                    <p className="flex min-w-0 items-baseline gap-x-[3cqw] whitespace-nowrap leading-tight">
+                        <span className={cn("shrink-0 text-[clamp(1.1rem,10.5cqw,1.6rem)] font-extrabold tracking-tight", soldOut ? "text-muted-foreground" : "text-primary")}>
+                            {top != null && <span className="mr-[0.25em] text-[0.55em] font-semibold">เริ่ม</span>}
                             {price === null ? "ดูราคา" : formatTHB(price)}
-                            {top != null && <span className="hidden sm:inline"> – {formatTHB(top)}</span>}
                         </span>
-                        {struck != null && <del className="text-xs text-muted-foreground sm:text-sm">{formatTHB(struck)}</del>}
+                        {struck != null && <del className="min-w-0 truncate text-[clamp(0.7rem,5.5cqw,0.9rem)] text-muted-foreground">{formatTHB(struck)}</del>}
                     </p>
                     {dealEndsAt && !soldOut && <DealTimer endsAt={dealEndsAt} />}
                 </div>
