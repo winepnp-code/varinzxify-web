@@ -1,7 +1,8 @@
 "use client";
 
-import { AlarmClock } from "lucide-react";
 import { useEffect, useState } from "react";
+
+import { DealIcon } from "@/components/ui/deal-icon";
 
 /**
  * นับถอยหลังถึงเวลาจบ Flash Sale (วินาทีที่เหลือ) · หมดเวลา = 0
@@ -24,13 +25,14 @@ export function useCountdown(endsAt: string) {
     return { left, parts };
 }
 
-/** แถบนับถอยหลังเล็กใต้ราคาบนการ์ดสินค้า (components/features/products/product-card.tsx) · หมดเวลาแล้วซ่อนเอง */
+/** แถบนับถอยหลังเล็กใต้ราคาบนการ์ดสินค้า (ไอคอนเดียวกับหัวข้อดีล) (components/features/products/product-card.tsx) · หมดเวลาแล้วซ่อนเอง */
 export function DealTimer({ endsAt }: { endsAt: string }) {
     const { left, parts } = useCountdown(endsAt);
     if (!(left > 0)) return null;
     return (
-        <p role="timer" className="mt-1 inline-flex items-center gap-1 rounded-md bg-destructive/10 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-destructive">
-            <AlarmClock className="size-3.5" aria-hidden="true" />
+        <p role="timer" className="mt-1 inline-flex items-center gap-1 rounded-full bg-primary/10 py-0.5 pl-0.5 pr-2 text-xs font-bold tabular-nums text-primary">
+            {/* ไอคอนนาฬิกาจับเวลา+สายฟ้า ชุดเดียวกับหัวข้อดีล (ui/deal-icon.tsx) */}
+            <DealIcon className="size-[1.35rem]" />
             <span className="sr-only">ดีลจบใน</span>
             {parts.join(":")}
         </p>
