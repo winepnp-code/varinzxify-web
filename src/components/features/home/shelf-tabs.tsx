@@ -2,26 +2,16 @@
 
 import { Star } from "lucide-react";
 import { Tabs } from "radix-ui";
-import { type ReactNode, useEffect, useState } from "react";
+import type { ReactNode } from "react";
+
+import { useCountdown } from "@/components/features/products/deal-timer";
 
 import styles from "./store-showcase.module.css";
 
+// นาฬิกาหัวข้อ "ดีลพิเศษวันนี้" (store-showcase.tsx) · ตัวนับใช้ร่วมกับแถบบนการ์ด ← products/deal-timer.tsx
 export function DealClock({ endsAt }: { endsAt: string }) {
-    const [left, setLeft] = useState(0);
-    useEffect(() => {
-        const end = Date.parse(endsAt);
-        const tick = () => {
-            const seconds = Math.ceil((end - Date.now()) / 1000);
-            setLeft(seconds);
-            if (!(seconds > 0)) clearInterval(timer);
-        };
-        const timer = setInterval(tick, 1000);
-        tick();
-        return () => clearInterval(timer);
-    }, [endsAt]);
+    const { left, parts: [hours, minutes, seconds] } = useCountdown(endsAt);
     if (!(left > 0)) return null;
-    const [hours, minutes, seconds] = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60]
-        .map(value => String(value).padStart(2, "0"));
     return (
         <span className={styles.clock} role="timer">
             <span>สิ้นสุดใน</span><b>{hours}</b> : <b>{minutes}</b> : <b>{seconds}</b>
