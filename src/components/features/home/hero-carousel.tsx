@@ -217,6 +217,7 @@ export default function HeroCarousel({
                                     alt=""
                                     fill
                                     sizes="20vw"
+                                    loading={i === 0 ? "eager" : undefined}
                                     className="scale-110 object-cover opacity-45 blur-xl"
                                 />
                             )}
@@ -227,6 +228,9 @@ export default function HeroCarousel({
                                     alt={s.title}
                                     fill
                                     preload={i === 0}
+                                    // สไลด์แรกคือรูปใหญ่สุดเหนือขอบจอ (LCP) → โหลดทันที ไม่ lazy · สไลด์อื่น lazy ตามเดิม
+                                    loading={i === 0 ? "eager" : undefined}
+                                    fetchPriority={i === 0 ? "high" : undefined}
                                     sizes={peek ? "(min-width: 1720px) 1376px, (min-width: 896px) 80vw, 94vw" : "100vw"}
                                     className={large ? "object-contain" : "object-cover"}
                                 />
