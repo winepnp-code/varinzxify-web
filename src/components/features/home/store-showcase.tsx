@@ -6,7 +6,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { DealTimer } from "@/components/features/products/deal-timer";
-import { ProductCard } from "@/components/features/products/product-card";
+import { ProductCard, soldOutLast } from "@/components/features/products/product-card";
 import { getAgentPrices } from "@/lib/agent-prices";
 import { APP_LOGOS } from "@/components/ui/app-logos";
 import { CategoryIcon } from "@/components/ui/icon";
@@ -231,7 +231,7 @@ function Tile({ product, deal, endsAt }: { product: ProductListItem; deal: boole
     const icon = product.icon || (Object.hasOwn(APP_LOGOS, logoKey) ? `brand:${logoKey}` : null);
     const soldOut = product.status === "out_of_stock" || product.stock_total === 0;
     return (
-        <Link href={`/products/${slug}`} prefetch={false} className={styles.tile}>
+        <Link href={`/products/${slug}`} prefetch={false} className={styles.tile} data-sold-out={soldOut || undefined}>
             <span className={styles.logo} data-icon={image ? "image" : icon}>
                 {image ? <img src={image} width={96} height={96} alt="" /> : (
                     <ProductLogo icon={icon} categoryIcon={product.category?.icon} className="size-[74%]" />
@@ -353,7 +353,7 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
         const limit = deal ? (market ? 10 : 5) : perRow;
         return (
             <ul className={styles.row} data-deals={deal} data-card={design.card}>
-                {items.slice(0, limit).map(product => (
+                {soldOutLast(items).slice(0, limit).map(product => (
                     <li key={product.id}>
                         {design.card === "standard" ? <Tile product={product} deal={deal} endsAt={endsAt} /> : (
                             <ProductCard product={product} presentation={design.card}

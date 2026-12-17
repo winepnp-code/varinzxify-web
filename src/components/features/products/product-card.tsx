@@ -1,4 +1,4 @@
-import { BadgePlus, Flame, Package, PackageCheck, Star } from "lucide-react";
+import { BadgePlus, CalendarDays, Flame, Package, PackageCheck, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -8,6 +8,8 @@ import { Price } from "@/components/ui/price";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { DealTimer } from "@/components/features/products/deal-timer";
 import { getAgentPrices } from "@/lib/agent-prices";
+import { getSettings } from "@/lib/data";
+import { appIconUrl, brandOf, brandTile } from "@/lib/app-icons";
 import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
@@ -51,6 +53,10 @@ export function ProductCard({
     const purchase = presentation === "purchase";
     const soldOut = product.status === "out_of_stock" || (purchase && product.stock_total === 0);
     const autoIcon = purchase && Object.hasOwn(APP_LOGOS, product.slug) ? `brand:${product.slug}` : null;
+    // การ์ดขาย: ไม่มีรูปอัปโหลด → ไฟล์ไอคอนแอป 1:1 เต็มกรอบ / โลโก้ใหญ่บนพื้นสีแบรนด์ ← lib/app-icons.ts
+    const brand = purchase ? brandOf(product) : null;
+    const iconFile = purchase && !product.image ? appIconUrl(product) : null;
+    const imgSizes = presentation === "compact" ? "96px" : `(min-width: 1024px) ${actionLabel ? 370 : 270}px, (min-width: 640px) 33vw, 50vw`;
 
     return (
         <Link
@@ -69,17 +75,21 @@ export function ProductCard({
                 presentation === "compact" && "aspect-square w-[30%] max-w-24 shrink-0",
                 presentation === "cover" && "aspect-video rounded-none",
                 purchase && "aspect-square rounded-xl",
-                purchase && !product.image && "bg-linear-to-br from-transparent to-card/70",
-            )}>
+                purchase && !product.image && !brandTile(brand) && "bg-linear-to-br from-transparent to-card/70",
+                purchase && soldOut && "[&_img]:grayscale [&>:not(.sold-tag)]:opacity-60",
+            )} style={purchase && !product.image && !iconFile && brandTile(brand) ? { background: brandTile(brand) } : undefined}>
                 {product.image ? (
                     <Image
                         src={imageUrl(product.image.storage_path)}
                         alt={product.image.alt ?? product.name}
                         fill
-                        sizes={presentation === "compact" ? "96px" : `(min-width: 1024px) ${actionLabel ? 370 : 270}px, (min-width: 640px) 33vw, 50vw`}
+                        sizes={imgSizes}
                         className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         priority={priority}
                     />
+                ) : iconFile ? (
+                    <Image src={iconFile} alt={product.name} fill sizes={imgSizes} priority={priority}
+                        className="object-cover transition-transform duration-500 group-hover:scale-[1.03]" />
                 ) : (
                     // ไม่มีรูป → โลโก้แอป/ไอคอนหมวด (ui/product-logo.tsx)
                     <span className="absolute inset-0 grid place-items-center">
@@ -87,7 +97,7 @@ export function ProductCard({
                             icon={product.icon || autoIcon}
                             categoryIcon={product.category?.icon}
                             className={cn("size-14 transition-transform duration-500 group-hover:scale-105", presentation === "compact" && "size-1/2",
-                                purchase && "size-11 sm:size-14")}
+                                purchase && (brand ? "size-[62%]" : "size-[42%]"))}
                         />
                     </span>
                 )}
@@ -110,6 +120,12 @@ export function ProductCard({
                         </Badge>
                     )}
                 </span>
+                {/* การ์ดขายสินค้าหมด: ป้ายกลางรูป (รูปเทาจาก class ของกรอบ) */}
+                {soldOut && purchase && (
+                    <span className="sold-tag absolute inset-0 grid place-items-center">
+                        <span className="rounded-lg bg-black/70 px-3 py-1.5 text-sm font-semibold text-white">สินค้าหมด</span>
+                    </span>
+                )}
                 {soldOut && !purchase && presentation !== "compact" && (
                     <Badge tone="neutral" className="absolute right-2 top-2">
                         สินค้าหมด
@@ -156,6 +172,7 @@ function PurchaseDetails({ product, soldOut, showStock, agentPrice, dealEndsAt }
     product: ProductListItem; soldOut: boolean; showStock: boolean; agentPrice: number | null; dealEndsAt: string | null;
 }) {
     const { from_price_satang: low, to_price_satang: high, stock_total: stock } = product;
+    const preorder = product.sale_badge === "preorder" || product.sale_badge === "made_to_order";
     const agent = agentPrice != null && low != null && agentPrice < low ? agentPrice : null;
     const retail = low === null ? "ดูราคา" : high != null && high > low ? `${formatTHB(low)} – ${formatTHB(high)}` : `${high == null ? "เริ่ม " : ""}${formatTHB(low)}`;
     const full = product.original_price_satang != null && low != null && product.original_price_satang > low ? product.original_price_satang : null;
@@ -177,15 +194,18 @@ function PurchaseDetails({ product, soldOut, showStock, agentPrice, dealEndsAt }
                 )}
                 {dealEndsAt && !soldOut && <DealTimer endsAt={dealEndsAt} />}
             </div>
-            <span className="mt-1.5 flex min-h-11 items-center justify-center rounded-xl bg-primary px-1 text-[15px] font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90">
-                {soldOut || low === null ? "ดูรายละเอียด" : "ซื้อสินค้านี้"}
+            {/* ปุ่มตามสถานะ: หมด = ปุ่มเทา · พรีออเดอร์/สั่งทำ = ดูสินค้า · พร้อมส่ง = ซื้อ (ทั้งใบยังเป็นลิงก์ไปหน้าสินค้า) */}
+            <span className={cn("mt-1.5 flex min-h-11 items-center justify-center rounded-xl px-1 text-[15px] font-semibold transition-colors",
+                soldOut ? "bg-muted text-muted-foreground" : "bg-primary text-primary-foreground group-hover:bg-primary/90")}>
+                {soldOut ? "สินค้าหมด" : preorder || low === null ? "ดูสินค้า" : "ซื้อสินค้านี้"}
             </span>
             <span className="mt-1 flex min-h-4 items-center justify-center gap-1 text-center text-xs text-muted-foreground">
-                {soldOut ? "สินค้าหมด" : showStock && stock != null ? (
-                    <>
-                        <Package className="size-3.5 shrink-0" aria-hidden="true" />
-                        <span>เหลือ<span className="hidden sm:inline">ทั้งหมด</span> {stock.toLocaleString("th-TH")} ชิ้น</span>
-                    </>
+                {soldOut ? (
+                    <><Package className="size-3.5 shrink-0" aria-hidden="true" /><span>เหลือ<span className="hidden sm:inline">ทั้งหมด</span> 0 ชิ้น</span></>
+                ) : !preorder && showStock && stock != null ? (
+                    <><Package className="size-3.5 shrink-0" aria-hidden="true" /><span>เหลือ<span className="hidden sm:inline">ทั้งหมด</span> {stock.toLocaleString("th-TH")} ชิ้น</span></>
+                ) : product.sold_count > 0 ? (
+                    <><CalendarDays className="size-3.5 shrink-0" aria-hidden="true" /><span>ขายไปแล้ว {product.sold_count.toLocaleString("th-TH")} ชิ้น</span></>
                 ) : product.category?.name}
             </span>
         </div>
@@ -197,15 +217,22 @@ function PurchaseDetails({ product, soldOut, showStock, agentPrice, dealEndsAt }
  * เป็น server component: ดึงราคาตัวแทนเฉพาะคนที่เป็นตัวแทน ← lib/agent-prices.ts
  */
 export async function ProductGrid({ products, priorityCount = 0, showCategory = false }: { products: ProductListItem[]; priorityCount?: number; showCategory?: boolean }) {
-    const agent = await getAgentPrices(products.map((p) => p.id));
+    const [agent, settings] = await Promise.all([getAgentPrices(products.map((p) => p.id)), getSettings()]);
+    const showStock = settings.product_display?.show_stock ?? false;
     return (
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-            {products.map((p, i) => (
+            {soldOutLast(products).map((p, i) => (
                 <li key={p.id}>
                     {showCategory && p.category?.name && <p className="mb-1 truncate px-1 text-xs font-medium text-muted-foreground">{p.category.name}</p>}
-                    <ProductCard product={p} priority={i < priorityCount} presentation="purchase" agentPrice={agent[p.id] ?? null} />
+                    <ProductCard product={p} priority={i < priorityCount} presentation="purchase" agentPrice={agent[p.id] ?? null} showStock={showStock} />
                 </li>
             ))}
         </ul>
     );
+}
+
+/** สินค้าหมดไปไว้ท้ายรายการ (ลำดับอื่นคงเดิม) · ใช้ที่ ProductGrid และหน้าแรก store-showcase.tsx */
+export function soldOutLast<T extends Pick<ProductListItem, "status" | "stock_total">>(items: T[]): T[] {
+    const out = (p: T) => p.status === "out_of_stock" || p.stock_total === 0;
+    return [...items.filter((p) => !out(p)), ...items.filter(out)];
 }

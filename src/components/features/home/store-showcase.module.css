@@ -417,6 +417,8 @@
 .logo[data-icon="brand:google-play"] { background: var(--pastel-peach); }
 .logo[data-icon="brand:canva"] { background: var(--pastel-sky); }
 .logo img { width: 100%; height: 100%; object-fit: cover; }
+/* สินค้าหมด: โลโก้เทาจาง (ราคาแสดงคำว่า "สินค้าหมด" แทน) ← Tile ใน store-showcase.tsx */
+.tile[data-sold-out] .logo { filter: grayscale(1); opacity: 0.55; }
 .logo[data-icon="brand:netflix"] { background: linear-gradient(120deg, #353333, #070608); }
 .logo[data-icon="brand:spotify"] { background: linear-gradient(120deg, #d0ffe1, #a1f3c0); }
 .logo[data-icon="brand:iqiyi"] { background: var(--pastel-mint); }
