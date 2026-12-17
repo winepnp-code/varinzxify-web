@@ -6,10 +6,11 @@ import { adminToken, api, uniq } from "./helpers";
 /**
  * เทมเพลต market (ร้านแน่น) = หน้าแรกเริ่มต้น
  *   หน้าร้าน: components/features/home/store-showcase.tsx (data-variant="market")
- *   แถบล่าง: components/layout/mobile-bottom-nav.tsx (variant="market")
+ *   หัวเว็บ/ลิ้นชัก: components/layout/site-header.tsx + market-nav.tsx + market-menu.tsx
+ *   แถบล่าง: components/layout/mobile-bottom-nav.tsx (variant="market" = กระจก ตะกร้ากลาง)
  *   หลังบ้าน: components/features/admin/home-market-fields.tsx
  */
-test("ร้านแน่นเป็นหน้าแรกเริ่มต้น โชว์สินค้าเป็นตาราง และแถบล่างมี 4 ปุ่ม", async ({ page, request }) => {
+test("ร้านแน่นเป็นหน้าแรกเริ่มต้น โชว์สินค้าเป็นตาราง หัวเว็บแบบร้านแน่น และแถบล่างกระจก", async ({ page, request }) => {
     const token = await adminToken(request);
     const path = "/admin/settings/home_design";
     const previous = await api<Record<string, unknown>>(request, token, "GET", path);
@@ -53,8 +54,13 @@ test("ร้านแน่นเป็นหน้าแรกเริ่ม�
         const tops = await all.getByRole("listitem").evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
         expect(new Set(tops).size).toBeGreaterThan(1);
         await expect(home.getByRole("region", { name: "สินค้ามาใหม่" })).toBeVisible();
-        // แถบสมัครสมาชิกใช้ค่าจากหลังบ้าน
-        const signup = home.locator('a[href="/register"]').last();
+        // คอม: ไม่มีเมนูข้างและแถบล่าง · หัวเว็บมีช่องค้นหาและแถวเมนูหมวด
+        await expect(page.locator("aside")).toHaveCount(0);
+        await expect(page.getByRole("navigation", { name: "เมนูมือถือ" })).toBeHidden();
+        await expect(page.locator("[data-store-header]").getByRole("searchbox", { name: "ค้นหาสินค้า" })).toBeVisible();
+        await expect(page.getByRole("navigation", { name: "เมนูหมวด" }).getByRole("link", { name: "หน้าหลัก" })).toBeVisible();
+        // แถบสมัครสมาชิกอยู่ล่างสุดของหน้า (นอกบล็อกร้านแน่น) และใช้ค่าจากหลังบ้าน
+        const signup = page.locator('a[href="/register"][data-image]');
         await expect(signup).toContainText("รับโค้ดลดทันที");
         await expect(signup.locator("img")).toHaveAttribute("src", "/secretary-avatars/03.webp");
         await page.evaluate(() => document.fonts.ready);
@@ -62,15 +68,24 @@ test("ร้านแน่นเป็นหน้าแรกเริ่ม�
         await page.screenshot({ path: "../test-results/market-desktop.png" });
         await page.screenshot({ path: "../test-results/market-desktop-full.png", fullPage: true });
 
-        // มือถือ: แถบล่าง 4 ปุ่มตามรูปอ้างอิง
+        // มือถือ: แถบล่างกระจก ปุ่มชุดเดิม ตะกร้าอยู่กึ่งกลางแถบ
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto("/");
         const nav = page.getByRole("navigation", { name: "เมนูมือถือ" });
-        await expect(nav.getByRole("link", { name: "เข้าสู่ระบบ" })).toContainText("เมนูผู้ใช้งาน");
-        await expect(nav.getByRole("link", { name: "แจกโค้ด" })).toHaveAttribute("href", /coupons/);
-        await expect(nav.getByRole("button", { name: /การแจ้งเตือน/ })).toContainText("แจ้งเตือน");
-        // ตะกร้าแสดงตัวเลขตลอดแม้ยังว่าง (ตามรูปอ้างอิง)
-        await expect(nav.getByRole("button", { name: /ตะกร้าสินค้า/ })).toContainText("0");
+        await expect(nav.getByRole("link", { name: "หน้าแรก" })).toBeVisible();
+        await expect(nav.getByRole("link", { name: "เข้าสู่ระบบ" })).toBeVisible();
+        const bar = (await nav.boundingBox())!;
+        const cart = (await nav.getByRole("button", { name: /ตะกร้าสินค้า/ }).boundingBox())!;
+        expect(Math.abs(cart.x + cart.width / 2 - (bar.x + bar.width / 2))).toBeLessThan(2);
+        // ลิ้นชัก ☰ แบบรูปอ้างอิง: เมนูหมวด + การ์ดสมาชิกพรีเมียม
+        await page.getByRole("button", { name: "เปิดเมนูหลัก" }).click();
+        const drawer = page.getByRole("navigation", { name: "เมนูหลัก (มือถือ)" });
+        await expect(drawer.getByRole("link", { name: "สินค้าขายดี" })).toBeVisible();
+        await expect(drawer.getByRole("link", { name: /สมาชิกพรีเมียม/ })).toBeVisible();
+        await page.screenshot({ path: "../test-results/market-mobile-drawer.png" });
+        await page.keyboard.press("Escape");
+        // รอลิ้นชักปิด (ระหว่างเปิด เนื้อหาหลักถูกซ่อนจาก accessibility tree)
+        await expect(drawer).toBeHidden();
         const columns = await all.getByRole("listitem").evaluateAll(items => new Set(items.map(item => item.getBoundingClientRect().left)).size);
         expect(columns).toBe(3);
         await page.evaluate(() => window.scrollTo({ top: 0 }));
@@ -79,7 +94,8 @@ test("ร้านแน่นเป็นหน้าแรกเริ่ม�
         // ไม่ใช้รูป → แถบสมัครไม่มีรูป
         await api(request, token, "PUT", path, { template: "market", signup_image_path: null });
         await page.goto("/");
-        await expect(home.locator('a[href="/register"]').last().locator("img")).toHaveCount(0);
+        await expect(page.locator('a[href="/register"][data-image]')).toHaveAttribute("data-image", "false");
+        await expect(page.locator('a[href="/register"][data-image] img')).toHaveCount(0);
     } finally {
         await api(request, token, "PUT", path, previous);
         for (const id of products) {
