@@ -1,96 +1,77 @@
 "use client";
 
-import Image from "next/image";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
-import styles from "./mascot.module.css";
+import {
+    changeEvent,
+    chooseMember,
+    crew,
+    customerKey,
+    findMember,
+    mountPlush,
+    readMember,
+    type Member,
+} from "../../../../assistant-widget/plush";
+import "../../../../assistant-widget/plush.css";
 
-const avatars = [
-    { id: "06", name: "แมวขาวหมวกสตรอว์เบอร์รี", src: "/secretary-avatars/strawberry-kitten.png" },
-    { id: "01", name: "กระต่ายสตรอว์เบอร์รี–แครอต" },
-    { id: "02", name: "จิ้งจอกส้มแมนดาริน–ถั่วลันเตา" },
-    { id: "03", name: "หมีบลูเบอร์รี–บรอกโคลี" },
-    { id: "04", name: "ลูกเจี๊ยบข้าวโพด–สับปะรด" },
-    { id: "05", name: "แมวมะเขือม่วง–องุ่น" },
-] as const;
-
-type Avatar = (typeof avatars)[number];
-
-// ใช้ชื่อไฟล์เดียวกันทั้งหัวแชตและรูปข้างคำตอบ รวมอวาตาร์ที่กำหนดไฟล์เอง
-export const secretaryAvatarSrc = (avatar: Avatar) =>
-    "src" in avatar ? avatar.src : `/secretary-avatars/${avatar.id}.webp`;
-
+// แชตลูกค้าและปุ่มลอยจำตัวเดียวกัน เลขาหลังบ้านจำแยกตามบัญชี
 export function useSecretaryAvatar(ownerId?: string) {
-    const storageKey = ownerId ? `vzx-secretary-avatar:${ownerId}` : undefined;
-    const [avatar, setAvatar] = useState<Avatar>(avatars[0]);
-
+    const key = ownerId ? `vzx-secretary-avatar:${ownerId}` : customerKey;
+    const [avatar, setAvatar] = useState(crew[0]!);
     useEffect(() => {
-        if (!storageKey) return;
-        try {
-            const saved = window.localStorage.getItem(storageKey);
-            setAvatar(avatars.find(({ id }) => id === saved) ?? avatars[0]);
-        } catch {
-            // Avatar selection still works if browser storage is unavailable.
-        }
-    }, [storageKey]);
-
-    function chooseAvatar(id: string) {
-        const next = avatars.find((avatar) => avatar.id === id);
-        if (!next) return;
-        setAvatar(next);
-        if (!storageKey) return;
-        try {
-            window.localStorage.setItem(storageKey, next.id);
-        } catch {
-            // Keep this choice for the current page.
-        }
-    }
-
-    return { avatar, chooseAvatar };
+        setAvatar(readMember(key));
+        const sync = (event: Event) => {
+            const detail = (event as CustomEvent).detail;
+            if (detail?.key === key) setAvatar(findMember(detail.id));
+        };
+        window.addEventListener(changeEvent, sync);
+        return () => window.removeEventListener(changeEvent, sync);
+    }, [key]);
+    return { avatar, chooseAvatar: (id: string) => chooseMember(key, findMember(id)) };
 }
 
 export function PersonalMascot({
     avatar,
     onChoose,
     mood,
+    onChat,
 }: {
-    avatar: Avatar;
+    avatar: Member;
     onChoose: (id: string) => void;
     mood: "idle" | "thinking" | "happy";
+    onChat: () => void;
 }) {
     const selectId = useId();
+    const button = useRef<HTMLButtonElement>(null);
+    const pet = useRef<ReturnType<typeof mountPlush> | null>(null);
+    const focusChat = useRef(onChat);
+    useEffect(() => {
+        focusChat.current = onChat;
+    }, [onChat]);
+    useEffect(() => {
+        const instance = mountPlush(button.current!, avatar, { open: () => focusChat.current() });
+        pet.current = instance;
+        return () => instance.destroy();
+    }, [avatar]);
+    useEffect(() => {
+        pet.current?.setMood(mood);
+    }, [avatar, mood]);
 
     return (
-        <div className="flex max-w-full flex-col gap-2">
-            <div className={styles.personalScene} data-avatar={avatar.id} data-mood={mood}>
-                <span className={styles.shadow} aria-hidden="true" />
-                <div className={styles.bounce}>
-                    <Image
-                        key={avatar.id}
-                        src={secretaryAvatarSrc(avatar)}
-                        alt={avatar.name}
-                        width={128}
-                        height={128}
-                        unoptimized={!("src" in avatar)}
-                        className={styles.personalImage}
-                    />
-                </div>
-                <span className={styles.number} aria-hidden="true">
-                    {avatar.id}
-                </span>
-            </div>
+        <div className="flex min-w-0 max-w-full flex-col items-center gap-1.5">
+            <button type="button" ref={button} aria-label={`คุยกับ${avatar.name}`} className="vz-plush w-28 sm:w-32" />
             <label htmlFor={selectId} className="text-xs font-medium text-foreground">
                 เลือกอวาตาร์เลขา
             </label>
             <select
                 id={selectId}
                 value={avatar.id}
-                className="max-w-full rounded-lg border border-[#dca8c3] bg-white px-2 py-1.5 text-sm text-[#552a43] focus-visible:outline-2 focus-visible:outline-[#925474]"
+                className="max-w-full rounded-xl border border-border bg-card px-2 py-1.5 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-primary"
                 onChange={(event) => onChoose(event.target.value)}
             >
-                {avatars.map(({ id, name }) => (
+                {crew.map(({ id, name, fx }) => (
                     <option key={id} value={id}>
-                        {id} · {name}
+                        {fx[0]} {name}
                     </option>
                 ))}
             </select>

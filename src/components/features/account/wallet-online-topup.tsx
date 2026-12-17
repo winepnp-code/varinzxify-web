@@ -9,8 +9,10 @@ import { useEffect, useState } from "react";
 import { checkOnlineTopup, startOnlineTopup } from "@/app/actions/account";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
 import { formatTHB } from "@/lib/validators";
 import { CreditSummary } from "./credit-summary";
+import { useTopupQr } from "./use-topup-qr";
 
 export type OnlineTopupMethod = "promptpay" | "truemoney";
 const labels = { promptpay: "PromptPay QR", truemoney: "TrueMoney Wallet" };
@@ -44,6 +46,7 @@ export default function WalletOnlineTopup({
             query.state.status === "success" && query.state.data?.status === "pending" ? 8000 : false,
     });
     const status = result.data?.status;
+    const qrUrl = useTopupQr(result.data?.qr_url);
     useEffect(() => {
         if (status === "approved" || status === "rejected") router.refresh();
     }, [router, status]);
@@ -92,8 +95,25 @@ export default function WalletOnlineTopup({
                             <p className="text-sm text-muted-foreground">{labels[result.data.method]}</p>
                             <p className="rounded-xl bg-pastel-lavender px-3 py-2 text-center font-display text-3xl text-foreground">{formatTHB(result.data.amount_satang)}</p>
                             {result.data.receiver_name && <p className="text-center font-medium">{result.data.receiver_name}</p>}
-                            {result.data.reference_no && <p className="break-all text-center text-xs text-muted-foreground">เลขอ้างอิง {result.data.reference_no}</p>}
                             {result.data.sandbox && <p className="text-center text-sm text-warning">FeelFreePay UAT · สำหรับทดสอบ</p>}
+                            {result.data.qr_url && (
+                                <div data-topup-qr className="mx-auto aspect-square w-full max-w-sm">
+                                    {qrUrl ? (
+                                        <Image
+                                            src={qrUrl}
+                                            alt="QR PromptPay สำหรับเติมเงิน"
+                                            width={384}
+                                            height={384}
+                                            className="size-full bg-white object-contain"
+                                            unoptimized
+                                        />
+                                    ) : (
+                                        <Skeleton className="size-full" />
+                                    )}
+                                </div>
+                            )}
+                            {status === "pending" && result.data.expires_at && <QrExpiry until={result.data.expires_at} />}
+                            {result.data.reference_no && <p className="break-all text-center text-xs text-muted-foreground">เลขอ้างอิง {result.data.reference_no}</p>}
                             {status === "approved" && (
                                 <p role="status" className="text-sm text-success">
                                     เติมเงินสำเร็จ ยอดเข้ากระเป๋าแล้ว
@@ -111,21 +131,8 @@ export default function WalletOnlineTopup({
                                     รอยืนยันจากผู้ให้บริการ
                                 </p>
                             )}
-                            {result.data.qr_url && (
-                                <div className="relative mx-auto aspect-square w-full max-w-56 overflow-hidden rounded-xl bg-white ring-1 ring-border">
-                                    <Image
-                                        src={result.data.qr_url}
-                                        alt="QR PromptPay สำหรับเติมเงิน"
-                                        fill
-                                        sizes="224px"
-                                        className="object-contain"
-                                        unoptimized
-                                    />
-                                </div>
-                            )}
-                            {status === "pending" && result.data.expires_at && <QrExpiry until={result.data.expires_at} />}
                             <CreditSummary quote={result.data} />
-                            {result.data.qr_url && <a className={buttonVariants({ className: "w-full bg-[#60245e] text-white hover:bg-[#4b1c4a]" })} href={result.data.qr_url} download={`VARINZXIFY-${result.data.reference_no ?? charge}.png`} target="_blank" rel="noreferrer">บันทึก QR</a>}
+                            {qrUrl && <a className={buttonVariants({ className: "w-full bg-[#60245e] text-white hover:bg-[#4b1c4a]" })} href={qrUrl} download={`VARINZXIFY-${result.data.reference_no ?? charge}.png`} target="_blank" rel="noreferrer">บันทึก QR</a>}
                             {result.data.authorize_uri && (
                                 <a href={result.data.authorize_uri} className={buttonVariants()}>
                                     เปิด TrueMoney เพื่อเติมเงิน

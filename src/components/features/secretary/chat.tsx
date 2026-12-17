@@ -9,8 +9,7 @@ import { askSecretary } from "@/app/actions/secretary";
 import { Button } from "@/components/ui/button";
 import type { SecretaryReply } from "@/lib/secretary";
 
-import SecretaryMascot from "./mascot";
-import { PersonalMascot, secretaryAvatarSrc, useSecretaryAvatar } from "./personal-mascot";
+import { PersonalMascot, useSecretaryAvatar } from "./personal-mascot";
 import SalesSummary from "./sales-summary";
 
 const shortcuts = [
@@ -46,6 +45,7 @@ export default function SecretaryChat({
     avatarOwnerId?: string;
 }) {
     const id = useId();
+    const input = useRef<HTMLTextAreaElement>(null);
     const [text, setText] = useState("");
     const [turns, setTurns] = useState<Turn[]>([]);
     const history = useRef<HTMLDivElement>(null);
@@ -88,17 +88,14 @@ export default function SecretaryChat({
     return (
         <section aria-labelledby={id} className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
             <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-pastel-pink p-4 text-foreground">
-                {avatarOwnerId ? (
-                    <PersonalMascot avatar={avatar} onChoose={chooseAvatar} mood={mood} />
-                ) : (
-                    <SecretaryMascot mood={mood} />
-                )}
-                <div
-                    className={avatarOwnerId ? "min-w-0 flex-[1_1_10rem]" : "min-w-0 flex-1"}
-                >
+                <PersonalMascot avatar={avatar} onChoose={chooseAvatar} mood={mood} onChat={() => input.current?.focus()} />
+                <div className="min-w-0 flex-[1_1_10rem]">
                     <h2 id={id} className="break-words font-display text-2xl">
-                        คุยกับ{name}
+                        คุยกับ{avatar.name}
                     </h2>
+                    <p className="text-xs text-muted-foreground">
+                        {avatar.en} · {avatar.kind}{name !== "น้องมะลิ" && ` · ${name}`}
+                    </p>
                     <p className="mt-1 text-sm">
                         {admin
                             ? "กดดูรายงานได้ทันที หรือพิมพ์เลขออเดอร์เพื่อตรวจสถานะ"
@@ -132,21 +129,17 @@ export default function SecretaryChat({
                                 aria-hidden="true"
                                 className="relative size-10 shrink-0 overflow-hidden rounded-full bg-pastel-pink"
                             >
-                                {avatarOwnerId ? (
-                                    <Image
-                                        src={secretaryAvatarSrc(avatar)}
-                                        alt=""
-                                        width={40}
-                                        height={40}
-                                        unoptimized={!("src" in avatar)}
-                                        className="size-full object-contain"
-                                    />
-                                ) : (
-                                    <SecretaryMascot compact />
-                                )}
+                                <Image
+                                    src={`/assistant/chars/${avatar.id}-small.webp`}
+                                    alt=""
+                                    width={40}
+                                    height={40}
+                                    unoptimized
+                                    className="size-full object-contain"
+                                />
                             </div>
                             <div className="min-w-0 max-w-[85%] rounded-2xl rounded-bl-sm bg-muted px-4 py-3 text-sm break-words">
-                                <span className="sr-only">{name}: </span>
+                                <span className="sr-only">{avatar.name}: </span>
                                 <p className="whitespace-pre-wrap">{reply.answer}</p>
                                 {admin && reply.links?.length ? (
                                     <div className="mt-2 flex flex-wrap gap-3">
@@ -210,6 +203,7 @@ export default function SecretaryChat({
                     ข้อความ
                 </label>
                 <textarea
+                    ref={input}
                     id={`${id}-text`}
                     value={text}
                     onChange={(event) => setText(event.target.value)}

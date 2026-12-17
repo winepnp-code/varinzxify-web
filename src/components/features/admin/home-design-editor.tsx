@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { saveSetting } from "@/app/actions/admin";
+import { HomeMarketFields } from "@/components/features/admin/home-market-fields";
 import { HomeTemplateGallery, templateName } from "@/components/features/admin/home-template-gallery";
 import { Button } from "@/components/ui/button";
 import { HOME_BLOCK_LABELS, resolveHomeDesign, type ResolvedHomeDesign } from "@/lib/home-design";
@@ -139,9 +140,10 @@ export default function HomeDesignEditor({
                                         update({ card: event.target.value as ResolvedHomeDesign["card"] })
                                     }
                                 >
-                                    <option value="standard">มาตรฐาน</option>
+                                    <option value="standard">{resolved.template === "showcase" || resolved.template === "market" ? "ไอคอนและปุ่มตะกร้า" : "มาตรฐาน"}</option>
                                     <option value="compact">ภาพข้างข้อความ</option>
                                     <option value="cover">ภาพปกเต็มกว้าง</option>
+                                    <option value="purchase">ช่วงราคาและปุ่มซื้อสินค้า</option>
                                 </select>
                             </label>
                         </div>
@@ -157,6 +159,17 @@ export default function HomeDesignEditor({
                             คืนค่าตามเทมเพลต
                         </Button>
                     </div>
+                    {resolved.template === "market" && draft.template !== "original" && (
+                        <HomeMarketFields
+                            // ข้อความใช้ค่าที่พิมพ์จริง (ว่างได้ = ใช้ข้อความเริ่มต้นตอนแสดงผล)
+                            value={{
+                                ...resolved,
+                                signup_title: draft.signup_title ?? resolved.signup_title,
+                                signup_text: draft.signup_text ?? resolved.signup_text,
+                            }}
+                            onChange={update}
+                        />
+                    )}
                     <div className="rounded-2xl border border-border bg-card p-4">
                         <p className="mb-2 text-sm font-semibold">เปิด ซ่อน และจัดลำดับบล็อก</p>
                         <ol className="divide-y divide-border">

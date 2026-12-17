@@ -1,6 +1,8 @@
 import type { ProductListQuery, ProductUpsert } from './dtos/product.dto';
 import type { ProductDetail, ProductListItem } from './types/product.type';
 export declare const productRepository: {
+    /** นับถึงเวลาจบ Flash Sale ที่เปิดอยู่และสิ้นสุดก่อนสุด */
+    flashSaleEndsAt(): Promise<string | null>;
     list(query: ProductListQuery): Promise<{
         items: ProductListItem[];
         total: number;

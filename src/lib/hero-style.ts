@@ -27,7 +27,7 @@ export const HERO_STYLE_LIST: { key: HeroStyle; label: string; hint: string }[] 
 export function heroLook(text: Partial<StoreSettings["home_text"]> | null | undefined): HeroLook {
     const interval = Number(text?.hero_interval ?? 5);
     return {
-        style: HERO_STYLE_LIST.some((s) => s.key === text?.hero_style) ? text!.hero_style! : "classic",
+        style: HERO_STYLE_LIST.some((s) => s.key === text?.hero_style) ? text!.hero_style! : "fullwidth",
         autoplay: text?.hero_autoplay !== false,
         interval: Number.isFinite(interval) ? Math.min(15, Math.max(3, Math.round(interval))) : 5,
         caption: text?.hero_caption !== false,

@@ -3,10 +3,11 @@
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
 import { useUi } from "@/components/ui/ui-provider";
+import { isLocalSupabase } from "@/lib/env";
 import { publicImageUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,8 @@ export type HeroSlide = {
     subtitle: string | null;
     image_path: string | null;
     link: string | null;
+    /** แบนเนอร์ข้อความที่จัดด้วยข้อมูลร้าน กรณีไม่มีรูปอัปโหลด */
+    fallback?: ReactNode;
 };
 
 // ลูกค้าตั้ง "ลดการเคลื่อนไหว" ในเครื่องไหม
@@ -42,6 +45,9 @@ const subscribeVisibility = (cb: () => void) => {
     return () => document.removeEventListener("visibilitychange", cb);
 };
 
+const heroImageUrl = (path: string | null | undefined) =>
+    path?.startsWith("/") ? path : publicImageUrl(path);
+
 export default function HeroCarousel({
     slides,
     variant,
@@ -49,9 +55,10 @@ export default function HeroCarousel({
     interval,
     caption,
     preview = false,
+    short = false,
 }: {
     slides: HeroSlide[];
-    variant: "carousel" | "fullwidth";
+    variant: "carousel" | "fullwidth" | "showcase";
     autoplay: boolean;
     /** วินาทีต่อสไลด์ */
     interval: number;
@@ -59,6 +66,8 @@ export default function HeroCarousel({
     caption: boolean;
     /** พรีวิวในหลังบ้าน: กดสไลด์ไม่พาไปหน้าอื่น */
     preview?: boolean;
+    /** แบนเนอร์เตี้ย (เทมเพลต market) ให้เห็นสินค้าเร็วขึ้น → store-showcase.tsx */
+    short?: boolean;
 }) {
     const ui = useUi();
     const reduce = useSyncExternalStore(
@@ -79,7 +88,8 @@ export default function HeroCarousel({
     const [stopped, setStopped] = useState(false); // ลูกค้ากดปุ่มหยุดเอง
     const count = slides.length;
     const many = count > 1;
-    const peek = variant === "carousel";
+    const large = variant === "showcase";
+    const peek = variant === "carousel" || (large && many);
 
     // เลื่อนไปสไลด์ที่ i ให้อยู่กลางกล่อง (วนรอบ: ถัดจากอันสุดท้าย = อันแรก)
     const goTo = useCallback(
@@ -155,7 +165,7 @@ export default function HeroCarousel({
                 >
                     {([-1, 1] as const).map((direction) => {
                         const neighbor = slides[(active + direction + count) % count];
-                        const src = publicImageUrl(neighbor?.image_path);
+                        const src = heroImageUrl(neighbor?.image_path);
                         return (
                             <div
                                 key={direction}
@@ -166,16 +176,17 @@ export default function HeroCarousel({
                                         : "right-0 mask-r-from-80% [transform:perspective(900px)_rotateY(-14deg)]",
                                 )}
                             >
-                                {src && (
+                                {src ? (
                                     <Image
                                         src={src}
+                                        unoptimized={isLocalSupabase}
                                         alt=""
                                         width={672}
                                         height={448}
                                         sizes="(min-width: 1720px) 672px, 39vw"
                                         className="size-full object-cover"
                                     />
-                                )}
+                                ) : neighbor?.fallback}
                                 <span className="absolute inset-0 bg-background/15" />
                             </div>
                         );
@@ -195,18 +206,29 @@ export default function HeroCarousel({
             >
                 {slides.map((s, i) => {
                     const current = i === active;
-                    const src = publicImageUrl(s.image_path);
+                    const src = heroImageUrl(s.image_path);
                     const showCaption = caption || !src; // ไม่มีรูป = ต้องแสดงข้อความเสมอ
                     const body = (
                         <>
+                            {src && large && (
+                                <Image
+                                    src={src}
+                                    unoptimized={isLocalSupabase}
+                                    alt=""
+                                    fill
+                                    sizes="20vw"
+                                    className="scale-110 object-cover opacity-45 blur-xl"
+                                />
+                            )}
                             {src ? (
                                 <Image
                                     src={src}
+                                    unoptimized={isLocalSupabase}
                                     alt={s.title}
                                     fill
-                                    priority={i === 0}
-                                    sizes={peek ? "(min-width: 1720px) 1376px, (min-width: 896px) 80vw, 90vw" : "100vw"}
-                                    className="object-cover"
+                                    preload={i === 0}
+                                    sizes={peek ? "(min-width: 1720px) 1376px, (min-width: 896px) 80vw, 94vw" : "100vw"}
+                                    className={large ? "object-contain" : "object-cover"}
                                 />
                             ) : (
                                 // ไม่มีรูป → พื้นไล่สีพาสเทลตามธีม
@@ -215,40 +237,55 @@ export default function HeroCarousel({
                                     className="absolute inset-0 bg-linear-to-br from-pastel-pink via-pastel-lavender to-pastel-mint"
                                 />
                             )}
-                            {showCaption && (
-                                <span
-                                    className={cn(
-                                        "absolute inset-x-3 bottom-3 flex items-end justify-between gap-3 sm:inset-x-6 sm:bottom-6",
-                                        !src && "inset-y-3 items-center sm:inset-y-6",
+                            {!src && s.fallback ? s.fallback : showCaption && (
+                                <>
+                                    {src && (
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute inset-0 bg-linear-to-t from-black/75 via-black/10 to-transparent"
+                                        />
                                     )}
-                                >
                                     <span
                                         className={cn(
-                                            "min-w-0",
-                                            src && "rounded-2xl bg-card/85 px-4 py-3 shadow-sm backdrop-blur",
+                                            "absolute inset-x-4 bottom-4 flex items-end justify-between gap-3 sm:inset-x-10 sm:bottom-9",
+                                            !src && "inset-y-3 items-center sm:inset-y-6",
                                         )}
                                     >
-                                        <span
-                                            className={cn(
-                                                "block font-display leading-tight text-foreground",
-                                                src ? "line-clamp-2 text-base sm:text-2xl" : "text-2xl sm:text-4xl",
+                                        <span className={cn("min-w-0", src && "max-w-3xl text-white")}>
+                                            <span
+                                                className={cn(
+                                                    "block font-display leading-tight",
+                                                    src
+                                                        ? "line-clamp-2 text-2xl drop-shadow sm:text-4xl lg:text-5xl"
+                                                        : "text-2xl text-foreground sm:text-4xl",
+                                                )}
+                                            >
+                                                {s.title}
+                                            </span>
+                                            {s.subtitle && (
+                                                <span
+                                                    className={cn(
+                                                        "mt-1 line-clamp-2 block text-xs sm:mt-2 sm:text-base",
+                                                        src ? "text-white/85" : "text-muted-foreground",
+                                                    )}
+                                                >
+                                                    {s.subtitle}
+                                                </span>
                                             )}
-                                        >
-                                            {s.title}
                                         </span>
-                                        {s.subtitle && (
-                                            <span className="mt-1 line-clamp-2 block text-xs text-muted-foreground sm:text-sm">
-                                                {s.subtitle}
+                                        {src && (
+                                            <span
+                                                aria-hidden="true"
+                                                className={cn(
+                                                    buttonVariants({ size: "sm" }),
+                                                    "hidden shrink-0 rounded-full shadow-lg sm:inline-flex",
+                                                )}
+                                            >
+                                                ดูเลย
                                             </span>
                                         )}
                                     </span>
-                                    <span
-                                        aria-hidden="true"
-                                        className={cn(buttonVariants({ size: "sm" }), "hidden shrink-0 sm:inline-flex")}
-                                    >
-                                        ดูเลย
-                                    </span>
-                                </span>
+                                </>
                             )}
                         </>
                     );
@@ -263,8 +300,10 @@ export default function HeroCarousel({
                             aria-roledescription="slide"
                             aria-label={`${i + 1} จาก ${count}: ${s.title}`}
                             className={cn(
-                                "relative shrink-0 snap-center aspect-[16/9] sm:aspect-[8/3]",
-                                peek ? "w-[90cqw] @4xl:aspect-[7/3] @4xl:w-[80cqw]" : "w-full",
+                                "relative shrink-0 snap-center",
+                                short ? "aspect-2/1 sm:aspect-7/2" : "aspect-[16/9] sm:aspect-[8/3]",
+                                peek ? "w-[90cqw] @4xl:w-[80cqw]" : "w-full",
+                                peek && (short ? "@4xl:aspect-10/3" : "@4xl:aspect-[7/3]"),
                                 peek && !still && "transition-[filter,opacity,scale] duration-500 ease-out",
                                 peek && !current && "scale-90 opacity-45 blur-[1px] @4xl:scale-100 @4xl:opacity-100 @4xl:blur-none",
                                 peek && current && "drop-shadow-[0_10px_12px_color-mix(in_oklab,var(--foreground)_22%,transparent)]",
@@ -321,7 +360,7 @@ export default function HeroCarousel({
 
                     {/* จุดบอกลำดับ + ปุ่มหยุด/เล่น (WCAG: ของที่เลื่อนเองต้องหยุดได้) */}
                     <div className={cn("mt-4 flex items-center justify-center gap-3", peek && "mt-1")}>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex min-w-0 flex-wrap items-center justify-center gap-1.5">
                             {slides.map((s, i) => (
                                 <button
                                     key={s.id}

@@ -74,7 +74,11 @@ export default function LoginForm({
                 captcha.reset();
                 setBusy(false);
                 if (err.code === "captcha_failed") return setError(captchaError);
-                // ข้อความเดียวกันทุกกรณี — ไม่บอกว่าอีเมลมีอยู่จริงหรือไม่
+                if (
+                    /fetch|network|failed to fetch|load failed|ssl|certificate/i.test(err.message)
+                ) {
+                    return setError("เชื่อมต่อระบบยืนยันตัวตนไม่สำเร็จ กรุณาลองใหม่ภายหลัง");
+                }
                 return setError(
                     err.message.includes("Email not confirmed")
                         ? "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ"

@@ -37,7 +37,7 @@ export default async function CustomerSecretary({ page }: { page: "/support" | "
                     className="block rounded-xl border border-border bg-card p-4 text-sm font-medium text-primary"
                     href="/login?next=%2Ffaq"
                 >
-                    เข้าสู่ระบบเพื่อถาม{config.name}
+                    เข้าสู่ระบบเพื่อคุยกับผู้ช่วย
                 </Link>
             )}
         </div>

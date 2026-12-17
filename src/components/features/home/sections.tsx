@@ -14,10 +14,34 @@ import { heroLook } from "@/lib/hero-style";
 import { formatTHB } from "@/lib/validators";
 
 import BannerArtwork from "./banner-artwork";
-import HeroCarousel from "./hero-carousel";
+import HeroCarousel, { type HeroSlide } from "./hero-carousel";
 import SectionHeading from "./section-heading";
 
 /* ทุก Section เป็น component ของตัวเอง — ลำดับ/เปิดปิดมาจาก site_sections (ดู registry.tsx) */
+
+const DEFAULT_HERO_SLIDES: HeroSlide[] = [
+    {
+        id: "sample-premium",
+        title: "แอปพรีเมียมครบ จบในร้านเดียว",
+        subtitle: null,
+        image_path: "/home-banners/banner-1-premium.png",
+        link: "/products",
+    },
+    {
+        id: "sample-vip",
+        title: "สมาชิก VIP ลดเพิ่มทุกออเดอร์",
+        subtitle: null,
+        image_path: "/home-banners/banner-2-vip.png",
+        link: "/membership",
+    },
+    {
+        id: "sample-topup",
+        title: "เติมเกม เติมเงิน ไวในไม่กี่นาที",
+        subtitle: null,
+        image_path: "/home-banners/banner-3-topup.png",
+        link: "/games",
+    },
+];
 
 /** 02 Announcement Bar */
 export async function AnnouncementSection() {
@@ -43,19 +67,24 @@ export async function AnnouncementSection() {
 export async function HeroSection() {
     const [{ banners }, settings] = await Promise.all([getContent(), getSettings()]);
     const heroes = banners.filter((b) => b.placement === "hero");
-    const hero = heroes[0];
     const look = heroLook(settings.home_text);
-    // แบบสไลด์: ต้องมีแบนเนอร์ hero อย่างน้อย 1 อัน (ไม่มีเลย = กลับไปแบบคลาสสิกที่ใช้ข้อความสำรอง)
-    if (look.style !== "classic" && heroes.length > 0)
+    const slides =
+        heroes.length > 0
+            ? heroes
+            : look.style !== "classic"
+              ? DEFAULT_HERO_SLIDES.filter((slide) => !routeOff(settings.features, slide.link ?? "/products"))
+              : [];
+    const hero = heroes[0] ?? slides[0];
+    if (look.style !== "classic" && slides.length > 0)
         return (
-            <div className={look.style === "carousel" ? "mx-auto max-w-[1720px] pt-4 sm:pt-7" : "container-page pt-6 sm:pt-10"}>
+            <div className="mx-auto w-full max-w-[1720px] px-3 pt-4 sm:px-6 sm:pt-7">
                 <h1 className="sr-only">{hero?.title ?? settings.home_text.hero_title}</h1>
                 <HeroCarousel
-                    slides={heroes}
+                    slides={slides}
                     variant={look.style}
                     autoplay={look.autoplay}
                     interval={look.interval}
-                    caption={look.caption}
+                    caption={heroes.length > 0 ? look.caption : false}
                 />
             </div>
         );
@@ -183,7 +212,7 @@ export async function PopularCategoriesSection() {
 }
 
 /** 07–10 ชั้นวางสินค้า (Featured / Best Sellers / New Arrivals / Special Offers) */
-const SHELVES = {
+export const SHELVES = {
     combined: { title: "สินค้าน่าเลือก", subtitle: undefined, href: "/products" },
     featured: { title: "สินค้าแนะนำ", subtitle: "คัดมาให้แล้ว คุ้มทุกแพ็กเกจ", href: "/products?featured=1" },
     bestSellers: { title: "สินค้าขายดี", subtitle: "ลูกค้าเลือกซื้อมากที่สุด", href: "/products?sort=popular" },
@@ -191,13 +220,17 @@ const SHELVES = {
     specialOffers: { title: "สินค้าลดราคา", subtitle: "ราคาพิเศษช่วงนี้เท่านั้น", href: "/promotions" },
 } as const;
 
-export async function ShelfSection({ shelf }: { shelf: keyof typeof SHELVES }) {
+export async function shelfProducts(shelf: keyof typeof SHELVES) {
     const shelves = await getHomeShelves();
     // ให้สินค้าแนะนำขึ้นก่อน และใช้สินค้าขายดีเติมรายการที่เหลือ
     const products = shelf === "combined"
         ? [...new Map([...shelves.featured, ...shelves.bestSellers].map((product) => [product.id, product])).values()]
         : shelves[shelf];
-    const items = products.slice(0, 8);
+    return products.slice(0, 8);
+}
+
+export async function ShelfSection({ shelf }: { shelf: keyof typeof SHELVES }) {
+    const items = await shelfProducts(shelf);
     if (!items.length) return null;
     const meta = SHELVES[shelf];
     return (

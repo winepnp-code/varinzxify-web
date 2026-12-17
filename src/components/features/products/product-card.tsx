@@ -1,12 +1,15 @@
-import { Flame, Sparkles, Star, Zap } from "lucide-react";
+import { Flame, Package, Sparkles, Star, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
+import { APP_LOGOS } from "@/components/ui/app-logos";
 import { Price } from "@/components/ui/price";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
+import { formatTHB } from "@/lib/validators";
+import type { ResolvedHomeDesign } from "@/lib/home-design";
 import type { ProductListItem } from "@api/modules/products";
 
 const TINTS = ["bg-pastel-pink", "bg-pastel-lavender", "bg-pastel-mint", "bg-pastel-peach", "bg-pastel-sky"];
@@ -20,11 +23,13 @@ export function ProductCard({
     priority = false,
     presentation = "standard",
     actionLabel,
+    showStock = false,
 }: {
     product: ProductListItem;
     priority?: boolean;
-    presentation?: "standard" | "compact" | "cover";
+    presentation?: ResolvedHomeDesign["card"];
     actionLabel?: string;
+    showStock?: boolean;
 }) {
     const tint = TINTS[product.name.length % TINTS.length];
     const discount =
@@ -35,7 +40,9 @@ export function ProductCard({
             : null;
     const hot = product.sold_count >= 50;
     const isNew = Date.now() - new Date(product.created_at).getTime() < 14 * 86_400_000;
-    const soldOut = product.status === "out_of_stock";
+    const purchase = presentation === "purchase";
+    const soldOut = product.status === "out_of_stock" || (purchase && product.stock_total === 0);
+    const autoIcon = purchase && Object.hasOwn(APP_LOGOS, product.slug) ? `brand:${product.slug}` : null;
 
     return (
         <Link
@@ -46,12 +53,15 @@ export function ProductCard({
                 actionLabel && "h-full",
                 presentation === "compact" && "flex-row items-start gap-2",
                 presentation === "cover" && "gap-2 overflow-hidden p-0 pb-2",
+                purchase && "h-full gap-2 rounded-2xl border-border/60 p-2 shadow-[0_5px_18px_color-mix(in_srgb,var(--primary)_9%,transparent)] sm:p-3",
             )}
         >
             <div className={cn(
                 "relative aspect-[4/3] overflow-hidden rounded-lg", tint,
                 presentation === "compact" && "aspect-square w-[30%] max-w-24 shrink-0",
                 presentation === "cover" && "aspect-video rounded-none",
+                purchase && "aspect-[3/2] rounded-xl",
+                purchase && !product.image && "bg-linear-to-br from-transparent to-card/70",
             )}>
                 {product.image ? (
                     <Image
@@ -66,62 +76,101 @@ export function ProductCard({
                     // ไม่มีรูป → โลโก้แอป/ไอคอนหมวด (ui/product-logo.tsx)
                     <span className="absolute inset-0 grid place-items-center">
                         <ProductLogo
-                            icon={product.icon}
+                            icon={product.icon || autoIcon}
                             categoryIcon={product.category?.icon}
-                            className={cn("size-14 transition-transform duration-500 group-hover:scale-105", presentation === "compact" && "size-1/2")}
+                            className={cn("size-14 transition-transform duration-500 group-hover:scale-105", presentation === "compact" && "size-1/2",
+                                purchase && "size-11 sm:size-14")}
                         />
                     </span>
                 )}
-                <span className={cn("absolute left-2 top-2 flex flex-col items-start gap-1", presentation === "compact" && "sr-only")}>
-                    {discount && <Badge tone="peach">-{discount}%</Badge>}
-                    {hot && <Badge tone="pink">
+                <span className={cn("absolute left-2 top-2 flex flex-col items-start gap-1", presentation === "compact" && "sr-only",
+                    purchase && "inset-x-1 top-1 flex-row flex-wrap justify-end")}>
+                    {discount && <Badge tone="peach" className={purchase ? "bg-accent px-2 py-0.5 text-[11px] text-accent-foreground" : undefined}>-{discount}%</Badge>}
+                    {hot && !purchase && <Badge tone="pink">
                             <Flame className="size-3" aria-hidden="true" /> ขายดี
                         </Badge>}
-                    {isNew && !hot && <Badge tone="mint">
+                    {isNew && !hot && !purchase && <Badge tone="mint">
                             <Sparkles className="size-3" aria-hidden="true" /> ใหม่
                         </Badge>}
                     {product.sale_badge === "preorder" && <Badge tone="lavender">พรีออเดอร์</Badge>}
                     {product.sale_badge === "made_to_order" && <Badge tone="lavender">สั่งทำ</Badge>}
                     {/* ของค้างสต๊อกที่ระบบดันขาย: ข้อความแอดมินตั้ง (api products/clearance.ts) */}
-                    {product.clearance_badge && (
+                    {product.clearance_badge && !purchase && (
                         <Badge className="bg-primary text-primary-foreground shadow-sm">
                             <Zap className="size-3" aria-hidden="true" /> {product.clearance_badge}
                         </Badge>
                     )}
                 </span>
-                {soldOut && presentation !== "compact" && (
+                {soldOut && !purchase && presentation !== "compact" && (
                     <Badge tone="neutral" className="absolute right-2 top-2">
                         สินค้าหมด
                     </Badge>
                 )}
             </div>
-            <div className={cn("flex min-w-0 flex-1 flex-col gap-1 px-1.5 pb-1.5", presentation === "cover" && "px-3")}>
-                <p className="text-xs text-muted-foreground">{product.category?.name}</p>
-                <h3 className="line-clamp-1 font-sans text-[15px] font-medium">{product.name}</h3>
-                {soldOut && presentation === "compact" && <Badge tone="neutral" className="w-fit">สินค้าหมด</Badge>}
-                {product.short_description && (
-                    <p className="line-clamp-1 text-sm text-muted-foreground">{product.short_description}</p>
-                )}
-                <div className="mt-auto flex items-center justify-between gap-2 pt-1.5">
-                    <span className="text-sm">
-                        <span className="text-muted-foreground">เริ่ม </span>
-                        <Price satang={product.from_price_satang} original={product.original_price_satang} />
-                    </span>
-                    {product.rating_count > 0 && (
-                        <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
-                            <Star className="size-3.5 fill-current text-warning" aria-hidden="true" />
-                            {product.rating_avg.toFixed(1)}
-                            <span className="sr-only">คะแนนจาก {product.rating_count} รีวิว</span>
+            {purchase ? (
+                <PurchaseDetails product={product} soldOut={soldOut} showStock={showStock} />
+            ) : (
+                <div className={cn("flex min-w-0 flex-1 flex-col gap-1 px-1.5 pb-1.5", presentation === "cover" && "px-3")}>
+                    <p className="text-xs text-muted-foreground">{product.category?.name}</p>
+                    <h3 className="line-clamp-1 font-sans text-[15px] font-medium">{product.name}</h3>
+                    {soldOut && presentation === "compact" && <Badge tone="neutral" className="w-fit">สินค้าหมด</Badge>}
+                    {product.short_description && (
+                        <p className="line-clamp-1 text-sm text-muted-foreground">{product.short_description}</p>
+                    )}
+                    <div className="mt-auto flex items-center justify-between gap-2 pt-1.5">
+                        <span className="text-sm">
+                            <span className="text-muted-foreground">เริ่ม </span>
+                            <Price satang={product.from_price_satang} original={product.original_price_satang} />
+                        </span>
+                        {product.rating_count > 0 && (
+                            <span className="flex items-center gap-0.5 text-xs text-muted-foreground">
+                                <Star className="size-3.5 fill-current text-warning" aria-hidden="true" />
+                                {product.rating_avg.toFixed(1)}
+                                <span className="sr-only">คะแนนจาก {product.rating_count} รีวิว</span>
+                            </span>
+                        )}
+                    </div>
+                    {actionLabel && (
+                        <span className="mt-2 w-fit rounded-full bg-primary px-3 py-1 text-center text-xs text-primary-foreground">
+                            {soldOut ? "ดูรายละเอียด" : actionLabel}
                         </span>
                     )}
                 </div>
-                {actionLabel && (
-                    <span className="mt-2 w-fit rounded-full bg-primary px-3 py-1 text-center text-xs text-primary-foreground">
-                        {soldOut ? "ดูรายละเอียด" : actionLabel}
-                    </span>
+            )}
+        </Link>
+    );
+}
+
+// ลิงก์ทั้งใบไปหน้าเลือกแพ็กเกจเดิม ไม่เพิ่มสินค้าลงตะกร้าโดยไม่ได้เลือกรายการ
+function PurchaseDetails({ product, soldOut, showStock }: { product: ProductListItem; soldOut: boolean; showStock: boolean }) {
+    const { from_price_satang: low, to_price_satang: high, stock_total: stock } = product;
+    return (
+        <div className="flex flex-1 flex-col gap-1 px-0.5 pb-1">
+            <h3 className="truncate text-sm font-semibold sm:text-base">{product.name}</h3>
+            <div className="mb-auto flex flex-wrap items-center gap-x-1 text-sm font-semibold text-accent-foreground sm:text-base">
+                {low === null ? "ดูราคา" : high != null && high > low ? (
+                    <>{formatTHB(low)} – {formatTHB(high)}</>
+                ) : (
+                    <>
+                        {high == null && "เริ่ม "}{formatTHB(low)}
+                        {product.original_price_satang != null && product.original_price_satang > low && (
+                            <del className="text-xs font-normal text-muted-foreground">{formatTHB(product.original_price_satang)}</del>
+                        )}
+                    </>
                 )}
             </div>
-        </Link>
+            <span className="mt-1 flex min-h-10 items-center justify-center rounded-lg bg-primary px-1 text-sm font-semibold text-primary-foreground transition-colors group-hover:bg-primary/90">
+                {soldOut || low === null ? "ดูรายละเอียด" : "ซื้อสินค้านี้"}
+            </span>
+            <span className="mt-1 flex min-h-4 items-center justify-center gap-1 text-center text-xs text-muted-foreground">
+                {soldOut ? "สินค้าหมด" : showStock && stock != null ? (
+                    <>
+                        <Package className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span>เหลือ<span className="hidden sm:inline">ทั้งหมด</span> {stock.toLocaleString("th-TH")} ชิ้น</span>
+                    </>
+                ) : product.clearance_badge || product.category?.name}
+            </span>
+        </div>
     );
 }
 

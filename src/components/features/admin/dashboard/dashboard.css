@@ -39,6 +39,35 @@
         }
     }
 
+    /* กระเป๋าของสมาชิก ใช้สีธีมร้านและมาสคอตคุณหนูเจสซิก้า */
+    .vz-wallet-summary {
+        @apply relative flex min-h-40 min-w-0 flex-col items-start justify-center gap-1 overflow-hidden rounded-2xl border border-border p-4 text-start shadow-sm sm:p-5;
+        container-type: inline-size;
+        background: linear-gradient(110deg, var(--card) 0%, var(--pastel-pink) 65%, var(--pastel-peach));
+    }
+    button.vz-wallet-summary {
+        @apply cursor-pointer transition-shadow outline-none hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring;
+    }
+    .vz-wallet-art {
+        @apply pointer-events-none absolute right-[2%] bottom-[3%] grid place-items-center text-card;
+        width: min(39cqi, 10rem);
+        aspect-ratio: 1;
+    }
+    .vz-wallet-art::before {
+        content: "";
+        @apply absolute size-[84%] rounded-full bg-card/60;
+        box-shadow: 0 0 0 0.75rem color-mix(in oklab, var(--card) 22%, transparent);
+    }
+    .vz-wallet-art img {
+        filter: drop-shadow(0 5px 5px color-mix(in oklab, var(--primary) 18%, transparent));
+    }
+    .vz-balance-action {
+        @apply grid size-9 shrink-0 cursor-pointer place-items-center rounded-lg border border-border bg-card transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-40;
+    }
+    .vz-balance-action svg {
+        @apply size-4;
+    }
+
     /* การ์ดเข้าแบบเลื่อนขึ้นไล่ลำดับ (--i = ลำดับ) */
     .vz-dash-in {
         animation: vz-dash-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;

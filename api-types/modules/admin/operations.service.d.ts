@@ -251,7 +251,7 @@ export declare const opsService: {
             display_name: string | null;
         };
     }[]>;
-    grantRoleByCode(actor: Actor | null, customerCode: string, role: 'admin' | 'staff', grant: boolean): Promise<void>;
+    grantRoleByCode(actor: Actor | null, customerCode: string, role: 'admin' | 'secretary' | 'staff', grant: boolean): Promise<void>;
     permissionMatrix(actor: Actor | null): Promise<{
         permissions: {
             code: string;

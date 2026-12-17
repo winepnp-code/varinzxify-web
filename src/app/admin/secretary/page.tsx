@@ -16,7 +16,11 @@ export default async function SecretaryPage() {
             if (i.soon) return [];
             if (i.tabs)
                 return i.tabs
-                    .filter((t) => actor.permissions.has(t.permission))
+                    .filter((t) =>
+                        typeof t.permission === "string"
+                            ? actor.permissions.has(t.permission)
+                            : t.permission.some((p) => actor.permissions.has(p)),
+                    )
                     .map((t) => ({ href: t.href, label: `${i.label} · ${t.label}` }));
             return i.href && (!i.permission || actor.permissions.has(i.permission))
                 ? [{ href: i.href, label: i.label }]

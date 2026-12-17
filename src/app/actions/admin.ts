@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 
 import { adminApi, gameTopupApi, mailCodeApi, taxApi, type WepayTab } from "@/lib/api/endpoints";
 
@@ -14,6 +15,11 @@ const done = (path?: string) => {
     if (path) revalidatePath(path);
     return undefined;
 };
+
+/** เปิดรายชื่อจากการ์ดยอดคงเหลือ โดย API ตรวจสิทธิ์รายงาน การเงิน และข้อมูลลูกค้าทุกหน้า */
+export async function dashboardBalances(page: number) {
+    return run(() => adminApi.balanceHolders(page));
+}
 
 export async function saveSections(rows: { key: string; enabled: boolean; sort: number }[]) {
     return run(async () => {
@@ -254,7 +260,7 @@ async function broadcast(input: unknown) {
 }
 
 /* ---------- พนักงาน / สิทธิ์ ---------- */
-export async function grantRole(customerCode: string, role: "admin" | "staff", grant: boolean) {
+export async function grantRole(customerCode: string, role: "admin" | "secretary" | "staff", grant: boolean) {
     return run(async () => done((await adminApi.grantRole(customerCode, role, grant), "/admin/staff")));
 }
 export async function setRolePermission(role: string, permission: string, grant: boolean) {
@@ -323,6 +329,7 @@ export async function adjustBalanceForm(id: string, v: V) {
     return run(async () => {
         const r = await adminApi.adjustBalance(id, sign * Math.round(Number(v.amount) * 100), v.note, kind);
         revalidatePath(customerPath(id));
+        revalidatePath("/admin");
         return { balance_baht: r.balance_satang / 100 };
     });
 }
@@ -337,6 +344,7 @@ export async function setCustomerBalance(
     return run(async () => {
         const r = await adminApi.setBalance(id, input);
         revalidatePath(customerPath(id));
+        revalidatePath("/admin");
         return { balance_satang: r.balance_satang };
     });
 }
@@ -567,5 +575,9 @@ export async function broadcastForm(v: V) {
     });
 }
 export async function grantRoleForm(v: V) {
-    return grantRole(v.code ?? "", "admin", v.action !== "revoke");
+    return run(async () => {
+        const role = z.enum(["admin", "secretary"]).parse(v.role);
+        await adminApi.grantRole(v.code ?? "", role, v.action !== "revoke");
+        return done("/admin/staff");
+    });
 }

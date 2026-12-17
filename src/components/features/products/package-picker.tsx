@@ -268,7 +268,7 @@ export default function PackagePicker({
 
                     <FieldError>{error}</FieldError>
 
-                    <div className="sticky bottom-24 z-10 flex gap-2 rounded-full bg-background/90 p-1 backdrop-blur lg:static lg:bg-transparent lg:p-0">
+                    <div data-purchase-actions className="sticky bottom-24 z-10 flex gap-2 rounded-full bg-background/90 p-1 backdrop-blur lg:static lg:bg-transparent lg:p-0">
                         <Button
                             variant="soft"
                             size="lg"

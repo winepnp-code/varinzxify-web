@@ -33,9 +33,7 @@ export default async function HomeDesignPreview({
     return (
         <PreviewSurface>
             {enabled("header") && (
-                <div inert>
-                    <SiteHeader cart={{ count: 0, subtotal: 0, lines: [] }} />
-                </div>
+                <SiteHeader preview cart={{ count: 0, subtotal: 0, lines: [] }} />
             )}
             <main id="main">
                 <HomeContent settings={settings} sections={sections} design={previewDesign} />

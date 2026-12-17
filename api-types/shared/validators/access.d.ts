@@ -2,8 +2,8 @@
  * Access-control vocabulary and storefront constants shared by web (menus, page guards) and api (enforcement).
  * The API is the only place permissions are actually enforced; web uses these only to decide what to show.
  */
-export type Permission = 'products.manage' | 'inventory.manage' | 'orders.manage' | 'payments.manage' | 'customers.read' | 'customers.manage' | 'memberships.manage' | 'rewards.manage' | 'reviews.moderate' | 'coupons.manage' | 'promotions.manage' | 'support.manage' | 'content.manage' | 'notifications.manage' | 'reports.read' | 'reports.financial' | 'staff.manage' | 'audit.read' | 'settings.manage';
-export type RoleCode = 'super_admin' | 'admin' | 'staff' | 'customer' | 'reseller';
+export type Permission = 'products.manage' | 'inventory.manage' | 'orders.manage' | 'payments.manage' | 'wallet.manage' | 'customers.read' | 'customers.manage' | 'memberships.manage' | 'rewards.manage' | 'reviews.moderate' | 'coupons.manage' | 'promotions.manage' | 'support.manage' | 'content.manage' | 'notifications.manage' | 'reports.read' | 'reports.financial' | 'staff.manage' | 'audit.read' | 'settings.manage';
+export type RoleCode = 'super_admin' | 'admin' | 'secretary' | 'staff' | 'customer' | 'reseller';
 /** The signed-in user as the API reports it at GET /api/v1/me */
 export interface MeView {
     userId: string;

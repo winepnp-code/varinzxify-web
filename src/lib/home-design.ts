@@ -1,3 +1,4 @@
+import { publicImageUrl } from "@/lib/storage-url";
 import type { ThemeValue } from "@/lib/theme";
 import {
     type HomeDesign,
@@ -12,6 +13,26 @@ export type ResolvedHomeDesign = Required<CustomDesign>;
 const retailBlocks: HomeDesignBlock[] = ["quick_actions", "categories", "apps", "games", "fonts"];
 
 export const HOME_PRESETS = {
+    market: {
+        name: "ร้านแน่น · โชว์สินค้าเยอะ",
+        layout: "ตารางสินค้าชิดกัน",
+        description: "แบนเนอร์เตี้ย ปุ่มหมวดแบบไอคอน ดีล 2 แถว และตารางสินค้าแต่ละหมวด เห็นสินค้ามากที่สุดในหน้าเดียว",
+        primary: "#6838d3",
+        accent: "#ff5178",
+        background: "#fcf9fd",
+        card: "standard",
+        blocks: ["categories", "apps", "games", "fonts", "quick_actions"],
+    },
+    showcase: {
+        name: "พาสเทลแบนเนอร์ใหญ่",
+        layout: "เมนูซ้ายและดีลพิเศษ",
+        description: "แบนเนอร์ใหญ่ เมนูด้านซ้าย ดีล 5 ใบ สินค้าแนะนำ 6 ใบพร้อมตัวกรอง และแถบสมัครสมาชิก",
+        primary: "#6838d3",
+        accent: "#ff5178",
+        background: "#fcf9fd",
+        card: "standard",
+        blocks: ["categories", "apps", "games", "fonts", "quick_actions"],
+    },
     lavender: {
         name: "ม่วงละมุน",
         layout: "ฟอนต์ขึ้นก่อน",
@@ -95,5 +116,20 @@ export function resolveHomeDesign(design: CustomDesign, storeTheme: ThemeValue):
         font: design.font ?? "store",
         card: design.card ?? preset.card,
         blocks: design.blocks ?? preset.blocks,
+        // ค่าของแถบสมัครสมาชิกและจำนวนสินค้า (ใช้ใน store-market.tsx) · ไม่ตั้ง = ค่าเริ่มต้นด้านล่าง
+        items: design.items ?? 12,
+        signup_image_path: design.signup_image_path === undefined ? DEFAULT_SIGNUP_IMAGE : design.signup_image_path,
+        signup_title: design.signup_title || "สมัครสมาชิก",
+        signup_text: design.signup_text || "รับสิทธิพิเศษ โค้ดส่วนลด และโปรโมชันก่อนใคร",
     };
+}
+
+/** มาสคอตเริ่มต้นของแถบสมัครสมาชิก (กระต่ายสตรอว์เบอร์รี) → public/secretary-avatars */
+export const DEFAULT_SIGNUP_IMAGE = "/secretary-avatars/01.webp";
+export const SIGNUP_MASCOTS = ["01", "02", "03", "04", "05"].map((n) => `/secretary-avatars/${n}.webp`);
+
+/** path รูปแถบสมัครสมาชิก → URL ที่ใช้ใน <img> (มาสคอตในเว็บใช้ตรงๆ · รูปอัปโหลดผ่าน storage) */
+export function signupImageUrl(path: string | null): string | null {
+    if (!path) return null;
+    return path.startsWith("/") ? path : publicImageUrl(path);
 }

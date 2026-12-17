@@ -12,6 +12,12 @@ import type { HomeDesign } from "@/lib/validators/home-design";
 const intro = new Set(["announcement", "hero", "promo_banner"]);
 const customBlocks = new Set(["quick_actions", "popular_categories"]);
 const shelfKeys = new Set(["featured", "best_sellers"]);
+const tabShelves = {
+    featured: "featured",
+    best_sellers: "bestSellers",
+    new_arrivals: "newArrivals",
+    special_offers: "specialOffers",
+} as const;
 
 export default function HomeContent({
     settings,
@@ -43,17 +49,35 @@ export default function HomeContent({
 
     if (design.template === "original") return ordered.map(render);
 
+    // market (ร้านแน่น) ใช้ชั้นสินค้า/โปรโมชันแบบเดียวกับ showcase → store-market.tsx
+    const showcase = design.template === "showcase" || design.template === "market";
+    // รวมชั้นสินค้าที่เปิดเป็นแท็บตามลำดับเดิม เคารพการตั้งค่าแนะนำ/ขายดีแบบรวม
+    const tabs = new Set<(typeof tabShelves)[keyof typeof tabShelves] | "combined">();
+    if (showcase) {
+        for (const { key } of ordered) {
+            if (combinedAt && shelfKeys.has(key)) tabs.add("combined");
+            else if (key in tabShelves) tabs.add(tabShelves[key as keyof typeof tabShelves]);
+        }
+    }
     return (
         <>
             {ordered
                 .filter(({ key }) => key === "announcement")
                 .map(render)}
             <Suspense fallback={null}>
-                <DesignedHome design={resolveHomeDesign(design, normalizeTheme(settings.theme))} settings={settings}
-                    showHero={ordered.some(({ key }) => key === "hero")} />
+                <DesignedHome
+                    design={resolveHomeDesign(design, normalizeTheme(settings.theme))}
+                    settings={settings}
+                    tabs={[...tabs]}
+                    showPromo={showcase && ordered.some(({ key }) => key === "promo_banner")}
+                    showHero={ordered.some(({ key }) => key === "hero")}
+                />
             </Suspense>
             {ordered
-                .filter(({ key }) => (key === "promo_banner" || !intro.has(key)) && !customBlocks.has(key))
+                .filter(({ key }) => {
+                    if (key === "promo_banner") return !showcase;
+                    return !intro.has(key) && !customBlocks.has(key) && !(showcase && key in tabShelves);
+                })
                 .map(render)}
         </>
     );

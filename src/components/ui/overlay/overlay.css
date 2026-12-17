@@ -74,6 +74,11 @@
         animation: vz-pop-out 0.18s ease-in forwards;
     }
 
+    /* ป้องกันผู้ช่วยลอยทับ QR ระหว่างสแกนเติมเครดิตใน WalletOnlineTopup */
+    body:has(.vz-modal [data-topup-qr]) #vixie-assistant {
+        display: none;
+    }
+
     /* Drawer / Bottom Sheet: ไม่มี from ในตอนปิด → เลื่อนต่อจากตำแหน่งที่ลากค้างไว้ได้ลื่น */
     .vz-sheet[data-side="bottom"][data-state="open"] {
         animation: vz-up-in 0.42s cubic-bezier(0.2, 0.9, 0.25, 1);

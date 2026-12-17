@@ -1,4 +1,4 @@
-import { ChevronDown, LayoutDashboard, Store, Wallet } from "lucide-react";
+import { ChevronDown, LayoutDashboard, Receipt, Search, Store, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
@@ -10,7 +10,7 @@ import { MusicRestore } from "@/components/music/music-restore";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
 import { channelOn, openChannels, storeShortcuts } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
-import { routeOff } from "@/lib/features";
+import { isOn, routeOff } from "@/lib/features";
 import { publicImageUrl } from "@/lib/storage-url";
 import { formatTHB } from "@/lib/validators";
 
@@ -45,10 +45,12 @@ export async function SiteHeader({
     cart,
     bottomNav = false,
     account = null,
+    preview = false,
 }: {
     cart: CartDrawerData;
     bottomNav?: boolean;
     account?: AccountMenuData | null;
+    preview?: boolean;
 }) {
     const settings = await getSettings();
     const links = navLinks(settings);
@@ -65,8 +67,8 @@ export async function SiteHeader({
         settings.music?.enabled && (settings.music.source === "file" || settings.music.source === "melody"),
     );
     return (
-        <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
-            <div className="container-page flex h-16 min-w-0 items-center px-2 min-[360px]:gap-1 sm:gap-2 sm:px-6 lg:gap-3">
+        <header data-store-header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+            <div inert={preview} data-brand-row className="container-page flex h-16 min-w-0 items-center px-2 min-[360px]:gap-1 sm:gap-2 sm:px-6 lg:gap-3">
                 {/* เมนูมือถือ (Drawer) → mobile-nav.tsx · จอใหญ่ใช้ nav ด้านล่างแทน */}
                 <MobileNav title="เมนูหลัก" className="shrink-0 lg:hidden">
                     <nav aria-label="เมนูหลัก (มือถือ)" className="flex flex-col gap-1 pb-4">
@@ -157,6 +159,24 @@ export async function SiteHeader({
                     )}
                 </nav>
 
+                <div data-catalog-search className="mx-auto hidden min-w-0 flex-1 items-center justify-center gap-5">
+                    <form
+                        action="/products"
+                        role="search"
+                        className="flex h-10 w-full max-w-lg items-center gap-2 rounded-full border border-border bg-muted/60 px-4 focus-within:ring-2 focus-within:ring-ring"
+                    >
+                        <button type="submit" aria-label="ค้นหาสินค้า" className="p-1">
+                            <Search aria-hidden="true" className="size-5" />
+                        </button>
+                        <input type="search" name="q" placeholder="ค้นหาสินค้า เกม บริการ..." aria-label="ค้นหาสินค้า"
+                            className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+                    </form>
+                    {isOn(settings.features, "order_lookup") && (
+                        <Link href="/orders" className="flex shrink-0 flex-col items-center gap-0.5 text-xs">
+                            <Receipt className="size-5" aria-hidden="true" />ตรวจสอบคำสั่งซื้อ
+                        </Link>
+                    )}
+                </div>
                 <div className="ms-auto flex shrink-0 items-center min-[360px]:gap-0.5 sm:gap-1">
                     {account?.showBackOffice && (
                         <Link
@@ -192,6 +212,7 @@ export async function SiteHeader({
                     <AccountMenu account={account} />
                 </div>
             </div>
+            <div id="store-header-menu" />
         </header>
     );
 }

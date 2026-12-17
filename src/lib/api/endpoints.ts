@@ -400,6 +400,9 @@ export const adminApi = {
     // day = "YYYY-MM-DD" (เวลาไทย) ไม่ส่ง = วันนี้ · Dashboard ใช้เทียบกับเมื่อวาน
     dashboard: (day?: string) =>
         api.get<R<typeof adminService.dashboard>>("/admin/dashboard", day ? { day } : undefined),
+    dashboardSummary: () => api.get<R<typeof adminService.dashboardSummary>>("/admin/dashboard/summary"),
+    balanceHolders: (page: number) =>
+        api.page<Item<typeof adminService.balanceHolders>>("/admin/dashboard/balances", { page, pageSize: 20 }),
     salesSeries: (days = 14) => api.get<R<typeof adminService.salesSeries>>("/admin/sales-series", { days }),
     // สัดส่วนยอดขาย (กราฟวงกลม Dashboard) → API GET /admin/sales-mix
     salesMix: (days = 30) => api.get<R<typeof adminService.salesMix>>("/admin/sales-mix", { days }),
@@ -546,7 +549,7 @@ export const adminApi = {
     broadcast: (input: unknown) => api.post<R<typeof opsService.broadcast>>("/admin/broadcasts", input),
 
     staff: () => api.get<R<typeof opsService.staffList>>("/admin/staff"),
-    grantRole: (customerCode: string, role: "admin" | "staff", grant: boolean) =>
+    grantRole: (customerCode: string, role: "admin" | "secretary" | "staff", grant: boolean) =>
         api.post<R<typeof opsService.grantRoleByCode>>("/admin/staff", { customer_code: customerCode, role, grant }),
     permissionMatrix: () => api.get<R<typeof opsService.permissionMatrix>>("/admin/permissions"),
     setRolePermission: (role: string, permission: string, grant: boolean) =>
