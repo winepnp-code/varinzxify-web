@@ -132,7 +132,8 @@ export async function signOut(): Promise<string | null> {
     const supabase = await createClient();
     if (supabase) {
         try {
-            const { error } = await supabase.auth.signOut();
+            // ออกเฉพาะเครื่องนี้ (ค่าเดิม global ทำให้กดออกที่มือถือแล้วคอมหลุดด้วย)
+            const { error } = await supabase.auth.signOut({ scope: "local" });
             if (error) return "ออกจากระบบไม่สำเร็จ กรุณาลองใหม่";
         } catch {
             return "ออกจากระบบไม่สำเร็จ กรุณาลองใหม่";
