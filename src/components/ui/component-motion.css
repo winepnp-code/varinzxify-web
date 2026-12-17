@@ -307,18 +307,4 @@
             content: none;
         }
     }
-
-    /* เข็มวินาทีของไอคอนดีล (ui/deal-icon.tsx) หมุนรอบละ 6 วิ · ปิดตามโหมดลดการเคลื่อนไหว */
-    .deal-icon-hand {
-        animation: vz-deal-hand 6s steps(12) infinite;
-    }
-    @keyframes vz-deal-hand {
-        to { rotate: 360deg; }
-    }
-    html[data-motion="off"] .deal-icon-hand {
-        animation: none;
-    }
-    @media (prefers-reduced-motion: reduce) {
-        .deal-icon-hand { animation: none; }
-    }
 }

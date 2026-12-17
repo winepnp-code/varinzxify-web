@@ -357,13 +357,6 @@
     font-weight: 700;
     box-shadow: 0 3px 8px color-mix(in srgb, var(--primary) 30%, transparent);
 }
-/* ไอคอนนาฬิกาจับเวลา+สายฟ้า (ui/deal-icon.tsx) ใช้สีของตัวเอง ไม่ใช้สี coral ของไอคอนหัวข้ออื่น */
-.layout .heading h2 svg.dealIcon {
-    width: 1.5em;
-    height: 1.5em;
-    fill: none;
-    filter: drop-shadow(0 3px 6px color-mix(in srgb, var(--primary) 30%, transparent));
-}
 .filters {
     margin-left: auto;
     gap: 0.48rem;
