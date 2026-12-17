@@ -323,6 +323,9 @@ export const premiumApi = {
     retryOutbox: (id: string) =>
         api.post<R<typeof premiumService.retryOutbox>>(`/admin/premium/outbox/${seg(id)}/retry`, {}),
     /* ระยะ 3: ราคาตัวแทน · จ่ายตรง QR/บัตร · ต่ออายุ · รายการรอส่ง · รายงาน · ผู้ให้บริการ · Telegram */
+    /** ราคาตัวแทนต่ำสุดต่อสินค้า (การ์ดสินค้า · คนที่ไม่ใช่ตัวแทนได้ {}) ← lib/agent-prices.ts */
+    resellerPrices: (productIds: string[]) =>
+        api.get<R<typeof premiumService.resellerFromPrices>>(`/premium/reseller-prices?ids=${encodeURIComponent(productIds.join(","))}`),
     myPrices: (productId: string) =>
         api.get<R<typeof premiumService.myPrices>>(`/premium/products/${seg(productId)}/me`),
     buyDirect: (input: {

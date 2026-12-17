@@ -249,6 +249,11 @@ export declare const premiumService: {
         final_unit_satang: number;
         quota_left: number | null;
     }[]>;
+    /**
+     * GET /premium/reseller-prices?ids=a,b — ราคาตัวแทนต่ำสุดของแต่ละสินค้า (โชว์บนการ์ดสินค้า ← client lib/agent-prices.ts)
+     *   เฉพาะตัวแทน (role reseller) · คนอื่นได้ {} ราคาตัวแทนไม่หลุดสู่สาธารณะ · ราคาจริงคิดใหม่ตอนซื้อ (premium_price_for)
+     */
+    resellerFromPrices(actor: Actor | null, rawIds: unknown): Promise<Record<string, number>>;
     /** POST /premium/buy — ซื้อทันที (ทุกขั้นในฐานข้อมูล buy_now ธุรกรรมเดียว) */
     buy(actor: Actor | null, input: unknown, ip: string): Promise<{
         order_id: string;
