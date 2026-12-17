@@ -1,10 +1,9 @@
 "use client";
 
-import { Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/input";
 
 import type { PageGuide } from "./page-guides";
 
@@ -21,20 +20,12 @@ export default function HelpList({ entries }: { entries: HelpEntry[] }) {
 
     return (
         <div className="space-y-6">
-            <label className="relative block">
-                <span className="sr-only">ค้นหาคู่มือ</span>
-                <Search
-                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <Input
-                    type="search"
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="ค้นหา เช่น สลิป, สต๊อก, Telegram"
-                    className="ps-9"
-                />
-            </label>
+            <SearchInput
+                label="ค้นหาคู่มือ"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="ค้นหา เช่น สลิป, สต๊อก, Telegram"
+            />
             {groups.length === 0 && <p className="text-sm text-muted-foreground">ไม่พบหน้าที่ตรงกับคำค้น</p>}
             {groups.map((group) => (
                 <section key={group}>

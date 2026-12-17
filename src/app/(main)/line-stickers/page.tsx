@@ -1,11 +1,11 @@
-import { Music2, Search } from "lucide-react";
+import { Music2 } from "lucide-react";
 import Link from "next/link";
 
 import { LineMelodyList } from "@/components/features/line-stickers/line-melody-list";
 import { LinePreviewShop } from "@/components/features/line-stickers/line-preview-shop";
 import { LineStickerShop } from "@/components/features/line-stickers/line-sticker-shop";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/input";
 import { lineStickerApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { requireChannel } from "@/lib/feature-guard";
@@ -60,9 +60,9 @@ export default async function LineStickersPage({ searchParams }: { searchParams:
                 </nav>
                 <form action="/line-stickers" className="flex max-w-2xl flex-wrap gap-2 sm:flex-nowrap">
                     <input type="hidden" name="tab" value={searchTab} />
-                    <Input name="q" className="min-w-0 flex-1" aria-label={searchLabel} placeholder={searchLabel}
+                    <SearchInput name="q" className="flex-1" label={searchLabel} placeholder={searchLabel}
                         maxLength={tab === "melody" ? 150 : 500} defaultValue={query} />
-                    <Button type="submit"><Search aria-hidden="true" />ค้นหา</Button>
+                    <Button type="submit" className="rounded-full px-6">ค้นหา</Button>
                 </form>
             </header>
             {catalog && !melodies && !catalog.catalog_available && !catalog.products.length && (

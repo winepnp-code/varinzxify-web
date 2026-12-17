@@ -47,12 +47,12 @@ test("แยกคิวตรวจราคา สินค้า และค
     await expect(page.getByRole("group", { name: "203 เหรียญ" })).toBeVisible();
     await tabs.getByRole("link", { name: "คิวตรวจราคา" }).click();
     await expect(page.getByRole("heading", { name: "คิวตรวจราคา LINE" })).toBeVisible();
-    await page.getByRole("textbox", { name: "ค้นหาชื่อหรือรหัส" }).fill("38687701");
+    await page.getByRole("searchbox", { name: "ค้นหาชื่อหรือรหัส" }).fill("38687701");
     await page.getByLabel("ประเภทสินค้า").selectOption("sticker");
     await page.getByLabel("สถานะตรวจราคา").selectOption("waiting");
     await page.getByRole("button", { name: "ค้นหา", exact: true }).click();
     await expect(page).toHaveURL(/q=38687701/);
-    await expect(page.getByRole("textbox", { name: "ค้นหาชื่อหรือรหัส" })).toHaveValue("38687701");
+    await expect(page.getByRole("searchbox", { name: "ค้นหาชื่อหรือรหัส" })).toHaveValue("38687701");
     await expect(page.getByRole("link", { name: "เครดิตและการเชื่อมต่อ", exact: true })).toHaveAttribute("href", "/admin/settings?group=system#nethinat");
     await tabs.getByRole("link", { name: "สินค้า", exact: true }).click();
     await expect(page.getByRole("heading", { name: "เพิ่มสติกเกอร์" })).toBeVisible();
