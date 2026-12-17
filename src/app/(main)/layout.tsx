@@ -148,6 +148,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                     pastel={Boolean(marketDesign)}
                     mascot={marketDesign ? signupImageUrl(marketDesign.signup_image_path) : null}
                     topbar={marketDesign?.topbar}
+                    topbarRight={marketDesign?.topbar_right}
                 />
             ) : (
                 <div className="container-page flex items-center justify-end gap-1">

@@ -35,6 +35,10 @@ export declare const homeDesignSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
         label: z.ZodString;
         href: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
     }, z.core.$strict>>>;
+    topbar_right: z.ZodOptional<z.ZodArray<z.ZodObject<{
+        label: z.ZodString;
+        href: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+    }, z.core.$strict>>>;
     blocks: z.ZodOptional<z.ZodArray<z.ZodEnum<{
         apps: "apps";
         categories: "categories";

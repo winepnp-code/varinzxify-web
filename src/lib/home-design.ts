@@ -122,6 +122,7 @@ export function resolveHomeDesign(design: CustomDesign, storeTheme: ThemeValue):
         signup_title: design.signup_title || "สมัครสมาชิก",
         signup_text: design.signup_text || "รับสิทธิพิเศษ โค้ดส่วนลด และโปรโมชันก่อนใคร",
         topbar: design.topbar ?? MARKET_TOPBAR,
+        topbar_right: design.topbar_right ?? MARKET_TOPBAR_RIGHT,
     };
 }
 
@@ -134,6 +135,12 @@ export const MARKET_TOPBAR: ResolvedHomeDesign["topbar"] = [
     { label: "โค้ดส่วนลดพิเศษ", href: "/account/coupons" },
     { label: "สินค้าอัปเดตทุกวัน", href: "/products?sort=newest" },
     { label: "ส่งอัตโนมัติ 24 ชม.", href: "" },
+];
+
+/** ลิงก์ด้านขวาของแถบบนสุดเมื่อแอดมินยังไม่ตั้ง */
+export const MARKET_TOPBAR_RIGHT: ResolvedHomeDesign["topbar_right"] = [
+    { label: "ช่วยเหลือ", href: "/faq" },
+    { label: "ติดต่อเรา", href: "/contact" },
 ];
 
 /** มาสคอตเริ่มต้นของแถบสมัครสมาชิก (กระต่ายสตรอว์เบอร์รี) → public/secretary-avatars */

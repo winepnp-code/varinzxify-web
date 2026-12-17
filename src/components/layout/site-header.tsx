@@ -52,6 +52,7 @@ export async function SiteHeader({
     pastel = false,
     mascot = null,
     topbar = [],
+    topbarRight = [],
 }: {
     cart: CartDrawerData;
     bottomNav?: boolean;
@@ -63,6 +64,8 @@ export async function SiteHeader({
     mascot?: string | null;
     /** ข้อความแถบบนสุดของร้านแน่น (home_design.topbar ตั้งที่หลังบ้าน · ว่าง = ไม่แสดงแถบ) */
     topbar?: { label: string; href: string }[];
+    /** ลิงก์ด้านขวาของแถบบนสุด (home_design.topbar_right · ค่าเริ่มต้น ช่วยเหลือ / ติดต่อเรา) */
+    topbarRight?: { label: string; href: string }[];
 }) {
     const settings = await getSettings();
     const links = navLinks(settings);
@@ -81,13 +84,15 @@ export async function SiteHeader({
     const { features } = settings;
     // ร้านแน่น: แถบบนสุดบอกจุดเด่นร้าน (จอคอม) ข้อความจากหลังบ้าน · ซ่อนลิงก์ของฟังก์ชันที่ปิดไว้ (lib/features.ts)
     //   /register ซ่อนเมื่อเข้าระบบแล้ว · /account/coupons ซ่อนเมื่อปิดคูปอง
-    const perks = topbar.filter(({ href }) => {
+    const visible = ({ href }: { href: string }) => {
         const route = href.split(/[?#]/)[0];
         if (!href) return true;
         if (route === "/register") return !account && isOn(features, "membership");
         if (route === "/account/coupons" && !isOn(features, "coupons")) return false;
         return !routeOff(features, href);
-    });
+    };
+    const perks = topbar.filter(visible);
+    const help = topbarRight.filter(visible);
     return (
         <header
             data-store-header
@@ -97,22 +102,29 @@ export async function SiteHeader({
                     : "sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70"
             }
         >
-            {pastel && perks.length > 0 && (
+            {pastel && perks.length + help.length > 0 && (
                 <div className="hidden bg-primary/10 text-[13px] text-foreground/80 lg:block">
                     <div className="container-page flex h-8 items-center gap-4">
                         <ul className="flex min-w-0 flex-1 items-center justify-center gap-5">
                             {perks.map(({ href, label }, index) => (
-                                <li key={label} className="flex items-center gap-5 whitespace-nowrap">
+                                <li key={`${label}-${index}`} className="flex items-center gap-5 whitespace-nowrap">
                                     {index === 0 && <Sparkles className="size-3.5 text-primary" aria-hidden="true" />}
                                     {href ? <Link href={href} prefetch={false} className="hover:text-primary">{label}</Link> : label}
                                     {index < perks.length - 1 && <span aria-hidden="true" className="h-3 w-px bg-foreground/20" />}
                                 </li>
                             ))}
                         </ul>
-                        <nav aria-label="ช่วยเหลือ" className="flex shrink-0 gap-4">
-                            {!routeOff(features, "/faq") && <Link href="/faq" className="hover:text-primary">ช่วยเหลือ</Link>}
-                            {!routeOff(features, "/contact") && <Link href="/contact" className="hover:text-primary">ติดต่อเรา</Link>}
-                        </nav>
+                        {help.length > 0 && (
+                            <nav aria-label="ลิงก์ช่วยเหลือ" className="flex shrink-0 gap-4">
+                                {help.map(({ href, label }, index) =>
+                                    href ? (
+                                        <Link key={`${label}-${index}`} href={href} prefetch={false} className="hover:text-primary">{label}</Link>
+                                    ) : (
+                                        <span key={`${label}-${index}`}>{label}</span>
+                                    ),
+                                )}
+                            </nav>
+                        )}
                     </div>
                 </div>
             )}

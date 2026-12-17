@@ -172,6 +172,10 @@ export declare const settingsService: {
             label: string;
             href: string;
         }[] | undefined;
+        topbar_right?: {
+            label: string;
+            href: string;
+        }[] | undefined;
         blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
     } | {
         enabled: boolean;
