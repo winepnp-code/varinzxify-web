@@ -44,9 +44,9 @@ test("แบนเนอร์ใหญ่ใช้ข้อมูลร้า�
         await expect(home.locator('a[href="/register"]')).toBeVisible();
         const deals = home.getByRole("region", { name: "ดีลพิเศษวันนี้" });
         await expect(deals.getByRole("listitem")).toHaveCount(5);
-        // นาฬิกา = หัวข้อ 1 ตัว (shelf-tabs.tsx) + แถบนับถอยหลังบนการ์ดดีลทุกใบ (products/deal-timer.tsx)
-        await expect(deals.getByRole("timer").first()).toBeVisible();
-        await expect(deals.getByRole("timer")).toHaveCount(6);
+        // นาฬิกาหัวข้อ (shelf-tabs.tsx) ตัวเดียว · นับถอยหลังบนการ์ดถูกเอาออกแล้ว (e15a791)
+        await expect(deals.getByRole("timer")).toHaveCount(1);
+        await expect(deals.getByRole("timer")).toBeVisible();
         const all = home.getByRole("tabpanel", { name: "ทั้งหมด" });
         await expect(all.getByRole("listitem")).toHaveCount(6);
         for (const group of [deals, all]) {
@@ -158,7 +158,8 @@ test("แบนเนอร์ใหญ่ใช้ข้อมูลร้า�
         await page.goto("/");
         await expect(home).toHaveCSS("background-color", "rgb(33, 20, 35)");
         await expect(home.getByRole("navigation", { name: "เมนูหมวด" })).toHaveCount(0);
-        await expect(netflix).toContainText(`${formatTHB(Math.min(...prices))} – ${formatTHB(Math.max(...prices))}`);
+        // หลายราคา = "เริ่ม" + ราคาต่ำสุด (product-card.tsx ไม่โชว์ช่วงราคาแล้ว กันล้นบนการ์ดแคบ)
+        await expect(netflix).toContainText(`เริ่ม${formatTHB(Math.min(...prices))}`);
         const total = variants.reduce((sum, variant) => sum + variant.available, 0);
         await expect(netflix).toContainText(`เหลือทั้งหมด ${total} ชิ้น`);
         await page.screenshot({ path: "../test-results/showcase-dark.png" });
