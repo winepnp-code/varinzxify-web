@@ -43,6 +43,50 @@ export function HotBadge({ className, decorative }: {
     );
 }
 
+// จุดของป้ายแฉก NEW!: วงรีกลาง 60,30 สลับจุดนอก/ใน 16 แฉก (คำนวณครั้งเดียวตอนโหลดไฟล์)
+const BURST_POINTS = Array.from({ length: 32 }, (_, i) => {
+    const angle = (i / 32) * Math.PI * 2;
+    const [rx, ry] = i % 2 === 0 ? [57, 28] : [48, 22];
+    return `${(60 + rx * Math.cos(angle)).toFixed(1)} ${(30 + ry * Math.sin(angle)).toFixed(1)}`;
+}).join(" ");
+
+/**
+ * ป้าย "NEW!" (สินค้ามาใหม่) ชุดเดียวกับ HotBadge: ป้ายแฉกไล่ฟ้า→เขียว + ตัวอักษร NEW! เอียง สีขาวไล่เหลือง ขอบน้ำเงินเข้ม
+ *   ใช้เป็นไอคอนหัวข้อ "สินค้ามาใหม่" หน้าแรก (home/store-showcase.tsx) · ไอคอนประดับ ซ่อนจาก screen reader
+ *   ขนาดตาม className · สัดส่วน 2:1 เท่ากับ HotBadge
+ */
+export function NewBadge({ className }: { className?: string }) {
+    // id ไม่ซ้ำต่อป้าย (gradient ไม่ชนกับป้ายอื่นในหน้า)
+    const id = useId().replace(/:/g, "");
+    return (
+        <svg viewBox="0 0 120 60" aria-hidden="true" className={cn("drop-shadow-md", className)}>
+            <defs>
+                <linearGradient id={`${id}-burst`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stopColor="#1fa2ff" />
+                    <stop offset="1" stopColor="#12d8a5" />
+                </linearGradient>
+                <linearGradient id={`${id}-text`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#ffffff" />
+                    <stop offset="1" stopColor="#ffe066" />
+                </linearGradient>
+            </defs>
+            {/* ป้ายแฉก (เส้นสีเดียวกันช่วยลบมุมแหลม) */}
+            <path
+                d={`M${BURST_POINTS}Z`}
+                fill={`url(#${id}-burst)`}
+                stroke={`url(#${id}-burst)`}
+                strokeWidth="2"
+                strokeLinejoin="round"
+            />
+            {/* NEW! เอียง: ขอบน้ำเงินด้านหลัง + ตัวไล่สีด้านหน้า */}
+            <g transform="skewX(-12) translate(8 0)" fontFamily="system-ui, sans-serif" fontWeight={900} fontSize="25" textAnchor="middle">
+                <text x="60" y="41" fill="#1b4fb8" stroke="#1b4fb8" strokeWidth="5" strokeLinejoin="round">NEW!</text>
+                <text x="60" y="39" fill={`url(#${id}-text)`}>NEW!</text>
+            </g>
+        </svg>
+    );
+}
+
 /** ขายถึงกี่ชิ้นถึงขึ้นป้าย HOT */
 export const HOT_MIN_SOLD = 10;
 

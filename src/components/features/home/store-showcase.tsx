@@ -7,7 +7,7 @@ import type { CSSProperties } from "react";
 
 import { ProductCard, soldOutLast } from "@/components/features/products/product-card";
 import { getAgentPrices } from "@/lib/agent-prices";
-import { HotBadge, isHot } from "@/components/ui/hot-badge";
+import { HotBadge, isHot, NewBadge } from "@/components/ui/hot-badge";
 import { APP_LOGOS } from "@/components/ui/app-logos";
 import { CategoryIcon } from "@/components/ui/icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
@@ -401,7 +401,7 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
                 {market && !!fresh.length && (
                     <section aria-labelledby="new-heading">
                         <div className={styles.heading}>
-                            <h2 id="new-heading"><PackagePlus aria-hidden="true" />สินค้ามาใหม่</h2>
+                            <h2 id="new-heading"><NewBadge className={styles.dealHot} />สินค้ามาใหม่</h2>
                             <Link href="/products?sort=newest">ดูทั้งหมด <ArrowRight aria-hidden="true" /></Link>
                         </div>
                         {row(fresh)}
