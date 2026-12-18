@@ -192,6 +192,8 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
             prefetch={false}
             className="@container group flex h-full flex-col gap-2 rounded-3xl border border-primary/15 bg-card p-2 shadow-[0_8px_24px_color-mix(in_srgb,var(--primary)_12%,transparent)] transition-[border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-primary/40 focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:p-2.5"
         >
+            {/* กรอบนอก (ไม่ตัดขอบ) ให้ป้าย HOT ล้นมุมรูปออกไปได้ */}
+            <div className="relative">
             <div className={cn("relative aspect-square overflow-hidden rounded-2xl", !src && tint, soldOut && "[&>:not(.sold-tag)]:opacity-50 [&_img]:grayscale")}>
                 {src ? (
                     <Image src={src} alt={product.image?.alt ?? product.name} fill sizes={sizes} priority={priority}
@@ -205,13 +207,10 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
                             style={brandTile(brand) ? { background: brandTile(brand) } : undefined}
                         >
                             <ProductLogo icon={product.icon || (brand ? `brand:${brand}` : null)} categoryIcon={product.category?.icon} className="size-[64%]" />
-                            {/* ป้าย HOT ลูกไฟ แปะมุมขวาบนของไอคอนแอป เอียงขึ้น */}
-                            {hot && !soldOut && <HotBadge className="absolute right-[-34%] top-[-24%] w-[66%] rotate-[-16deg]" />}
                         </span>
                     </span>
                 )}
-                {/* มีรูปเต็มกรอบ: ป้าย HOT มุมขวาบนของรูป เอียงขึ้น · ป้าย -% มุมซ้ายบน */}
-                {src && hot && !soldOut && <HotBadge className="absolute -right-0.5 top-1 w-[38%] max-w-24 rotate-[-16deg]" />}
+                {/* ป้าย -% มุมซ้ายบน · ป้าย HOT อยู่นอกกรอบรูปด้านล่าง */}
                 {discount != null && !soldOut && (
                     <span className="absolute left-1.5 top-1.5 rounded-full bg-linear-to-r from-primary/75 to-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground shadow-md sm:text-sm">
                         -{discount}%
@@ -224,6 +223,9 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
                         </span>
                     </span>
                 )}
+            </div>
+            {/* ป้าย HOT ลูกไฟ มุมขวาบนสุดของรูป ล้นกรอบออกไปเล็กน้อย เอียงขึ้น */}
+            {hot && !soldOut && <HotBadge className="absolute -right-1.5 -top-1.5 w-[38%] max-w-24 rotate-[-14deg]" />}
             </div>
             <div className="flex flex-1 flex-col gap-1 px-1 pb-0.5">
                 {/* ขนาดตัวอักษรชื่อ/ราคาอิงความกว้างการ์ด (cqw) ไม่ใช่ขนาดจอ → สมดุลทุกอุปกรณ์และทุกจำนวนคอลัมน์ */}
