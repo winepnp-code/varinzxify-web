@@ -18,6 +18,8 @@ export const FLOW = {
     adminPassword: "e2e-admin-pass-1234",
 };
 const apiUrl = `http://localhost:${FLOW.api}`;
+// คีย์ที่เซิร์ฟเวอร์หน้าร้านใช้คุยกับ API (X-Internal-Key) ต้องตรงกันทั้ง 2 ฝั่ง · หน้าเว็บไม่ยอมเปิดถ้าไม่มี (src/instrumentation.ts)
+const internalKey = "e2e-internal-key-0123456789abcdef";
 const webUrl = `http://localhost:${FLOW.web}`;
 // บัญชีทดสอบของ Supabase จำลองไม่รองรับ 2FA ใช้ API โหมดพัฒนาในเครื่องเมื่อทดสอบหลังบ้าน
 const devApi = process.env.VARINZXIFY_TEMPLATE_QA_DEV_API === "1";
@@ -83,6 +85,7 @@ export default defineConfig({
                 DISCORD_GIFT_API_KEY: "",
                 DISCORD_GIFT_WEBHOOK_SECRET: "",
                 INVENTORY_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
+                INTERNAL_API_KEY: internalKey,
             },
         },
         {
@@ -101,6 +104,7 @@ export default defineConfig({
                 STAFF_REQUIRE_MFA: "false",
                 REDIS_URL: "",
                 NEXT_PUBLIC_OMISE_PUBLIC_KEY: "",
+                INTERNAL_API_KEY: internalKey,
             },
         },
     ],

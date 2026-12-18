@@ -22,6 +22,14 @@ export default defineConfig({
         reuseExistingServer: !process.env.CI,
         // บังคับโหมดตัวอย่าง: ล้างค่า Supabase ที่ .env.local ใส่ไว้ (lib/env.ts isSupabaseConfigured = false)
         // e2e แบบมีฐานข้อมูลจริงอยู่ที่ playwright.flow.config.ts (npm run e2e:flow)
-        env: { NEXT_PUBLIC_SUPABASE_URL: "", NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "" },
+        // VARINZXIFY_DEMO_MODE = ยอมเปิดโหมดตัวอย่างบน production build (src/instrumentation.ts) · ค่าอื่นเป็นค่าทดสอบให้ผ่านการตรวจตอนเปิดเซิร์ฟเวอร์
+        env: {
+            NEXT_PUBLIC_SUPABASE_URL: "",
+            NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "",
+            VARINZXIFY_DEMO_MODE: "true",
+            NEXT_PUBLIC_SITE_URL: `http://localhost:${PORT}`,
+            NEXT_PUBLIC_API_URL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:3101",
+            INTERNAL_API_KEY: process.env.INTERNAL_API_KEY || "e2e-internal-key",
+        },
     },
 });

@@ -8,14 +8,17 @@ const REQUIRED: string[][] = [
     // เซิร์ฟเวอร์หน้าร้านส่ง IP ลูกค้าจริงให้ API (lib/api/client.ts) ไม่มี = ลูกค้าทุกคนถูกนับเป็น IP เดียว
     ["INTERNAL_API_KEY"],
     ["NEXT_PUBLIC_SITE_URL"],
-    ["NEXT_PUBLIC_SUPABASE_URL"],
-    ["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"],
 ];
+// ค่า Supabase: ไม่มี = โหมดตัวอย่าง (lib/env.ts isSupabaseConfigured) จึงต้องมีเสมอ
+// ยกเว้นตั้งใจเปิดโหมดตัวอย่างด้วย VARINZXIFY_DEMO_MODE=true (ใช้กับ e2e โหมดตัวอย่าง playwright.config.ts เท่านั้น ห้ามตั้งบนเว็บจริง)
+const SUPABASE_REQUIRED: string[][] = [["NEXT_PUBLIC_SUPABASE_URL"], ["NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY"]];
 
 export async function register() {
     if (process.env.NEXT_RUNTIME !== "nodejs") return;
     if (process.env.NODE_ENV !== "production" || process.env.NEXT_PHASE === "phase-production-build") return;
-    const missing = REQUIRED.filter((names) => !names.some((n) => process.env[n]?.trim())).map((n) => n.join(" หรือ "));
+    const demo = process.env.VARINZXIFY_DEMO_MODE === "true";
+    const required = demo ? REQUIRED : [...REQUIRED, ...SUPABASE_REQUIRED];
+    const missing = required.filter((names) => !names.some((n) => process.env[n]?.trim())).map((n) => n.join(" หรือ "));
     if (missing.length) {
         throw new Error(
             `[env] หยุดเปิดเซิร์ฟเวอร์: ยังไม่ได้ตั้งค่า ${missing.join(", ")} (ดู varinzxify-client/.env.example)`,
