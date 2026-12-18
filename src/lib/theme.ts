@@ -1,3 +1,5 @@
+import type { LogoAnimSettings, LogoAnimStyle } from "@api/modules/settings/types/settings.type";
+
 import { DEFAULT_BODY_FONT, DEFAULT_HEADING_FONT, type ThemeFont } from "./validators/theme-fonts";
 
 /**
@@ -14,6 +16,42 @@ export interface ThemeValue {
     radius?: number;
     heading_font?: ThemeFont;
     body_font?: ThemeFont;
+    /** แอนิเมชันโลโก้หัวเว็บ → components/ui/animated-logo.tsx */
+    logo_anim?: LogoAnimSettings;
+}
+
+export type { LogoAnimSettings, LogoAnimStyle };
+
+/** ค่าเริ่มต้นแอนิเมชันโลโก้: ต้องตรงกับ settingSchemas.theme.logo_anim ฝั่ง API */
+export const DEFAULT_LOGO_ANIM: LogoAnimSettings = {
+    enabled: true,
+    style: "mask",
+    loop: true,
+    speed: 1,
+    hold: 2.5,
+    hover: true,
+};
+
+/** แบบแอนิเมชันโลโก้ที่แอดมินเลือกได้ (หน้าธีม theme-editor.tsx) */
+export const LOGO_ANIM_STYLES: { key: LogoAnimStyle; label: string }[] = [
+    { key: "mask", label: "01 · Mask Reveal" },
+    { key: "letters", label: "02 · Letter by Letter" },
+    { key: "sweep", label: "03 · Light Sweep" },
+];
+
+/** เติมค่าที่ขาด + บีบค่าให้อยู่ในช่วงที่ API ยอมรับ */
+export function normalizeLogoAnim(v: Partial<LogoAnimSettings> | null | undefined): LogoAnimSettings {
+    const d = DEFAULT_LOGO_ANIM;
+    const num = (n: unknown, min: number, max: number, def: number) =>
+        typeof n === "number" && Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : def;
+    return {
+        enabled: typeof v?.enabled === "boolean" ? v.enabled : d.enabled,
+        style: LOGO_ANIM_STYLES.some((s) => s.key === v?.style) ? v!.style! : d.style,
+        loop: typeof v?.loop === "boolean" ? v.loop : d.loop,
+        speed: num(v?.speed, 0.5, 2, d.speed),
+        hold: num(v?.hold, 1, 6, d.hold),
+        hover: typeof v?.hover === "boolean" ? v.hover : d.hover,
+    };
 }
 
 export const THEME_FONT_OPTIONS = {
@@ -259,6 +297,7 @@ export const DEFAULT_THEME: ThemeValue = {
     ...THEME_PRESETS[0]!.value,
     heading_font: DEFAULT_HEADING_FONT,
     body_font: DEFAULT_BODY_FONT,
+    logo_anim: DEFAULT_LOGO_ANIM,
 };
 
 type RGB = [number, number, number];
@@ -307,7 +346,7 @@ function readableAccent(foreground: string, background: string) {
 
 export function normalizeTheme(
     v: Partial<ThemeValue> | null | undefined,
-): ThemeValue & Required<Pick<ThemeValue, "heading_font" | "body_font">> {
+): ThemeValue & Required<Pick<ThemeValue, "heading_font" | "body_font" | "logo_anim">> {
     const base = DEFAULT_THEME;
     const ok = (c: unknown, d: string) => (typeof c === "string" && HEX.test(c) ? c : d);
     const mode = v?.mode === "dark" ? "dark" : "light";
@@ -320,6 +359,7 @@ export function normalizeTheme(
         radius: typeof v?.radius === "number" ? Math.min(2, Math.max(0, v.radius)) : 1.25,
         heading_font: normalizeFont(v?.heading_font, DEFAULT_HEADING_FONT),
         body_font: normalizeFont(v?.body_font, DEFAULT_BODY_FONT),
+        logo_anim: normalizeLogoAnim(v?.logo_anim),
     };
 }
 
