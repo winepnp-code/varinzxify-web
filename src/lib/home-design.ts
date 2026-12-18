@@ -107,12 +107,12 @@ export function parseHomeDesign(value: unknown): HomeDesign {
 
 export function resolveHomeDesign(design: CustomDesign, storeTheme: ThemeValue): ResolvedHomeDesign {
     const preset = HOME_PRESETS[design.template];
-    const dark = storeTheme.mode === "dark";
     return {
         template: design.template,
-        primary: design.primary ?? preset.primary,
-        accent: design.accent ?? preset.accent,
-        background: design.background ?? (dark ? storeTheme.background : preset.background),
+        // สี: ไม่ได้ตั้งเฉพาะหน้าแรก → ใช้สีธีมเว็บ (setting theme ← lib/theme.ts) ให้หน้าบ้าน/หลังบ้านสีเดียวกัน
+        primary: design.primary ?? storeTheme.primary,
+        accent: design.accent ?? storeTheme.accent ?? preset.accent,
+        background: design.background ?? storeTheme.background,
         font: design.font ?? "store",
         card: design.card ?? preset.card,
         blocks: design.blocks ?? preset.blocks,

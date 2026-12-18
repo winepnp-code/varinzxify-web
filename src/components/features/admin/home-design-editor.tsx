@@ -116,6 +116,21 @@ export default function HomeDesignEditor({
                                 </label>
                             ))}
                         </div>
+                        {/* สีหน้าแรก: ไม่ตั้ง = ตามธีมเว็บ (lib/home-design.ts resolveHomeDesign) · ตั้งแล้วกดปุ่มเพื่อกลับไปตามธีม */}
+                        {draft.template !== "original" && (draft.primary || draft.accent || draft.background) ? (
+                            <p className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                หน้าแรกใช้สีของตัวเอง ไม่ตรงกับธีมเว็บ
+                                <button
+                                    type="button"
+                                    className="font-medium text-primary underline underline-offset-4"
+                                    onClick={() => update({ primary: undefined, accent: undefined, background: undefined })}
+                                >
+                                    ใช้สีตามธีมเว็บ
+                                </button>
+                            </p>
+                        ) : (
+                            <p className="text-xs text-muted-foreground">สีตามธีมเว็บ (เปลี่ยนได้ที่ ตั้งค่า → สี ฟอนต์ และธีม) · เลือกสีด้านบนถ้าอยากให้หน้าแรกต่างออกไป</p>
+                        )}
                         <div className="grid grid-cols-2 gap-3">
                             <label className="grid gap-1.5 text-sm">
                                 ฟอนต์ไทย
