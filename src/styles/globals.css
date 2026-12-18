@@ -321,3 +321,79 @@
         animation: none;
     }
 }
+
+/* ชื่อร้าน + โลโก้บนหัวเว็บขยับได้ (components/layout/site-header.tsx)
+   ชื่อ: สีธีมไล่ระดับวิ่งผ่านตัวอักษร · โลโก้: ลอยขึ้นลงเบาๆ และส่ายเมื่อชี้
+   ความเร็วตาม setting ui.motion (data-motion ที่ app/layout.tsx): calm = ช้าลง · off/ลดการเคลื่อนไหว = หยุดนิ่ง */
+@layer components {
+    .vz-brand-name {
+        background: linear-gradient(
+                100deg,
+                var(--foreground) 0%,
+                var(--foreground) 35%,
+                var(--primary) 45%,
+                var(--accent-foreground, var(--primary)) 50%,
+                var(--primary) 55%,
+                var(--foreground) 65%,
+                var(--foreground) 100%
+            )
+            0 0 / 300% 100%;
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+        animation: vz-brand-shine var(--brand-speed, 6s) linear infinite;
+    }
+    .vz-brand-logo {
+        animation: vz-brand-bob calc(var(--brand-speed, 6s) / 2) ease-in-out infinite;
+    }
+    a:hover > .vz-brand-logo,
+    a:focus-visible > .vz-brand-logo {
+        animation: vz-brand-wiggle 0.6s ease-in-out;
+    }
+    [data-motion="calm"] {
+        --brand-speed: 10s;
+    }
+    [data-motion="off"] .vz-brand-name,
+    [data-motion="off"] .vz-brand-logo {
+        animation: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .vz-brand-name,
+        .vz-brand-logo,
+        a:hover > .vz-brand-logo {
+            animation: none;
+        }
+    }
+}
+@keyframes vz-brand-shine {
+    from {
+        background-position: 100% 0;
+    }
+    to {
+        background-position: 0% 0;
+    }
+}
+@keyframes vz-brand-bob {
+    0%,
+    100% {
+        transform: translateY(0) rotate(0deg);
+    }
+    50% {
+        transform: translateY(-3px) rotate(-4deg);
+    }
+}
+@keyframes vz-brand-wiggle {
+    0%,
+    100% {
+        transform: rotate(0deg) scale(1);
+    }
+    25% {
+        transform: rotate(-12deg) scale(1.08);
+    }
+    50% {
+        transform: rotate(10deg) scale(1.08);
+    }
+    75% {
+        transform: rotate(-6deg) scale(1.04);
+    }
+}

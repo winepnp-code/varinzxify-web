@@ -169,17 +169,18 @@ export async function SiteHeader({
                             alt=""
                             width={36}
                             height={36}
-                            className="size-8 shrink-0 rounded-2xl object-contain sm:size-9"
+                            className="vz-brand-logo size-8 shrink-0 rounded-2xl object-contain sm:size-9"
                         />
                     ) : (
                         <span
                             aria-hidden="true"
-                            className="grid size-8 shrink-0 place-items-center rounded-2xl bg-pastel-pink text-primary sm:size-9"
+                            className="vz-brand-logo grid size-8 shrink-0 place-items-center rounded-2xl bg-pastel-pink text-primary sm:size-9"
                         >
                             <Store className="size-5" />
                         </span>
                     )}
-                    <span className="truncate">{settings.store.name}</span>
+                    {/* ชื่อร้านขยับได้ (สีธีมวิ่งผ่านตัวอักษร) → .vz-brand-name ใน styles/globals.css */}
+                    <span className="vz-brand-name truncate">{settings.store.name}</span>
                 </Link>
 
                 {/* หัวเว็บ 3 ชั้นใช้แถวเมนูหมวดใต้หัวเว็บ (market-nav.tsx) แทนเมนูบนแถวโลโก้ */}
