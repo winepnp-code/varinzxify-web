@@ -27,7 +27,10 @@ for (const file of files(guidesDir)) {
 const found = new Set();
 for (const file of files(src)) {
     if (file.startsWith(guidesDir)) continue;
-    for (const m of readFileSync(file, "utf8").matchAll(/(?:data-guide|guide)=["']([^"']+)["']/g)) found.add(m[1]);
+    const text = readFileSync(file, "utf8");
+    for (const m of text.matchAll(/(?:data-guide|guide)=["']([^"']+)["']/g)) found.add(m[1]);
+    // แบบมีเงื่อนไข เช่น data-guide={first ? "categories.move" : undefined} (ใส่เฉพาะแถวแรก)
+    for (const m of text.matchAll(/(?:data-guide|guide)=\{[^}]*?["']([a-z0-9][a-z0-9._-]*)["'][^}]*\}/g)) found.add(m[1]);
 }
 
 const missing = [...targets].filter(([t]) => !found.has(t));
