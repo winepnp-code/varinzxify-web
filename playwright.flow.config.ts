@@ -56,6 +56,8 @@ export default defineConfig({
             env: {
                 // ใช้ Supabase จำลองแม้เป็น production build (database/supabase-admin.ts isLocalSupabase)
                 LOCAL_SUPABASE: "true",
+                // เทสต์กดลิงก์ยืนยัน/รีเซ็ตจากคำตอบ API แทนการเปิดอีเมล (users/auth-email.ts) — ห้ามตั้งบนเว็บจริง
+                AUTH_DEV_LINKS: "true",
                 LOCAL_DATA_DIR: dataDir,
                 LOCAL_ADMIN_EMAIL: FLOW.adminEmail,
                 LOCAL_ADMIN_PASSWORD: FLOW.adminPassword,
