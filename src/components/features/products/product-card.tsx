@@ -199,16 +199,18 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
                     // ไม่มีรูป: โลโก้ในกรอบมนสีแบรนด์ กลางพื้นพาสเทล
                     <span className="absolute inset-0 grid place-items-center">
                         <span
-                            className={cn("grid size-[56%] place-items-center rounded-[24%] shadow-[0_10px_24px_color-mix(in_srgb,var(--primary)_22%,transparent)] transition-transform duration-500 group-hover:scale-105",
+                            className={cn("relative grid size-[56%] place-items-center rounded-[24%] shadow-[0_10px_24px_color-mix(in_srgb,var(--primary)_22%,transparent)] transition-transform duration-500 group-hover:scale-105",
                                 !brandTile(brand) && "bg-card/80")}
                             style={brandTile(brand) ? { background: brandTile(brand) } : undefined}
                         >
                             <ProductLogo icon={product.icon || (brand ? `brand:${brand}` : null)} categoryIcon={product.category?.icon} className="size-[64%]" />
+                            {/* ป้าย HOT ลูกไฟ แปะมุมขวาบนของไอคอนแอป เอียงขึ้น */}
+                            {hot && !soldOut && <HotBadge className="absolute right-[-34%] top-[-24%] w-[66%] rotate-[-16deg]" />}
                         </span>
                     </span>
                 )}
-                {/* ป้าย HOT ลูกไฟมุมขวาบน · ป้าย -% มุมซ้ายบน (เจ้าของสั่งสลับ) */}
-                {hot && !soldOut && <HotBadge className="absolute -right-0.5 top-0.5 w-[38%] max-w-24" />}
+                {/* มีรูปเต็มกรอบ: ป้าย HOT มุมขวาบนของรูป เอียงขึ้น · ป้าย -% มุมซ้ายบน */}
+                {src && hot && !soldOut && <HotBadge className="absolute -right-0.5 top-1 w-[38%] max-w-24 rotate-[-16deg]" />}
                 {discount != null && !soldOut && (
                     <span className="absolute left-1.5 top-1.5 rounded-full bg-linear-to-r from-primary/75 to-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground shadow-md sm:text-sm">
                         -{discount}%
