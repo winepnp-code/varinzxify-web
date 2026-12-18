@@ -53,3 +53,37 @@ export const HOT_MIN_SOLD = 10;
 export function isHot(p: { sold_count: number; status: string; stock_total?: number | null }) {
     return p.sold_count >= HOT_MIN_SOLD && p.status !== "out_of_stock" && p.stock_total !== 0;
 }
+
+/**
+ * ไอคอนดาวลูกไฟ (สินค้าแนะนำ) ชุดเดียวกับป้าย HOT: ไล่สีเหลือง→ส้ม ขอบแดง เอียงนิดๆ + ประกายขาว
+ * ใช้ที่หัวข้อ "สินค้าแนะนำ" หน้าแรก (home/shelf-tabs.tsx) · ไอคอนประดับ ซ่อนจาก screen reader
+ */
+export function FireStar({ className }: { className?: string }) {
+    const id = useId().replace(/:/g, "");
+    return (
+        <svg viewBox="0 0 48 48" aria-hidden="true" className={cn("drop-shadow-sm", className)}>
+            <defs>
+                <linearGradient id={`${id}-star`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stopColor="#ffe066" />
+                    <stop offset="0.55" stopColor="#ffa52a" />
+                    <stop offset="1" stopColor="#ff5a1f" />
+                </linearGradient>
+            </defs>
+            <g transform="rotate(-12 24 25)">
+                {/* ขอบแดงด้านหลัง + ดาวไล่สีด้านหน้า (มุมมน) */}
+                <path
+                    d="M24 6 29.3 17.7 42.1 19.1 32.6 27.8 35.2 40.4 24 34 12.8 40.4 15.4 27.8 5.9 19.1 18.7 17.7Z"
+                    fill={`url(#${id}-star)`}
+                    stroke="#d6281c"
+                    strokeWidth="3.2"
+                    strokeLinejoin="round"
+                />
+                {/* ประกายขาวมุมซ้ายบนของดาว */}
+                <path d="M19.5 20.5c1.2-1.4 2.6-2.2 4.2-2.4" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity="0.9" />
+            </g>
+            {/* ประกายเล็กรอบดาว */}
+            <path d="M42 5.5 43 8l2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z" fill="#ffb020" />
+            <circle cx="6" cy="9" r="1.6" fill="#ff7a1f" />
+        </svg>
+    );
+}

@@ -328,6 +328,13 @@
     color: var(--coral);
     stroke-width: 1.25;
 }
+/* ไอคอนดาวลูกไฟหน้า "สินค้าแนะนำ" (สีในตัว SVG เอง) ← shelf-tabs.tsx */
+.heading h2 svg.fireStar {
+    width: 1.55em;
+    height: 1.55em;
+    flex: none;
+    margin-block: -0.15em;
+}
 /* ไอคอน HOT ลูกไฟหน้า "ดีลพิเศษวันนี้" (สัดส่วน 2:1 ใช้สีในตัว SVG เอง) ← store-showcase.tsx */
 .heading h2 svg.dealHot {
     width: 2.9em;
