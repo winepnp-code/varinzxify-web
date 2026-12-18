@@ -55,35 +55,31 @@ export function isHot(p: { sold_count: number; status: string; stock_total?: num
 }
 
 /**
- * ไอคอนดาวลูกไฟ (สินค้าแนะนำ) ชุดเดียวกับป้าย HOT: ไล่สีเหลือง→ส้ม ขอบแดง เอียงนิดๆ + ประกายขาว
+ * ไอคอนดาวทองแบบเหลี่ยม (สินค้าแนะนำ) ตามรูปที่เจ้าของส่งมา: ดาว 5 แฉกแบ่ง 10 หน้า สลับเหลืองอ่อน/ส้มทอง มุมมน ไม่มีขอบ
  * ใช้ที่หัวข้อ "สินค้าแนะนำ" หน้าแรก (home/shelf-tabs.tsx) · ไอคอนประดับ ซ่อนจาก screen reader
  */
-export function FireStar({ className }: { className?: string }) {
-    const id = useId().replace(/:/g, "");
+const STAR_CENTER = "24 26";
+// จุดยอดแฉก (O) และจุดเว้า (I) รอบศูนย์กลาง 24,26 เรียงตามเข็มนาฬิกาจากแฉกบน
+const STAR_OUTER = ["24 5", "43.97 19.51", "36.34 42.99", "11.66 42.99", "4.03 19.51"];
+const STAR_INNER = ["30.17 17.51", "33.99 29.24", "24 36.5", "14.01 29.24", "17.83 17.51"];
+// แต่ละแฉกมี 2 หน้า: ซ้าย (ไปจุดเว้าก่อนหน้า) = เหลืองอ่อน · ขวา (ไปจุดเว้าถัดไป) = ส้มทอง
+const STAR_FACETS = STAR_OUTER.flatMap((o, k) => [
+    { d: `M${STAR_CENTER} L${o} L${STAR_INNER[(k + 4) % 5]}Z`, fill: "#f3d324" },
+    { d: `M${STAR_CENTER} L${o} L${STAR_INNER[k]}Z`, fill: "#f8ac1b" },
+]);
+
+export function GoldStar({ className }: { className?: string }) {
     return (
         <svg viewBox="0 0 48 48" aria-hidden="true" className={cn("drop-shadow-sm", className)}>
-            <defs>
-                <linearGradient id={`${id}-star`} x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0" stopColor="#ffe066" />
-                    <stop offset="0.55" stopColor="#ffa52a" />
-                    <stop offset="1" stopColor="#ff5a1f" />
-                </linearGradient>
-            </defs>
-            <g transform="rotate(-12 24 25)">
-                {/* ขอบแดงด้านหลัง + ดาวไล่สีด้านหน้า (มุมมน) */}
-                <path
-                    d="M24 6 29.3 17.7 42.1 19.1 32.6 27.8 35.2 40.4 24 34 12.8 40.4 15.4 27.8 5.9 19.1 18.7 17.7Z"
-                    fill={`url(#${id}-star)`}
-                    stroke="#d6281c"
-                    strokeWidth="3.2"
-                    strokeLinejoin="round"
-                />
-                {/* ประกายขาวมุมซ้ายบนของดาว */}
-                <path d="M19.5 20.5c1.2-1.4 2.6-2.2 4.2-2.4" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" opacity="0.9" />
-            </g>
-            {/* ประกายเล็กรอบดาว */}
-            <path d="M42 5.5 43 8l2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z" fill="#ffb020" />
-            <circle cx="6" cy="9" r="1.6" fill="#ff7a1f" />
+            {/* ฐานดาวมุมมน (เส้นสีเดียวกันช่วยลบมุมแหลม) */}
+            <path
+                d={`M${STAR_OUTER.map((o, k) => `${o} ${STAR_INNER[k]}`).join(" ")}Z`}
+                fill="#f8ac1b"
+                stroke="#f8ac1b"
+                strokeWidth="3"
+                strokeLinejoin="round"
+            />
+            {STAR_FACETS.map((f, i) => <path key={i} d={f.d} fill={f.fill} />)}
         </svg>
     );
 }

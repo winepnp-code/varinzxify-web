@@ -4,7 +4,7 @@ import { Tabs } from "radix-ui";
 import type { ReactNode } from "react";
 
 import { useCountdown } from "@/components/features/products/deal-timer";
-import { FireStar } from "@/components/ui/hot-badge";
+import { GoldStar } from "@/components/ui/hot-badge";
 
 import styles from "./store-showcase.module.css";
 
@@ -28,8 +28,8 @@ export default function ShelfTabs({ groups, title = "สินค้าแนะ
     return (
         <Tabs.Root defaultValue="all">
             <div className={styles.heading}>
-                {/* ไอคอนดาวลูกไฟ ชุดเดียวกับป้าย HOT ← ui/hot-badge.tsx */}
-                <h2><FireStar className={styles.fireStar} />{title}</h2>
+                {/* ไอคอนดาวทองแบบเหลี่ยม ← ui/hot-badge.tsx */}
+                <h2><GoldStar className={styles.goldStar} />{title}</h2>
                 <Tabs.List aria-label="หมวดสินค้าแนะนำ" className={styles.filters}>
                     {groups.map(({ key, title }) => (
                         <Tabs.Trigger key={key} value={key}>{title}</Tabs.Trigger>
