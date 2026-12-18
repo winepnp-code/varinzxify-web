@@ -6,7 +6,6 @@ import { Badge } from "@/components/ui/badge";
 import { HotBadge, isHot } from "@/components/ui/hot-badge";
 import { Price } from "@/components/ui/price";
 import { ProductLogo } from "@/components/ui/product-logo";
-import { DealTimer } from "@/components/features/products/deal-timer";
 import { getAgentPrices } from "@/lib/agent-prices";
 import { getSettings } from "@/lib/data";
 import { appIconUrl, brandOf, brandTile } from "@/lib/app-icons";
@@ -39,8 +38,8 @@ export function ProductCard({
     /** ราคาตัวแทนต่ำสุด (สตางค์) เฉพาะคนที่เป็นตัวแทน ← lib/agent-prices.ts · null = ราคาปลีก */
     agentPrice?: number | null;
     /**
-     * การ์ดในแถวดีลพิเศษหน้าแรก (store-showcase.tsx) → แถบดีลใต้ราคา (deal-timer.tsx)
-     * เวลา = นับถอยหลัง · null = ดีลไม่มีวันจบ ("ดีลพิเศษ") · ไม่ส่ง = ไม่ใช่การ์ดดีล
+     * การ์ดในแถวดีลพิเศษหน้าแรก (store-showcase.tsx) → ขึ้นป้าย HOT ทุกใบ
+     * ส่งมา (เวลาจบหรือ null) = การ์ดดีล · ไม่ส่ง = ไม่ใช่การ์ดดีล · นับถอยหลังแสดงที่หัวข้อดีลเท่านั้น
      */
     dealEndsAt?: string | null;
 }) {
@@ -62,7 +61,7 @@ export function ProductCard({
     if (purchase) {
         return (
             <PurchaseCard product={product} priority={priority} soldOut={soldOut} hot={hot} discount={discount}
-                showStock={showStock} agentPrice={agentPrice} dealEndsAt={dealEndsAt} sizes={imgSizes} />
+                showStock={showStock} agentPrice={agentPrice} sizes={imgSizes} />
         );
     }
 
@@ -125,7 +124,7 @@ export function ProductCard({
             </div>
                 <div className={cn("flex min-w-0 flex-1 flex-col gap-1 px-1.5 pb-1.5", presentation === "cover" && "px-3")}>
                     <p className="text-xs text-muted-foreground">{product.category?.name}</p>
-                    <h3 className="line-clamp-1 font-sans text-[15px] font-medium">{product.name}</h3>
+                    <h3 className="line-clamp-1 font-sans text-base font-bold sm:text-[17px]">{product.name}</h3>
                     {soldOut && presentation === "compact" && <Badge tone="neutral" className="w-fit">สินค้าหมด</Badge>}
                     {product.short_description && (
                         <p className="line-clamp-1 text-sm text-muted-foreground">{product.short_description}</p>
@@ -161,9 +160,9 @@ export function ProductCard({
  *   ทั้งใบเป็นลิงก์ไปหน้าเลือกแพ็กเกจ ไม่หยิบลงตะกร้าเองโดยไม่ได้เลือกรายการ
  * รูป: อัปโหลด → ไฟล์ไอคอนแอป (lib/app-icons.ts) → โลโก้ในกรอบสีแบรนด์บนพื้นพาสเทล
  */
-function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, agentPrice, dealEndsAt, sizes }: {
+function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, agentPrice, sizes }: {
     product: ProductListItem; priority: boolean; soldOut: boolean; hot: boolean; discount: number | null;
-    showStock: boolean; agentPrice: number | null; dealEndsAt?: string | null; sizes: string;
+    showStock: boolean; agentPrice: number | null; sizes: string;
 }) {
     const { from_price_satang: low, to_price_satang: high, stock_total: stock } = product;
     const tint = TINTS[product.name.length % TINTS.length];
@@ -229,7 +228,7 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
             </div>
             <div className="flex flex-1 flex-col gap-1 px-1 pb-0.5">
                 {/* ขนาดตัวอักษรชื่อ/ราคาอิงความกว้างการ์ด (cqw) ไม่ใช่ขนาดจอ → สมดุลทุกอุปกรณ์และทุกจำนวนคอลัมน์ */}
-                <h3 className="truncate text-[clamp(0.85rem,7cqw,1.05rem)] font-bold">{product.name}</h3>
+                <h3 className="truncate text-[clamp(1rem,8.6cqw,1.3rem)] font-extrabold leading-snug">{product.name}</h3>
                 <div className="mb-auto min-w-0">
                     {agent != null && <span className="block text-[11px] font-medium text-primary">ราคาตัวแทน</span>}
                     {/* ราคาแถวเดียว: (เริ่ม) ราคาใหญ่ + ราคาเดิมขีดฆ่าเล็ก · มีหลายราคา = ขึ้นคำว่า "เริ่ม" แทนการโชว์ช่วงราคา (ไม่ล้นบนการ์ดแคบ) */}
@@ -240,7 +239,6 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
                         </span>
                         {struck != null && <del className="min-w-0 truncate text-[clamp(0.7rem,5.5cqw,0.9rem)] text-muted-foreground">{formatTHB(struck)}</del>}
                     </p>
-                    {dealEndsAt !== undefined && !soldOut && <DealTimer endsAt={dealEndsAt} />}
                 </div>
                 {/* ปุ่มแคปซูลกว้าง: หมด = เทา · พรีออเดอร์/สั่งทำ/ไม่มีราคา = ดูสินค้า · พร้อมส่ง = ซื้อสินค้า */}
                 {/* การ์ดแคบ (แถวดีลมือถือ ~140px): ข้อความไม่ตัดบรรทัด ตัวเล็กลง */}

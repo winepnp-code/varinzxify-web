@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 /**
  * นับถอยหลังถึงเวลาจบ Flash Sale (วินาทีที่เหลือ) · หมดเวลา = 0
- * ใช้ร่วมกัน: นาฬิกาหัวข้อดีล (home/shelf-tabs.tsx DealClock) และแถบบนการ์ด (DealTimer ด้านล่าง)
+ * ใช้ที่ตัวเลขนับถอยหลังบนหัวข้อดีล (home/shelf-tabs.tsx DealClock) · การ์ดไม่แสดงนับถอยหลัง (เจ้าของสั่งเอาออก)
  */
 export function useCountdown(endsAt: string) {
     const [left, setLeft] = useState(0);
@@ -23,23 +23,3 @@ export function useCountdown(endsAt: string) {
     return { left, parts };
 }
 
-/**
- * ตัวเลขนับถอยหลังใต้ราคาบนการ์ดแถว "ดีลพิเศษวันนี้" (product-card.tsx, home/store-showcase.tsx Tile)
- * กล่องตัวเลข ชม. : นาที : วินาที แบบเดียวกับหัวข้อ (shelf-tabs.tsx DealClock)
- * ไม่มีวันจบ หรือหมดเวลาแล้ว → ไม่แสดง (ไม่ทำเวลาปลอม)
- */
-export function DealTimer({ endsAt }: { endsAt: string | null }) {
-    const { left, parts } = useCountdown(endsAt ?? "");
-    if (!(left > 0)) return null;
-    return (
-        <p role="timer" className="mt-1 flex items-center gap-0.5 text-xs font-bold tabular-nums text-primary">
-            <span className="sr-only">ดีลจบใน</span>
-            {parts.map((part, i) => (
-                <span key={i} className="contents">
-                    {i > 0 && <span aria-hidden="true">:</span>}
-                    <b className="min-w-[1.9em] rounded-md bg-linear-to-b from-primary/75 to-primary px-1 py-0.5 text-center text-primary-foreground shadow-sm">{part}</b>
-                </span>
-            ))}
-        </p>
-    );
-}

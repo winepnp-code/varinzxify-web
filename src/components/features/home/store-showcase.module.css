@@ -443,7 +443,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.tile h3 { font-weight: 600; }
+/* ชื่อสินค้าบน Tile: ใหญ่และหนากว่ารายละเอียด ให้เด่นชัด */
+.tile h3 { font-size: clamp(0.9rem, 9.4cqw, 1.15rem); font-weight: 800; }
 .detail { font-size: clamp(0.71rem, 7.1cqw, 0.89rem); }
 .price {
     display: flex;

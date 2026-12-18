@@ -5,7 +5,6 @@ import {
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
-import { DealTimer } from "@/components/features/products/deal-timer";
 import { ProductCard, soldOutLast } from "@/components/features/products/product-card";
 import { getAgentPrices } from "@/lib/agent-prices";
 import { HotBadge, isHot } from "@/components/ui/hot-badge";
@@ -223,7 +222,7 @@ async function StorePromo({ settings }: { settings: Settings }) {
     );
 }
 
-function Tile({ product, deal, endsAt }: { product: ProductListItem; deal: boolean; endsAt: string | null }) {
+function Tile({ product, deal }: { product: ProductListItem; deal: boolean }) {
     const { slug, name, short_description, from_price_satang: price, original_price_satang: original } = product;
     const discount = deal && original && price !== null && price < original
         ? Math.round((1 - price / original) * 100) : null;
@@ -248,8 +247,6 @@ function Tile({ product, deal, endsAt }: { product: ProductListItem; deal: boole
                 {!!discount && original && !soldOut && <del>{formatTHB(original)}</del>}
                 {!soldOut && <span className={styles.cart}><ShoppingCart aria-hidden="true" /></span>}
             </span>
-            {/* แถวดีล: ไอคอนนาฬิกา + นับถอยหลัง (ไม่มีวันจบ = "ดีลพิเศษ") ← products/deal-timer.tsx */}
-            {deal && !soldOut && <DealTimer endsAt={endsAt} />}
         </Link>
     );
 }
@@ -367,7 +364,7 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
             <ul className={styles.row} data-deals={deal} data-card={design.card}>
                 {soldOutLast(items).slice(0, limit).map(product => (
                     <li key={product.id}>
-                        {design.card === "standard" ? <Tile product={product} deal={deal} endsAt={dealEnd(product.id)} /> : (
+                        {design.card === "standard" ? <Tile product={product} deal={deal} /> : (
                             <ProductCard product={product} presentation={design.card}
                                 agentPrice={agent[product.id] ?? null} dealEndsAt={deal ? dealEnd(product.id) : undefined}
                                 showStock={settings.product_display?.show_stock} />
