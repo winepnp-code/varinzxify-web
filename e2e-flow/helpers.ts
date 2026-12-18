@@ -94,6 +94,15 @@ export async function createStockedProduct(
     return { slug, name, variant, secrets };
 }
 
+/**
+ * ซ่อนป๊อปอัป "ประกาศจากร้าน" ก่อนเปิดหน้า (เหมือนลูกค้ากด "ไม่แสดงอีก") → ป๊อปอัปไม่บังสินค้าตอนทดสอบ
+ * ใช้ id ประกาศล่าสุดจาก api /storefront/content · ค่าที่ components StoreAnnouncement อ่าน = sessionStorage "vzx-ann-hide"
+ */
+export async function hideAnnouncement(page: Page, request: APIRequestContext, token: string) {
+    const { announcements } = await api<{ announcements: { id: string }[] }>(request, token, "GET", "/storefront/content");
+    if (announcements[0]) await page.addInitScript((id) => sessionStorage.setItem("vzx-ann-hide", id), announcements[0].id);
+}
+
 /** กรอกหน้าเข้าสู่ระบบ (/login) แล้วรอให้ออกจากหน้า login */
 export async function loginUi(page: Page, identifier: string, password: string, next = "/account") {
     await page.goto(`/login?next=${encodeURIComponent(next)}`);

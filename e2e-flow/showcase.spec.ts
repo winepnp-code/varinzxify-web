@@ -44,7 +44,9 @@ test("แบนเนอร์ใหญ่ใช้ข้อมูลร้า�
         await expect(home.locator('a[href="/register"]')).toBeVisible();
         const deals = home.getByRole("region", { name: "ดีลพิเศษวันนี้" });
         await expect(deals.getByRole("listitem")).toHaveCount(5);
-        await expect(deals.getByRole("timer")).toBeVisible();
+        // นาฬิกา = หัวข้อ 1 ตัว (shelf-tabs.tsx) + แถบนับถอยหลังบนการ์ดดีลทุกใบ (products/deal-timer.tsx)
+        await expect(deals.getByRole("timer").first()).toBeVisible();
+        await expect(deals.getByRole("timer")).toHaveCount(6);
         const all = home.getByRole("tabpanel", { name: "ทั้งหมด" });
         await expect(all.getByRole("listitem")).toHaveCount(6);
         for (const group of [deals, all]) {

@@ -1,6 +1,6 @@
 ﻿import { expect, test } from "@playwright/test";
 
-import { adminToken, api, uniq } from "./helpers";
+import { adminToken, api, hideAnnouncement, uniq } from "./helpers";
 
 test("combines featured and bestseller shelves without duplicate cards", async ({ page, request }) => {
     const admin = await adminToken(request);
@@ -15,6 +15,8 @@ test("combines featured and bestseller shelves without duplicate cards", async (
     });
     try {
         await api(request, admin, "PUT", "/admin/settings/product_display", { ...settings, home_shelves: "combined" });
+        // ป๊อปอัปประกาศบังหน้าแรก (สินค้าถูกซ่อนจาก role) → ปิดก่อน
+        await hideAnnouncement(page, request, admin);
         await page.setViewportSize({ width: 390, height: 844 });
         await page.goto("/");
         const combined = page.locator("section").filter({ has: page.getByRole("heading", { name: "สินค้าน่าเลือก", exact: true }) });
