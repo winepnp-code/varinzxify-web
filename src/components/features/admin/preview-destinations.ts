@@ -102,6 +102,12 @@ export const RESOURCE_DESTINATIONS: Record<string, Destination> = {
 };
 
 const ADMIN_DESTINATIONS: Record<string, Destination> = {
+    // หน้าต้นไม้หมวดหมู่ (app/admin/categories) · หน้าร้าน /categories และหมวดแนะนำหน้าแรก
+    categories: {
+        title: "หมวดหมู่สินค้า",
+        text: "ลำดับ หมวดแนะนำ และส่วนลดหมวดแสดงที่หน้าหมวดหมู่และหน้าแรกของร้าน",
+        href: "/categories",
+    },
     inventory: { title: "สต๊อกสินค้าหลังบ้าน", text: "การนำเข้าสินค้าอาจส่งมอบให้คิวที่ชำระแล้ว ส่วนการปรับจำนวนมีผลกับสต๊อกที่ขายได้" },
     products: {
         title: "หน้าสินค้าและรายการแพ็กเกจ",

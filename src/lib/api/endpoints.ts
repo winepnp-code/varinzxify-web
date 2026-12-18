@@ -22,7 +22,7 @@ import type { systemStatus } from "@api/modules/admin/system-monitor";
 import type { worklistService } from "@api/modules/admin/worklist.service";
 import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/game-delivery";
 import type { cartService } from "@api/modules/cart";
-import type { categoryService } from "@api/modules/categories";
+import type { CategoryCreate, CategoryFlags, categoryService } from "@api/modules/categories";
 import type { couponService } from "@api/modules/coupons";
 import type { inventoryService } from "@api/modules/inventory";
 import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
@@ -622,4 +622,16 @@ export const helpApi = {
     update: (id: string, input: HelpArticleInput) =>
         api.put<R<typeof helpService.update>>(`/admin/help/articles/${seg(id)}`, input),
     remove: (id: string) => api.delete(`/admin/help/articles/${seg(id)}`),
+};
+
+/** หมวดหมู่แบบต้นไม้ (หน้า /admin/categories) ← varinzxify-api/src/modules/categories · สิทธิ์ products.manage */
+export const categoryAdminApi = {
+    list: () => api.get<R<typeof categoryService.adminList>>("/admin/categories"),
+    create: (input: CategoryCreate) => api.post<R<typeof categoryService.create>>("/admin/categories", input),
+    move: (id: string, parentId: string | null) =>
+        api.post<R<typeof categoryService.move>>(`/admin/categories/${seg(id)}/move`, { parent_id: parentId }),
+    reorder: (ids: string[], featured: boolean) =>
+        api.post<R<typeof categoryService.reorder>>("/admin/categories/reorder", { ids, featured }),
+    flags: (id: string, flags: CategoryFlags) =>
+        api.put<R<typeof categoryService.setFlags>>(`/admin/categories/${seg(id)}/flags`, flags),
 };

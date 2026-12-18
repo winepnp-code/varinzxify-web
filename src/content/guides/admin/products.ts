@@ -3,6 +3,62 @@ import type { Guide } from "../types";
 /** คู่มือหลังบ้าน หัวข้อ "products" (ย้ายมาจาก page-guides.ts เดิม) · รวมที่ ../index.ts */
 export const PRODUCTS_GUIDES: Guide[] = [
     {
+        // หน้าต้นไม้หมวดหมู่ (app/admin/categories · components/features/admin/category-tree.tsx)
+        slug: "categories",
+        audience: "admin",
+        topic: "products",
+        title: "จัดหมวดหมู่สินค้า",
+        summary: "แบ่งหมวดซ้อนได้ 3 ชั้น ย้าย จัดลำดับ ตั้งหมวดแนะนำ และส่วนลดทั้งหมวด",
+        keywords: ["หมวด", "หมวดย่อย", "ย้ายหมวด", "เรียงหมวด", "แนะนำ", "ส่วนลดหมวด"],
+        permission: "products.manage",
+        pages: ["/admin/categories"],
+        blocks: [
+            {
+                type: "step",
+                text: "กด «เพิ่มหมวด» ใส่ชื่อและชื่อลิงก์ · กดชื่อหมวดเพื่อเข้าไปข้างใน แล้วเพิ่มหมวดย่อยได้อีก",
+                href: "/admin/categories",
+                target: "categories.new",
+            },
+            {
+                type: "step",
+                text: "กด «จัดลำดับ» แล้วลากหรือกดลูกศรขึ้น/ลง เลือกได้ว่าจะเรียงหมวดในระดับนี้ หรือหมวดแนะนำหน้าแรก",
+                href: "/admin/categories",
+                target: "categories.sort",
+            },
+            {
+                type: "step",
+                text: "กดรูปดาวเพื่อให้หมวดขึ้นในส่วน «หมวดแนะนำ» หน้าแรก",
+                href: "/admin/categories",
+                target: "categories.featured",
+            },
+            {
+                type: "step",
+                text: "กดรูป % เพื่อลดราคาทั้งหมวด หมวดย่อยจะได้ส่วนลดนี้ด้วย",
+                href: "/admin/categories",
+                target: "categories.discount",
+            },
+            {
+                type: "step",
+                text: "กดรูปโฟลเดอร์เพื่อย้ายหมวดไปไว้ในหมวดอื่น หรือตั้งเป็นหมวดหลัก (หมวดย่อยย้ายตามไปด้วย)",
+                href: "/admin/categories",
+                target: "categories.move",
+            },
+            {
+                type: "tip",
+                text: "สินค้าอยู่ได้เฉพาะหมวดชั้นในสุด หมวดที่มีสินค้าแล้วจะเพิ่มหมวดย่อยไม่ได้ ให้ย้ายสินค้าออกก่อน",
+            },
+            {
+                type: "warning",
+                text: "ส่วนลดหมวดไม่ใช้กับเติมเกม wePAY และแอปพรีเมียม ถ้ามีราคาล้างสต๊อกด้วย ระบบใช้ราคาที่ถูกกว่า ไม่ลดซ้อน",
+            },
+            {
+                type: "faq",
+                q: "ซ่อนหมวดแล้วเกิดอะไรขึ้น",
+                a: "หมวดนั้น หมวดย่อยทั้งหมด และสินค้าในหมวดจะไม่แสดงหน้าร้าน กดแก้ไขหมวดแล้วเปิด «แสดงหน้าเว็บ» เพื่อแสดงอีกครั้ง",
+            },
+        ],
+    },
+    {
         slug: "products",
         audience: "admin",
         topic: "products",
