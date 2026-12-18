@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { recheckLinePrice } from "@/app/actions/line-stickers";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/input";
 import { toast } from "@/components/ui/overlay";
 import type { adminApi } from "@/lib/api/endpoints";
 
@@ -72,7 +72,8 @@ export function LinePriceCheckPanel({ data, query, summary = false }: { data: Pr
         {!summary && (
             <form key={`${query.q}:${query.kind}:${query.filter}`} action="/admin/line-stickers" className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
                 <input type="hidden" name="view" value="checks" />
-                <Input name="q" aria-label="ค้นหาชื่อหรือรหัส" placeholder="ค้นหาชื่อหรือรหัส" defaultValue={query.q} maxLength={120} />
+                {/* ช่องค้นหามาตรฐาน (ui/input.tsx SearchInput) เหมือนหน้าค้นหาอื่น */}
+                <SearchInput name="q" label="ค้นหาชื่อหรือรหัส" placeholder="ค้นหาชื่อหรือรหัส" defaultValue={query.q} maxLength={120} />
                 <select name="kind" aria-label="ประเภทสินค้า" defaultValue={query.kind} className="h-10 rounded-md border border-input bg-card px-2 text-sm">
                     <option value="all">ทุกประเภท</option><option value="sticker">สติกเกอร์</option><option value="theme">ธีม</option>
                 </select>
