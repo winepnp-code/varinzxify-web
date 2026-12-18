@@ -24,6 +24,7 @@ export declare const settingsService: {
             radius?: number;
             heading_font?: import("../../shared/validators/theme-fonts").ThemeFont;
             body_font?: import("../../shared/validators/theme-fonts").ThemeFont;
+            logo_anim?: import(".").LogoAnimSettings;
         };
         contact: {
             hours: string | null;
@@ -295,6 +296,14 @@ export declare const settingsService: {
         radius: number;
         heading_font: "anuphan" | "bai-jamjuree" | "ibm-plex-sans-thai" | "kanit" | "noto-sans-thai" | "prompt" | "sarabun";
         body_font: "anuphan" | "bai-jamjuree" | "ibm-plex-sans-thai" | "kanit" | "noto-sans-thai" | "prompt" | "sarabun";
+        logo_anim: {
+            enabled: boolean;
+            style: "letters" | "mask" | "sweep";
+            loop: boolean;
+            speed: number;
+            hold: number;
+            hover: boolean;
+        };
     } | {
         hours: string | null;
         channels: {

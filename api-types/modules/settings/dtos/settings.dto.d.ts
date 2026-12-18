@@ -14,6 +14,8 @@ export declare const TOAST_POSITIONS: readonly ['top', 'bottom', 'top-right', 'b
 export declare const MOTION_LEVELS: readonly ['full', 'calm', 'off'];
 /** แบบแบนเนอร์หลักหน้าแรก (setting "home_text".hero_style) */
 export declare const HERO_STYLES: readonly ['classic', 'carousel', 'fullwidth'];
+/** แบบแอนิเมชันโลโก้หัวเว็บ: 01 เผยซ้ายไปขวา · 02 ทีละตัวอักษร · 03 แสงวิ่งผ่าน (theme.logo_anim.style) */
+export declare const LOGO_ANIM_STYLES: readonly ['mask', 'letters', 'sweep'];
 export declare const BUTTON_EFFECTS: readonly ['classic', 'lift', 'shine', 'press', 'trace', 'icon', 'tint', 'pulse'];
 export declare const CHECK_EFFECTS: readonly ['native', 'rounded', 'outline', 'bounce'];
 export declare const MENU_ICONS: readonly ['classic', 'cross', 'offset', 'compact'];
@@ -245,6 +247,18 @@ export declare const settingSchemas: {
             prompt: "prompt";
             sarabun: "sarabun";
         }>>;
+        logo_anim: z.ZodDefault<z.ZodObject<{
+            enabled: z.ZodDefault<z.ZodBoolean>;
+            style: z.ZodDefault<z.ZodEnum<{
+                letters: "letters";
+                mask: "mask";
+                sweep: "sweep";
+            }>>;
+            loop: z.ZodDefault<z.ZodBoolean>;
+            speed: z.ZodDefault<z.ZodNumber>;
+            hold: z.ZodDefault<z.ZodNumber>;
+            hover: z.ZodDefault<z.ZodBoolean>;
+        }, z.core.$strip>>;
     }, z.core.$strip>;
     readonly contact: z.ZodObject<{
         hours: z.ZodNullable<z.ZodString>;
