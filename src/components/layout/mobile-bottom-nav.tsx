@@ -3,7 +3,7 @@
 import { House, LayoutGrid, Star, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
+import { type CSSProperties, type PointerEvent, type ReactNode, useRef } from "react";
 
 import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
 import CartDrawer, { type CartDrawerData } from "@/components/features/cart/cart-drawer";
@@ -16,22 +16,47 @@ import { ServiceMenu } from "./service-menu";
 type Tab = { key: string; active: boolean; icon?: typeof House; el: ReactNode };
 
 /**
+ * ไอคอนนูนตามตำแหน่งเมาส์/นิ้ว (แบบ dock) ของแถบร้านแน่น: ตั้ง --lift 0–1 ให้แต่ละปุ่มตามระยะห่างจากจุดที่ชี้
+ * CSS ที่ใช้ --lift อยู่ที่ .vz-dock ใน styles/globals.css (ปิดเองเมื่อผู้ใช้ตั้งลดการเคลื่อนไหว)
+ */
+function useDockLift() {
+    const ref = useRef<HTMLElement>(null);
+    const items = () => ref.current?.querySelectorAll<HTMLElement>("li, .vz-dock-cart") ?? [];
+    function lift(event: PointerEvent<HTMLElement>) {
+        for (const item of items()) {
+            const box = item.getBoundingClientRect();
+            const distance = Math.abs(event.clientX - (box.left + box.width / 2));
+            item.style.setProperty("--lift", Math.max(0, 1 - distance / 90).toFixed(2));
+        }
+    }
+    function rest() {
+        for (const item of items()) item.style.removeProperty("--lift");
+    }
+    return { ref, events: { onPointerMove: lift, onPointerDown: lift, onPointerLeave: rest, onPointerUp: rest, onPointerCancel: rest } };
+}
+
+/**
  * Section 16: Mobile Bottom Navigation — แสดงเฉพาะจอเล็ก, เว้นพื้นที่ safe-area ของ iOS
  * หน้าตาเลือกได้ที่หลังบ้าน (ui.tab_bar → components/features/admin/ui-editor.tsx):
  *   classic = แถบเดิม · matte / glass = เมนูที่เปิดอยู่ลอยขึ้นเป็นวงกลมในรอยเว้า (CSS .vz-tabbar ใน styles/globals.css)
+ * variant="market" = หน้าแรกแบบร้านแน่น (ตั้งที่ /admin/settings/home_design) ใช้แถบกระจกของตัวเองแทน tab_bar:
+ *   ปุ่มชุดเดียวกัน ตะกร้าเป็นวงกลมลอยอยู่กึ่งกลางพอดี และไอคอนนูนตามเมาส์/นิ้ว
  */
 export default function MobileBottomNav({
     cart,
     account,
     shortcuts,
     rewards,
+    variant = "default",
 }: {
     cart: CartDrawerData;
     account: AccountMenuData | null;
     shortcuts: StoreShortcuts;
     rewards: boolean;
+    variant?: "default" | "market";
 }) {
     const path = usePathname();
+    const { ref: dock, events: dockEvents } = useDockLift();
     const { tab_bar } = useUi();
     const isActive = (href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
 
@@ -79,6 +104,36 @@ export default function MobileBottomNav({
         icon: UserRound,
         el: <AccountMenu account={account} variant="bottom" />,
     });
+
+    // ---------- ร้านแน่น: แถบกระจก ซ้าย | ตะกร้า | ขวา กว้างเท่ากัน (ตะกร้าอยู่กลางพอดี) ----------
+    if (variant === "market") {
+        const at = tabs.findIndex((t) => t.key === "cart");
+        const side = (list: Tab[]) => (
+            <ul className="grid auto-cols-fr grid-flow-col">
+                {list.map((t) => (
+                    <li key={t.key} className="min-w-0">
+                        {t.el}
+                    </li>
+                ))}
+            </ul>
+        );
+        return (
+            <nav
+                ref={dock}
+                aria-label="เมนูมือถือ"
+                {...dockEvents}
+                className="vz-dock fixed inset-x-2 mx-auto max-w-lg bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 rounded-[1.75rem] border border-white/50 bg-card/55 shadow-[0_10px_30px_color-mix(in_oklab,var(--primary)_18%,transparent)] backdrop-blur-xl backdrop-saturate-150 lg:hidden"
+            >
+                <div className="grid grid-cols-[1fr_auto_1fr] items-end">
+                    {side(tabs.slice(0, at))}
+                    <div className="vz-dock-cart grid place-items-center px-2 pb-2">
+                        <CartDrawer cart={cart} raised />
+                    </div>
+                    {side(tabs.slice(at + 1))}
+                </div>
+            </nav>
+        );
+    }
 
     // ---------- classic: แถบเดิม ----------
     if (tab_bar !== "matte" && tab_bar !== "glass")

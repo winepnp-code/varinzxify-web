@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 
-import DesignedHome from "@/components/features/home/designed-home";
+import DesignedHome, { DesignedSignup } from "@/components/features/home/designed-home";
 import { HOME_REGISTRY, RenderSection, SectionFallback } from "@/components/features/home/registry";
 import { ShelfSection } from "@/components/features/home/sections";
 import type { getSections, getSettings } from "@/lib/data";
@@ -12,6 +12,12 @@ import type { HomeDesign } from "@/lib/validators/home-design";
 const intro = new Set(["announcement", "hero", "promo_banner"]);
 const customBlocks = new Set(["quick_actions", "popular_categories"]);
 const shelfKeys = new Set(["featured", "best_sellers"]);
+const tabShelves = {
+    featured: "featured",
+    best_sellers: "bestSellers",
+    new_arrivals: "newArrivals",
+    special_offers: "specialOffers",
+} as const;
 
 export default function HomeContent({
     settings,
@@ -43,18 +49,44 @@ export default function HomeContent({
 
     if (design.template === "original") return ordered.map(render);
 
+    // market (ร้านแน่น) ใช้ชั้นสินค้า/โปรโมชันแบบเดียวกับ showcase → store-market.tsx
+    const showcase = design.template === "showcase" || design.template === "market";
+    // รวมชั้นสินค้าที่เปิดเป็นแท็บตามลำดับเดิม เคารพการตั้งค่าแนะนำ/ขายดีแบบรวม
+    const tabs = new Set<(typeof tabShelves)[keyof typeof tabShelves] | "combined">();
+    if (showcase) {
+        for (const { key } of ordered) {
+            if (combinedAt && shelfKeys.has(key)) tabs.add("combined");
+            else if (key in tabShelves) tabs.add(tabShelves[key as keyof typeof tabShelves]);
+        }
+    }
+    const resolved = resolveHomeDesign(design, normalizeTheme(settings.theme));
     return (
         <>
             {ordered
                 .filter(({ key }) => key === "announcement")
                 .map(render)}
             <Suspense fallback={null}>
-                <DesignedHome design={resolveHomeDesign(design, normalizeTheme(settings.theme))} settings={settings}
-                    showHero={ordered.some(({ key }) => key === "hero")} />
+                <DesignedHome
+                    design={resolved}
+                    settings={settings}
+                    tabs={[...tabs]}
+                    showPromo={showcase && ordered.some(({ key }) => key === "promo_banner")}
+                    showHero={ordered.some(({ key }) => key === "hero")}
+                />
             </Suspense>
-            {ordered
-                .filter(({ key }) => (key === "promo_banner" || !intro.has(key)) && !customBlocks.has(key))
-                .map(render)}
+            {/* ร้านแน่น: ส่วนท้าย (สถิติ รีวิว FAQ ฯลฯ) ระยะชิดเท่าส่วนบน → [data-home-dense] ใน styles/globals.css */}
+            <div data-home-dense={design.template === "market" || undefined}>
+                {ordered
+                    .filter(({ key }) => {
+                        if (key === "promo_banner") return !showcase;
+                        return !intro.has(key) && !customBlocks.has(key) && !(showcase && key in tabShelves);
+                    })
+                    .map(render)}
+            </div>
+            {/* ร้านแน่น: แถบสมัครสมาชิกอยู่ล่างสุดของหน้า → DesignedSignup (designed-home.tsx) */}
+            <Suspense fallback={null}>
+                <DesignedSignup design={resolved} settings={settings} />
+            </Suspense>
         </>
     );
 }

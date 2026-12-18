@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { type APIRequestContext, expect, test } from "@playwright/test";
 
 import { FLOW } from "../playwright.flow.config";
 import { adminToken, api, loginUi, signUp, uniq } from "./helpers";
@@ -6,6 +6,18 @@ import { adminToken, api, loginUi, signUp, uniq } from "./helpers";
 const mobileNav = "เมนูมือถือ";
 const openAccount = "เปิดเมนูบัญชี";
 const signOut = "ออกจากระบบ";
+
+/**
+ * เทสต์ที่ตรวจแถบล่างแบบเดิม (กระเป๋า/หมวดหมู่) ต้องใช้หน้าแรกแบบ original
+ * เพราะค่าเริ่มต้นเป็น market ซึ่งใช้แถบล่าง 4 ปุ่ม (mobile-bottom-nav.tsx) → คืนค่าเดิมหลังจบ
+ */
+async function useClassicBottomNav(request: APIRequestContext) {
+    const token = await adminToken(request);
+    const path = "/admin/settings/home_design";
+    const design = await api<Record<string, unknown>>(request, token, "GET", path);
+    await api(request, token, "PUT", path, { template: "original" });
+    return () => api(request, token, "PUT", path, design.template ? design : { template: "market" });
+}
 
 test.beforeEach(async ({ page, request }) => {
     await page.setViewportSize({ width: 320, height: 700 });
@@ -21,6 +33,7 @@ test("opens the account sheet from storefront and signs out from every mobile en
     const email = `mobile-${id}@e2e.local`;
     const password = "mobile-shopper-1234";
     await signUp(request, email, password, `mobile${id}`);
+    const restore = await useClassicBottomNav(request);
 
     const header = page.getByRole("banner");
     const bottom = page.getByRole("navigation", { name: mobileNav });
@@ -62,15 +75,27 @@ test("opens the account sheet from storefront and signs out from every mobile en
         await page.goto("/account");
         await expect(page).toHaveURL(/\/login\?next=/);
     }
+    await restore();
 });
 
 test("search and mobile shortcuts follow the active sales channels", async ({ page, request }) => {
     const token = await adminToken(request);
     const channelPath = "/admin/settings/channels";
     const channels = await api<Record<string, unknown>>(request, token, "GET", channelPath);
+    const restore = await useClassicBottomNav(request);
     const allOff = { shop: false, topup: false, games: false, fonts: false, mobile: false, cards: false };
     const header = page.getByRole("banner");
     const bottom = page.getByRole("navigation", { name: mobileNav });
+    // หมวดหมู่อยู่ในแผง "บริการ" ของแถบล่าง (service-menu.tsx ← storeShortcuts ใน lib/channels.ts) ไม่ใช่ปุ่มบนแถบโดยตรง
+    const categoriesLinks = async () => {
+        await bottom.getByRole("button", { name: "บริการ" }).click();
+        const sheet = page.getByRole("dialog", { name: "เลือกบริการ" });
+        await expect(sheet).toBeVisible();
+        const count = await sheet.locator('a[href="/categories"]').count();
+        await page.keyboard.press("Escape");
+        await expect(sheet).toBeHidden();
+        return count;
+    };
 
     try {
         for (const [key, path] of [
@@ -82,7 +107,7 @@ test("search and mobile shortcuts follow the active sales channels", async ({ pa
         ]) {
             await api(request, token, "PUT", channelPath, { ...allOff, home: key, [key!]: true });
             await page.goto("/contact");
-            await expect(bottom.locator('a[href="/categories"]')).toHaveCount(key === "shop" ? 1 : 0);
+            expect(await categoriesLinks()).toBe(key === "shop" ? 1 : 0);
             const search = header.getByRole("link", { name: /^ค้นหา/ });
             await expect(search).toHaveAttribute("href", `${path}?focus=search`);
             await search.click();
@@ -93,9 +118,10 @@ test("search and mobile shortcuts follow the active sales channels", async ({ pa
         await api(request, token, "PUT", channelPath, { ...allOff, home: "topup", topup: true });
         await page.goto("/contact");
         await expect(header.getByRole("link", { name: "เติมเงิน" })).toHaveAttribute("href", "/topup");
-        await expect(bottom.locator('a[href="/categories"]')).toHaveCount(0);
+        expect(await categoriesLinks()).toBe(0);
     } finally {
         await api(request, token, "PUT", channelPath, channels);
+        await restore();
     }
 });
 
@@ -119,7 +145,7 @@ test("keeps account access across presets and when optional navigation is hidden
     await loginUi(page, email, password, "/");
 
     try {
-        for (const template of ["lavender", "mint", "berry", "rose", "pastel-sidebar"]) {
+        for (const template of ["market", "lavender", "mint", "berry", "rose", "pastel-sidebar"]) {
             await api(request, token, "PUT", designPath, { template });
             await page.goto("/");
             await expect(page.locator(`[data-home-template="${template}"]`)).toBeVisible();

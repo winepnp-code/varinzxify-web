@@ -242,6 +242,34 @@ export declare const opsService: {
         }[];
         showCost: boolean;
     }>;
+    /**
+     * แถบสรุปยอดขาย 4 ช่องบนหน้ารายงาน (/admin/reports → GET /admin/reports/periods)
+     * วันนี้ / สัปดาห์นี้ (เริ่มวันจันทร์ เหมือน Dashboard) / เดือนนี้ / สะสมทั้งหมด ตามเวลาไทย
+     * ใช้ report_sales_daily ตัวเดียวกับรายงาน (นับเฉพาะออเดอร์ที่ชำระแล้ว ไม่รวมทดสอบ) เรียกครั้งเดียวตั้งแต่วันแรกของร้าน
+     */
+    salesPeriods(actor: Actor | null): Promise<{
+        today: {
+            sales_satang: number;
+            orders: number;
+            from: string;
+        };
+        week: {
+            sales_satang: number;
+            orders: number;
+            from: string;
+        };
+        month: {
+            sales_satang: number;
+            orders: number;
+            from: string;
+        };
+        total: {
+            sales_satang: number;
+            orders: number;
+            from: string;
+        };
+        to: string;
+    }>;
     staffList(actor: Actor | null): Promise<{
         user_id: string;
         role_code: string;
@@ -251,7 +279,7 @@ export declare const opsService: {
             display_name: string | null;
         };
     }[]>;
-    grantRoleByCode(actor: Actor | null, customerCode: string, role: 'admin' | 'staff', grant: boolean): Promise<void>;
+    grantRoleByCode(actor: Actor | null, customerCode: string, role: 'admin' | 'secretary' | 'staff', grant: boolean): Promise<void>;
     permissionMatrix(actor: Actor | null): Promise<{
         permissions: {
             code: string;

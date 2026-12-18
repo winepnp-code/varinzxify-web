@@ -1,11 +1,11 @@
 "use client";
 
-import { CreditCard, Gamepad2, Search, Smartphone } from "lucide-react";
+import { CreditCard, Gamepad2, Smartphone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/states";
 import { publicImageUrl } from "@/lib/storage-url";
 import { formatTHB } from "@/lib/validators";
@@ -56,22 +56,14 @@ export function GameGrid({
 
     return (
         <div className="space-y-5">
-            <label className="relative block max-w-md">
-                <span className="sr-only">{k.search}</span>
-                <Search
-                    aria-hidden="true"
-                    className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
-                    ref={searchInput}
-                    id="catalog-search"
-                    type="search"
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder={k.placeholder}
-                    className="ps-9"
-                />
-            </label>
+            <SearchInput
+                label={k.search}
+                ref={searchInput}
+                id="catalog-search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={k.placeholder}
+            />
             {shown.length === 0 ? (
                 <EmptyState title={games.length ? k.empty : "ยังไม่มีรายการเปิดขาย"} hint={games.length ? "ลองใช้คำค้นที่สั้นลง" : "กลับมาดูใหม่เร็ว ๆ นี้"} />
             ) : (

@@ -19,6 +19,7 @@ import PasswordInput from "./password-input";
 import { ResendConfirmation } from "./resend-confirmation";
 import { signupErrorMessage } from "./signup-error";
 import SocialAuthButtons from "./social-auth-buttons";
+import { captchaError, useTurnstile } from "./turnstile";
 import { UsernameRules } from "./username-rules";
 
 const schema = z
@@ -43,6 +44,8 @@ export function RegisterForm({
     providers: SocialProvider[];
     oauthError?: boolean;
 }) {
+    // Cloudflare Turnstile (turnstile.tsx) → token ส่งไปกับ registerAccount ให้ API ตรวจ (login-turnstile.ts)
+    const captcha = useTurnstile("register");
     const [sent, setSent] = useState<string | null>(null);
     // โหมดพัฒนาบนเครื่องไม่ส่งอีเมลจริง → API คืนลิงก์ยืนยันมาให้กดจากหน้านี้
     const [devLink, setDevLink] = useState<string | null>(null);
@@ -107,6 +110,7 @@ export function RegisterForm({
                 noValidate
                 className="flex flex-col gap-3"
                 onSubmit={handleSubmit(async (data) => {
+                    if (!captcha.ready) return;
                     setError(null);
                     if (!(await usernameFree(data.username)))
                         return setFieldError("username", { message: "ชื่อผู้ใช้นี้มีคนใช้แล้ว เลือกชื่ออื่น" });
@@ -116,8 +120,12 @@ export function RegisterForm({
                         password: data.password,
                         username: data.username,
                         ...(referralCode ? { referral_code: referralCode } : {}),
+                        captchaToken: captcha.token,
                     });
-                    if (!res.ok) return setError(signupErrorMessage(res));
+                    if (!res.ok) {
+                        captcha.reset();
+                        return setError(res.code === "captcha_failed" ? captchaError : signupErrorMessage(res));
+                    }
                     setDevLink(res.data.dev_link ?? null);
                     setSent(data.email);
                 })}
@@ -211,8 +219,9 @@ export function RegisterForm({
                     </span>
                 </label>
                 <FieldError>{errors.accept?.message}</FieldError>
+                {captcha.field}
                 <FieldError>{error}</FieldError>
-                <Button type="submit" size="lg" loading={isSubmitting}>
+                <Button type="submit" size="lg" loading={isSubmitting} disabled={!captcha.ready}>
                     สมัครสมาชิก
                 </Button>
             </form>

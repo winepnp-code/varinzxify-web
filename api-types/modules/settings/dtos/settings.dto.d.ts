@@ -36,9 +36,11 @@ export declare const settingSchemas: {
         template: z.ZodEnum<{
             berry: "berry";
             lavender: "lavender";
+            market: "market";
             mint: "mint";
             "pastel-sidebar": "pastel-sidebar";
             rose: "rose";
+            showcase: "showcase";
         }>;
         primary: z.ZodOptional<z.ZodString>;
         accent: z.ZodOptional<z.ZodString>;
@@ -51,8 +53,21 @@ export declare const settingSchemas: {
         card: z.ZodOptional<z.ZodEnum<{
             compact: "compact";
             cover: "cover";
+            purchase: "purchase";
             standard: "standard";
         }>>;
+        items: z.ZodOptional<z.ZodNumber>;
+        signup_image_path: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+        signup_title: z.ZodOptional<z.ZodString>;
+        signup_text: z.ZodOptional<z.ZodString>;
+        topbar: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            label: z.ZodString;
+            href: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+        }, z.core.$strict>>>;
+        topbar_right: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            label: z.ZodString;
+            href: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
+        }, z.core.$strict>>>;
         blocks: z.ZodOptional<z.ZodArray<z.ZodEnum<{
             apps: "apps";
             categories: "categories";

@@ -16,6 +16,7 @@ export function StoreSearch({ shortcuts, bottom = false }: { shortcuts: StoreSho
     const Icon = catalog ? Search : Wallet;
     return (
         <Link
+            data-search-shortcut
             href={catalog?.search ?? "/topup"}
             aria-label={label}
             className={cn(

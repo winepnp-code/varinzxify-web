@@ -1,10 +1,9 @@
 "use client";
 
-import { Search } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 
-import { Input } from "@/components/ui/input";
+import { SearchInput } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 const SORTS = [
@@ -53,22 +52,14 @@ export default function ProductFilters({
     const current = params.get("category");
     return (
         <div className="flex flex-col gap-4" aria-busy={pending}>
-            <label className="relative block">
-                <span className="sr-only">ค้นหาสินค้า</span>
-                <Search
-                    className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
-                    aria-hidden="true"
-                />
-                <Input
-                    ref={input}
-                    id="catalog-search"
-                    type="search"
-                    value={q}
-                    onChange={(e) => setQ(e.target.value)}
-                    placeholder={placeholder}
-                    className="rounded-full ps-12"
-                />
-            </label>
+            <SearchInput
+                label="ค้นหาสินค้า"
+                ref={input}
+                id="catalog-search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={placeholder}
+            />
             <div className="flex flex-wrap items-center gap-2">
                 <div
                     className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]"

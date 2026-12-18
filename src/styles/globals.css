@@ -158,6 +158,32 @@
     .section-gap {
         @apply py-10 sm:py-14;
     }
+    /* หน้าแรกร้านแน่น (home-content.tsx): ส่วนท้ายชิดกันและกว้างเท่าบล็อกสินค้า */
+    [data-home-dense] .section-gap {
+        @apply py-3 sm:py-4;
+    }
+    [data-home-dense] .container-page {
+        @apply max-w-[89rem];
+    }
+
+    /* แถบล่างกระจกของร้านแน่น (components/layout/mobile-bottom-nav.tsx)
+       --lift 0–1 ตั้งจาก useDockLift ตามตำแหน่งเมาส์/นิ้ว · ปุ่มหน้าปัจจุบันยกค้างไว้ (--rest) */
+    .vz-dock li svg,
+    .vz-dock .vz-dock-cart > * {
+        transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .vz-dock li svg {
+        transform: translateY(calc(max(var(--lift, 0), var(--rest, 0)) * -0.55rem))
+            scale(calc(1 + max(var(--lift, 0), var(--rest, 0)) * 0.3));
+    }
+    .vz-dock li:has([aria-current="page"]) { --rest: 0.45; }
+    .vz-dock .vz-dock-cart > * {
+        transform: translateY(calc(var(--lift, 0) * -0.3rem)) scale(calc(1 + var(--lift, 0) * 0.08));
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .vz-dock li svg,
+        .vz-dock .vz-dock-cart > * { transform: none; transition: none; }
+    }
 
     /*
      * แถบเมนูล่างมือถือแบบ matte / glass (ui.tab_bar) → components/layout/mobile-bottom-nav.tsx

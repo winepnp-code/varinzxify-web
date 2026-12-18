@@ -5,7 +5,10 @@ import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 
 export const metadata = { title: "กำหนดสิทธิ์" };
-const ROLES = ["admin"] as const;
+const ROLES = [
+    { code: "admin", label: "Admin" },
+    { code: "secretary", label: "เลขา" },
+] as const;
 
 export default async function AdminPermissions() {
     await requireStaff("staff.manage");
@@ -21,9 +24,9 @@ export default async function AdminPermissions() {
                             <th scope="col" className="px-4 py-3">
                                 สิทธิ์
                             </th>
-                            {ROLES.map((r) => (
-                                <th key={r} scope="col" className="px-4 py-3 text-center capitalize">
-                                    {r}
+                            {ROLES.map(({ code, label }) => (
+                                <th key={code} scope="col" className="px-4 py-3 text-center">
+                                    {label}
                                 </th>
                             ))}
                         </tr>
@@ -37,13 +40,13 @@ export default async function AdminPermissions() {
                                         <p className="font-medium">{p.description}</p>
                                         <p className="text-xs text-muted-foreground">{p.code}</p>
                                     </td>
-                                    {ROLES.map((r) => (
-                                        <td key={r} className="px-4 py-3 text-center">
+                                    {ROLES.map(({ code, label }) => (
+                                        <td key={code} className="px-4 py-3 text-center">
                                             <PermissionToggle
-                                                label={`${r} ${p.code}`}
-                                                checked={has.has(`${r}:${p.code}`)}
-                                                grant={setRolePermission.bind(null, r, p.code, true)}
-                                                revoke={setRolePermission.bind(null, r, p.code, false)}
+                                                label={`${label} ${p.code}`}
+                                                checked={has.has(`${code}:${p.code}`)}
+                                                grant={setRolePermission.bind(null, code, p.code, true)}
+                                                revoke={setRolePermission.bind(null, code, p.code, false)}
                                             />
                                         </td>
                                     ))}

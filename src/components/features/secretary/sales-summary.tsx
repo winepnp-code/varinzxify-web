@@ -28,7 +28,7 @@ export default function SalesSummary({ initial = "today" }: { initial?: SalesPer
             if (
                 !(await confirm({
                     title: `ดูยอดขาย${periods[period]}?`,
-                    description: "จะแสดงยอดขาย กำไรขั้นต้น และจำนวนออเดอร์ในหน้านี้ ต้องยืนยัน 2FA แล้วจึงเปิดดูได้",
+                    description: "จะแสดงยอดขาย กำไรขั้นต้น และจำนวนออเดอร์ในหน้านี้",
                     confirmText: "เปิดดู",
                 }))
             )

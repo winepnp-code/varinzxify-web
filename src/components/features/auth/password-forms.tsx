@@ -11,6 +11,7 @@ import { requestPasswordReset } from "@/app/actions/account";
 import { getBrowserClient } from "@/lib/supabase/client";
 
 import { PasswordStrength, passwordRule } from "./password-strength";
+import { captchaError, useTurnstile } from "./turnstile";
 import { signupErrorMessage } from "./signup-error";
 
 /** ลืมรหัสผ่าน → server action requestPasswordReset → API POST /auth/password-reset (ส่งลิงก์ผ่านอีเมลของร้าน) */
@@ -21,18 +22,24 @@ export function ForgotPasswordForm({ linkExpired = false }: { linkExpired?: bool
     const [error, setError] = useState<string | null>(
         linkExpired ? "ลิงก์ตั้งรหัสผ่านหมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่" : null,
     );
+    // Cloudflare Turnstile (turnstile.tsx) → API ตรวจ token ก่อนส่งลิงก์ (login-turnstile.ts)
+    const captcha = useTurnstile("recover");
     if (sent) return <SuccessState title="ส่งลิงก์แล้ว" hint="หากมีบัญชีอยู่ ให้เปิดอีเมลฉบับล่าสุดเพื่อตั้งรหัสผ่านใหม่ หากไม่พบให้ตรวจโฟลเดอร์สแปม" />;
     return (
         <form
             className="flex flex-col gap-4"
             onSubmit={async (e) => {
                 e.preventDefault();
-                setBusy(true);
+                if (busy || !captcha.ready) return;
                 setError(null);
-                const res = await requestPasswordReset(email.trim());
+                setBusy(true);
+                const res = await requestPasswordReset(email.trim(), captcha.token);
                 setBusy(false);
-                // API ตอบเหมือนกันทุกกรณี ไม่เปิดเผยว่ามีบัญชีหรือไม่ · ผิดพลาดจริง (ส่งถี่/ส่งไม่ได้) แจ้งวิธีแก้
-                if (!res.ok) return setError(signupErrorMessage(res));
+                // API ตอบเหมือนกันทุกกรณี ไม่เปิดเผยว่ามีบัญชีหรือไม่ · ผิดพลาดจริง (ส่งถี่/ส่งไม่ได้/ยืนยันบอตไม่ผ่าน) แจ้งวิธีแก้
+                if (!res.ok) {
+                    captcha.reset();
+                    return setError(res.code === "captcha_failed" ? captchaError : signupErrorMessage(res));
+                }
                 setSent(true);
             }}
         >
@@ -46,8 +53,9 @@ export function ForgotPasswordForm({ linkExpired = false }: { linkExpired?: bool
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
             />
+            {captcha.field}
             <FieldError>{error}</FieldError>
-            <Button type="submit" size="lg" loading={busy}>
+            <Button type="submit" size="lg" loading={busy} disabled={!captcha.ready}>
                 ส่งลิงก์ตั้งรหัสผ่านใหม่
             </Button>
         </form>

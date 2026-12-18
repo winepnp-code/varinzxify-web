@@ -507,14 +507,15 @@ export default async function AccountSectionPage({
                     {title}
                     {(await searchParams).mfa === "required" && (
                         <p role="alert" className="mb-4 rounded-xl bg-pastel-peach p-4 text-sm">
-                            บัญชีพนักงานต้องเปิดและยืนยันการยืนยันตัวตนสองขั้นตอน (2FA) ก่อนเข้าหลังบ้าน — ตั้งค่าด้านล่าง
+                            บัญชี super admin ต้องเปิดและยืนยันการยืนยันตัวตนสองขั้นตอน (2FA) ก่อนเข้าหลังบ้าน — ตั้งค่าด้านล่าง
                             แล้วออกจากระบบและเข้าสู่ระบบใหม่
                         </p>
                     )}
                     <div className="flex flex-col gap-5">
                         <PasswordChangeForm hasPassword={me.has_password} />
                         <EmailChangeForm current={me.email} />
-                        <MfaSettings />
+                        {/* 2FA ใช้เฉพาะ super admin · สมาชิกอื่นเห็นเฉพาะตอนเคยเปิดไว้ (ให้กดปิดได้) */}
+                        <MfaSettings allowEnroll={actor.roles.includes("super_admin")} />
                         <section
                             aria-labelledby="history-title"
                             className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"

@@ -19,10 +19,16 @@ export const FLOW = {
 };
 const apiUrl = `http://localhost:${FLOW.api}`;
 const webUrl = `http://localhost:${FLOW.web}`;
+// บัญชีทดสอบของ Supabase จำลองไม่รองรับ 2FA ใช้ API โหมดพัฒนาในเครื่องเมื่อทดสอบหลังบ้าน
+const devApi = process.env.VARINZXIFY_TEMPLATE_QA_DEV_API === "1";
+//localhost:${FLOW.web}`;
+// ชุดทดสอบ Turnstile จำลองสคริปต์ในเบราว์เซอร์ แยกจากชุดหลักและคีย์จริง
+const testTurnstile = process.env.VARINZXIFY_TEST_TURNSTILE === "1";
 const dataDir = process.env.VARINZXIFY_FLOW_DATA_DIR ??= mkdtempSync(join(tmpdir(), "varinzxify-e2e-db-"));
 
 export default defineConfig({
     testDir: "./e2e-flow",
+    ...(testTurnstile ? { testMatch: "**/turnstile.spec.ts" } : { testIgnore: "**/turnstile.spec.ts" }),
     // ทุกเทสต์ใช้ฐานข้อมูลเดียวกัน → รันทีละไฟล์ให้ผลคงที่
     workers: 1,
     timeout: 90_000,
@@ -41,7 +47,9 @@ export default defineConfig({
         {
             // API + Supabase จำลอง ใช้ฐานใหม่แยกตามรอบทดสอบ
             cwd: "../varinzxify-api",
-            command: `node ../node_modules/next/dist/bin/next build && node ../node_modules/next/dist/bin/next start --hostname localhost --port ${FLOW.api}`,
+            command: devApi
+                ? `node ../node_modules/next/dist/bin/next dev --hostname localhost --port ${FLOW.api}`
+                : `node ../node_modules/next/dist/bin/next build && node ../node_modules/next/dist/bin/next start --hostname localhost --port ${FLOW.api}`,
             url: `${apiUrl}/api/v1/health`,
             timeout: 300_000,
             reuseExistingServer: false,
@@ -55,6 +63,7 @@ export default defineConfig({
                 SUPABASE_URL: "",
                 NEXT_PUBLIC_SUPABASE_URL: "",
                 SUPABASE_SERVICE_ROLE_KEY: "",
+                TURNSTILE_SECRET_KEY: "",
                 SITE_URL: webUrl,
                 API_URL: apiUrl,
                 SLIP_PROVIDER: "none",
@@ -86,6 +95,7 @@ export default defineConfig({
                 API_URL: apiUrl,
                 NEXT_PUBLIC_SUPABASE_URL: `${apiUrl}/local-supabase`,
                 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "local-anon",
+                NEXT_PUBLIC_TURNSTILE_SITE_KEY: testTurnstile ? "mock-sitekey" : "",
                 STAFF_REQUIRE_MFA: "false",
                 REDIS_URL: "",
                 NEXT_PUBLIC_OMISE_PUBLIC_KEY: "",

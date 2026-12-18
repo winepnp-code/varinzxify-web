@@ -6,7 +6,12 @@ import type { WorkCounts } from "@api/modules/admin/worklist.service";
 type CountKey = keyof WorkCounts;
 
 /** แท็บในรายการเมนู = หน้าที่ทำงานเดียวกัน (แสดงเป็นแถบแท็บบนหน้า ← section-tabs.tsx) */
-export type MenuTab = { href: string; label: string; permission: Permission; count?: CountKey[] };
+export type MenuTab = {
+    href: string;
+    label: string;
+    permission: Permission | readonly Permission[];
+    count?: CountKey[];
+};
 export type MenuItem = {
     icon: string;
     label: string;
@@ -64,7 +69,12 @@ export const ADMIN_MENU: MenuGroup[] = [
                 label: "การเงิน",
                 tabs: [
                     { href: "/admin/payments", label: "ตรวจสลิป", permission: "payments.manage", count: ["slips"] },
-                    { href: "/admin/wallet", label: "เติมเงินกระเป๋า", permission: "payments.manage", count: ["topups"] },
+                    {
+                        href: "/admin/wallet",
+                        label: "เติมเงินกระเป๋า",
+                        permission: ["payments.manage", "wallet.manage"],
+                        count: ["topups"],
+                    },
                     // ตัวเลขคำขอรอตรวจอยู่ที่ Dashboard แล้ว (เจ้าของสั่งย้ายไปตรวจที่ Dashboard) แท็บนี้ = ดูทุกสถานะ
                     { href: "/admin/tax-requests", label: "ใบกำกับภาษี", permission: "payments.manage" },
                 ],
@@ -163,6 +173,12 @@ export const ADMIN_MENU: MenuGroup[] = [
                     { href: "/admin/customers", label: "รายชื่อสมาชิก", permission: "customers.read" },
                     { href: "/admin/r/membership_plans", label: "สมาชิก VIP", permission: "memberships.manage" },
                     { href: "/admin/subscriptions", label: "แพ็กเกจและวันหมดอายุ", permission: "orders.manage" },
+                    // เปิด/ปิดปุ่ม Google · Discord · Facebook (admin/auth-providers-editor.tsx)
+                    {
+                        href: "/admin/settings/auth_providers",
+                        label: "เข้าสู่ระบบด้วยโซเชียล",
+                        permission: "settings.manage",
+                    },
                 ],
             },
             {
@@ -292,7 +308,7 @@ export function resolveMenu(
                     : [{ href: null, icon: item.icon, label: item.label, badge: 0, soon: true, tabs: [] }];
             if (item.tabs) {
                 const tabs = item.tabs
-                    .filter((t) => can(t.permission))
+                    .filter((t) => (typeof t.permission === "string" ? can(t.permission) : t.permission.some(can)))
                     .map((t) => ({ href: t.href, label: t.label, badge: badge(t.count) }));
                 if (!tabs.length) return [];
                 return [

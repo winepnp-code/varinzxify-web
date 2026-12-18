@@ -24,7 +24,7 @@ const REASONS: Record<string, string> = {
 
 /** ลูกค้าเติมเงินด้วยสลิป → แอดมินตรวจยอดในบัญชีแล้วอนุมัติ = ยอดเข้ากระเป๋าทันที */
 export default async function AdminWallet({ searchParams }: { searchParams: SP }) {
-    await requireStaff("payments.manage");
+    await requireStaff(["payments.manage", "wallet.manage"]);
     const sp = flat(await searchParams);
     const status = TABS.find((t) => t.v === sp.status)?.v ?? "pending";
     const q = (sp.q ?? "").trim();

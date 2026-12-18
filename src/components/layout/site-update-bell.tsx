@@ -157,7 +157,7 @@ export function SiteUpdateBell({ isAuthenticated }: { isAuthenticated: boolean }
             }}
             label="การแจ้งเตือนเว็บไซต์"
             align="end"
-            className="w-96 p-0"
+            className="w-[min(24rem,calc(100vw-1.5rem))] p-0"
             trigger={
                 <button
                     type="button"

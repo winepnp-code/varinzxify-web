@@ -22,7 +22,7 @@ export const SYSTEM_GUIDES: Guide[] = [
             },
             {
                 type: "warning",
-                text: "ให้สิทธิ์เท่าที่จำเป็น และเปิด 2FA ให้ทุกคน",
+                text: "ให้สิทธิ์เท่าที่จำเป็น (2FA บังคับเฉพาะ super admin)",
             },
         ],
     },

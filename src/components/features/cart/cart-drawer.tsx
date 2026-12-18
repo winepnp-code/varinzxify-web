@@ -21,7 +21,12 @@ export interface CartDrawerData {
     lines: Line[];
 }
 
-export default function CartDrawer({ cart, mobile = false }: { cart: CartDrawerData; mobile?: boolean }) {
+/** raised = ปุ่มกลมใหญ่ลอยกลางแถบล่างกระจกของร้านแน่น (layout/mobile-bottom-nav.tsx) */
+export default function CartDrawer({ cart, mobile = false, raised = false }: {
+    cart: CartDrawerData;
+    mobile?: boolean;
+    raised?: boolean;
+}) {
     const router = useRouter();
     const [open, setOpen] = useState(false);
     const [clearing, startClear] = useTransition();
@@ -45,20 +50,22 @@ export default function CartDrawer({ cart, mobile = false }: { cart: CartDrawerD
                 <button
                     type="button"
                     className={cn(
-                        "relative flex items-center justify-center hover:bg-muted",
-                        mobile
-                            ? "min-h-14 w-full flex-col gap-0.5 text-[11px] text-muted-foreground"
-                            : "size-11 rounded-2xl bg-primary/10 text-primary",
+                        "relative flex items-center justify-center",
+                        raised
+                            ? "-mt-7 size-15 rounded-full bg-linear-to-br from-primary to-accent text-primary-foreground shadow-[0_8px_20px_color-mix(in_oklab,var(--primary)_40%,transparent)] ring-4 ring-card/80 active:scale-95"
+                            : mobile
+                              ? "min-h-14 w-full flex-col gap-0.5 text-[11px] text-muted-foreground hover:bg-muted"
+                              : "size-11 rounded-2xl bg-primary/10 text-primary hover:bg-muted",
                     )}
                     aria-label={`ตะกร้าสินค้า ${cart.count} ชิ้น`}
                 >
-                    <ShoppingCart className="size-5" aria-hidden="true" />
-                    {mobile && "ตะกร้า"}
+                    <ShoppingCart className={raised ? "size-6" : "size-5"} aria-hidden="true" />
+                    {mobile && !raised && "ตะกร้า"}
                     {cart.count > 0 && (
                         <span
                             className={cn(
                                 "absolute top-0.5 min-w-5 rounded-full bg-primary px-1 text-center text-[11px] text-primary-foreground",
-                                mobile ? "right-[19%]" : "-right-1",
+                                raised ? "-right-0.5 bg-card text-primary ring-2 ring-primary/30" : mobile ? "right-[19%]" : "-right-1",
                             )}
                         >
                             {cart.count}

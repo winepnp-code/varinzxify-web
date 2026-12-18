@@ -56,8 +56,10 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
         created_at: string;
     };
     const manage = actor.permissions.has("customers.manage");
+    const manageWallet = manage || actor.permissions.has("wallet.manage");
     const self = actor.userId === id;
     const editable = manage && !self; // แอดมินแก้บัญชีตัวเองจากหน้านี้ไม่ได้ (กันพลาด)
+    const balanceEditable = manageWallet && !self;
     const reseller = c.roles.includes("reseller");
     const recentTx = wallet?.items.slice(0, 5) ?? [];
 
@@ -120,8 +122,8 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
 
             {/* 3) ยอดเงิน (สำคัญสุด) | ออเดอร์ล่าสุด */}
             <div id="wallet" className="grid scroll-mt-24 grid-cols-1 gap-3 lg:grid-cols-2">
-                <DashCard title="ยอดเงิน" hint={editable ? "กรอกยอดใหม่ ระบบคำนวณให้เองว่าเพิ่มหรือหัก" : undefined}>
-                    {editable ? (
+                <DashCard title="ยอดเงิน" hint={balanceEditable ? "กรอกยอดใหม่ ระบบคำนวณให้เองว่าเพิ่มหรือหัก" : undefined}>
+                    {balanceEditable ? (
                         <BalanceEditor key={p.balance_satang} customerId={id} balanceSatang={p.balance_satang} />
                     ) : (
                         <p className="font-display text-2xl font-semibold text-primary">{thb(p.balance_satang)}</p>

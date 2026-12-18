@@ -4,9 +4,10 @@ import { DiscordIcon, FacebookIcon, XIcon } from "@/components/ui/brand-icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-function GoogleIcon() {
+// โลโก้ Google สีแบรนด์ · ใช้ที่ปุ่มนี้และ admin/auth-providers-editor.tsx
+export function GoogleIcon({ className }: { className?: string }) {
     return (
-        <svg viewBox="0 0 48 48" aria-hidden="true">
+        <svg viewBox="0 0 48 48" aria-hidden="true" className={className}>
             <path
                 fill="#4285f4"
                 d="M43.6 24.5c0-1.4-.1-2.7-.4-4H24v7.6h11a9.4 9.4 0 0 1-4.1 6.2v5h6.6c3.8-3.5 6.1-8.6 6.1-14.8Z"

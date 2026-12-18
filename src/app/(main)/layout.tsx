@@ -23,12 +23,15 @@ import { homeChannel, storeShortcuts } from "@/lib/channels";
 import { channelHref, contactChannels } from "@/lib/contact";
 import { demoMode, getActivity, getContent, getSections, getSettings } from "@/lib/data";
 import { hiddenAccountSections, isOn } from "@/lib/features";
+import { parseHomeDesign, resolveHomeDesign, signupImageUrl } from "@/lib/home-design";
+import { normalizeTheme } from "@/lib/theme";
 import { avatarUrl } from "@/lib/storage-url";
 import { normalizeUi } from "@/lib/ui-settings";
 
 // แถบกิจกรรมและประกาศไม่ต้องขวางการแสดงเมนูและเนื้อหาหลัก
-async function StoreActivity() {
-    return <LiveTicker initial={await getActivity(20)} />;
+// pastel = หน้าแรกแบบร้านแน่น → แถบ LIVE สีพาสเทล (live-ticker.tsx)
+async function StoreActivity({ pastel }: { pastel: boolean }) {
+    return <LiveTicker initial={await getActivity(20)} pastel={pastel} />;
 }
 
 async function StoreAnnouncement({ content }: { content: Promise<Awaited<ReturnType<typeof getContent>> | null> }) {
@@ -90,6 +93,11 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
         : null;
     const shortcuts = storeShortcuts(settings);
     const bottomNav = on("mobile_nav");
+    // หน้าแรกแบบ market (ร้านแน่น) → หัวเว็บ/ลิ้นชัก/แถบล่างแบบร้านแน่น
+    const homeDesign = parseHomeDesign(settings.home_design);
+    const marketDesign = homeDesign.template === "market"
+        ? resolveHomeDesign(homeDesign, normalizeTheme(settings.theme))
+        : null;
     // แถบเมนูล่างแบบ matte/glass มีวงกลมลอยสูงขึ้นมา → เว้นที่ด้านล่างเพิ่ม (components/layout/mobile-bottom-nav.tsx)
     const tabBubble = normalizeUi(settings.ui).tab_bar !== "classic";
 
@@ -151,7 +159,16 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                 ข้ามไปยังเนื้อหาหลัก
             </a>
             {on("header") ? (
-                <SiteHeader cart={cartDrawer} account={account} bottomNav={bottomNav} />
+                <SiteHeader
+                    cart={cartDrawer}
+                    account={account}
+                    bottomNav={bottomNav}
+                    // ร้านแน่น → หัวเว็บ 3 ชั้น + ลิ้นชักมือถือแบบมีการ์ดสมาชิก (site-header.tsx)
+                    pastel={Boolean(marketDesign)}
+                    mascot={marketDesign ? signupImageUrl(marketDesign.signup_image_path) : null}
+                    topbar={marketDesign?.topbar}
+                    topbarRight={marketDesign?.topbar_right}
+                />
             ) : (
                 <div className="container-page flex items-center justify-end gap-1">
                     <StoreSearch shortcuts={shortcuts} />
@@ -165,14 +182,15 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             )}
             {on("live_ticker") && (
                 <Suspense fallback={null}>
-                    <StoreActivity />
+                    <StoreActivity pastel={Boolean(marketDesign)} />
                 </Suspense>
             )}
             <main
                 id="main"
                 className={
                     bottomNav && !on("contact_footer")
-                        ? tabBubble
+                        ? // แถบกระจกร้านแน่นก็มีตะกร้าวงกลมลอยขึ้นมา → เว้นที่เท่าแบบ matte/glass
+                          tabBubble || marketDesign
                             ? "pb-[calc(max(.75rem,env(safe-area-inset-bottom))+5.75rem)] lg:pb-0"
                             : "pb-[calc(max(.75rem,env(safe-area-inset-bottom))+4rem)] lg:pb-0"
                         : undefined
@@ -188,6 +206,8 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                     account={account}
                     shortcuts={shortcuts}
                     rewards={isOn(settings.features, "rewards")}
+                    // หน้าแรกแบบ market (ร้านแน่น) → แถบกระจก ตะกร้าอยู่กลาง ไอคอนนูนตามเมาส์ (mobile-bottom-nav.tsx)
+                    variant={marketDesign ? "market" : "default"}
                 />
             )}
             {/* ปุ่มลอยทั้งหมดอยู่ใน FloatingDock (components/layout/floating-dock.tsx): เรียงแนวตั้งไม่ทับกัน

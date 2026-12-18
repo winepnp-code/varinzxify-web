@@ -145,8 +145,8 @@ export default async function AdminDashboard({
                     summary={summary}
                     viewerId={actor.userId}
                     canRead={can("customers.read")}
-                    canEdit={can("customers.manage")}
-                    canCheckTopups={can("payments.manage")}
+                    canEdit={can("customers.manage") || can("wallet.manage")}
+                    canCheckTopups={can("payments.manage") || can("wallet.manage")}
                 />
             ) : (
                 <p role="status" className="text-sm text-muted-foreground">

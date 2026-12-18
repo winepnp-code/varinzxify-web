@@ -124,15 +124,16 @@ export const accountApi = {
     usernameAvailable: (username: string) =>
         api.get<R<typeof userService.usernameAvailable>>("/users/username-available", { username }),
     /** เข้าสู่ระบบด้วยชื่อผู้ใช้ → token (ใช้ใน server action loginWithUsername เท่านั้น ไม่ส่งถึงเบราว์เซอร์) */
-    loginWithUsername: (username: string, password: string) =>
-        api.post<R<typeof userService.loginWithUsername>>("/auth/login-username", { username, password }),
-    /** สมัคร / ส่งอีเมลยืนยันซ้ำ / ลืมรหัสผ่าน → API สร้างลิงก์และส่งอีเมลเอง (users/auth-email.ts) */
-    signup: (input: { email: string; password: string; username: string; referral_code?: string }) =>
+    loginWithUsername: (username: string, password: string, captchaToken?: string) =>
+        api.post<R<typeof userService.loginWithUsername>>("/auth/login-username", { username, password, captchaToken }),
+    /** สมัคร / ส่งอีเมลยืนยันซ้ำ / ลืมรหัสผ่าน → API สร้างลิงก์และส่งอีเมลเอง (users/auth-email.ts)
+     *  captchaToken = Cloudflare Turnstile (API ตรวจเมื่อตั้ง TURNSTILE_SECRET_KEY) */
+    signup: (input: { email: string; password: string; username: string; referral_code?: string; captchaToken?: string }) =>
         api.post<R<typeof authEmailService.signup>>("/auth/signup", input),
     resendConfirmation: (email: string) =>
         api.post<R<typeof authEmailService.resend>>("/auth/resend", { email }),
-    passwordReset: (email: string) =>
-        api.post<R<typeof authEmailService.passwordReset>>("/auth/password-reset", { email }),
+    passwordReset: (email: string, captchaToken?: string) =>
+        api.post<R<typeof authEmailService.passwordReset>>("/auth/password-reset", { email, captchaToken }),
     avatarUpload: (contentType: string) =>
         api.post<R<typeof userService.createAvatarUpload>>("/me/avatar/upload", { content_type: contentType }),
     changePassword: (input: { current_password: string; new_password: string }) =>
@@ -323,6 +324,9 @@ export const premiumApi = {
     retryOutbox: (id: string) =>
         api.post<R<typeof premiumService.retryOutbox>>(`/admin/premium/outbox/${seg(id)}/retry`, {}),
     /* ระยะ 3: ราคาตัวแทน · จ่ายตรง QR/บัตร · ต่ออายุ · รายการรอส่ง · รายงาน · ผู้ให้บริการ · Telegram */
+    /** ราคาตัวแทนต่ำสุดต่อสินค้า (การ์ดสินค้า · คนที่ไม่ใช่ตัวแทนได้ {}) ← lib/agent-prices.ts */
+    resellerPrices: (productIds: string[]) =>
+        api.get<R<typeof premiumService.resellerFromPrices>>(`/premium/reseller-prices?ids=${encodeURIComponent(productIds.join(","))}`),
     myPrices: (productId: string) =>
         api.get<R<typeof premiumService.myPrices>>(`/premium/products/${seg(productId)}/me`),
     buyDirect: (input: {
@@ -427,6 +431,8 @@ export const adminApi = {
     // สัดส่วนยอดขาย (กราฟวงกลม Dashboard) → API GET /admin/sales-mix
     salesMix: (days = 30) => api.get<R<typeof adminService.salesMix>>("/admin/sales-mix", { days }),
     salesReport: (query: Query) => api.get<R<typeof opsService.salesReport>>("/admin/reports", query),
+    // แถบสรุปยอดขาย 4 ช่องบนหน้ารายงาน → opsService.salesPeriods
+    salesPeriods: () => api.get<R<typeof opsService.salesPeriods>>("/admin/reports/periods"),
     auditLogs: (query: Query) => api.page<Item<typeof adminService.auditLogs>>("/admin/audit-logs", query),
     /** CSV download: returns the API's Response to stream through */
     exportCsv: (resource: string, query: Query) => apiFetch("GET", `/admin/export/${seg(resource)}`, { query }),
@@ -572,7 +578,7 @@ export const adminApi = {
     broadcast: (input: unknown) => api.post<R<typeof opsService.broadcast>>("/admin/broadcasts", input),
 
     staff: () => api.get<R<typeof opsService.staffList>>("/admin/staff"),
-    grantRole: (customerCode: string, role: "admin" | "staff", grant: boolean) =>
+    grantRole: (customerCode: string, role: "admin" | "secretary" | "staff", grant: boolean) =>
         api.post<R<typeof opsService.grantRoleByCode>>("/admin/staff", { customer_code: customerCode, role, grant }),
     permissionMatrix: () => api.get<R<typeof opsService.permissionMatrix>>("/admin/permissions"),
     setRolePermission: (role: string, permission: string, grant: boolean) =>

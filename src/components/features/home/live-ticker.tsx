@@ -11,7 +11,8 @@ import { timeAgo } from "@/lib/time-ago";
 import { ACTIVITY_STYLE, ActivityIcon, ActivityText } from "./activity-text";
 
 /** แถบวิ่งใต้ header: คนซื้อ สินค้าใหม่ เติมสต๊อก — ดึงใหม่ทุก 20 วินาที (หยุดเมื่อแท็บซ่อน) */
-export default function LiveTicker({ initial }: { initial: ActivityItem[] }) {
+/** pastel = หน้าแรกแบบร้านแน่น (market): ป้าย LIVE และพื้นแถบเป็นพาสเทล ← app/(main)/layout.tsx */
+export default function LiveTicker({ initial, pastel = false }: { initial: ActivityItem[]; pastel?: boolean }) {
     const [items, setItems] = useState(initial);
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
@@ -57,9 +58,17 @@ export default function LiveTicker({ initial }: { initial: ActivityItem[] }) {
             </li>
         ));
     return (
-        <div className="vzx-marquee-wrap flex items-center border-b border-border bg-card/80 text-sm backdrop-blur">
-            <span className="z-10 flex shrink-0 items-center gap-1.5 bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">
-                <Radio className="size-3.5 animate-pulse" aria-hidden="true" />
+        <div
+            className={`vzx-marquee-wrap flex items-center border-b text-sm backdrop-blur ${
+                pastel ? "border-primary/10 bg-pastel-lavender/40" : "border-border bg-card/80"
+            }`}
+        >
+            <span
+                className={`z-10 flex shrink-0 items-center gap-1.5 px-3 py-2 text-xs font-semibold ${
+                    pastel ? "bg-pastel-pink text-foreground" : "bg-primary text-primary-foreground"
+                }`}
+            >
+                <Radio className={`size-3.5 animate-pulse ${pastel ? "text-primary" : ""}`} aria-hidden="true" />
                 LIVE
             </span>
             <div className="relative min-w-0 flex-1 overflow-hidden py-2 [mask-image:linear-gradient(90deg,transparent,#000_4%,#000_96%,transparent)]">

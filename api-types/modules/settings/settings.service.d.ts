@@ -191,12 +191,24 @@ export declare const settingsService: {
     } | {
         template: "original";
     } | {
-        template: "berry" | "lavender" | "mint" | "pastel-sidebar" | "rose";
+        template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
         primary?: string | undefined;
         accent?: string | undefined;
         background?: string | undefined;
         font?: "kanit" | "prompt" | "store" | undefined;
-        card?: "compact" | "cover" | "standard" | undefined;
+        card?: "compact" | "cover" | "purchase" | "standard" | undefined;
+        items?: number | undefined;
+        signup_image_path?: string | null | undefined;
+        signup_title?: string | undefined;
+        signup_text?: string | undefined;
+        topbar?: {
+            label: string;
+            href: string;
+        }[] | undefined;
+        topbar_right?: {
+            label: string;
+            href: string;
+        }[] | undefined;
         blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
     } | {
         google: boolean;

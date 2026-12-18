@@ -39,16 +39,21 @@ export async function requireActor(next = "/account"): Promise<Actor> {
 }
 
 export function canAccessBackOffice(actor: Actor | null): boolean {
-    return actor?.roles.some((role) => role === "super_admin" || role === "admin") ?? false;
+    return actor?.roles.some((role) => role === "super_admin" || role === "admin" || role === "secretary") ?? false;
 }
 
-/** หลังบ้าน: ตรวจบทบาทและ 2FA ก่อนตรวจสิทธิ์รายเมนู */
-export async function requireStaff(permission?: Permission): Promise<Actor> {
+/** หลังบ้าน: ตรวจบทบาท (และ 2FA ของ super admin) ก่อนตรวจสิทธิ์รายเมนู */
+export async function requireStaff(permission?: Permission | readonly Permission[]): Promise<Actor> {
     const actor = await requireActor("/admin");
     if (actor.ownerInvitePending) redirect("/auth/owner-setup");
     if (!canAccessBackOffice(actor)) redirect("/account");
-    // พนักงานต้องยืนยัน 2FA ก่อนเข้าหลังบ้าน (เปิดใช้ที่ ตั้งค่าบัญชี → ความปลอดภัย)
+    // super admin ต้องยืนยัน 2FA ก่อนเข้าหลังบ้าน (admin / เลขาไม่ต้อง) (เปิดใช้ที่ ตั้งค่าบัญชี → ความปลอดภัย)
     if (actor.mfaRequired) redirect("/account/settings?mfa=required");
-    if (permission && !actor.permissions.has(permission)) redirect("/admin?denied=1");
+    if (
+        permission &&
+        !(typeof permission === "string"
+            ? actor.permissions.has(permission)
+            : permission.some((p) => actor.permissions.has(p)))
+    ) redirect("/admin?denied=1");
     return actor;
 }

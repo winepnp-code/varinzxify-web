@@ -54,7 +54,7 @@ test("staff can preview, customize, publish and restore a storefront template", 
         const closePreview = page.getByRole("button", { name: "ปิด", exact: true });
         const choose = (name: string) => page.locator("label").getByText(name, { exact: true }).click();
         const examples = page.locator('img[src*="-sample.webp"]');
-        await expect(examples).toHaveCount(6);
+        await expect(examples).toHaveCount(8);
         for (const image of await examples.all()) {
             await image.scrollIntoViewIfNeeded();
             await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
@@ -68,6 +68,18 @@ test("staff can preview, customize, publish and restore a storefront template", 
         await choose("ม่วงละมุน");
         await openPreview.click();
         const previewTemplate = page.getByLabel("เทมเพลตในพรีวิว");
+        await previewTemplate.selectOption("showcase");
+        await expect(page.getByRole("dialog")).toHaveAccessibleName("พรีวิว พาสเทลแบนเนอร์ใหญ่");
+        const showcase = frame.locator('[data-home-template="showcase"]');
+        await expect(showcase.getByRole("region", { name: "แบนเนอร์หลัก" })).toBeVisible();
+        await expect(showcase.getByRole("heading", { name: "สินค้าแนะนำ" })).toBeVisible();
+        await expect(showcase.getByRole("tab", { name: /เติมเกม|ฟอนต์/ })).toHaveCount(0);
+        await expect(showcase.getByRole("navigation", { name: "เมนูหมวด" })).toBeVisible();
+        await showcase.getByRole("button", { name: "พับเมนู" }).click();
+        const topBar = frame.locator("#store-header-menu");
+        await expect(topBar.getByRole("navigation", { name: "เมนูแนวนอน" })).toBeVisible();
+        await topBar.getByRole("button", { name: "เปิดเมนูด้านข้าง" }).click();
+        await expect(showcase.getByRole("navigation", { name: "เมนูหมวด" })).toBeVisible();
         for (const [name, template] of [
             ["ม่วงละมุน", "lavender"],
             ["มิ้นต์–ลาเวนเดอร์", "mint"],

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 
 import { adminApi, gameTopupApi, mailCodeApi, taxApi, type WepayTab } from "@/lib/api/endpoints";
 
@@ -263,7 +264,7 @@ async function broadcast(input: unknown) {
 }
 
 /* ---------- พนักงาน / สิทธิ์ ---------- */
-export async function grantRole(customerCode: string, role: "admin" | "staff", grant: boolean) {
+export async function grantRole(customerCode: string, role: "admin" | "secretary" | "staff", grant: boolean) {
     return run(async () => done((await adminApi.grantRole(customerCode, role, grant), "/admin/staff")));
 }
 export async function setRolePermission(role: string, permission: string, grant: boolean) {
@@ -581,5 +582,9 @@ export async function broadcastForm(v: V) {
     });
 }
 export async function grantRoleForm(v: V) {
-    return grantRole(v.code ?? "", "admin", v.action !== "revoke");
+    return run(async () => {
+        const role = z.enum(["admin", "secretary"]).parse(v.role);
+        await adminApi.grantRole(v.code ?? "", role, v.action !== "revoke");
+        return done("/admin/staff");
+    });
 }

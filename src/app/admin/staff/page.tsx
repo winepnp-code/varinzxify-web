@@ -5,14 +5,19 @@ import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 
 export const metadata = { title: "ผู้ดูแลหลังบ้าน" };
-const ROLE: Record<string, string> = { super_admin: "Super Admin", admin: "Admin", staff: "Staff (ไม่มีสิทธิ์เข้าหลังบ้าน)" };
+const ROLE: Record<string, string> = {
+    super_admin: "Super Admin",
+    admin: "Admin",
+    secretary: "เลขา",
+    staff: "Staff (ไม่มีสิทธิ์เข้าหลังบ้าน)",
+};
 
 export default async function AdminStaff() {
     const actor = await requireStaff("staff.manage");
     const rows = await adminApi.staff();
     return (
         <>
-            <AdminHeader title="ผู้ดูแลหลังบ้าน" subtitle="ให้หรือถอนสิทธิ์ Admin ด้วยรหัสลูกค้า ผู้ดูแลต้องยืนยัน 2FA เพื่อเข้าหลังบ้าน" />
+            <AdminHeader title="ผู้ดูแลหลังบ้าน" subtitle="ให้หรือถอนสิทธิ์ Admin/เลขาแก่บัญชีสมาชิก (2FA บังคับเฉพาะ super admin)" />
             <section className="mb-6 rounded-2xl border border-border bg-card shadow-sm p-5">
                 <ActionForm
                     action={grantRoleForm}
@@ -20,6 +25,15 @@ export default async function AdminStaff() {
                     inline
                     fields={[
                         { name: "code", label: "รหัสลูกค้า", required: true, placeholder: "VZX-0000001" },
+                        {
+                            name: "role",
+                            label: "บทบาท",
+                            type: "select",
+                            options: [
+                                { value: "secretary", label: "เลขา" },
+                                { value: "admin", label: "Admin" },
+                            ],
+                        },
                         {
                             name: "action",
                             label: "การกระทำ",
@@ -50,7 +64,7 @@ export default async function AdminStaff() {
                                     action={grantRole.bind(
                                         null,
                                         r.profile.customer_code,
-                                        r.role_code as "admin" | "staff",
+                                        r.role_code as "admin" | "secretary" | "staff",
                                         false,
                                     )}
                                     label="ถอนสิทธิ์"

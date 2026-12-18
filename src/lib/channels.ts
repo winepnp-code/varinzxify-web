@@ -95,7 +95,7 @@ export const CHANNELS: {
     },
     {
         key: "line-stickers",
-        label: "สติกเกอร์ LINE",
+        label: "สติกเกอร์ & ธีม LINE",
         hint: "เลือกสติกเกอร์และส่งเป็นของขวัญผ่าน Nethinat",
         href: "/line-stickers",
         icon: "gift",

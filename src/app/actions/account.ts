@@ -51,7 +51,14 @@ export async function checkUsername(username: string) {
 
 /* ---------- อีเมลบัญชี (API เลือกช่องทางส่งอีเมลของร้านหรือช่องทางกู้บัญชีสำรอง) ---------- */
 /** สมัครสมาชิก (register-form.tsx) → POST /auth/signup → อีเมลยืนยันจากร้าน */
-export async function registerAccount(input: { email: string; password: string; username: string; referral_code?: string }) {
+export async function registerAccount(input: {
+    email: string;
+    password: string;
+    username: string;
+    referral_code?: string;
+    /** Cloudflare Turnstile (API ตรวจ) */
+    captchaToken?: string;
+}) {
     return run(() => accountApi.signup(input));
 }
 /** ส่งอีเมลยืนยันอีกครั้ง (resend-confirmation.tsx) → POST /auth/resend */
@@ -59,8 +66,8 @@ export async function resendConfirmation(email: string) {
     return run(() => accountApi.resendConfirmation(email));
 }
 /** ลืมรหัสผ่าน (password-forms.tsx) → POST /auth/password-reset */
-export async function requestPasswordReset(email: string) {
-    return run(() => accountApi.passwordReset(email));
+export async function requestPasswordReset(email: string, captchaToken?: string) {
+    return run(() => accountApi.passwordReset(email, captchaToken));
 }
 
 /**
@@ -68,9 +75,9 @@ export async function requestPasswordReset(email: string) {
  * token ถูกใช้ใน server action เพื่อให้ Supabase SSR ตั้ง session cookie (คุกกี้แบบเดียวกับเข้าด้วยอีเมล)
  * หน้าเว็บทำขั้นตอน 2FA / รวมตะกร้าต่อเองหลังได้ ok
  */
-export async function loginWithUsername(username: string, password: string) {
+export async function loginWithUsername(username: string, password: string, captchaToken?: string) {
     return run(async () => {
-        const t = await accountApi.loginWithUsername(username, password);
+        const t = await accountApi.loginWithUsername(username, password, captchaToken);
         const supabase = await createClient();
         if (!supabase) throw new Error("ระบบเข้าสู่ระบบยังไม่พร้อม");
         const { error } = await supabase.auth.setSession(t);
@@ -125,7 +132,8 @@ export async function signOut(): Promise<string | null> {
     const supabase = await createClient();
     if (supabase) {
         try {
-            const { error } = await supabase.auth.signOut();
+            // ออกเฉพาะเครื่องนี้ (ค่าเดิม global ทำให้กดออกที่มือถือแล้วคอมหลุดด้วย)
+            const { error } = await supabase.auth.signOut({ scope: "local" });
             if (error) return "ออกจากระบบไม่สำเร็จ กรุณาลองใหม่";
         } catch {
             return "ออกจากระบบไม่สำเร็จ กรุณาลองใหม่";

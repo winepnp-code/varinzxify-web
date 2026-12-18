@@ -1,0 +1,685 @@
+.stage, .single { min-width: 0; }
+
+.message {
+    container-type: size;
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-items: center;
+    grid-template-columns: 56% 44%;
+    background:
+        radial-gradient(ellipse at 78% 125%, var(--pastel-pink), transparent 52%),
+        radial-gradient(ellipse at top right, color-mix(in srgb, var(--primary) 27%, transparent), transparent 58%),
+        linear-gradient(125deg, var(--card), var(--pastel-lavender) 55%, var(--pastel-sky));
+}
+
+.copy {
+    min-width: 0;
+    display: grid;
+    justify-items: start;
+    gap: 1.2cqw;
+    padding-left: 6cqw;
+    overflow-wrap: anywhere;
+}
+
+.brand {
+    font-size: clamp(0.75rem, 1.5cqw, 1.25rem);
+    font-weight: 600;
+    color: var(--secondary-foreground);
+    border-radius: 100vw;
+    padding: 0.25em 1em;
+    background: var(--card);
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.title,
+.subtitle {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.title {
+    font: 700 4.8cqw/1.24 var(--home-font, var(--font-display));
+    text-wrap: balance;
+    letter-spacing: -0.025em;
+}
+
+.subtitle {
+    font-size: clamp(0.8rem, 1.75cqw, 1.5rem);
+    text-wrap: balance;
+}
+
+.action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.55em;
+    background: var(--primary);
+    color: var(--primary-foreground);
+    border-radius: 100vw;
+    padding: 0.55em 1.6em;
+    font-size: clamp(0.8rem, 1.5cqw, 1.15rem);
+    font-weight: 600;
+    box-shadow: 0 0.35em 1em color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+/* ใช้โลโก้ร้านและไอคอนจากทะเบียนช่องทางชุดเดียวกับหัวเว็บ */
+.art {
+    position: relative;
+    height: 100%;
+    background: radial-gradient(circle, transparent 45%, var(--card) 45.3%, transparent 46%, transparent 58%, var(--card) 58.3%, transparent 59%);
+}
+
+.art > span {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 9cqw;
+    aspect-ratio: 1;
+    border-radius: 27%;
+    background: var(--card);
+    color: var(--primary);
+    box-shadow: 0 1cqw 2.6cqw color-mix(in srgb, var(--primary) 18%, transparent);
+    overflow: hidden;
+}
+
+.art > span:first-child {
+    inset: 50% auto auto 48%;
+    width: 18cqw;
+    transform: translate(-50%, -50%) rotate(-10deg);
+    background: linear-gradient(140deg, color-mix(in srgb, var(--primary) 60%, var(--card)), var(--primary) 74%);
+    color: var(--primary-foreground);
+}
+
+.art > span:nth-child(2) { left: 2%; top: 11%; rotate: -15deg; color: var(--accent-foreground); }
+.art > span:nth-child(3) { right: 10%; top: 9%; rotate: 14deg; }
+.art > span:nth-child(4) { right: 8%; bottom: 11%; rotate: 10deg; color: var(--success); }
+.art > span:nth-child(5) { left: 0; bottom: 9%; rotate: 8deg; }
+
+.promo {
+    display: flex;
+    align-items: center;
+    gap: clamp(0.65rem, 2vw, 1.5rem);
+    padding: 1rem clamp(0.75rem, 4vw, 3rem);
+    background: linear-gradient(115deg, var(--pastel-pink), var(--card), var(--pastel-lavender));
+    border: 1px solid var(--border);
+    border-radius: 1.25rem;
+    font-weight: 600;
+    font-size: clamp(0.95rem, 1.7vw, 1.375rem);
+}
+
+.promo .action { flex: none; margin-left: auto; }
+
+@container (width < 38rem) {
+    .copy { gap: 2cqw; }
+    .title { font-size: 5.3cqw; }
+    .copy .action { padding: 0.45em 1.15em; }
+    .subtitle { font-size: 3.35cqw; }
+}
+
+@container (aspect-ratio > 2.2) {
+    .copy { gap: 1cqw; }
+    .copy .action { font-size: 1.55cqw; }
+    .subtitle { font-size: 1.8cqw; }
+}
+
+@media (max-width: 39.99rem) {
+    .promo .action { padding: 0.5rem 0.75rem; }
+}
+
+.layout {
+    --line: color-mix(in srgb, var(--border) 56%, var(--card));
+    --hot: color-mix(in srgb, var(--deal) 42%, var(--accent-foreground));
+    --coral: color-mix(in srgb, var(--deal) 63%, #ffb36c);
+    --pink: linear-gradient(170deg, color-mix(in srgb, var(--deal) 70%, white), var(--deal) 64%, var(--hot));
+    --soft-shadow: 0 6px 15px color-mix(in srgb, var(--secondary-foreground) 6%, transparent);
+    display: flex;
+    gap: clamp(1rem, 2vw, 2rem);
+    align-items: start;
+    max-width: 89rem;
+    padding-inline: clamp(0.75rem, 2vw, 2rem);
+    margin-inline: auto;
+}
+.main {
+    min-width: 0;
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(1.25rem, 2.35vw, 2rem);
+}
+.rail {
+    position: sticky;
+    top: 5.5rem;
+    flex: none;
+    width: clamp(11.5rem, 16.6vw, 14rem);
+    max-height: calc(100dvh - 6.25rem);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    padding: 0.85rem 0.75rem;
+    border: 1px solid var(--line);
+    background: linear-gradient(120deg, var(--card), color-mix(in srgb, var(--pastel-lavender) 25%, var(--card)));
+    box-shadow: var(--soft-shadow);
+    border-radius: 1.2rem;
+}
+.mobile, .pinned { display: none; }
+.desktop { position: relative; }
+.toggle {
+    display: inline-flex;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 0.44rem;
+    padding: 0.58rem;
+    border-radius: 0.7rem;
+    color: var(--secondary-foreground);
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+.toggle[aria-expanded="true"] {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 2.68em;
+}
+.toggle:hover, .toggle:focus-visible { background: var(--secondary); }
+.toggle svg, .bar svg { width: 1.2rem; height: 1.2rem; }
+.desktop .menu a[aria-current] { padding-right: 2.7rem; }
+@media (min-width: 55.01rem) {
+    .rail[data-pinned="true"] { display: none; }
+    .pinned {
+        display: block;
+        color: var(--foreground);
+        background: var(--card);
+        border-top: 1px solid var(--border);
+    }
+    .pinned > div {
+        display: flex;
+        align-items: center;
+        padding-block: 0.35rem;
+    }
+    .layout:has(.rail[data-collapsed="true"]) { flex-direction: column; gap: 0.75rem; }
+    .rail[data-collapsed="true"] {
+        position: static;
+        width: 100%;
+        padding: 0.42rem 0.6rem;
+        border-radius: 1rem;
+        background: var(--card);
+        max-height: none;
+        overflow: visible;
+    }
+    .rail[data-collapsed="true"] + .main { width: 100%; }
+    .rail[data-collapsed="true"] .desktop, .bar, .bar a, .bar button {
+        display: flex;
+        align-items: center;
+    }
+    .bar {
+        flex: 1;
+        flex-wrap: wrap;
+        justify-content: space-around;
+        gap: 0.25rem;
+        font-size: clamp(0.82rem, 1.15vw, 1rem);
+        font-weight: 600;
+    }
+    .bar a, .bar button {
+        cursor: pointer;
+        gap: 0.4rem;
+        padding: 0.55rem clamp(0.5rem, 1.3vw, 1.4rem);
+        border-radius: 0.8rem;
+        white-space: nowrap;
+    }
+    .bar a:hover, .bar button:hover { background: var(--secondary); }
+    .bar a[aria-current] { background: var(--primary); color: var(--primary-foreground); }
+}
+@media (min-width: 64rem) {
+    /* เมื่อพับเมนู หมวดอยู่แถวล่าง จึงใช้พื้นที่กลางหัวเว็บสำหรับค้นหา */
+    body:has(.rail[data-collapsed="true"]) [data-brand-row] > nav,
+    body:has(.rail[data-collapsed="true"]) [data-store-header] [data-search-shortcut] { display: none; }
+    body:has(.rail[data-collapsed="true"]) [data-store-header] [data-catalog-search] { display: flex; }
+}
+.menu { font-size: clamp(0.875rem, 1.15vw, 1rem); font-weight: 500; }
+.menu a, .mobile summary {
+    display: flex;
+    align-items: center;
+    gap: 0.72em;
+    min-height: 2.68em;
+    border-radius: 0.8rem;
+    padding: 0.45em 0.8em;
+    overflow-wrap: anywhere;
+}
+.menu a[aria-current], .menu a:not(.vip):hover {
+    color: var(--secondary-foreground);
+    background: color-mix(in srgb, var(--primary) 14%, var(--card));
+}
+.menu a[aria-current] { font-weight: 600; }
+.menu hr { border-color: var(--line); margin: 0.5rem 0.4rem; }
+.channels { padding-left: 0.72rem; }
+.channels a { min-height: 2.48em; }
+.menu svg, .mobile svg, .signup .action svg {
+    width: 1.32em;
+    height: 1.32em;
+    flex: none;
+}
+.channels svg, .menu a[aria-current] svg { color: var(--primary); }
+.menu .vip {
+    position: relative;
+    flex-direction: column;
+    gap: 0;
+    isolation: isolate;
+    text-align: center;
+    line-height: 1.35;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 1.35rem;
+    background:
+        radial-gradient(ellipse at 85% 35%, var(--pastel-pink), transparent 50%),
+        linear-gradient(145deg, color-mix(in srgb, var(--primary) 32%, var(--card)), var(--card) 48%, color-mix(in srgb, var(--primary) 24%, var(--card)));
+    margin-block: 1.3rem 0.9rem;
+    padding: 0.25rem 0.2rem 0.85rem;
+}
+.vip > svg {
+    position: absolute;
+    top: 6%;
+    right: 9%;
+    color: #ffbf41;
+    width: 2.1rem;
+    height: 2.1rem;
+    transform: rotate(16deg);
+}
+.vip img {
+    width: 78%;
+    margin-bottom: -12%;
+    mask-image: linear-gradient(black 67%, transparent 91%);
+    z-index: -1;
+}
+.vip strong {
+    font-size: 1.28em;
+    transform: rotate(-4deg);
+    text-shadow: 0 0 6px var(--card);
+}
+.vip .action { margin-top: 0.55rem; font-size: 0.9em; padding: 0.5em 1.2em; }
+.menu > a:last-child:not(.vip) { font-size: 0.93em; }
+
+.heading, .heading h2, .heading a, .filters, .clock {
+    display: flex;
+    align-items: center;
+}
+.heading {
+    gap: 0.6rem clamp(0.75rem, 1.85vw, 1.65rem);
+    flex-wrap: wrap;
+    margin: 0 0 clamp(0.85rem, 1.35vw, 1.25rem);
+}
+.heading h2 {
+    gap: 0.43em;
+    font-size: clamp(1.25rem, 1.95vw, 1.75rem);
+    line-height: 1.45;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+}
+.heading h2 svg {
+    width: 1.32em;
+    height: 1.32em;
+    fill: var(--coral);
+    color: var(--coral);
+    stroke-width: 1.25;
+}
+.heading a {
+    margin-left: auto;
+    color: var(--hot);
+    font-weight: 600;
+    font-size: 0.9rem;
+    gap: 0.45rem;
+}
+.heading a svg { width: 1.25em; }
+.clock {
+    gap: 0.2rem;
+    font-size: 0.84rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    border-radius: 2rem;
+    background: var(--muted);
+    padding: 0.25rem 0.48rem 0.25rem 0.9rem;
+}
+.clock span { margin-right: 0.5em; }
+/* ตัวเลขนับถอยหลังดีล: กล่องไล่สีธีม + เงา (DealClock ← shelf-tabs.tsx) */
+.clock b {
+    min-width: 1.9em;
+    text-align: center;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--primary) 72%, var(--card)), var(--primary));
+    padding: 0.15rem 0.4rem;
+    border-radius: 0.45rem;
+    color: var(--primary-foreground);
+    font-weight: 700;
+    box-shadow: 0 3px 8px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.filters {
+    margin-left: auto;
+    gap: 0.48rem;
+    max-width: 100%;
+    overflow: auto;
+    scrollbar-width: none;
+    padding-block: 0.15rem;
+}
+.filters button {
+    cursor: pointer;
+    border-radius: 2rem;
+    border: 1px solid var(--line);
+    padding: 0.35rem clamp(0.78rem, 1.2vw, 1.1rem);
+    white-space: nowrap;
+    background: linear-gradient(var(--card), var(--background));
+    font-weight: 500;
+    font-size: 0.86rem;
+}
+.filters button:hover { border-color: var(--deal); }
+.filters button[data-state="active"] { color: white; background: var(--pink); border-color: transparent; }
+.row {
+    --columns: 6;
+    --gap: clamp(0.5rem, 0.92vw, 0.9rem);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% + var(--gap)) / var(--columns) - var(--gap));
+    gap: var(--gap);
+}
+.row[data-deals="true"] { --columns: 5; }
+.row[data-card="compact"] {
+    grid-auto-columns: max(15rem, calc((100% + var(--gap)) / 3 - var(--gap)));
+    overflow-x: auto;
+    padding-bottom: 0.55rem;
+}
+.row[data-card="compact"] li > a { height: 100%; }
+.row li { min-width: 0; container-type: inline-size; }
+.tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.02rem;
+    height: 100%;
+    border-radius: clamp(0.85rem, 9cqw, 1.15rem);
+    border: 1px solid var(--line);
+    padding: 12cqw 9cqw 8cqw;
+    box-shadow: var(--soft-shadow);
+    background: linear-gradient(156deg, var(--card) 20%, color-mix(in srgb, var(--pastel-pink) 10%, var(--card)));
+}
+.tile:hover { border-color: var(--deal); }
+.logo {
+    display: grid;
+    place-items: center;
+    width: 45cqw;
+    height: 39cqw;
+    margin: 0 auto 7cqw;
+    border-radius: 22%;
+    background: var(--pastel-lavender);
+    box-shadow: 0 0.48rem 1rem color-mix(in srgb, var(--primary) 12%, transparent);
+    overflow: hidden;
+}
+.logo[data-icon="brand:apple-tv"] { background: var(--pastel-sky); }
+.logo[data-icon="brand:youtube-music"] { background: var(--card); }
+.logo[data-icon="brand:google-play"] { background: var(--pastel-peach); }
+.logo[data-icon="brand:canva"] { background: var(--pastel-sky); }
+.logo img { width: 100%; height: 100%; object-fit: cover; }
+/* สินค้าหมด: โลโก้เทาจาง (ราคาแสดงคำว่า "สินค้าหมด" แทน) ← Tile ใน store-showcase.tsx */
+.tile[data-sold-out] .logo { filter: grayscale(1); opacity: 0.55; }
+.logo[data-icon="brand:netflix"] { background: linear-gradient(120deg, #353333, #070608); }
+.logo[data-icon="brand:spotify"] { background: linear-gradient(120deg, #d0ffe1, #a1f3c0); }
+.logo[data-icon="brand:iqiyi"] { background: var(--pastel-mint); }
+.row li:nth-child(4n+2) .logo:not([data-icon]) { background: var(--pastel-sky); }
+.row li:nth-child(4n+3) .logo:not([data-icon]) { background: var(--pastel-pink); }
+.tile h3, .detail {
+    font-size: clamp(0.78rem, 8.15cqw, 0.98rem);
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.tile h3 { font-weight: 600; }
+.detail { font-size: clamp(0.71rem, 7.1cqw, 0.89rem); }
+.price {
+    display: flex;
+    align-items: center;
+    gap: 0.36em;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 6cqw;
+    color: var(--hot);
+    font-weight: 700;
+    font-size: clamp(1rem, 10.5cqw, 1.3rem);
+    overflow-wrap: anywhere;
+}
+.price del { font-weight: 400; color: var(--muted-foreground); font-size: 0.7em; }
+.cart {
+    margin-left: auto;
+    display: grid;
+    place-items: center;
+    background: var(--pink);
+    border-radius: 0.48em;
+    height: 1.57em;
+    width: 1.85em;
+    color: white;
+}
+.cart svg { width: 1em; height: 1em; }
+/* ป้าย HOT ลูกไฟบน Tile (มุมซ้ายบน · ป้าย -% อยู่ขวาบน) ← store-showcase.tsx Tile */
+.hot {
+    position: absolute;
+    inset: 2% auto auto 3%;
+    width: 36cqw;
+    max-width: 5.5rem;
+    pointer-events: none;
+}
+.discount {
+    position: absolute;
+    inset: 4% 6% auto auto;
+    border-radius: 3rem;
+    background: var(--pink);
+    color: white;
+    padding: 0.16em 0.92em;
+    font-size: clamp(0.73rem, 6.9cqw, 0.9rem);
+    font-weight: 600;
+}
+.signup {
+    display: flex;
+    position: relative;
+    align-items: center;
+    gap: 3%;
+    margin-top: 1.35rem;
+    border-radius: 2.25rem;
+    padding: 0.85rem 4% 0.85rem 23%;
+    background: linear-gradient(145deg, var(--pastel-pink), var(--card) 55%, var(--pastel-pink));
+    box-shadow: var(--soft-shadow);
+    border: 1px solid var(--line);
+    font-size: clamp(0.86rem, 1.32vw, 1.1rem);
+    line-height: 1.45;
+}
+.signup img {
+    position: absolute;
+    left: 5%;
+    bottom: 0;
+    height: 128%;
+    width: 16%;
+    object-fit: cover;
+    object-position: center top;
+}
+.signup strong { display: block; font-size: 1.35em; font-weight: 700; }
+.signup .action {
+    margin-left: auto;
+    flex: none;
+    background: linear-gradient(#6b5c71, #3d3247);
+    color: white;
+    font-size: 0.9em;
+}
+.signup:hover .action, .vip:hover .action { background: var(--primary); }
+.gift {
+    color: var(--deal);
+    fill: var(--pastel-pink);
+    width: 4em;
+    height: 4em;
+    stroke-width: 1.5;
+    transform: rotate(10deg);
+    filter: drop-shadow(0 0.25em 0.25em var(--pastel-pink));
+}
+@media (max-width: 70rem) {
+    .row {
+        grid-auto-columns: max(8.85rem, calc((100% + var(--gap)) / var(--columns) - var(--gap)));
+        overflow-x: auto;
+        scroll-snap-type: x proximity;
+        scrollbar-width: thin;
+        padding-bottom: 0.8rem;
+        margin-bottom: -0.8rem;
+    }
+    .row li { scroll-snap-align: start; }
+}
+@media (max-width: 55rem) {
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.65rem; }
+    .rail { position: static; width: 100%; padding: 0.2rem 0.5rem; max-height: none; }
+    .desktop { display: none; }
+    .mobile { display: block; }
+    .mobile summary { cursor: pointer; font-weight: 600; }
+    .mobile .vip { display: none; }
+    .filters { margin-left: 0; }
+    .gift { display: none; }
+}
+@media (max-width: 40rem) {
+    .filters { flex-basis: 100%; }
+    .heading { gap: 0.48rem; }
+    .heading h2 { font-size: 1.08rem; }
+    .heading a { font-size: 0.75rem; gap: 0.2rem; }
+    .clock { font-size: 0.72rem; padding: 0.15rem; gap: 0.08rem; }
+    .clock span { position: absolute; clip-path: inset(50%); }
+    .clock b { padding: 0.15rem 0.28rem; }
+    .row { grid-auto-columns: clamp(8.65rem, 40vw, 10.25rem); scrollbar-width: none; }
+    .row[data-deals="true"]:not([data-card="compact"]) { grid-auto-columns: clamp(9.45rem, 45vw, 11.25rem); }
+    .signup { margin-top: 0.5rem; padding: 0.85rem 0.65rem 0.85rem 27%; font-size: 0.78rem; border-radius: 1.25rem; }
+    .signup img { left: 1%; width: 25%; height: 112%; object-fit: contain; object-position: center; }
+    .signup .action { font-size: 0.75rem; padding: 0.6em 0.75em; gap: 0.3em; }
+    .signup .action svg:first-child { display: none; }
+    .signup strong { font-size: 1.2em; }
+}
+
+/* ===== เทมเพลต market (ร้านแน่น): ตารางสินค้าชิดกัน ระยะห่างแคบ =====
+   ใช้คลาสเดิมทั้งหมด เปลี่ยนแค่ระยะและตาราง · เปิดด้วย data-variant="market" (store-showcase.tsx) */
+.layout[data-variant="market"] .main { gap: clamp(0.85rem, 1.4vw, 1.15rem); }
+.layout[data-variant="market"] .heading { margin-bottom: 0.55rem; gap: 0.5rem 1rem; }
+.layout[data-variant="market"] .heading h2 { font-size: clamp(1.05rem, 1.6vw, 1.4rem); }
+.layout[data-variant="market"] .row {
+    --columns: 6;
+    --gap: clamp(0.4rem, 0.7vw, 0.6rem);
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+    overflow: visible;
+    padding-bottom: 0;
+    margin-bottom: 0;
+}
+.layout[data-variant="market"] .row[data-deals="true"] { --columns: 5; }
+.layout[data-variant="market"] .row[data-card="compact"] {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+}
+.layout[data-variant="market"] .tile { padding: 9cqw 8cqw 7cqw; border-radius: clamp(0.75rem, 8cqw, 1rem); }
+.layout[data-variant="market"] .logo { width: 40cqw; height: 36cqw; margin-bottom: 5cqw; }
+.layout[data-variant="market"] .price { padding-top: 4cqw; }
+.layout[data-variant="market"] .signup { margin-top: 0.25rem; }
+
+/* ปุ่มหมวดแบบไอคอนวงกลม: เลื่อนข้างได้บนจอเล็ก */
+.chips {
+    display: flex;
+    gap: clamp(0.35rem, 1vw, 0.75rem);
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0.15rem 0.1rem 0.25rem;
+}
+.chips a {
+    flex: 1 0 4.6rem;
+    max-width: 6.5rem;
+    display: grid;
+    justify-items: center;
+    gap: 0.35rem;
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+.chips a > span {
+    display: grid;
+    place-items: center;
+    width: 3.1rem;
+    height: 3.1rem;
+    border-radius: 1.1rem;
+    color: var(--primary);
+    background: linear-gradient(150deg, var(--card), color-mix(in srgb, var(--primary) 13%, var(--card)));
+    border: 1px solid var(--line);
+    box-shadow: var(--soft-shadow);
+    transition: transform 0.15s ease-out, border-color 0.15s ease-out;
+}
+.chips a > span svg { width: 1.45rem; height: 1.45rem; stroke-width: 1.75; }
+.chips a:nth-child(3n+2) > span { background: linear-gradient(150deg, var(--card), var(--pastel-pink)); color: var(--hot); }
+.chips a:nth-child(3n+3) > span { background: linear-gradient(150deg, var(--card), var(--pastel-sky)); }
+.chips a:hover > span { border-color: var(--primary); transform: translateY(-2px); }
+.chips a:active > span { transform: scale(0.96); }
+.signup[data-image="false"] { padding-left: 4%; }
+
+@media (max-width: 70rem) {
+    .layout[data-variant="market"] .row { --columns: 4; }
+    .layout[data-variant="market"] .row[data-deals="true"] { --columns: 4; }
+}
+@media (max-width: 40rem) {
+    .layout[data-variant="market"] .row,
+    .layout[data-variant="market"] .row[data-deals="true"] { --columns: 3; --gap: 0.4rem; }
+    .layout[data-variant="market"] .tile h3 { font-size: 0.74rem; }
+    .layout[data-variant="market"] .detail { font-size: 0.68rem; }
+    .layout[data-variant="market"] .price { font-size: 0.86rem; }
+    .layout[data-variant="market"] .discount { font-size: 0.64rem; padding: 0.1em 0.6em; }
+    .chips a { flex-basis: 4.1rem; font-size: 0.72rem; }
+    .chips a > span { width: 2.75rem; height: 2.75rem; border-radius: 0.95rem; }
+    .signup[data-image="false"] { padding-left: 0.9rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .chips a > span { transition: none; }
+}
+
+/* ===== ร้านแน่น: ปุ่มและแถบเป็นสีพาสเทล (ตัวหนังสือสีเข้มของโทนเดียวกันให้อ่านชัด) =====
+   ใช้ token pastel-* ของธีม + สีรอง (--deal) ของเทมเพลต · ไม่กระทบ showcase */
+.layout[data-variant="market"] {
+    --soft-pink: color-mix(in srgb, var(--deal) 16%, var(--card));
+    --soft-pink-line: color-mix(in srgb, var(--deal) 30%, var(--card));
+    --soft-lilac: color-mix(in srgb, var(--primary) 13%, var(--card));
+}
+/* ปุ่มหลัก (แบนเนอร์ สมัครเลย ดูโปร สมัครสมาชิก) */
+.layout[data-variant="market"] .action,
+.layout[data-variant="market"] .signup .action {
+    background: var(--soft-lilac);
+    color: var(--secondary-foreground);
+    border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--card));
+    box-shadow: none;
+}
+.layout[data-variant="market"] .signup:hover .action,
+.layout[data-variant="market"] .vip:hover .action,
+.layout[data-variant="market"] .promo:hover .action {
+    background: color-mix(in srgb, var(--primary) 22%, var(--card));
+}
+/* ปุ่มตะกร้าบนการ์ด ป้ายส่วนลด แท็บที่เลือก (ตัวเลขนาฬิกาดีลใช้แบบไล่สีด้านบน ไม่ทับที่นี่) */
+.layout[data-variant="market"] .cart,
+.layout[data-variant="market"] .discount {
+    background: var(--soft-pink);
+    color: var(--hot);
+}
+.layout[data-variant="market"] .discount { border: 1px solid var(--soft-pink-line); }
+.layout[data-variant="market"] .tile:hover .cart { background: var(--soft-pink-line); }
+.layout[data-variant="market"] .filters button[data-state="active"] {
+    background: var(--soft-pink);
+    color: var(--hot);
+    border-color: var(--soft-pink-line);
+}
+/* แถบสมัครสมาชิก โปรโมชัน และแถบเมนูที่พับ */
+.layout[data-variant="market"] .signup {
+    background: linear-gradient(120deg, var(--pastel-pink), var(--card) 55%, var(--pastel-lavender));
+}
+.layout[data-variant="market"] .bar a[aria-current] {
+    background: var(--soft-lilac);
+    color: var(--secondary-foreground);
+}
+.layout[data-variant="market"] .heading h2 svg { fill: var(--soft-pink-line); }

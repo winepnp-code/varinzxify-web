@@ -164,7 +164,7 @@ export default function SecretaryDesk({
                         {!initial.canConfigure && (
                             <p className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />{" "}
-                                การแก้ไขต้องมีสิทธิ์ตั้งค่าร้านและยืนยัน 2FA
+                                การแก้ไขต้องมีสิทธิ์ตั้งค่าร้าน (super admin ต้องยืนยัน 2FA ก่อน)
                             </p>
                         )}
                         {initial.canConfigure && (

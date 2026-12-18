@@ -12,6 +12,8 @@ import { contrast, themeVars } from "@/lib/theme";
 import type { HomeDesignBlock } from "@/lib/validators/home-design";
 
 import styles from "./designed-home.module.css";
+import type { SHELVES as StoreShelves } from "./sections";
+import StoreShowcase, { MarketSignup } from "./store-showcase";
 
 const SHELVES = {
     apps: { channel: "shop", kind: "app", href: "/products?kind=app", icon: Play, action: "เลือกแพ็กเกจ" },
@@ -23,25 +25,8 @@ type Shelf = keyof typeof SHELVES;
 const shelfKeys = Object.keys(SHELVES) as Shelf[];
 const isShelf = (block: HomeDesignBlock): block is Shelf => block in SHELVES;
 
-export default async function DesignedHome({
-    design,
-    settings,
-    showHero,
-}: {
-    design: ResolvedHomeDesign;
-    settings: Awaited<ReturnType<typeof getSettings>>;
-    showHero: boolean;
-}) {
-    const enabled = shelfKeys.filter((key) => channelOn(settings, SHELVES[key].channel));
-    const included = enabled.filter((key) => design.blocks.includes(key) || design.blocks.includes("categories"));
-    const shelves = new Map(
-        await Promise.all(
-            included.map(async (key) => {
-                const { items } = await getProducts({ kind: SHELVES[key].kind, sort: "popular", pageSize: 3 });
-                return [key, items.slice(0, 3)] as const;
-            }),
-        ),
-    );
+/** สีของเทมเพลตหน้าแรก (primary/accent/พื้นหลังจาก home_design) แปลงเป็นตัวแปร CSS ของธีม */
+function homePalette(design: ResolvedHomeDesign, settings: Awaited<ReturnType<typeof getSettings>>) {
     const mode = contrast(design.background, "#1a1320") < 4.5 ? "dark" : "light";
     const palette = themeVars({
         ...settings.theme,
@@ -54,6 +39,58 @@ export default async function DesignedHome({
         palette["--foreground"] = mode === "dark" ? "#ffffff" : "#000000";
         palette["--card-foreground"] = palette["--foreground"];
     }
+    return palette;
+}
+
+/** แถบสมัครสมาชิกร้านแน่นที่ล่างสุดของหน้า (เรียกจาก home-content.tsx) → MarketSignup ใน store-showcase.tsx */
+export function DesignedSignup({ design, settings }: {
+    design: ResolvedHomeDesign;
+    settings: Awaited<ReturnType<typeof getSettings>>;
+}) {
+    if (design.template !== "market") return null;
+    const palette = { ...homePalette(design, settings), "--deal": design.accent } as CSSProperties;
+    return <MarketSignup settings={settings} design={design} palette={palette} />;
+}
+
+export default async function DesignedHome({
+    design,
+    settings,
+    showHero,
+    showPromo,
+    tabs,
+}: {
+    design: ResolvedHomeDesign;
+    settings: Awaited<ReturnType<typeof getSettings>>;
+    showHero: boolean;
+    showPromo: boolean;
+    tabs: (keyof typeof StoreShelves)[];
+}) {
+    const palette = homePalette(design, settings);
+    // showcase และ market (ร้านแน่น) ใช้ตัวเรนเดอร์เดียวกัน → store-showcase.tsx
+    if (design.template === "showcase" || design.template === "market") {
+        return (
+            <div
+                className={styles.design}
+                style={{ ...palette, "--deal": design.accent } as CSSProperties}
+                data-home-template={design.template}
+                data-home-font={design.font}
+            >
+                {/* ร้านแน่น: พื้นทั้งหน้าแรกใช้สีพื้นหลังของเทมเพลต (ค่าเริ่มต้นขาวล้วน ตั้งได้ที่หลังบ้าน) · ค่าเป็น hex ที่ผ่าน validator แล้ว */}
+                {design.template === "market" && <style>{`body{background-color:${design.background}}`}</style>}
+                <StoreShowcase {...{ settings, design, showHero, showPromo, tabs }} palette={palette as CSSProperties} />
+            </div>
+        );
+    }
+    const enabled = shelfKeys.filter((key) => channelOn(settings, SHELVES[key].channel));
+    const included = enabled.filter((key) => design.blocks.includes(key) || design.blocks.includes("categories"));
+    const shelves = new Map(
+        await Promise.all(
+            included.map(async (key) => {
+                const { items } = await getProducts({ kind: SHELVES[key].kind, sort: "popular", pageSize: 3 });
+                return [key, items.slice(0, 3)] as const;
+            }),
+        ),
+    );
     const visibleShelves = design.blocks.filter(isShelf).filter((key) => shelves.get(key)?.length);
     const navigation = [...new Set([...visibleShelves, ...enabled])].filter((key) => shelves.get(key)?.length);
     if (
@@ -119,7 +156,8 @@ export default async function DesignedHome({
                 <ul className={styles.products}>
                     {products.map((product) => (
                         <li key={product.id} className="min-w-0">
-                            <ProductCard product={product} presentation={design.card} actionLabel={action} />
+                            <ProductCard product={product} presentation={design.card} actionLabel={action}
+                                showStock={settings.product_display?.show_stock} />
                         </li>
                     ))}
                 </ul>
@@ -158,7 +196,10 @@ export default async function DesignedHome({
         >
             <div className="container-page">
                 {sidebarIndex < 0 ? (
-                    <div className={styles.blocks}>{hero && <div className={styles.wide}>{hero}</div>}{design.blocks.map(block)}</div>
+                    <div className={styles.blocks}>
+                        {hero && <div className={styles.wide}>{hero}</div>}
+                        {design.blocks.map(block)}
+                    </div>
                 ) : (
                     <>
                         {sidebarIndex > 0 && (
