@@ -30,6 +30,7 @@ export async function SiteHeader({
     mascot = null,
     topbar = [],
     topbarRight = [],
+    stacked = false,
 }: {
     cart: CartDrawerData;
     bottomNav?: boolean;
@@ -43,6 +44,8 @@ export async function SiteHeader({
     topbar?: { label: string; href: string }[];
     /** ลิงก์ด้านขวาของแถบบนสุด (home_design.topbar_right · ค่าเริ่มต้น ช่วยเหลือ / ติดต่อเรา) */
     topbarRight?: { label: string; href: string }[];
+    /** ร้านแน่น: true = หัวเว็บ 3 ชั้นแบบเดิม · false = แถวเดียว (โลโก้ซ้าย เมนู ไอคอนขวา) ← home_design.header */
+    stacked?: boolean;
 }) {
     const settings = await getSettings();
     // เมนูหน้าร้านชุดเดียว (lib/store-nav.ts): มือถือแสดงทุกหมวดใน Drawer · คอมแสดงหน้าสำคัญ + "เพิ่มเติม"
@@ -68,6 +71,8 @@ export async function SiteHeader({
     };
     const perks = topbar.filter(visible);
     const help = topbarRight.filter(visible);
+    // หัวเว็บ 3 ชั้น (แถบบนสุด + ช่องค้นหากลาง + แถวเมนูหมวด) ใช้เฉพาะร้านแน่นที่ตั้ง header = stack
+    const stack = pastel && stacked;
     return (
         <header
             data-store-header
@@ -77,7 +82,7 @@ export async function SiteHeader({
                     : "sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70"
             }
         >
-            {pastel && perks.length + help.length > 0 && (
+            {stack && perks.length + help.length > 0 && (
                 <div className="hidden bg-primary/10 text-[13px] text-foreground/80 lg:block">
                     <div className="container-page flex h-8 items-center gap-4">
                         <ul className="flex min-w-0 flex-1 items-center justify-center gap-5">
@@ -103,7 +108,17 @@ export async function SiteHeader({
                     </div>
                 </div>
             )}
-            <div inert={preview} data-brand-row className="container-page flex h-16 min-w-0 items-center px-2 min-[360px]:gap-1 sm:gap-2 sm:px-6 lg:gap-3">
+            {/* ร้านแน่นแถวเดียว: กว้างเท่าเนื้อหาหน้าแรก (.showcase ใน store-showcase.module.css: 89rem + ขอบ clamp) → โลโก้/ไอคอนชิดขอบเดียวกับแบนเนอร์ */}
+            <div
+                inert={preview}
+                data-brand-row
+                className={cn(
+                    "flex h-16 min-w-0 items-center min-[360px]:gap-1 sm:gap-2 lg:gap-3",
+                    pastel && !stack
+                        ? "mx-auto w-full max-w-[89rem] px-[clamp(0.75rem,2vw,2rem)]"
+                        : "container-page px-2 sm:px-6",
+                )}
+            >
                 {/* เมนูมือถือ (Drawer) → mobile-nav.tsx · จอใหญ่ใช้ nav ด้านล่างแทน */}
                 <MobileNav title="เมนูหลัก" className="shrink-0 lg:hidden">
                     {pastel ? (
@@ -166,11 +181,11 @@ export async function SiteHeader({
                     <span className="truncate">{settings.store.name}</span>
                 </Link>
 
-                {/* ร้านแน่นใช้แถวเมนูหมวดใต้หัวเว็บ (market-nav.tsx) แทนเมนูบนแถวโลโก้ */}
-                {!pastel && <DesktopNav main={desktop.main} more={desktop.more} />}
+                {/* หัวเว็บ 3 ชั้นใช้แถวเมนูหมวดใต้หัวเว็บ (market-nav.tsx) แทนเมนูบนแถวโลโก้ */}
+                {!stack && <DesktopNav main={desktop.main} more={desktop.more} />}
 
                 {/* ร้านแน่น: ช่องค้นหากลางหัวเว็บบนคอมตลอด (แทนเมนูแนวนอน → เมนูหมวดอยู่ใน MarketNav ด้านล่าง) */}
-                <div data-catalog-search className={cn("mx-auto hidden min-w-0 flex-1 items-center justify-center gap-5", pastel && "lg:flex")}>
+                <div data-catalog-search className={cn("mx-auto hidden min-w-0 flex-1 items-center justify-center gap-5", stack && "lg:flex")}>
                     <form
                         action="/products"
                         role="search"
@@ -220,8 +235,8 @@ export async function SiteHeader({
                             )}
                         </Link>
                     )}
-                    {/* ร้านแน่นมีช่องค้นหากลางหัวเว็บบนคอมแล้ว → ปุ่มค้นหาเหลือเฉพาะมือถือ */}
-                    <div className={pastel ? "lg:hidden" : "contents"}>
+                    {/* หัวเว็บ 3 ชั้นมีช่องค้นหากลางบนคอมแล้ว → ปุ่มค้นหาเหลือเฉพาะมือถือ */}
+                    <div className={stack ? "lg:hidden" : "contents"}>
                         <StoreSearch shortcuts={shortcuts} />
                     </div>
                     <SiteUpdateBell isAuthenticated={Boolean(account)} />
@@ -231,7 +246,7 @@ export async function SiteHeader({
                     <AccountMenu account={account} />
                 </div>
             </div>
-            {pastel && <MarketNav settings={settings} />}
+            {stack && <MarketNav settings={settings} />}
             <div id="store-header-menu" />
         </header>
     );

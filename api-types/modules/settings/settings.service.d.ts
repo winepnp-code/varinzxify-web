@@ -209,6 +209,7 @@ export declare const settingsService: {
             label: string;
             href: string;
         }[] | undefined;
+        header?: "bar" | "stack" | undefined;
         blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
     } | {
         google: boolean;

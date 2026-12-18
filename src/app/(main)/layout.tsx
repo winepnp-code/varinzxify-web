@@ -163,8 +163,10 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                     cart={cartDrawer}
                     account={account}
                     bottomNav={bottomNav}
-                    // ร้านแน่น → หัวเว็บ 3 ชั้น + ลิ้นชักมือถือแบบมีการ์ดสมาชิก (site-header.tsx)
+                    // ร้านแน่น → หัวเว็บพาสเทล + ลิ้นชักมือถือแบบมีการ์ดสมาชิก (site-header.tsx)
+                    //   home_design.header: bar (ค่าเริ่มต้น) = แถวเดียว · stack = 3 ชั้น
                     pastel={Boolean(marketDesign)}
+                    stacked={marketDesign?.header === "stack"}
                     mascot={marketDesign ? signupImageUrl(marketDesign.signup_image_path) : null}
                     topbar={marketDesign?.topbar}
                     topbarRight={marketDesign?.topbar_right}

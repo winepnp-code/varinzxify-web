@@ -6,7 +6,7 @@ import { adminToken, api, uniq } from "./helpers";
 /**
  * เทมเพลต market (ร้านแน่น) = หน้าแรกเริ่มต้น
  *   หน้าร้าน: components/features/home/store-showcase.tsx (data-variant="market")
- *   หัวเว็บ/ลิ้นชัก: components/layout/site-header.tsx + market-nav.tsx + market-menu.tsx
+ *   หัวเว็บ/ลิ้นชัก: components/layout/site-header.tsx (+ market-nav.tsx เมื่อ header = stack) + market-menu.tsx
  *   แถบล่าง: components/layout/mobile-bottom-nav.tsx (variant="market" = กระจก ตะกร้ากลาง)
  *   หลังบ้าน: components/features/admin/home-market-fields.tsx
  */
@@ -32,7 +32,8 @@ test("ร้านแน่นเป็นหน้าแรกเริ่ม�
             template: "market", items: 12,
             signup_title: "รับโค้ดลดทันที", signup_text: "สมัครฟรี รับคูปองต้อนรับ",
             signup_image_path: "/secretary-avatars/03.webp",
-            // แถบบนสุดของหัวเว็บแก้จากหลังบ้านได้ (home_design.topbar)
+            // หัวเว็บ 3 ชั้น (header = stack): แถบบนสุดแก้จากหลังบ้านได้ (home_design.topbar)
+            header: "stack",
             topbar: [{ label: "ทดสอบแถบบนสุด", href: "" }, { label: "ไปหน้าสินค้า", href: "/products" }],
             topbar_right: [{ label: "ศูนย์ช่วยเหลือ", href: "/faq" }],
         });
@@ -57,7 +58,7 @@ test("ร้านแน่นเป็นหน้าแรกเริ่ม�
         const tops = await all.getByRole("listitem").evaluateAll(items => items.map(item => item.getBoundingClientRect().top));
         expect(new Set(tops).size).toBeGreaterThan(1);
         await expect(home.getByRole("region", { name: "สินค้ามาใหม่" })).toBeVisible();
-        // คอม: ไม่มีเมนูข้างและแถบล่าง · หัวเว็บมีช่องค้นหาและแถวเมนูหมวด
+        // คอม: ไม่มีเมนูข้างและแถบล่าง · หัวเว็บ 3 ชั้นมีช่องค้นหาและแถวเมนูหมวด
         await expect(page.locator("aside")).toHaveCount(0);
         await expect(page.getByRole("navigation", { name: "เมนูมือถือ" })).toBeHidden();
         await expect(page.locator("[data-store-header]").getByRole("searchbox", { name: "ค้นหาสินค้า" })).toBeVisible();
@@ -76,6 +77,23 @@ test("ร้านแน่นเป็นหน้าแรกเริ่ม�
         await page.evaluate(() => window.scrollTo({ top: 0 }));
         await page.screenshot({ path: "../test-results/market-desktop.png" });
         await page.screenshot({ path: "../test-results/market-desktop-full.png", fullPage: true });
+
+        // หัวเว็บแถวเดียว (header ไม่ตั้ง = bar): โลโก้ซ้าย เมนูหลัก ไอคอนขวา · ไม่มีแถบบนสุด/ช่องค้นหากลาง/แถวเมนูหมวด
+        await api(request, token, "PUT", path, { template: "market", topbar: [{ label: "ทดสอบแถบบนสุด", href: "" }] });
+        await page.goto("/");
+        await expect(header.getByRole("navigation", { name: "เมนูหลัก" }).getByRole("link", { name: "หน้าแรก" })).toBeVisible();
+        await expect(header.getByRole("link", { name: "ค้นหาสินค้า" })).toBeVisible();
+        await expect(header.getByRole("searchbox", { name: "ค้นหาสินค้า" })).toBeHidden();
+        await expect(page.getByRole("navigation", { name: "เมนูหมวด" })).toHaveCount(0);
+        await expect(header.getByText("ทดสอบแถบบนสุด")).toHaveCount(0);
+        // โลโก้อยู่ซ้ายสุด ไอคอนเข้าระบบอยู่ขวาสุดของแถวเดียวกัน
+        const logo = (await header.getByRole("link", { name: / หน้าแรก$/ }).boundingBox())!;
+        const login = (await header.getByRole("link", { name: "เข้าสู่ระบบ" }).boundingBox())!;
+        expect(Math.abs(logo.y + logo.height / 2 - (login.y + login.height / 2))).toBeLessThan(4);
+        expect(logo.x).toBeLessThan(login.x);
+        await page.screenshot({ path: "../test-results/market-desktop-bar.png" });
+        await api(request, token, "PUT", path, { template: "market", items: 12,
+            signup_title: "รับโค้ดลดทันที", signup_text: "สมัครฟรี รับคูปองต้อนรับ", signup_image_path: "/secretary-avatars/03.webp" });
 
         // มือถือ: แถบล่างกระจก ปุ่มชุดเดิม ตะกร้าอยู่กึ่งกลางแถบ
         await page.setViewportSize({ width: 390, height: 844 });

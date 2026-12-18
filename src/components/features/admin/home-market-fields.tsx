@@ -8,7 +8,7 @@ import { MARKET_TOPBAR, MARKET_TOPBAR_RIGHT, type ResolvedHomeDesign, SIGNUP_MAS
 import { IMAGE_PRESETS } from "@/lib/image-compress";
 import { cn } from "@/lib/utils";
 
-type Fields = Pick<ResolvedHomeDesign, "items" | "signup_image_path" | "signup_title" | "signup_text" | "topbar" | "topbar_right">;
+type Fields = Pick<ResolvedHomeDesign, "items" | "signup_image_path" | "signup_title" | "signup_text" | "topbar" | "topbar_right" | "header">;
 
 const inputClass = "h-10 w-full rounded-lg border border-input bg-background px-3 text-sm";
 
@@ -26,7 +26,19 @@ export function HomeMarketFields({ value, onChange }: { value: Fields; onChange:
     ];
     return (
         <div className="space-y-4 rounded-2xl border border-border bg-card p-4 lg:col-span-2">
-            <p className="text-sm font-semibold">ร้านแน่น: จำนวนสินค้าและแถบสมัครสมาชิก</p>
+            <p className="text-sm font-semibold">ร้านแน่น: หัวเว็บ จำนวนสินค้า และแถบสมัครสมาชิก</p>
+            {/* รูปแบบหัวเว็บ → home_design.header · แสดงที่ components/layout/site-header.tsx */}
+            <label className="grid max-w-xs gap-1.5 text-sm">
+                รูปแบบหัวเว็บ (จอคอม)
+                <select
+                    className={inputClass}
+                    value={value.header}
+                    onChange={(event) => onChange({ header: event.target.value === "stack" ? "stack" : "bar" })}
+                >
+                    <option value="bar">แถวเดียว: โลโก้ซ้าย เมนู ไอคอนขวา</option>
+                    <option value="stack">3 ชั้น: แถบบนสุด ช่องค้นหา แถวเมนูหมวด</option>
+                </select>
+            </label>
             <label className="grid max-w-xs gap-1.5 text-sm">
                 จำนวนสินค้าต่อส่วน
                 <select
@@ -96,25 +108,29 @@ export function HomeMarketFields({ value, onChange }: { value: Fields; onChange:
                     />
                 </label>
             </div>
-            <TopbarFields
-                title="แถบบนสุด (จอคอม): ข้อความตรงกลาง"
-                hint="ข้อความสั้นๆ เหนือโลโก้ สูงสุด 6 ข้อ · ลิงก์สมัครสมาชิกซ่อนเองเมื่อลูกค้าเข้าระบบแล้ว"
-                max={6}
-                defaults={MARKET_TOPBAR}
-                value={value.topbar}
-                onChange={(topbar) => onChange({ topbar })}
-            />
-            <TopbarFields
-                title="แถบบนสุด (จอคอม): ลิงก์ด้านขวา"
-                hint="เช่น ช่วยเหลือ → /faq · ติดต่อเรา → /contact สูงสุด 4 ข้อ"
-                max={4}
-                defaults={MARKET_TOPBAR_RIGHT}
-                value={value.topbar_right}
-                onChange={(topbar_right) => onChange({ topbar_right })}
-            />
+            {value.header === "stack" && (
+                <>
+                    <TopbarFields
+                        title="แถบบนสุด (จอคอม): ข้อความตรงกลาง"
+                        hint="ข้อความสั้นๆ เหนือโลโก้ สูงสุด 6 ข้อ · ลิงก์สมัครสมาชิกซ่อนเองเมื่อลูกค้าเข้าระบบแล้ว"
+                        max={6}
+                        defaults={MARKET_TOPBAR}
+                        value={value.topbar}
+                        onChange={(topbar) => onChange({ topbar })}
+                    />
+                    <TopbarFields
+                        title="แถบบนสุด (จอคอม): ลิงก์ด้านขวา"
+                        hint="เช่น ช่วยเหลือ → /faq · ติดต่อเรา → /contact สูงสุด 4 ข้อ"
+                        max={4}
+                        defaults={MARKET_TOPBAR_RIGHT}
+                        value={value.topbar_right}
+                        onChange={(topbar_right) => onChange({ topbar_right })}
+                    />
+                </>
+            )}
             <p className="text-xs text-muted-foreground">
                 เมื่อเผยแพร่เทมเพลตนี้ แถบล่างบนมือถือจะเป็นแบบกระจก มีตะกร้าอยู่ตรงกลาง ส่วนจอคอมไม่มีแถบล่างและเมนูข้าง
-                (ใช้แถวเมนูหมวดใต้หัวเว็บแทน)
+                (ใช้เมนูบนหัวเว็บแทน)
             </p>
         </div>
     );

@@ -68,6 +68,10 @@ export declare const settingSchemas: {
             label: z.ZodString;
             href: z.ZodUnion<readonly [z.ZodLiteral<"">, z.ZodString]>;
         }, z.core.$strict>>>;
+        header: z.ZodOptional<z.ZodEnum<{
+            bar: "bar";
+            stack: "stack";
+        }>>;
         blocks: z.ZodOptional<z.ZodArray<z.ZodEnum<{
             apps: "apps";
             categories: "categories";

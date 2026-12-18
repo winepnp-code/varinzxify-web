@@ -123,6 +123,8 @@ export function resolveHomeDesign(design: CustomDesign, storeTheme: ThemeValue):
         signup_text: design.signup_text || "รับสิทธิพิเศษ โค้ดส่วนลด และโปรโมชันก่อนใคร",
         topbar: design.topbar ?? MARKET_TOPBAR,
         topbar_right: design.topbar_right ?? MARKET_TOPBAR_RIGHT,
+        // หัวเว็บร้านแน่น: ค่าเริ่มต้นแถวเดียว (bar) · stack = 3 ชั้นแบบเดิม
+        header: design.header ?? "bar",
     };
 }
 
