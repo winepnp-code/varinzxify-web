@@ -1,4 +1,4 @@
-import { LayoutDashboard, Receipt, Search, Sparkles, Store, Wallet } from "lucide-react";
+import { LayoutDashboard, Receipt, Search, Sparkles, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
@@ -9,11 +9,13 @@ import { MobileNav } from "@/components/layout/mobile-nav";
 import { SiteUpdateBell } from "@/components/layout/site-update-bell";
 import { StoreSearch } from "@/components/layout/store-search";
 import { MusicRestore } from "@/components/music/music-restore";
+import { AnimatedLogo } from "@/components/ui/animated-logo";
 import { openChannels, storeShortcuts } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
 import { desktopNav, storeNav } from "@/lib/store-nav";
 import { publicImageUrl } from "@/lib/storage-url";
+import { normalizeTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
@@ -162,25 +164,8 @@ export async function SiteHeader({
                     className="flex min-w-0 items-center gap-1.5 font-display text-lg font-semibold tracking-tight sm:text-xl"
                     aria-label={`${settings.store.name} หน้าแรก`}
                 >
-                    {logo ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- โลโก้ย่อเป็น WebP 512px ตอนอัปโหลดแล้ว
-                        <img
-                            src={logo}
-                            alt=""
-                            width={36}
-                            height={36}
-                            className="vz-brand-logo size-8 shrink-0 rounded-2xl object-contain sm:size-9"
-                        />
-                    ) : (
-                        <span
-                            aria-hidden="true"
-                            className="vz-brand-logo grid size-8 shrink-0 place-items-center rounded-2xl bg-pastel-pink text-primary sm:size-9"
-                        >
-                            <Store className="size-5" />
-                        </span>
-                    )}
-                    {/* ชื่อร้านขยับได้ (สีธีมวิ่งผ่านตัวอักษร) → .vz-brand-name ใน styles/globals.css */}
-                    <span className="vz-brand-name truncate">{settings.store.name}</span>
+                    {/* โลโก้ + ชื่อร้านมีแอนิเมชัน (ตั้งค่าที่หลังบ้าน → ธีม → แอนิเมชันโลโก้) → components/ui/animated-logo.tsx */}
+                    <AnimatedLogo name={settings.store.name} logo={logo} settings={normalizeTheme(settings.theme).logo_anim} />
                 </Link>
 
                 {/* หัวเว็บ 3 ชั้นใช้แถวเมนูหมวดใต้หัวเว็บ (market-nav.tsx) แทนเมนูบนแถวโลโก้ */}
