@@ -239,8 +239,8 @@ function Tile({ product, deal, endsAt }: { product: ProductListItem; deal: boole
                 )}
             </span>
             {discount ? <span className={styles.discount}>-{discount}%</span> : null}
-            {/* ป้าย HOT ลูกไฟมุมขวาบน (ขายถึงเกณฑ์ + ยังไม่หมด) ← ui/hot-badge.tsx · ป้าย -% ซ้ายบน */}
-            {isHot(product) && <HotBadge className={styles.hot} />}
+            {/* ป้าย HOT ลูกไฟมุมขวาบน (ขายถึงเกณฑ์ หรือแถวดีลพิเศษ + ยังไม่หมด) ← ui/hot-badge.tsx · ป้าย -% ซ้ายบน */}
+            {(isHot(product) || (deal && !soldOut)) && <HotBadge className={styles.hot} />}
             <h3>{name}</h3>
             {short_description && <span className={styles.detail}>{short_description}</span>}
             <span className={styles.price}>

@@ -51,10 +51,11 @@ export function ProductCard({
         product.original_price_satang > product.from_price_satang
             ? Math.round((1 - product.from_price_satang / product.original_price_satang) * 100)
             : null;
-    const hot = isHot(product); // ขายถึงเกณฑ์ + ยังไม่หมด ← ui/hot-badge.tsx
     const isNew = Date.now() - new Date(product.created_at).getTime() < 14 * 86_400_000;
     const purchase = presentation === "purchase";
     const soldOut = product.status === "out_of_stock" || (purchase && product.stock_total === 0);
+    // ป้าย HOT: ขายถึงเกณฑ์ + ยังไม่หมด (ui/hot-badge.tsx) · การ์ดแถวดีลพิเศษ (มี dealEndsAt จาก home/store-showcase.tsx) ขึ้นทุกใบที่ยังไม่หมด
+    const hot = isHot(product) || (dealEndsAt !== undefined && !soldOut);
     const imgSizes = presentation === "compact" ? "96px" : `(min-width: 1024px) ${actionLabel ? 370 : 270}px, (min-width: 640px) 33vw, 50vw`;
 
     // การ์ดขาย → PurchaseCard (ด้านล่าง) · แบบอื่นใช้โค้ดเดิม
