@@ -53,21 +53,7 @@ test.describe("หน้าร้าน (demo mode)", () => {
         await expect(drawer).toBeHidden();
     });
 
-    // ปุ่มลอย (components/layout/floating-dock.tsx): ลูกค้ากดซ่อนได้ จำไว้หลังโหลดหน้าใหม่ และกดแสดงกลับได้
-    // ข้ามไว้: ปุ่ม "ติดต่อร้าน" ย้ายไปอยู่ในผู้ช่วยหน้าเว็บแล้ว (commit 9ae0cf9) ปุ่มลอยเหลือแค่กล่องเพลง
-    // ซึ่งโหมดตัวอย่างไม่ได้เปิด → ไม่มีปุ่มลอยให้ทดสอบ · ต้องย้ายไป e2e-flow ที่เปิดกล่องเพลงจากหลังบ้านได้
-    test.skip("ปุ่มลอยซ่อน/แสดงได้ และจำไว้ในเครื่อง", async ({ page }) => {
-        await page.goto("/");
-        const contact = page.getByRole("button", { name: "ติดต่อร้าน" });
-        await expect(contact).toBeVisible();
-        await page.getByRole("button", { name: "ซ่อนปุ่มลอย" }).click();
-        await expect(contact).toBeHidden();
-        await page.reload();
-        await expect(page.getByRole("button", { name: "แสดงปุ่มลอย" })).toBeVisible();
-        await expect(contact).toBeHidden();
-        await page.getByRole("button", { name: "แสดงปุ่มลอย" }).click();
-        await expect(contact).toBeVisible();
-    });
+    // เทสต์ปุ่มลอยซ่อน/แสดง ย้ายไป e2e-flow/floating-dock.spec.ts แล้ว (ต้องเปิดกล่องเพลงจากหลังบ้าน โหมดตัวอย่างทำไม่ได้)
 
     test("หน้าที่ต้องล็อกอินไม่แสดงข้อมูลส่วนตัว และ 404 ทำงาน", async ({ page }) => {
         const res = await page.goto("/ไม่มีหน้านี้");
