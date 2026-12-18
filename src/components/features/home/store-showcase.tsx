@@ -239,7 +239,7 @@ function Tile({ product, deal, endsAt }: { product: ProductListItem; deal: boole
                 )}
             </span>
             {discount ? <span className={styles.discount}>-{discount}%</span> : null}
-            {/* ป้าย HOT ลูกไฟมุมซ้ายบน (ขายถึงเกณฑ์ + ยังไม่หมด) ← ui/hot-badge.tsx */}
+            {/* ป้าย HOT ลูกไฟมุมขวาบน (ขายถึงเกณฑ์ + ยังไม่หมด) ← ui/hot-badge.tsx · ป้าย -% ซ้ายบน */}
             {isHot(product) && <HotBadge className={styles.hot} />}
             <h3>{name}</h3>
             {short_description && <span className={styles.detail}>{short_description}</span>}
@@ -352,10 +352,17 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
     // ราคาตัวแทนบนการ์ด (เฉพาะคนที่เป็นตัวแทน) ← lib/agent-prices.ts
     const agent = design.card === "standard" ? {} : await getAgentPrices([...new Set([...deals, ...all, ...fresh].map(p => p.id))].slice(0, 60));
 
+    // เวลาจบดีลของแต่ละใบ: โปรโมชันที่สินค้านั้นอยู่ (api homeShelves dealEndsAt) → ไม่มีก็ใช้เวลาจบ Flash Sale
+    const dealEnd = (id: string) => ("dealEndsAt" in shelves ? shelves.dealEndsAt[id] : undefined) ?? endsAt;
+    // ตัวเลขนับถอยหลังบนหัวข้อดีล: Flash Sale ของร้าน → ไม่มีก็ใช้ดีลที่จะจบเร็วที่สุด (ที่ยังไม่หมดเวลา) · ไม่มีเลย = ไม่แสดง
+    const now = Date.now();
+    const headEnd = endsAt ?? deals
+        .map(p => dealEnd(p.id))
+        .filter((t): t is string => !!t && Date.parse(t) > now)
+        .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
+
     function row(items: ProductListItem[], deal = false) {
         const limit = deal ? (market ? 10 : 5) : perRow;
-        // เวลาจบดีลของแต่ละใบ: โปรโมชันที่สินค้านั้นอยู่ (api homeShelves dealEndsAt) → ไม่มีก็ใช้เวลาจบ Flash Sale
-        const dealEnd = (id: string) => ("dealEndsAt" in shelves ? shelves.dealEndsAt[id] : undefined) ?? endsAt;
         return (
             <ul className={styles.row} data-deals={deal} data-card={design.card}>
                 {soldOutLast(items).slice(0, limit).map(product => (
@@ -383,8 +390,9 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
                 {!!deals.length && (
                     <section aria-labelledby="deals-heading">
                         <div className={styles.heading}>
-                            <h2 id="deals-heading">ดีลพิเศษวันนี้</h2>
-                            {endsAt && <DealClock endsAt={endsAt} />}
+                            {/* ไอคอน HOT ลูกไฟหน้าหัวข้อ (ui/hot-badge.tsx แบบเดียวกับป้ายบนการ์ด) */}
+                            <h2 id="deals-heading"><HotBadge decorative className={styles.dealHot} />ดีลพิเศษวันนี้</h2>
+                            {headEnd && <DealClock endsAt={headEnd} />}
                             {isOn(settings.features, "promotions") && (
                                 <Link href="/promotions">ดูทั้งหมด <ArrowRight aria-hidden="true" /></Link>
                             )}

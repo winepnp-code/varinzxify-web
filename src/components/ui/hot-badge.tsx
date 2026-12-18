@@ -5,14 +5,19 @@ import { cn } from "@/lib/utils";
 /**
  * ป้าย "HOT!" แบบลูกไฟ (สินค้าขายดี) — SVG วาดเอง ไม่ใช้ไฟล์รูป
  *   ลูกไฟหางเปลวไล่ส้ม→เหลืองพุ่งไปทางขวา + ตัวอักษร HOT! เอียง สีขาวไล่เหลือง ขอบแดง
- *   ใช้ที่การ์ดขายสินค้า (components/features/products/product-card.tsx) มุมซ้ายบนของรูป
+ *   ใช้ที่การ์ดขายสินค้า (components/features/products/product-card.tsx) มุมขวาบนของรูป + ไอคอนหัวข้อดีลหน้าแรก (home/store-showcase.tsx)
  *   ขนาดตาม className (ความกว้าง) · สัดส่วน 2:1
  */
-export function HotBadge({ className }: { className?: string }) {
+export function HotBadge({ className, decorative }: {
+    className?: string;
+    /** ใช้เป็นไอคอนประดับ (หัวข้อดีลหน้าแรก home/store-showcase.tsx) → ซ่อนจาก screen reader */
+    decorative?: boolean;
+}) {
     // id ไม่ซ้ำต่อป้าย (หลายการ์ดในหน้าเดียว gradient ไม่ชนกัน)
     const id = useId().replace(/:/g, "");
+    const a11y = decorative ? { "aria-hidden": true } : { role: "img", "aria-label": "สินค้าขายดี" };
     return (
-        <svg viewBox="0 0 120 60" role="img" aria-label="สินค้าขายดี" className={cn("drop-shadow-md", className)}>
+        <svg viewBox="0 0 120 60" {...a11y} className={cn("drop-shadow-md", className)}>
             <defs>
                 <linearGradient id={`${id}-fire`} x1="0" y1="0" x2="1" y2="0">
                     <stop offset="0" stopColor="#ff5a1f" />

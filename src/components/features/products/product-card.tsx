@@ -102,7 +102,6 @@ export function ProductCard({
                 )}
                 <span className={cn("absolute left-2 top-2 flex flex-col items-start gap-1", presentation === "compact" && "sr-only")}>
                     {discount && <Badge tone="peach">-{discount}%</Badge>}
-                    {hot && <HotBadge className="-ml-1 w-16" />}
                     {isNew && !hot && <Badge tone="mint">
                             <BadgePlus className="size-3" aria-hidden="true" /> ใหม่
                         </Badge>}
@@ -115,6 +114,8 @@ export function ProductCard({
                         </Badge>
                     )}
                 </span>
+                {/* ป้าย HOT ลูกไฟมุมขวาบน (ป้าย -% อยู่ซ้าย) · หมดแล้วไม่ขึ้น (isHot) */}
+                {hot && presentation !== "compact" && <HotBadge className="absolute -right-0.5 top-1 w-16" />}
                 {soldOut && presentation !== "compact" && (
                     <Badge tone="neutral" className="absolute right-2 top-2">
                         สินค้าหมด
@@ -152,7 +153,7 @@ export function ProductCard({
 }
 
 /**
- * การ์ดขายสินค้า: รูป 1:1 + ป้าย HOT ลูกไฟซ้ายบน (ui/hot-badge.tsx) + ป้าย -% ขวาบน
+ * การ์ดขายสินค้า: รูป 1:1 + ป้าย -% ซ้ายบน + ป้าย HOT ลูกไฟขวาบน (ui/hot-badge.tsx)
  *   ใต้รูป: ชื่อ · ราคาใหญ่ + ราคาเดิมขีดฆ่า · ปุ่มแคปซูลกว้าง · บรรทัดล่างมีเส้นสองข้าง (เหลือ/ขายไปแล้ว)
  *   สถานะ: พร้อมส่ง = ซื้อสินค้า · พรีออเดอร์/สั่งทำ = ดูสินค้า · หมด = รูปเทา + ปุ่มเทา "สินค้าหมด"
  *   ราคา: ลูกค้าทั่วไปเห็นราคาปลีก · ตัวแทนเห็นราคาตัวแทน (ราคาจริงคิดใหม่ตอนซื้อเสมอ)
@@ -206,9 +207,10 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
                         </span>
                     </span>
                 )}
-                {hot && !soldOut && <HotBadge className="absolute -left-0.5 top-0.5 w-[38%] max-w-24" />}
+                {/* ป้าย HOT ลูกไฟมุมขวาบน · ป้าย -% มุมซ้ายบน (เจ้าของสั่งสลับ) */}
+                {hot && !soldOut && <HotBadge className="absolute -right-0.5 top-0.5 w-[38%] max-w-24" />}
                 {discount != null && !soldOut && (
-                    <span className="absolute right-1.5 top-1.5 rounded-full bg-linear-to-r from-primary/75 to-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground shadow-md sm:text-sm">
+                    <span className="absolute left-1.5 top-1.5 rounded-full bg-linear-to-r from-primary/75 to-primary px-2 py-0.5 text-xs font-extrabold text-primary-foreground shadow-md sm:text-sm">
                         -{discount}%
                     </span>
                 )}
