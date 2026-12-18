@@ -28,18 +28,20 @@ export function AdminHeader({ title, subtitle, actions }: { title: string; subti
 /** กรอบการ์ดมาตรฐานของหลังบ้าน (ใช้ซ้ำในหน้าที่ไม่ได้ใช้ DashCard) */
 export const ADMIN_CARD = "rounded-2xl border border-border bg-card shadow-sm";
 
-export function NewButton({ href, label = "เพิ่มใหม่" }: { href: string; label?: string }) {
+// prop guide = ชื่อจุดให้ปุ่ม "พาไปดู" ในคู่มือไฮไลต์ (ใส่เป็น data-guide) · ต้องตรงกับ target ใน src/content/guides (scripts/check-guides.mjs ตรวจ)
+
+export function NewButton({ href, label = "เพิ่มใหม่", guide }: { href: string; label?: string; guide?: string }) {
     return (
-        <Link href={href} className={buttonVariants({ size: "sm" })}>
+        <Link href={href} className={buttonVariants({ size: "sm" })} data-guide={guide}>
             <Plus aria-hidden="true" />
             {label}
         </Link>
     );
 }
 
-export function ExportButton({ href }: { href: string }) {
+export function ExportButton({ href, guide }: { href: string; guide?: string }) {
     return (
-        <a href={href} className={buttonVariants({ size: "sm", variant: "outline" })}>
+        <a href={href} className={buttonVariants({ size: "sm", variant: "outline" })} data-guide={guide}>
             <Download aria-hidden="true" />
             ส่งออก CSV
         </a>
@@ -51,14 +53,16 @@ export function SearchBar({
     q,
     placeholder = "ค้นหา",
     children,
+    guide,
 }: {
     q?: string;
     placeholder?: string;
     children?: ReactNode;
+    guide?: string;
 }) {
     return (
         <form className="mb-4 flex flex-wrap items-center gap-2" role="search">
-            <label className="relative min-w-60 flex-1">
+            <label className="relative min-w-60 flex-1" data-guide={guide}>
                 <span className="sr-only">{placeholder}</span>
                 <Search
                     className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -84,14 +88,16 @@ export function Select({
     value,
     options,
     label,
+    guide,
 }: {
     name: string;
     value?: string;
     options: { value: string; label: string }[];
     label: string;
+    guide?: string;
 }) {
     return (
-        <label className="text-sm">
+        <label className="text-sm" data-guide={guide}>
             <span className="sr-only">{label}</span>
             <select
                 name={name}

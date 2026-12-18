@@ -92,7 +92,8 @@ export default function CheckoutForm({
     return (
         <form onSubmit={handleSubmit(onSubmit)} className="grid gap-6 lg:grid-cols-[1.3fr_1fr]" noValidate>
             <div className="flex flex-col gap-6">
-                <section className="flex flex-col gap-2">
+                {/* data-guide = จุดที่คู่มือ "พาไปดู" ชี้ (src/content/guides/customer/) */}
+                <section className="flex flex-col gap-2" data-guide="checkout.email">
                     <Label htmlFor="email">อีเมลสำหรับรับสินค้าและใบเสร็จ</Label>
                     <Input
                         id="email"
@@ -104,7 +105,7 @@ export default function CheckoutForm({
                     <FieldError>{errors.email?.message}</FieldError>
                 </section>
 
-                <fieldset className="flex flex-col gap-2">
+                <fieldset className="flex flex-col gap-2" data-guide="checkout.payment">
                     <legend className="mb-2 font-medium">ช่องทางชำระเงิน</legend>
                     {methods.map((m) => (
                         <label
@@ -142,7 +143,7 @@ export default function CheckoutForm({
                 </fieldset>
 
                 {couponsEnabled && (
-                    <section className="flex flex-col gap-2">
+                    <section className="flex flex-col gap-2" data-guide="checkout.coupon">
                         <Label htmlFor="coupon">คูปองส่วนลด</Label>
                         <div className="flex gap-2">
                             <Input

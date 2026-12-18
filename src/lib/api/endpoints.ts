@@ -22,7 +22,7 @@ import type { systemStatus } from "@api/modules/admin/system-monitor";
 import type { worklistService } from "@api/modules/admin/worklist.service";
 import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/game-delivery";
 import type { cartService } from "@api/modules/cart";
-import type { categoryService } from "@api/modules/categories";
+import type { CategoryCreate, CategoryFlags, categoryService } from "@api/modules/categories";
 import type { couponService } from "@api/modules/coupons";
 import type { inventoryService } from "@api/modules/inventory";
 import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
@@ -41,6 +41,7 @@ import type { premiumOps, premiumService, providerService } from "@api/modules/p
 import type { ProductListQuery, productService } from "@api/modules/products";
 import type { reviewService } from "@api/modules/reviews";
 import type { siteUpdateService } from "@api/modules/site-updates";
+import type { HelpArticleInput, helpService } from "@api/modules/help";
 import type { rewardService } from "@api/modules/rewards";
 import type { settingsService } from "@api/modules/settings";
 import type { subscriptionService } from "@api/modules/subscriptions";
@@ -614,4 +615,29 @@ export const secretaryApi = {
     work: () => api.get<R<typeof worklistService.counts>>("/admin/secretary/work"),
     financial: (period: SalesPeriod) =>
         api.post<SecretaryFinancial>("/admin/secretary/financial", { confirmed: true, period }),
+};
+
+/* ---------- ศูนย์คู่มือ: บทความจากหลังบ้าน (varinzxify-api/src/modules/help/README.md) ---------- */
+export const helpApi = {
+    /** บทความที่เผยแพร่ · admin ต้องเป็นทีมงาน */
+    published: (audience: "admin" | "customer") =>
+        api.get<R<typeof helpService.listPublished>>("/help/articles", { audience }),
+    all: () => api.get<R<typeof helpService.listAll>>("/admin/help/articles"),
+    get: (id: string) => api.get<R<typeof helpService.get>>(`/admin/help/articles/${seg(id)}`),
+    create: (input: HelpArticleInput) => api.post<R<typeof helpService.create>>("/admin/help/articles", input),
+    update: (id: string, input: HelpArticleInput) =>
+        api.put<R<typeof helpService.update>>(`/admin/help/articles/${seg(id)}`, input),
+    remove: (id: string) => api.delete(`/admin/help/articles/${seg(id)}`),
+};
+
+/** หมวดหมู่แบบต้นไม้ (หน้า /admin/categories) ← varinzxify-api/src/modules/categories · สิทธิ์ products.manage */
+export const categoryAdminApi = {
+    list: () => api.get<R<typeof categoryService.adminList>>("/admin/categories"),
+    create: (input: CategoryCreate) => api.post<R<typeof categoryService.create>>("/admin/categories", input),
+    move: (id: string, parentId: string | null) =>
+        api.post<R<typeof categoryService.move>>(`/admin/categories/${seg(id)}/move`, { parent_id: parentId }),
+    reorder: (ids: string[], featured: boolean) =>
+        api.post<R<typeof categoryService.reorder>>("/admin/categories/reorder", { ids, featured }),
+    flags: (id: string, flags: CategoryFlags) =>
+        api.put<R<typeof categoryService.setFlags>>(`/admin/categories/${seg(id)}/flags`, flags),
 };

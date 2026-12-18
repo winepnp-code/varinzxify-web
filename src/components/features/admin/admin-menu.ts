@@ -49,7 +49,7 @@ export const ADMIN_MENU: MenuGroup[] = [
             { href: "/admin/reports", icon: "chart-bar", label: "รายงานยอดขาย", permission: "reports.read" },
             // ไม่ใส่ permission = พนักงานหลังบ้านทุกคนเห็น (หน้าเลขากรองข้อมูลตามสิทธิ์เอง)
             { href: "/admin/secretary", icon: "message-circle", label: "เลขาส่วนตัว" },
-            // คู่มือทุกหน้า (app/admin/help ← page-guides.ts) · พนักงานทุกคนเห็น
+            // ศูนย์คู่มือ (app/admin/help ← src/content/guides + บทความของร้าน) · พนักงานทุกคนเห็น
             { href: "/admin/help", icon: "book-open", label: "คู่มือการใช้งาน" },
         ],
     },
@@ -104,7 +104,7 @@ export const ADMIN_MENU: MenuGroup[] = [
                 label: "สินค้าและแพ็กเกจ",
                 tabs: [
                     { href: "/admin/products", label: "สินค้า", permission: "products.manage" },
-                    { href: "/admin/r/categories", label: "หมวดหมู่", permission: "products.manage" },
+                    { href: "/admin/categories", label: "หมวดหมู่", permission: "products.manage" },
                     { href: "/admin/media", label: "คลังรูปภาพ", permission: "products.manage" },
                     { href: "/admin/r/rule_sets", label: "คลังกฎและวิธีใช้งาน", permission: "products.manage" },
                 ],

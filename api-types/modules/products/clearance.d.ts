@@ -25,19 +25,32 @@ export declare function clearanceRows(): Promise<ClearanceRow[]>;
 export declare function liveClearance(): Promise<Map<string, ClearanceRow>>;
 /** ค่าตั้ง stock_push (ไม่มี/ไม่ครบ → ใช้ค่าเริ่มต้นจาก schema) */
 export declare function stockPushSettings(): Promise<StockPushSettings>;
-/** สำหรับหน้าร้าน: แพ็กเกจที่ดันอยู่ + ค่าตั้ง (ข้อความป้าย/หัวข้อ) ในครั้งเดียว */
+/**
+ * ส่วนลดหมวด (ร้านค้าปกติเท่านั้น) → Map(variant_id → ราคาหลังลด)
+ * คำนวณในฐานข้อมูล category_price_list() สูตรเดียวกับ place_order (store_unit_price)
+ * ← migrations/20270106000000_category_tree.sql · เติมเกม wePAY และแอปพรีเมียมไม่อยู่ในรายการ
+ */
+export declare function categoryPrices(): Promise<Map<string, CategoryPrice>>;
+export interface CategoryPrice {
+    percent: number;
+    price_satang: number;
+}
+/** สำหรับหน้าร้าน: แพ็กเกจที่ดันอยู่ + ส่วนลดหมวด + ค่าตั้ง (ข้อความป้าย/หัวข้อ) ในครั้งเดียว */
 export declare function storefrontClearance(): Promise<{
     live: Map<string, ClearanceRow>;
     settings: StockPushSettings;
+    category: Map<string, CategoryPrice>;
 }>;
 /**
  * ใส่ราคาลดลงในแพ็กเกจ: sale_price = ราคาลด, original_price = ราคาเดิม (แสดงขีดฆ่า)
  * ใช้ได้ทั้งแพ็กเกจในหน้าสินค้าและในตะกร้า
+ * ล้างสต๊อก vs ส่วนลดหมวด: ใช้ราคาที่ถูกกว่าอย่างเดียว ไม่ลดซ้อน (ตรงกับ store_unit_price ใน place_order)
  */
 export declare function applyClearance<T extends {
     id: string;
     sale_price_satang: number;
     original_price_satang: number | null;
-}>(v: T, live: Map<string, ClearanceRow>): T & {
+}>(v: T, live: Map<string, ClearanceRow>, category?: Map<string, CategoryPrice>): T & {
     clearance: boolean;
+    category_discount: number;
 };

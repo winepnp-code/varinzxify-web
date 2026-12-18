@@ -1,0 +1,180 @@
+import type { Guide } from "../types";
+
+/** คู่มือหลังบ้าน หัวข้อ "products" (ย้ายมาจาก page-guides.ts เดิม) · รวมที่ ../index.ts */
+export const PRODUCTS_GUIDES: Guide[] = [
+    {
+        // หน้าต้นไม้หมวดหมู่ (app/admin/categories · components/features/admin/category-tree.tsx)
+        slug: "categories",
+        audience: "admin",
+        topic: "products",
+        title: "จัดหมวดหมู่สินค้า",
+        summary: "แบ่งหมวดซ้อนได้ 3 ชั้น ย้าย จัดลำดับ ตั้งหมวดแนะนำ และส่วนลดทั้งหมวด",
+        keywords: ["หมวด", "หมวดย่อย", "ย้ายหมวด", "เรียงหมวด", "แนะนำ", "ส่วนลดหมวด"],
+        permission: "products.manage",
+        pages: ["/admin/categories"],
+        blocks: [
+            {
+                type: "step",
+                text: "กด «เพิ่มหมวด» ใส่ชื่อและชื่อลิงก์ · กดชื่อหมวดเพื่อเข้าไปข้างใน แล้วเพิ่มหมวดย่อยได้อีก",
+                href: "/admin/categories",
+                target: "categories.new",
+            },
+            {
+                type: "step",
+                text: "กด «จัดลำดับ» แล้วลากหรือกดลูกศรขึ้น/ลง เลือกได้ว่าจะเรียงหมวดในระดับนี้ หรือหมวดแนะนำหน้าแรก",
+                href: "/admin/categories",
+                target: "categories.sort",
+            },
+            {
+                type: "step",
+                text: "กดรูปดาวเพื่อให้หมวดขึ้นในส่วน «หมวดแนะนำ» หน้าแรก",
+                href: "/admin/categories",
+                target: "categories.featured",
+            },
+            {
+                type: "step",
+                text: "กดรูป % เพื่อลดราคาทั้งหมวด หมวดย่อยจะได้ส่วนลดนี้ด้วย",
+                href: "/admin/categories",
+                target: "categories.discount",
+            },
+            {
+                type: "step",
+                text: "กดรูปโฟลเดอร์เพื่อย้ายหมวดไปไว้ในหมวดอื่น หรือตั้งเป็นหมวดหลัก (หมวดย่อยย้ายตามไปด้วย)",
+                href: "/admin/categories",
+                target: "categories.move",
+            },
+            {
+                type: "tip",
+                text: "สินค้าอยู่ได้เฉพาะหมวดชั้นในสุด หมวดที่มีสินค้าแล้วจะเพิ่มหมวดย่อยไม่ได้ ให้ย้ายสินค้าออกก่อน",
+            },
+            {
+                type: "warning",
+                text: "ส่วนลดหมวดไม่ใช้กับเติมเกม wePAY และแอปพรีเมียม ถ้ามีราคาล้างสต๊อกด้วย ระบบใช้ราคาที่ถูกกว่า ไม่ลดซ้อน",
+            },
+            {
+                type: "faq",
+                q: "ซ่อนหมวดแล้วเกิดอะไรขึ้น",
+                a: "หมวดนั้น หมวดย่อยทั้งหมด และสินค้าในหมวดจะไม่แสดงหน้าร้าน กดแก้ไขหมวดแล้วเปิด «แสดงหน้าเว็บ» เพื่อแสดงอีกครั้ง",
+            },
+        ],
+    },
+    {
+        slug: "products",
+        audience: "admin",
+        topic: "products",
+        title: "จัดการสินค้าและแพ็กเกจ",
+        summary: "กด «เพิ่มใหม่» → ใส่ชื่อ รูป หมวดหมู่ และรายละเอียด",
+        permission: "products.manage",
+        pages: ["/admin/products"],
+        blocks: [
+            {
+                type: "step",
+                text: "กด «เพิ่มใหม่» → ใส่ชื่อ รูป หมวดหมู่ และรายละเอียด",
+                href: "/admin/products",
+            },
+            {
+                type: "step",
+                text: "เพิ่มแพ็กเกจ (ราคา ระยะเวลา วิธีส่งมอบ)",
+            },
+            {
+                type: "step",
+                text: "ตั้งสถานะ «เปิดขาย» แล้วเปิดหน้าสินค้าดูว่าแสดงถูกต้อง",
+            },
+            {
+                type: "warning",
+                text: "รูปจะถูกย่อและแปลงเป็น WebP ให้อัตโนมัติ",
+            },
+            {
+                type: "warning",
+                text: "เปลี่ยนราคาแล้ว ออเดอร์เก่าไม่เปลี่ยนตาม",
+            },
+        ],
+    },
+    {
+        slug: "products-new",
+        audience: "admin",
+        topic: "products",
+        title: "เพิ่มสินค้าใหม่",
+        summary: "กรอกชื่อสินค้า เลือกหมวดหมู่ และใส่รายละเอียด",
+        pages: ["/admin/products/new"],
+        blocks: [
+            {
+                type: "step",
+                text: "กรอกชื่อสินค้า เลือกหมวดหมู่ และใส่รายละเอียด",
+                href: "/admin/products/new",
+            },
+            {
+                type: "step",
+                text: "เพิ่มแพ็กเกจพร้อมราคา ระยะเวลา และวิธีส่งมอบ",
+            },
+            {
+                type: "step",
+                text: "บันทึกสินค้า แล้วจึงอัปโหลดรูปจากหน้าแก้ไข",
+            },
+        ],
+    },
+    {
+        slug: "inventory",
+        audience: "admin",
+        topic: "products",
+        title: "สต๊อกและนำเข้า",
+        summary: "เลือกแพ็กเกจ",
+        permission: "inventory.manage",
+        pages: ["/admin/inventory"],
+        blocks: [
+            {
+                type: "step",
+                text: "เลือกแพ็กเกจ",
+                href: "/admin/inventory",
+            },
+            {
+                type: "step",
+                text: "นำเข้าสต๊อก (วางทีละบรรทัดหรือนำเข้าไฟล์)",
+            },
+            {
+                type: "step",
+                text: "ดูจำนวนคงเหลือและรายการใกล้หมด",
+            },
+            {
+                type: "warning",
+                text: "ข้อมูลบัญชี/โค้ดถูกเข้ารหัส ไม่แสดงในหน้าร้าน",
+            },
+            {
+                type: "warning",
+                text: "ตัวเลขในเมนู = แพ็กเกจที่สต๊อกใกล้หมด",
+            },
+        ],
+    },
+    {
+        slug: "premium",
+        audience: "admin",
+        topic: "products",
+        title: "แอปพรีเมียม (สต๊อกรายจอ)",
+        summary: "สร้างแม่แบบช่องข้อมูล (อีเมล รหัส จอ PIN)",
+        permission: "inventory.manage",
+        pages: ["/admin/premium"],
+        blocks: [
+            {
+                type: "step",
+                text: "สร้างแม่แบบช่องข้อมูล (อีเมล รหัส จอ PIN)",
+                href: "/admin/premium",
+            },
+            {
+                type: "step",
+                text: "เพิ่มบัญชีและจอที่ขายได้",
+            },
+            {
+                type: "step",
+                text: "ผูกแพ็กเกจกับแม่แบบ ระบบจะส่งจอให้ลูกค้าอัตโนมัติเมื่อจ่ายเงิน",
+            },
+            {
+                type: "warning",
+                text: "แพ็กเกจที่ผูกแม่แบบซื้อได้ทีละชิ้นด้วยปุ่มซื้อทันที ไม่ผ่านตะกร้า",
+            },
+            {
+                type: "warning",
+                text: "ค่าความลับเข้ารหัสเสมอ ห้ามคัดลอกไปวางในแชตกลุ่ม",
+            },
+        ],
+    },
+];

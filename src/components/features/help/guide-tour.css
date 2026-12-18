@@ -1,0 +1,69 @@
+/*
+ * ชั้น "พาไปดู" (guide-tour.tsx) · ใช้สีจากธีมเท่านั้น · อยู่ใน @layer components ตามกฎชุด UI
+ * ชั้นนี้ไม่รับคลิก (pointer-events: none) ยกเว้นกล่องคำอธิบาย ผู้ใช้จึงกดปุ่มที่ไฮไลต์ได้จริง
+ */
+@layer components {
+    .vz-tour {
+        position: fixed;
+        inset: 0;
+        z-index: 90;
+        pointer-events: none;
+    }
+
+    /* กรอบรอบปุ่ม + มืดรอบนอก (เงาขนาดใหญ่) */
+    .vz-tour-ring {
+        position: fixed;
+        border-radius: 14px;
+        outline: 3px solid var(--primary);
+        outline-offset: 0;
+        box-shadow: 0 0 0 9999px color-mix(in oklab, var(--foreground) 38%, transparent);
+        transition:
+            top 0.25s ease,
+            left 0.25s ease,
+            width 0.25s ease,
+            height 0.25s ease;
+        animation: vz-tour-pulse 1.6s ease-in-out infinite;
+    }
+
+    .vz-tour-card {
+        position: fixed;
+        width: min(22rem, calc(100vw - 16px));
+        padding: 0.9rem 1rem;
+        border: 1px solid var(--border);
+        border-radius: 1rem;
+        background: var(--card);
+        color: var(--card-foreground, var(--foreground));
+        box-shadow: 0 16px 40px -12px color-mix(in oklab, var(--foreground) 45%, transparent);
+        pointer-events: auto;
+    }
+    /* ไม่มีปุ่มให้ชี้ = กลางด้านล่างจอ (เหนือเมนูล่างมือถือ) */
+    .vz-tour-card[data-floating="dock"] {
+        left: 50%;
+        bottom: calc(5.5rem + env(safe-area-inset-bottom));
+        transform: translateX(-50%);
+    }
+
+    .vz-tour-close {
+        display: inline-grid;
+        place-items: center;
+        width: 1.75rem;
+        height: 1.75rem;
+        border-radius: 999px;
+        color: var(--muted-foreground);
+    }
+    .vz-tour-close:hover {
+        background: var(--muted);
+    }
+
+    @keyframes vz-tour-pulse {
+        50% {
+            outline-color: color-mix(in oklab, var(--primary) 45%, transparent);
+        }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .vz-tour-ring {
+            animation: none;
+            transition: none;
+        }
+    }
+}

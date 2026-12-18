@@ -13,6 +13,7 @@
 @import "../components/ui/component-motion.css";
 @import "../components/music/music.css";
 @import "../components/features/admin/dashboard/dashboard.css";
+@import "../components/features/help/guide-tour.css";
 
 /* สแกนคลาสทั้งแอป (src/) */
 @source "../";

@@ -8,10 +8,8 @@ test("opens the contextual admin guide on demand without an inline card", async 
     await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin");
     const trigger = page.getByRole("button", { name: "วิธีใช้หน้านี้" });
     const guide = page.getByRole("dialog", { name: "วิธีใช้หน้านี้" });
-    const steps = "ทำทีละขั้น";
 
     await expect(trigger).toHaveCount(1);
-    await expect(page.getByRole("main").getByText(steps, { exact: true })).toHaveCount(0);
     await trigger.focus();
     await page.keyboard.press("Enter");
     await expect(guide).toHaveAttribute("data-side", "right");
@@ -38,11 +36,13 @@ test("opens the contextual admin guide on demand without an inline card", async 
         element.scrollTop = element.scrollHeight;
     });
     await expect.poll(() => scrollArea.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
-    await guide.getByRole("link", { name: "ดูคู่มือทั้งหมด" }).click();
-    await expect(page).toHaveURL(/\/admin\/help$/);
+    // ลิงก์ท้ายแผง → บทความฉบับเต็มของหน้านั้น (src/content/guides)
+    await guide.getByRole("link", { name: "อ่านฉบับเต็ม" }).click();
+    await expect(page).toHaveURL(/\/admin\/help\/settings-telegram$/);
     await expect(guide).toBeHidden();
+    await expect(page.getByRole("heading", { level: 1, name: "แจ้งร้านผ่าน Telegram" })).toBeVisible();
     await trigger.click();
-    await expect(guide.getByText(/พิมพ์คำค้นเพื่อหาหน้าที่ต้องการ/)).toBeVisible();
+    await expect(guide.getByText(/พิมพ์สิ่งที่อยากทำ/)).toBeVisible();
     await page.goBack();
     await expect(page).toHaveURL(/\/admin\/settings\/telegram$/);
     await expect(guide).toBeHidden();
