@@ -5,8 +5,45 @@ import { SESSION_ONLY_COOKIE, sessionCookieOptions, supabaseCookieOptions } from
 
 const PROTECTED = ["/account", "/admin", "/rewards/redeem"];
 
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/** /v1/* = API ร้านค้าสำหรับพาร์ทเนอร์ (ใช้คีย์ของตัวเอง ไม่ใช้คุกกี้) ส่งต่อไป varinzxify-api · webhook ไม่ผ่าน proxy นี้อยู่แล้ว (matcher) */
+function isCsrfExempt(path: string) {
+    return path.startsWith("/v1/") || path.startsWith("/api/webhooks/");
+}
+
+/**
+ * Origin ต้องเป็นโดเมนเดียวกับเว็บ · ไม่มี Origin ให้ดู Referer · ไม่มีทั้งคู่ = ปฏิเสธ (403)
+ * (Next ตรวจ Origin ของ Server Action ให้อยู่แล้ว แต่ปล่อยคำขอที่ไม่มี Origin ผ่าน จึงเข้มเพิ่มที่นี่)
+ */
+function sameOrigin(request: NextRequest): boolean {
+    const source = request.headers.get("origin") ?? request.headers.get("referer");
+    if (!source || source === "null") return false;
+    const host = URL.parse(source)?.host;
+    if (!host) return false;
+    const allowed = new Set<string>([request.nextUrl.host]);
+    for (const h of [request.headers.get("host"), request.headers.get("x-forwarded-host")]) if (h) allowed.add(h);
+    const site = URL.parse(process.env.NEXT_PUBLIC_SITE_URL ?? "")?.host;
+    if (site) allowed.add(site);
+    return allowed.has(host);
+}
+
 /** Next 16: proxy (เดิมชื่อ middleware) — รีเฟรช session ของ Supabase และกันหน้าที่ต้องล็อกอิน */
 export async function proxy(request: NextRequest) {
+    // กัน CSRF: คำขอที่เปลี่ยนข้อมูล (Server Action ทุกตัว, route handler) ต้องมาจากโดเมนเราเท่านั้น
+    if (!SAFE_METHODS.has(request.method) && !isCsrfExempt(request.nextUrl.pathname) && !sameOrigin(request)) {
+        console.warn(
+            JSON.stringify({
+                level: "warn",
+                msg: "security.csrf_rejected",
+                time: new Date().toISOString(),
+                method: request.method,
+                path: request.nextUrl.pathname.slice(0, 160),
+                ip: request.headers.get("x-real-ip") ?? undefined,
+            }),
+        );
+        return new NextResponse("Forbidden", { status: 403 });
+    }
     const portal = process.env.RENTAL_PORTAL;
     if ((portal === "manage" || portal === "rent") && ["/", "/account"].includes(request.nextUrl.pathname)) {
         const to = request.nextUrl.clone();
