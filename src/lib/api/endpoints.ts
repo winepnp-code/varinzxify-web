@@ -122,9 +122,9 @@ export const accountApi = {
     setUsername: (username: string) => api.post<R<typeof userService.setUsername>>("/me/username", { username }),
     usernameAvailable: (username: string) =>
         api.get<R<typeof userService.usernameAvailable>>("/users/username-available", { username }),
-    /** เข้าสู่ระบบด้วยชื่อผู้ใช้ → token (ใช้ใน server action loginWithUsername เท่านั้น ไม่ส่งถึงเบราว์เซอร์) */
-    loginWithUsername: (username: string, password: string, captchaToken?: string) =>
-        api.post<R<typeof userService.loginWithUsername>>("/auth/login-username", { username, password, captchaToken }),
+    /** เข้าสู่ระบบด้วยอีเมลหรือชื่อผู้ใช้ → token (ใช้ใน server action loginWithPassword เท่านั้น ไม่ส่งถึงเบราว์เซอร์) · API มีด่านรหัสผิด (users/login-guard.ts) */
+    login: (identifier: string, password: string, captchaToken?: string) =>
+        api.post<R<typeof userService.login>>("/auth/login", { identifier, password, captchaToken }),
     /** สมัคร / ส่งอีเมลยืนยันซ้ำ / ลืมรหัสผ่าน → API สร้างลิงก์และส่งอีเมลเอง (users/auth-email.ts)
      *  captchaToken = Cloudflare Turnstile (API ตรวจเมื่อตั้ง TURNSTILE_SECRET_KEY) */
     signup: (input: { email: string; password: string; username: string; referral_code?: string; captchaToken?: string }) =>

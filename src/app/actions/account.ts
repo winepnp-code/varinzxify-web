@@ -71,13 +71,14 @@ export async function requestPasswordReset(email: string, captchaToken?: string)
 }
 
 /**
- * เข้าสู่ระบบด้วยชื่อผู้ใช้ (หน้า /login · login-form.tsx) → API POST /auth/login-username
- * token ถูกใช้ใน server action เพื่อให้ Supabase SSR ตั้ง session cookie (คุกกี้แบบเดียวกับเข้าด้วยอีเมล)
+ * เข้าสู่ระบบด้วยอีเมลหรือชื่อผู้ใช้ (หน้า /login · login-form.tsx) → API POST /auth/login
+ * ผ่าน API ทุกครั้งเพื่อให้ด่านรหัสผิด (5 ครั้ง/บัญชี 20 ครั้ง/IP ใน 15 นาที) และ log ทำงาน (varinzxify-api/src/modules/users/login-guard.ts)
+ * token ถูกใช้ใน server action เพื่อให้ Supabase SSR ตั้ง session cookie แล้วทิ้ง ไม่ส่งถึงเบราว์เซอร์
  * หน้าเว็บทำขั้นตอน 2FA / รวมตะกร้าต่อเองหลังได้ ok
  */
-export async function loginWithUsername(username: string, password: string, captchaToken?: string) {
+export async function loginWithPassword(identifier: string, password: string, captchaToken?: string) {
     return run(async () => {
-        const t = await accountApi.loginWithUsername(username, password, captchaToken);
+        const t = await accountApi.login(identifier, password, captchaToken);
         const supabase = await createClient();
         if (!supabase) throw new Error("ระบบเข้าสู่ระบบยังไม่พร้อม");
         const { error } = await supabase.auth.setSession(t);

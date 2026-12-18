@@ -61,11 +61,18 @@ export declare const userService: {
         suggestions: string[];
     }>;
     /**
-     * POST /auth/login-username — เข้าสู่ระบบด้วยชื่อผู้ใช้ (หน้าเว็บ login-form.tsx → server action loginWithUsername)
-     * หาอีเมลจากชื่อผู้ใช้ฝั่ง API เท่านั้น (ไม่ส่งอีเมลกลับไป กันคนเดาอีเมลจากชื่อ)
-     * ตรวจรหัสด้วย client แยกตัว (แบบ changePassword) แล้วคืน token ให้ server action ตั้ง session ผ่าน Supabase SSR
-     * ผิดทุกกรณีตอบข้อความเดียวกัน (ไม่บอกว่ามีชื่อนี้ไหม) · จำกัดครั้งต่อ IP และต่อชื่อ กันสุ่มรหัส
+     * POST /auth/login (และ /auth/login-username เดิม) — เข้าสู่ระบบด้วยอีเมลหรือชื่อผู้ใช้
+     * หน้าเว็บ login-form.tsx → server action loginWithPassword → ที่นี่ (เบราว์เซอร์ไม่ยิงรหัสผ่านตรงไป Supabase แล้ว)
+     * - ชื่อผู้ใช้: หาอีเมลฝั่ง API เท่านั้น (ไม่ส่งอีเมลกลับไป กันคนเดาอีเมลจากชื่อ)
+     * - ตรวจรหัสด้วย client แยกตัว (แบบ changePassword) แล้วคืน token ให้ server action ตั้ง session ผ่าน Supabase SSR
+     * - ผิดทุกกรณีตอบข้อความเดียวกัน (ไม่บอกว่ามีบัญชีนี้ไหม)
+     * - ด่านรหัสผิด: login-guard.ts (นับเฉพาะครั้งที่ผิด 5/บัญชี 20/IP ต่อ 15 นาที · ระหว่างล็อกตอบ 429 แม้รหัสถูก)
      */
+    login(input: unknown, ip: string): Promise<{
+        access_token: string;
+        refresh_token: string;
+    }>;
+    /** ชื่อเดิม (endpoint /auth/login-username และ spec เก่า) — ใช้ด่านเดียวกับ login */
     loginWithUsername(input: unknown, ip: string): Promise<{
         access_token: string;
         refresh_token: string;
@@ -80,7 +87,7 @@ export declare const userService: {
      * POST /me/password — ลูกค้าเปลี่ยนรหัสผ่านเอง ต้องใส่รหัสเดิมให้ถูก
      * ตรวจรหัสเดิมด้วย client ตัวใหม่ที่ทิ้งหลังใช้ (ห้ามใช้ db() ตัวกลาง เพราะ session จะติดไปกับทุก query)
      */
-    changePassword(actor: Actor | null, input: unknown): Promise<{
+    changePassword(actor: Actor | null, input: unknown, currentToken?: string | null): Promise<{
         ok: boolean;
     }>;
     /**

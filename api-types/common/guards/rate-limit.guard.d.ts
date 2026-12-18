@@ -58,10 +58,26 @@ export declare const LIMITS: {
         readonly limit: 3;
         readonly windowSeconds: 600;
     };
+    /** รหัสผ่านผิดต่อ 1 บัญชี (อีเมล/ชื่อผู้ใช้) — นับเฉพาะครั้งที่ผิด → users/login-guard.ts */
+    readonly loginFail: {
+        readonly limit: 5;
+        readonly windowSeconds: 900;
+    };
+    /** รหัสผ่านผิดต่อ 1 IP — นับเฉพาะครั้งที่ผิด → users/login-guard.ts */
+    readonly loginFailIp: {
+        readonly limit: 20;
+        readonly windowSeconds: 900;
+    };
 };
 /**
  * Sliding window ด้วย sorted set: เก็บ timestamp ของแต่ละคำขอในหน้าต่างเวลา
  * Redis ล่ม: auth ใน production fail-closed; bucket อื่นและ local/test fail-open
  */
 export declare function rateLimit(bucket: keyof typeof LIMITS, identifier: string, now?: number): Promise<RateLimitResult>;
+/**
+ * ดูว่าเกินโควตาแล้วหรือยัง "โดยไม่นับเพิ่ม" — ใช้กับด่านรหัสผิด (users/login-guard.ts)
+ * ล็อกอินต้องเช็กก่อนตรวจรหัส แล้วค่อยนับเพิ่มด้วย rateLimit() เฉพาะครั้งที่รหัสผิด
+ * Redis ใช้ไม่ได้ → อ่านตาราง rate_limit_hits ตรง (service role) · อ่านไม่ได้เลย → production ปิด (fail-closed)
+ */
+export declare function peekLimit(bucket: keyof typeof LIMITS, identifier: string, now?: number): Promise<RateLimitResult>;
 export declare function clientIp(headers: Headers): string;

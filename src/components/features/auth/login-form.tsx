@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useState } from "react";
 
-import { acceptOwnerInvite, loginWithUsername, mergeGuestCart } from "@/app/actions/account";
+import { acceptOwnerInvite, loginWithPassword, mergeGuestCart } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
@@ -66,40 +66,23 @@ export default function LoginForm({
         setRememberLogin(remember);
         const supabase = getBrowserClient();
         const id = identifier.trim();
-        if (!id.includes("@")) {
-            // ชื่อผู้ใช้ → server action → API POST /auth/login-username (อีเมลไม่ถูกส่งกลับมาหน้าเว็บ)
-            const r = await loginWithUsername(id, password, captcha.token);
-            if (!r.ok) {
-                captcha.reset();
-                setBusy(false);
-                // ชื่อผิดรูปแบบก็ตอบข้อความกลางเหมือนรหัสผิด (ไม่บอกว่ามีชื่อนี้ไหม)
-                return setError(r.code === "validation_failed" ? "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง" : r.message);
+        // อีเมลและชื่อผู้ใช้ไปทาง server action เดียว → API POST /auth/login
+        // (API มีด่านรหัสผิด + log: varinzxify-api/src/modules/users/login-guard.ts · token ไม่ถึงเบราว์เซอร์)
+        const r = await loginWithPassword(id, password, captcha.token);
+        if (!r.ok) {
+            captcha.reset();
+            setBusy(false);
+            if (r.code === "captcha_failed") return setError(captchaError);
+            if (r.code === "email_not_confirmed") {
+                if (id.includes("@")) setUnconfirmed(id);
+                return setError("กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ");
             }
-        } else {
-            const { error: err } = await supabase.auth.signInWithPassword({
-                email: id,
-                password,
-                options: { captchaToken: captcha.token },
-            });
-            if (err) {
-                captcha.reset();
-                setBusy(false);
-                if (err.code === "captcha_failed") return setError(captchaError);
-                if (
-                    /fetch|network|failed to fetch|load failed|ssl|certificate/i.test(err.message)
-                ) {
-                    return setError("เชื่อมต่อระบบยืนยันตัวตนไม่สำเร็จ กรุณาลองใหม่ภายหลัง");
-                }
-                // ข้อความเดียวกันทุกกรณี — ไม่บอกว่าอีเมลมีอยู่จริงหรือไม่
-                if (err.message.includes("Email not confirmed")) setUnconfirmed(id);
-                return setError(
-                    err.message.includes("Email not confirmed")
-                        ? "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ"
-                        : /banned/i.test(err.message)
-                          ? "บัญชีนี้ถูกระงับการใช้งาน กรุณาติดต่อร้าน"
-                          : "อีเมลหรือรหัสผ่านไม่ถูกต้อง",
-                );
-            }
+            if (r.code === "rate_limited")
+                return setError("ลองรหัสผ่านผิดหลายครั้งเกินไป กรุณารอประมาณ 15 นาทีแล้วลองใหม่");
+            // รูปแบบผิดก็ตอบข้อความกลางเหมือนรหัสผิด (ไม่บอกว่ามีบัญชีนี้ไหม)
+            if (r.code === "validation_failed")
+                return setError(id.includes("@") ? "อีเมลหรือรหัสผ่านไม่ถูกต้อง" : "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+            return setError(r.message);
         }
         // ถ้าบัญชีเปิด 2FA ต้องยืนยันรหัส 6 หลักก่อน (AAL2)
         const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
