@@ -29,7 +29,7 @@ import { avatarUrl } from "@/lib/storage-url";
 import { normalizeUi } from "@/lib/ui-settings";
 
 // แถบกิจกรรมและประกาศไม่ต้องขวางการแสดงเมนูและเนื้อหาหลัก
-// pastel = หน้าแรกแบบร้านแน่น → แถบ LIVE สีพาสเทล (live-ticker.tsx)
+// pastel = ร้านแน่นแบบหัวเว็บ 3 ชั้น → แถบ LIVE สีพาสเทล · แถวเดียวใช้แถบ LIVE แบบหลัก (live-ticker.tsx)
 async function StoreActivity({ pastel }: { pastel: boolean }) {
     return <LiveTicker initial={await getActivity(20)} pastel={pastel} />;
 }
@@ -184,7 +184,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             )}
             {on("live_ticker") && (
                 <Suspense fallback={null}>
-                    <StoreActivity pastel={Boolean(marketDesign)} />
+                    <StoreActivity pastel={marketDesign?.header === "stack"} />
                 </Suspense>
             )}
             <main

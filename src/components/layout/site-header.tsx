@@ -76,8 +76,9 @@ export async function SiteHeader({
     return (
         <header
             data-store-header
+            // พื้นไล่สีพาสเทลเฉพาะหัวเว็บ 3 ชั้น · แถวเดียวใช้พื้นเรียบแบบหัวเว็บหลัก (ตามรูปอ้างอิงของเจ้าของร้าน)
             className={
-                pastel
+                stack
                     ? "sticky top-0 z-40 border-b border-primary/10 bg-linear-to-r from-pastel-lavender/80 via-card/90 to-pastel-pink/80 backdrop-blur-md"
                     : "sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70"
             }

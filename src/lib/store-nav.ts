@@ -72,8 +72,9 @@ export function storeNav(settings: Settings, account: { hidden: string[] } | nul
     return sections.filter((s) => s.items.length > 0);
 }
 
-// หน้าสำคัญบนแถบคอม เรียงตามนี้ (ที่ปิดอยู่ข้ามไป) · ที่เหลือ (ติดต่อเรา ฯลฯ) อยู่ในปุ่ม "เพิ่มเติม"
-const DESKTOP = ["/", "/products", "/promotions", "/topup", "/games", "/fonts"];
+// หน้าสำคัญบนแถบคอม เรียงตามนี้ (ที่ปิดอยู่ข้ามไป) · ที่เหลืออยู่ในปุ่ม "เพิ่มเติม"
+//   มี "ติดต่อเรา" ตามรูปอ้างอิงของเจ้าของร้าน (คงโปรโมชั่นไว้) → แสดงที่ components/layout/desktop-nav.tsx
+const DESKTOP = ["/", "/products", "/promotions", "/topup", "/games", "/fonts", "/contact"];
 
 export function desktopNav(sections: NavSection[]) {
     const all = sections.flatMap((s) => s.items);
