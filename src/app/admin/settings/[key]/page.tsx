@@ -20,6 +20,7 @@ import { SETTING_DESTINATIONS } from "@/components/features/admin/preview-destin
 import { AdminHeader } from "@/components/features/admin/ui";
 import { accountApi, adminApi, premiumApi } from "@/lib/api/endpoints";
 import { getContent, getSections, getSettings } from "@/lib/data";
+import { publicImageUrl } from "@/lib/storage-url";
 import { homeChannel } from "@/lib/channels";
 import { isOn } from "@/lib/features";
 import { requireStaff } from "@/lib/auth";
@@ -40,7 +41,7 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
         key === "home_design" ? (
             await homeDesignEditor(value)
         ) : key === "theme" ? (
-            <ThemeEditor value={value} />
+            <ThemeEditor value={value} store={await themeStore()} />
         ) : key === "auth_providers" ? (
             <AuthProvidersEditor
                 value={value as Partial<{ google: boolean; discord: boolean; facebook: boolean }>}
@@ -112,6 +113,12 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
 }
 
 // ตรวจช่องทางเดียวกับที่หน้า /topup ใช้ และอ่านสถานะคีย์เฉพาะผู้ดูแลการชำระเงิน
+/** ชื่อร้าน + รูปโลโก้จริง สำหรับตัวอย่างแอนิเมชันโลโก้ในหน้าธีม (theme-editor.tsx) */
+async function themeStore() {
+    const { store } = await getSettings();
+    return { name: store.name, logo: publicImageUrl(store.logo_path) };
+}
+
 async function paymentInfoEditor(value: Record<string, unknown>, canManagePayments: boolean) {
     const [methods, gateway] = await Promise.all([
         accountApi.topupMethods().catch(() => null),
