@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { saveSetting } from "@/app/actions/admin";
+import BannerSizeGuide from "@/components/features/admin/banner-size-guide";
 import HeroCarousel, { type HeroSlide } from "@/components/features/home/hero-carousel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -99,8 +100,8 @@ export default function HeroBannerEditor({
             <section className="rounded-xl border bg-card p-5 sm:p-6">
                 <h2 className="text-base">แบบแบนเนอร์</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                    แบบสไลด์ใช้แบนเนอร์ตำแหน่ง Hero ทุกอันที่เปิดอยู่ (มีตอนนี้ {slides.length} อัน) · แนะนำรูปแนวนอน 8:3 ขนาด
-                    1600×600px · เรื่องสำคัญให้อยู่กลางรูป (มือถือจะตัดขอบซ้ายขวาเป็น 16:9)
+                    แบบสไลด์ใช้แบนเนอร์ตำแหน่ง Hero ทุกอันที่เปิดอยู่ (มีตอนนี้ {slides.length} อัน) · ขนาดป้ายดูหัวข้อ
+                    «ขนาดป้ายแบนเนอร์หลัก» ด้านล่าง
                 </p>
                 <div role="radiogroup" aria-label="แบบแบนเนอร์" className="mt-4 grid gap-3 sm:grid-cols-3">
                     {HERO_STYLE_LIST.map((s) => {
@@ -132,6 +133,9 @@ export default function HeroBannerEditor({
                     })}
                 </div>
             </section>
+
+            {/* ---------- 1.5 ขนาดป้าย + แม่แบบ (banner-size-guide.tsx) ---------- */}
+            <BannerSizeGuide />
 
             {/* ---------- 2. ตัวเลือกของแบบสไลด์ ---------- */}
             {slideStyle && (
