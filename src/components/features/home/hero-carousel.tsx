@@ -66,7 +66,7 @@ export default function HeroCarousel({
     caption: boolean;
     /** พรีวิวในหลังบ้าน: กดสไลด์ไม่พาไปหน้าอื่น */
     preview?: boolean;
-    /** แบนเนอร์เตี้ย (เทมเพลต market) ให้เห็นสินค้าเร็วขึ้น → store-showcase.tsx */
+    /** เทมเพลต market (store-showcase.tsx): จอใหญ่ใช้ 8:3 เต็มรูปที่แนะนำ (แบบอื่นใช้ 7:3 ที่สูงกว่า) */
     short?: boolean;
 }) {
     const ui = useUi();
@@ -305,9 +305,10 @@ export default function HeroCarousel({
                             aria-label={`${i + 1} จาก ${count}: ${s.title}`}
                             className={cn(
                                 "relative shrink-0 snap-center",
-                                short ? "aspect-2/1 sm:aspect-7/2" : "aspect-[16/9] sm:aspect-[8/3]",
+                                // สัดส่วนตรงกับรูปที่แนะนำในหลังบ้าน 1600×600 (8:3) · มือถือ 16:9 (admin/hero-banner-editor.tsx)
+                                "aspect-[16/9] sm:aspect-[8/3]",
                                 peek ? "w-[90cqw] @4xl:w-[80cqw]" : "w-full",
-                                peek && (short ? "@4xl:aspect-10/3" : "@4xl:aspect-[7/3]"),
+                                peek && (short ? "@4xl:aspect-[8/3]" : "@4xl:aspect-[7/3]"),
                                 peek && !still && "transition-[filter,opacity,scale] duration-500 ease-out",
                                 peek && !current && "scale-90 opacity-45 blur-[1px] @4xl:scale-100 @4xl:opacity-100 @4xl:blur-none",
                                 peek && current && "drop-shadow-[0_10px_12px_color-mix(in_oklab,var(--foreground)_22%,transparent)]",
