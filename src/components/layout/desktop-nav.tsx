@@ -16,7 +16,7 @@ import { isActive } from "./store-drawer-nav";
  *   main = แท็บหน้าสำคัญ (ไอคอน+ชื่อ) · หน้าที่เปิดอยู่มีเส้นใต้สี primary
  *   help = ปุ่ม "ช่วยเหลือ" (ไอคอนหูฟัง) เปิดรายการช่วยเหลือ/ติดต่อเรา
  *   more = ปุ่ม "เพิ่มเติม" แบ่งหมวดมีเส้นคั่น
- *   ชื่อโชว์ตามพื้นที่แถบที่เหลือจริง (container query @[44rem] ≈ 5 แท็บ + 2 ปุ่ม) ไม่ใช่ตามขนาดจอ
+ *   ชื่อโชว์ตามพื้นที่แถบที่เหลือจริง (container query @[52rem] ≈ 6 แท็บ + 2 ปุ่ม) ไม่ใช่ตามขนาดจอ
  *   → ล็อกอินแล้วมีปุ่มกระเป๋าเงินเพิ่มทางขวา แถบแคบลง ชื่อจะหลบเหลือไอคอน (ชื่ออยู่ใน Tip) ไม่ล้นทับปุ่มขวา
  */
 export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavItem[]; more: NavSection[] }) {
@@ -29,12 +29,12 @@ export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavIte
         );
     // แถบแคบ = ซ่อนชื่อ (ยังอ่านได้ด้วยโปรแกรมอ่านหน้าจอ)
     // not-sr-only ตั้ง white-space: normal → ต้องใส่ whitespace-nowrap ซ้ำ ไม่งั้นชื่อตัด 2 บรรทัด
-    const label = "sr-only @[44rem]:not-sr-only @[44rem]:whitespace-nowrap";
+    const label = "sr-only @[52rem]:not-sr-only @[52rem]:whitespace-nowrap";
 
     return (
         <nav aria-label="เมนูหลัก" className="@container hidden min-w-0 flex-1 lg:block">
             {/* @container ต้องอยู่ที่ nav (กว้างตาม flex-1) แถวไอคอนอยู่ใน div นี้ */}
-            <div className="flex items-center @[44rem]:gap-1">
+            <div className="flex items-center @[52rem]:gap-1">
                 {main.map((it) => {
                     const active = isActive(path, it.href);
                     return (

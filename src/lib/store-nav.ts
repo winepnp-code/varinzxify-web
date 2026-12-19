@@ -73,10 +73,10 @@ export function storeNav(settings: Settings, account: { hidden: string[] } | nul
 }
 
 // แถบคอม (แสดงที่ components/layout/desktop-nav.tsx) จัดเป็น 3 ส่วน:
-//   1) แท็บหน้าสำคัญ เรียงตามนี้ (ที่ปิดอยู่ข้ามไป): หน้าแรก · สินค้าทั้งหมด · เติมเงิน · เติมเกม · โปรโมชั่น
+//   1) แท็บหน้าสำคัญ เรียงตามนี้ (ที่ปิดอยู่ข้ามไป): หน้าแรก · สินค้าทั้งหมด · เติมเงิน · เติมเกม · สติกเกอร์ & ธีม LINE · โปรโมชั่น
 //   2) ปุ่ม "ช่วยเหลือ" = หมวดช่วยเหลือทั้งหมด (ตรวจสอบคำสั่งซื้อ · FAQ · แจ้งปัญหา · ติดต่อเรา)
-//   3) ปุ่ม "เพิ่มเติม" = ที่เหลือ (หมวดหมู่ · สติกเกอร์ LINE · ฟอนต์ ฯลฯ)
-const DESKTOP = ["/", "/products", "/topup", "/games", "/promotions"];
+//   3) ปุ่ม "เพิ่มเติม" = ที่เหลือ (หมวดหมู่ · ฟอนต์ · บริการอื่น ฯลฯ)
+const DESKTOP = ["/", "/products", "/topup", "/games", "/line-stickers", "/promotions"];
 
 export function desktopNav(sections: NavSection[]) {
     const all = sections.flatMap((s) => s.items);
