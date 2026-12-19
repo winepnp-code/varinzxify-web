@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { AppIcon } from "@/components/ui/app-icon";
-import { Popover, PopoverClose, Tip } from "@/components/ui/overlay";
+import { Popover, PopoverClose } from "@/components/ui/overlay";
 import type { NavItem, NavSection } from "@/lib/store-nav";
 import { cn } from "@/lib/utils";
 
@@ -14,31 +14,50 @@ import { isActive } from "./store-drawer-nav";
 
 /**
  * แถบเมนูบนคอม แถวเดียวกับโลโก้ (อยู่กลางระหว่างโลโก้กับปุ่มขวา) ← site-header.tsx · รายการมาจาก lib/store-nav.ts (desktopNav)
- *   main = แท็บหน้าสำคัญ (ไอคอน+ชื่อ) · หน้าที่เปิดอยู่มีเส้นใต้สี primary
+ *   main = แท็บหน้าสำคัญ (ไอคอน + ชื่อหน้าเสมอ) · หน้าที่เปิดอยู่มีเส้นใต้สี primary
  *   help = ปุ่ม "ช่วยเหลือ" (ไอคอนหูฟัง) เปิดรายการช่วยเหลือ/ติดต่อเรา
  *   more = ปุ่ม "เพิ่มเติม" แบ่งหมวดมีเส้นคั่น
- *   ชื่อแท็บโชว์เมื่อ "วัดแล้วพอดีจริง": แถวเงา (ghost) ล่องหนกางชื่อเต็มไว้ แล้วเทียบกับความกว้างแถบ
- *   → ไม่พอ (จอโน้ตบุ๊ก / ล็อกอินแล้วมีปุ่มกระเป๋าเงิน / แอดมินตั้งชื่อยาว) เหลือแต่ไอคอน ชื่ออยู่ใน Tip ไม่ล้นทับปุ่มขวา
+ *   แถบไม่พอ (จอโน้ตบุ๊ก / ล็อกอินแล้วมีปุ่มกระเป๋าเงิน) → แท็บท้ายแถวย้ายเข้าปุ่ม "เพิ่มเติม" ทีละอัน (ชื่อยังครบ)
+ *   วัดจากแถวเงา (ghost) ล่องหนที่กางทุกแท็บไว้ แล้วนับว่าใส่ได้กี่แท็บ
  */
 export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavItem[]; more: NavSection[] }) {
     const path = usePathname();
     const navRef = useRef<HTMLElement>(null);
     const ghostRef = useRef<HTMLDivElement>(null);
-    // null = ยังไม่ได้วัด (ตอน render ฝั่งเซิร์ฟเวอร์) → ใช้ container query กว้างๆ ไปก่อน
-    const [fit, setFit] = useState<boolean | null>(null);
+    // จำนวนแท็บหลักที่โชว์บนแถบ · null = ยังไม่ได้วัด (ตอน render ฝั่งเซิร์ฟเวอร์) → โชว์หมด แต่ตัดส่วนเกินไว้ไม่ให้ล้น
+    const [count, setCount] = useState<number | null>(null);
 
     useLayoutEffect(() => {
         const nav = navRef.current;
         const ghost = ghostRef.current;
         if (!nav || !ghost) return;
-        const check = () => setFit(ghost.offsetWidth <= nav.clientWidth);
+        const check = () => {
+            const gap = parseFloat(getComputedStyle(ghost).columnGap) || 0;
+            const w = [...ghost.children].map((el) => (el as HTMLElement).offsetWidth + gap);
+            // ลำดับในแถวเงา: แท็บหลักทั้งหมด → ปุ่มช่วยเหลือ (ถ้ามี) → ปุ่มเพิ่มเติม
+            const tabs = w.slice(0, main.length);
+            const helpW = help.length > 0 ? w[main.length]! : 0;
+            const moreW = w[w.length - 1]!;
+            const room = nav.clientWidth;
+            const sum = (n: number) => tabs.slice(0, n).reduce((a, b) => a + b, 0);
+            // ใส่ได้ครบ: ต้องมีปุ่มเพิ่มเติมเฉพาะเมื่อมีรายการอื่นอยู่แล้ว
+            if (sum(tabs.length) + helpW + (more.length > 0 ? moreW : 0) <= room) return setCount(tabs.length);
+            let n = tabs.length - 1;
+            while (n > 0 && sum(n) + helpW + moreW > room) n--;
+            setCount(n);
+        };
         check();
         // วัดใหม่เมื่อแถบกว้าง/แคบลง หรือฟอนต์โหลดเสร็จแล้วชื่อยาวขึ้น
         const ro = new ResizeObserver(check);
         ro.observe(nav);
         ro.observe(ghost);
         return () => ro.disconnect();
-    }, []);
+    }, [main.length, help.length, more.length]);
+
+    const shown = count === null ? main : main.slice(0, count);
+    const moved = count === null ? [] : main.slice(count);
+    // แท็บที่ย้ายมาอยู่บนสุดของปุ่ม "เพิ่มเติม"
+    const moreSections: NavSection[] = moved.length > 0 ? [{ key: "main", title: null, items: moved }, ...more] : more;
 
     const tab = (active: boolean) =>
         cn(
@@ -46,19 +65,11 @@ export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavIte
             "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full",
             active ? "font-medium text-primary after:bg-primary" : "text-muted-foreground",
         );
-    // ซ่อนชื่อด้วย sr-only (โปรแกรมอ่านหน้าจอยังอ่านได้)
-    // not-sr-only ตั้ง white-space: normal → ต้องใส่ whitespace-nowrap ซ้ำ ไม่งั้นชื่อตัด 2 บรรทัด
-    const label =
-        fit === null
-            ? "sr-only @[62rem]:not-sr-only @[62rem]:whitespace-nowrap"
-            : fit
-              ? "whitespace-nowrap"
-              : "sr-only";
     const row = "flex items-center gap-1";
 
     return (
-        <nav ref={navRef} aria-label="เมนูหลัก" className="@container relative hidden min-w-0 flex-1 lg:block">
-            {/* แถวเงาสำหรับวัดความกว้างตอนโชว์ชื่อครบ: ล่องหน ไม่รับคลิก ไม่ถูกอ่าน · กรอบ overflow-hidden กันหน้าเลื่อนข้าง */}
+        <nav ref={navRef} aria-label="เมนูหลัก" className="relative hidden min-w-0 flex-1 lg:block">
+            {/* แถวเงาสำหรับวัด: ล่องหน ไม่รับคลิก ไม่ถูกอ่าน · กรอบ overflow-hidden กันหน้าเลื่อนข้าง */}
             <div aria-hidden="true" className="pointer-events-none invisible absolute inset-0 overflow-hidden">
                 <div ref={ghostRef} className={cn(row, "w-max")}>
                     {main.map((it) => (
@@ -74,25 +85,21 @@ export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavIte
                             <ChevronDown className="size-4" />
                         </span>
                     )}
-                    {more.length > 0 && (
-                        <span className={tab(false)}>
-                            เพิ่มเติม
-                            <ChevronDown className="size-4" />
-                        </span>
-                    )}
+                    <span className={tab(false)}>
+                        เพิ่มเติม
+                        <ChevronDown className="size-4" />
+                    </span>
                 </div>
             </div>
 
-            <div className={cn(row, "justify-center")}>
-                {main.map((it) => {
+            <div className={cn(row, "justify-center", count === null && "overflow-hidden")}>
+                {shown.map((it) => {
                     const active = isActive(path, it.href);
                     return (
-                        <Tip key={it.href} content={it.label} side="bottom">
-                            <Link href={it.href} aria-current={active ? "page" : undefined} className={tab(active)}>
-                                <AppIcon name={it.icon} className="size-5 shrink-0" />
-                                <span className={label}>{it.label}</span>
-                            </Link>
-                        </Tip>
+                        <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined} className={tab(active)}>
+                            <AppIcon name={it.icon} className="size-5 shrink-0" />
+                            {it.label}
+                        </Link>
                     );
                 })}
 
@@ -103,17 +110,17 @@ export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavIte
                         trigger={(active) => (
                             <button type="button" className={tab(active)}>
                                 <AppIcon name="headphones" className="size-5 shrink-0" />
-                                <span className={label}>ช่วยเหลือ</span>
+                                ช่วยเหลือ
                                 <ChevronDown className="size-4" aria-hidden="true" />
                             </button>
                         )}
                     />
                 )}
 
-                {more.length > 0 && (
+                {moreSections.length > 0 && (
                     <NavMenu
                         label="เมนูเพิ่มเติม"
-                        sections={more}
+                        sections={moreSections}
                         trigger={(active) => (
                             <button type="button" className={tab(active)}>
                                 เพิ่มเติม
