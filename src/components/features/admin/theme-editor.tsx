@@ -1,13 +1,15 @@
 "use client";
 
-import { Check, Moon, RotateCcw, Store, Sun } from "lucide-react";
+import { Check, Moon, Play, RotateCcw, Sun } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type CSSProperties, useMemo, useState, useTransition } from "react";
 
 import { saveSetting } from "@/app/actions/admin";
+import { LogoAnimFields } from "@/components/features/admin/logo-anim-fields";
+import { AnimatedLogo } from "@/components/ui/animated-logo";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
-import { DEFAULT_THEME, normalizeTheme, THEME_FONT_OPTIONS, THEME_PRESETS, type ThemeValue, themeVars } from "@/lib/theme";
+import { DEFAULT_THEME, type LogoAnimSettings, normalizeTheme, THEME_FONT_OPTIONS, THEME_PRESETS, type ThemeValue, themeVars } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { DEFAULT_BODY_FONT, DEFAULT_HEADING_FONT, THEME_FONTS, type ThemeFont } from "@/lib/validators/theme-fonts";
 
@@ -19,14 +21,26 @@ const THEME_FILTERS = [
     ["dark", "มืด"],
 ] as const;
 
-/** เลือกชุดสีสำเร็จรูป หรือปรับสีเอง — เห็นตัวอย่างทันทีก่อนบันทึก */
-export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
+/** เลือกชุดสีสำเร็จรูป หรือปรับสีเอง + แอนิเมชันโลโก้ — เห็นตัวอย่างทันทีก่อนบันทึก
+ * store: ชื่อร้าน + รูปโลโก้จริง (app/admin/settings/[key]/page.tsx) ใช้ในตัวอย่างหัวเว็บ */
+export default function ThemeEditor({
+    value,
+    store,
+}: {
+    value: Partial<ThemeValue>;
+    store?: { name: string; logo: string | null };
+}) {
     const router = useRouter();
     const [filter, setFilter] = useState<(typeof THEME_FILTERS)[number][0]>("all");
-    const [theme, setTheme] = useState<ThemeValue>(() => normalizeTheme(value));
+    const [theme, setTheme] = useState(() => normalizeTheme(value));
     const [pending, start] = useTransition();
+    // กด "เล่นอีกครั้ง" ในตัวอย่าง → เพิ่มเลขนี้ → AnimatedLogo เล่นใหม่
+    const [replay, setReplay] = useState(0);
     const preview = useMemo(() => themeVars(theme) as CSSProperties, [theme]);
     const set = (patch: Partial<ThemeValue>) => setTheme((t) => ({ ...t, ...patch, preset: patch.preset ?? "custom" }));
+    // ค่าแอนิเมชันโลโก้ไม่เกี่ยวกับชุดสี → ไม่เปลี่ยน preset เป็น custom
+    const setAnim = (patch: Partial<LogoAnimSettings>) =>
+        setTheme((t) => ({ ...t, logo_anim: { ...t.logo_anim, ...patch } }));
     const presets = THEME_PRESETS.filter(
         (preset) => filter === "all" || preset.value.mode === filter || preset.collection === filter,
     );
@@ -185,6 +199,9 @@ export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
                     </label>
                 </section>
 
+                {/* แอนิเมชันโลโก้หัวเว็บ (theme.logo_anim) → logo-anim-fields.tsx */}
+                <LogoAnimFields value={theme.logo_anim} onChange={setAnim} />
+
                 <div className="flex flex-wrap items-center gap-3 border-t border-border pt-4">
                     <Button
                         type="button"
@@ -199,7 +216,12 @@ export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
                     >
                         บันทึกธีม
                     </Button>
-                    <Button type="button" variant="ghost" onClick={() => setTheme(DEFAULT_THEME)}>
+                    {/* คืนค่าเริ่มต้นเฉพาะสี/ฟอนต์ · คงค่าแอนิเมชันโลโก้ที่ตั้งไว้ */}
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => setTheme((t) => ({ ...normalizeTheme(DEFAULT_THEME), logo_anim: t.logo_anim }))}
+                    >
                         <RotateCcw aria-hidden="true" />
                         ค่าเริ่มต้น
                     </Button>
@@ -217,10 +239,22 @@ export default function ThemeEditor({ value }: { value: Partial<ThemeValue> }) {
                     theme.mode === "dark" && "dark",
                 )}
             >
-                <p className="text-xs text-muted-foreground">ตัวอย่างหน้าร้าน</p>
-                <div className="flex items-center justify-between rounded-[calc(var(--radius)-4px)] border border-border bg-card px-4 py-3">
-                    <span className="flex items-center gap-1.5 font-display text-lg font-semibold text-primary">
-                        <Store className="size-5" aria-hidden="true" /> ร้านของคุณ
+                <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">ตัวอย่างหน้าร้าน</p>
+                    <Button type="button" size="sm" variant="ghost" onClick={() => setReplay((n) => n + 1)}>
+                        <Play aria-hidden="true" />
+                        เล่นโลโก้อีกครั้ง
+                    </Button>
+                </div>
+                {/* หัวเว็บจำลอง: โลโก้ + ชื่อร้านจริง เล่นตามค่าที่กำลังปรับ (AnimatedLogo ตัวเดียวกับหัวเว็บจริง) */}
+                <div className="flex min-w-0 items-center justify-between gap-2 rounded-[calc(var(--radius)-4px)] border border-border bg-card px-4 py-3">
+                    <span className="flex min-w-0 font-display text-lg font-semibold tracking-tight">
+                        <AnimatedLogo
+                            name={store?.name || "ร้านของคุณ"}
+                            logo={store?.logo ?? null}
+                            settings={theme.logo_anim}
+                            replay={replay}
+                        />
                     </span>
                     <span className="rounded-full bg-secondary px-3 py-1 text-xs text-secondary-foreground">
                         ฿1,250.00

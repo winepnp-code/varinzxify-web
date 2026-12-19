@@ -490,8 +490,8 @@ function OptionCard({
     );
 }
 
-/** สวิตช์เปิด/ปิด */
-function Switch({
+/** สวิตช์เปิด/ปิด (ใช้ซ้ำที่หน้าธีม → logo-anim-fields.tsx) */
+export function Switch({
     checked,
     onChange,
     title,

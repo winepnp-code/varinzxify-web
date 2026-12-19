@@ -322,50 +322,142 @@
     }
 }
 
-/* ชื่อร้าน + โลโก้บนหัวเว็บขยับได้ (components/layout/site-header.tsx)
-   ชื่อ: สีธีมไล่ระดับวิ่งผ่านตัวอักษร · โลโก้: ลอยขึ้นลงเบาๆ และส่ายเมื่อชี้
-   ความเร็วตาม setting ui.motion (data-motion ที่ app/layout.tsx): calm = ช้าลง · off/ลดการเคลื่อนไหว = หยุดนิ่ง */
+/* โลโก้หัวเว็บแบบมีแอนิเมชัน → components/ui/animated-logo.tsx (ค่าตั้ง theme.logo_anim ในหน้าธีมหลังบ้าน)
+   เวลามาจาก JS: --alogo-r = เผย · --alogo-h = ค้าง · --alogo-d = ซ่อน · --i / --alogo-n = ลำดับตัวอักษร
+   data-play = กำลังเล่น · data-loop = วนซ้ำ (มีท่าซ่อนท้ายรอบ) · data-style = mask | letters | sweep
+   ขยับแค่ opacity / transform / clip-path / filter → ไม่ดันเลย์เอาต์หัวเว็บ · สีใช้ token ธีมเท่านั้น */
 @layer components {
-    .vz-brand-name {
+    .vz-alogo,
+    .vz-alogo-inner {
+        display: inline-flex;
+        min-width: 0;
+        align-items: center;
+    }
+    .vz-alogo-inner {
+        gap: 0.375rem;
+    }
+    .vz-alogo {
+        --alogo-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .vz-alogo-mark {
+        position: relative;
+        display: inline-block;
+        overflow: hidden;
+    }
+    .vz-alogo-word {
+        min-width: 0;
+    }
+    .vz-alogo-ch {
+        display: inline-block;
+        white-space: pre;
+    }
+
+    /* สัญลักษณ์: ค่อยๆ ประกอบขึ้น (ขยายจากกลาง หมุนเข้าที่ เบลอ → คม) ทุกแบบ */
+    .vz-alogo[data-play] .vz-alogo-mark {
+        animation: vz-alogo-mark-in calc(var(--alogo-r) * 0.7) var(--alogo-ease) both;
+    }
+    /* 01 Mask Reveal + 03 Light Sweep: ชื่อเผยจากซ้ายไปขวา */
+    .vz-alogo[data-play]:not([data-style="letters"]) .vz-alogo-word {
+        animation: vz-alogo-wipe-in calc(var(--alogo-r) * 0.75) var(--alogo-ease) calc(var(--alogo-r) * 0.25) both;
+    }
+    /* 02 Letter by Letter: ไล่ทีละตัวตามลำดับ --i */
+    .vz-alogo[data-play] .vz-alogo-ch {
+        animation: vz-alogo-ch-in calc(var(--alogo-r) * 0.45) var(--alogo-ease)
+            calc(var(--alogo-r) * (0.2 + 0.55 * var(--i) / max(var(--alogo-n), 1))) both;
+    }
+    /* 03 Light Sweep: แถบแสงสีธีมวิ่งผ่านชื่อ + ประกายพาดผ่านสัญลักษณ์ (ตามรูปทรงโลโก้) ช่วงค้าง */
+    .vz-alogo[data-play][data-style="sweep"] .vz-alogo-word {
         background: linear-gradient(
                 100deg,
                 var(--foreground) 0%,
-                var(--foreground) 35%,
-                var(--primary) 45%,
+                var(--foreground) 38%,
+                var(--primary) 46%,
                 var(--accent-foreground, var(--primary)) 50%,
-                var(--primary) 55%,
-                var(--foreground) 65%,
+                var(--primary) 54%,
+                var(--foreground) 62%,
                 var(--foreground) 100%
             )
-            0 0 / 300% 100%;
+            100% 0 / 300% 100%;
         -webkit-background-clip: text;
         background-clip: text;
         color: transparent;
-        animation: vz-brand-shine var(--brand-speed, 6s) linear infinite;
+        animation:
+            vz-alogo-wipe-in calc(var(--alogo-r) * 0.75) var(--alogo-ease) calc(var(--alogo-r) * 0.25) both,
+            vz-alogo-shine calc(var(--alogo-h) * 0.7) ease-in-out var(--alogo-r) both;
     }
-    .vz-brand-logo {
-        animation: vz-brand-bob calc(var(--brand-speed, 6s) / 2) ease-in-out infinite;
+    .vz-alogo[data-play][data-style="sweep"] .vz-alogo-mark::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: linear-gradient(
+            110deg,
+            transparent 30%,
+            color-mix(in oklab, var(--background) 80%, transparent) 50%,
+            transparent 70%
+        );
+        -webkit-mask: var(--alogo-src, none) center / contain no-repeat;
+        mask: var(--alogo-src, none) center / contain no-repeat;
+        animation: vz-alogo-glint calc(var(--alogo-h) * 0.6) ease-in-out var(--alogo-r) both;
     }
-    a:hover > .vz-brand-logo,
-    a:focus-visible > .vz-brand-logo {
-        animation: vz-brand-wiggle 0.6s ease-in-out;
+
+    /* วนซ้ำ: ท้ายรอบค่อยๆ ซ่อนทั้งโลโก้ (จุดจบ = ซ่อนหมด = จุดเริ่มรอบใหม่ → ไม่กระตุก) */
+    .vz-alogo[data-loop] .vz-alogo-inner {
+        animation: vz-alogo-out var(--alogo-d) ease-in calc(var(--alogo-r) + var(--alogo-h)) forwards;
     }
-    [data-motion="calm"] {
-        --brand-speed: 10s;
-    }
-    [data-motion="off"] .vz-brand-name,
-    [data-motion="off"] .vz-brand-logo {
-        animation: none;
+
+    /* ลดการเคลื่อนไหว: ui.motion = off หรือเครื่องตั้งไว้ → แสดงโลโก้นิ่งครบ */
+    [data-motion="off"] .vz-alogo *,
+    [data-motion="off"] .vz-alogo *::after {
+        animation: none !important;
     }
     @media (prefers-reduced-motion: reduce) {
-        .vz-brand-name,
-        .vz-brand-logo,
-        a:hover > .vz-brand-logo {
-            animation: none;
+        .vz-alogo *,
+        .vz-alogo *::after {
+            animation: none !important;
         }
     }
 }
-@keyframes vz-brand-shine {
+@keyframes vz-alogo-mark-in {
+    from {
+        opacity: 0;
+        transform: scale(0.55) rotate(-25deg);
+        filter: blur(4px);
+        clip-path: circle(0% at 50% 50%);
+    }
+    60% {
+        opacity: 1;
+    }
+    to {
+        opacity: 1;
+        transform: none;
+        filter: none;
+        clip-path: circle(75% at 50% 50%);
+    }
+}
+@keyframes vz-alogo-wipe-in {
+    from {
+        opacity: 0.2;
+        clip-path: inset(-0.5em 100% -0.5em 0);
+    }
+    to {
+        opacity: 1;
+        clip-path: inset(-0.5em -0.2em -0.5em 0);
+    }
+}
+@keyframes vz-alogo-ch-in {
+    from {
+        opacity: 0;
+        transform: translateY(0.45em);
+        filter: blur(3px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+        filter: none;
+    }
+}
+@keyframes vz-alogo-shine {
     from {
         background-position: 100% 0;
     }
@@ -373,27 +465,17 @@
         background-position: 0% 0;
     }
 }
-@keyframes vz-brand-bob {
-    0%,
-    100% {
-        transform: translateY(0) rotate(0deg);
+@keyframes vz-alogo-glint {
+    from {
+        transform: translateX(-110%);
     }
-    50% {
-        transform: translateY(-3px) rotate(-4deg);
+    to {
+        transform: translateX(110%);
     }
 }
-@keyframes vz-brand-wiggle {
-    0%,
-    100% {
-        transform: rotate(0deg) scale(1);
-    }
-    25% {
-        transform: rotate(-12deg) scale(1.08);
-    }
-    50% {
-        transform: rotate(10deg) scale(1.08);
-    }
-    75% {
-        transform: rotate(-6deg) scale(1.04);
+@keyframes vz-alogo-out {
+    to {
+        opacity: 0;
+        filter: blur(2px);
     }
 }

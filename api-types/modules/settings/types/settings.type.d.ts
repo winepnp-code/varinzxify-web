@@ -2,10 +2,22 @@ import type { HomeSectionKey, SiteSection } from '../../../database';
 import type { HomeDesign } from '../../../shared/validators/home-design';
 import type { ThemeFont } from '../../../shared/validators/theme-fonts';
 import type { ChannelKey } from '../../channels/channel.registry';
-import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, EffectsSettings, HERO_STYLES, MOTION_LEVELS, MUSIC_PAGES, MUSIC_POSITIONS, MUSIC_SOURCES, MENU_ICONS, MENU_MOTIONS, TAB_BARS, TOAST_POSITIONS } from '../dtos/settings.dto';
+import type { BANK_CODES, BUTTON_EFFECTS, CHECK_EFFECTS, CONTACT_TYPES, EFFECTS, EffectsSettings, HERO_STYLES, LOGO_ANIM_STYLES, MOTION_LEVELS, MUSIC_PAGES, MUSIC_POSITIONS, MUSIC_SOURCES, MENU_ICONS, MENU_MOTIONS, TAB_BARS, TOAST_POSITIONS } from '../dtos/settings.dto';
 export type ToastPosition = (typeof TOAST_POSITIONS)[number];
 export type MotionLevel = (typeof MOTION_LEVELS)[number];
 export type HeroStyle = (typeof HERO_STYLES)[number];
+export type LogoAnimStyle = (typeof LOGO_ANIM_STYLES)[number];
+/** แอนิเมชันโลโก้บนหัวเว็บ (ดู settingSchemas.theme.logo_anim) */
+export interface LogoAnimSettings {
+    enabled: boolean;
+    style: LogoAnimStyle;
+    loop: boolean;
+    /** ตัวคูณความเร็ว 0.5–2 */
+    speed: number;
+    /** วินาทีที่ค้างไว้ 1–6 */
+    hold: number;
+    hover: boolean;
+}
 /** หน้าตา & การเคลื่อนไหว (ดู settingSchemas.ui) */
 export interface UiSettings {
     loader: string;
@@ -124,6 +136,8 @@ export interface StoreSettings {
         radius?: number;
         heading_font?: ThemeFont;
         body_font?: ThemeFont;
+        /** ไม่มี = ใช้ค่าเริ่มต้น (ร้านเก่า) */
+        logo_anim?: LogoAnimSettings;
     };
     contact: {
         hours: string | null;
