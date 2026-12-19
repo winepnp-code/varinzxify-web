@@ -54,10 +54,13 @@ export function NavLinksPicker({
                         <li key={id} className="flex items-center gap-2 rounded-lg border border-border px-2 py-1.5 text-sm">
                             <span className="w-5 text-center text-xs text-muted-foreground tabular-nums">{i + 1}</span>
                             <AppIcon name={l.icon} className={cn("size-4 shrink-0", off ? "text-muted-foreground" : "text-primary")} />
-                            <span className={cn("min-w-0 flex-1 truncate", off && "text-muted-foreground")}>
-                                {l.label}
-                                {off && <span className="ms-2 text-xs text-warning">ปิดอยู่ (ยังไม่แสดง)</span>}
-                            </span>
+                            <span className={cn("min-w-0 flex-1 truncate", off && "text-muted-foreground")}>{l.label}</span>
+                            {/* ป้ายแยกจากชื่อ ไม่โดนตัด "..." บนมือถือ · จอแคบเหลือคำสั้น "ปิดอยู่" */}
+                            {off && (
+                                <span className="shrink-0 text-xs text-warning">
+                                    ปิดอยู่<span className="hidden sm:inline"> (ยังไม่แสดง)</span>
+                                </span>
+                            )}
                             <button type="button" className={btn} aria-label={`เลื่อน ${l.label} ขึ้น`} disabled={i === 0} onClick={() => swap(i, i - 1)}>
                                 <ArrowUp className="size-4" />
                             </button>
