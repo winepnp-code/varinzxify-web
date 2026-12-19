@@ -282,6 +282,8 @@ export declare const settingsService: {
         mobile: boolean;
         cards: boolean;
         'line-stickers': boolean;
+        header_tabs?: string[] | undefined;
+        home_chips?: string[] | undefined;
     } | {
         name: string;
         tagline: string;

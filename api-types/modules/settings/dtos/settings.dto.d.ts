@@ -212,6 +212,8 @@ export declare const settingSchemas: {
         mobile: z.ZodDefault<z.ZodBoolean>;
         cards: z.ZodDefault<z.ZodBoolean>;
         'line-stickers': z.ZodDefault<z.ZodBoolean>;
+        header_tabs: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        home_chips: z.ZodOptional<z.ZodArray<z.ZodString>>;
     }, z.core.$strip>;
     readonly store: z.ZodObject<{
         name: z.ZodString;
