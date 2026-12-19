@@ -72,17 +72,20 @@ export function storeNav(settings: Settings, account: { hidden: string[] } | nul
     return sections.filter((s) => s.items.length > 0);
 }
 
-// หน้าสำคัญบนแถบคอม เรียงตามนี้ (ที่ปิดอยู่ข้ามไป) · ที่เหลือ (โปรโมชั่น ฟอนต์ ฯลฯ) อยู่ในปุ่ม "เพิ่มเติม"
-//   5 แท็บตามรูปอ้างอิงของเจ้าของร้าน: หน้าแรก · สินค้าทั้งหมด · เติมเงิน · เติมเกม · ติดต่อเรา
-//   แท็บน้อยลง → ชื่อแท็บโชว์คู่ไอคอนได้ตั้งแต่จอโน้ตบุ๊ก → แสดงที่ components/layout/desktop-nav.tsx
-const DESKTOP = ["/", "/products", "/topup", "/games", "/contact"];
+// แถบคอม (แสดงที่ components/layout/desktop-nav.tsx) จัดเป็น 3 ส่วน:
+//   1) แท็บหน้าสำคัญ เรียงตามนี้ (ที่ปิดอยู่ข้ามไป): หน้าแรก · สินค้าทั้งหมด · เติมเงิน · เติมเกม · โปรโมชั่น
+//   2) ปุ่ม "ช่วยเหลือ" = หมวดช่วยเหลือทั้งหมด (ตรวจสอบคำสั่งซื้อ · FAQ · แจ้งปัญหา · ติดต่อเรา)
+//   3) ปุ่ม "เพิ่มเติม" = ที่เหลือ (หมวดหมู่ · สติกเกอร์ LINE · ฟอนต์ ฯลฯ)
+const DESKTOP = ["/", "/products", "/topup", "/games", "/promotions"];
 
 export function desktopNav(sections: NavSection[]) {
     const all = sections.flatMap((s) => s.items);
     const main = DESKTOP.map((href) => all.find((i) => i.href === href)).filter((i): i is NavItem => Boolean(i));
+    const help = sections.find((s) => s.key === "help")?.items ?? [];
     const more = sections
-        .filter((s) => s.key !== "mine") // เมนูบัญชีอยู่ในปุ่มบัญชีด้านขวาแล้ว
+        // บัญชีอยู่ในปุ่มบัญชีด้านขวา · ช่วยเหลือมีปุ่มของตัวเอง
+        .filter((s) => s.key !== "mine" && s.key !== "help")
         .map((s) => ({ ...s, items: s.items.filter((i) => !DESKTOP.includes(i.href)) }))
         .filter((s) => s.items.length > 0);
-    return { main, more };
+    return { main, help, more };
 }

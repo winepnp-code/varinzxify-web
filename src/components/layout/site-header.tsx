@@ -50,7 +50,7 @@ export async function SiteHeader({
     stacked?: boolean;
 }) {
     const settings = await getSettings();
-    // เมนูหน้าร้านชุดเดียว (lib/store-nav.ts): มือถือแสดงทุกหมวดใน Drawer · คอมแสดงหน้าสำคัญ + "เพิ่มเติม"
+    // เมนูหน้าร้านชุดเดียว (lib/store-nav.ts): มือถือแสดงทุกหมวดใน Drawer · คอมแสดงหน้าสำคัญ + "ช่วยเหลือ" + "เพิ่มเติม"
     const sections = storeNav(settings, account);
     const desktop = desktopNav(sections);
     const shortcuts = storeShortcuts(settings);
@@ -169,7 +169,7 @@ export async function SiteHeader({
                 </Link>
 
                 {/* หัวเว็บ 3 ชั้นใช้แถวเมนูหมวดใต้หัวเว็บ (market-nav.tsx) แทนเมนูบนแถวโลโก้ */}
-                {!stack && <DesktopNav main={desktop.main} more={desktop.more} />}
+                {!stack && <DesktopNav main={desktop.main} help={desktop.help} more={desktop.more} />}
 
                 {/* ร้านแน่น: ช่องค้นหากลางหัวเว็บบนคอมตลอด (แทนเมนูแนวนอน → เมนูหมวดอยู่ใน MarketNav ด้านล่าง) */}
                 <div data-catalog-search className={cn("mx-auto hidden min-w-0 flex-1 items-center justify-center gap-5", stack && "lg:flex")}>
