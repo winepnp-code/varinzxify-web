@@ -13,6 +13,7 @@ import {
 import "../../../../assistant-widget/plush.css";
 
 import { scarlet } from "./scarlet";
+import { mountScarletRig } from "./scarlet-rig";
 
 // รายชื่อที่เลือกได้: บัญชีเจ้าของตัวพิเศษ (vip) ได้เพิ่ม 1 ตัว ← scarlet.ts
 function membersFor(vip: boolean): Member[] {
@@ -69,7 +70,11 @@ export function PersonalMascot({
         focusChat.current = onChat;
     }, [onChat]);
     useEffect(() => {
-        const instance = mountPlush(button.current!, avatar, { open: () => focusChat.current() });
+        // ตัวพิเศษวาดด้วย mesh (โบกมือตามเมาส์ ขาถ่ายน้ำหนัก) ← scarlet-rig.ts
+        const instance = mountPlush(button.current!, avatar, {
+            open: () => focusChat.current(),
+            body: avatar.vip ? mountScarletRig : undefined,
+        });
         pet.current = instance;
         return () => instance.destroy();
     }, [avatar]);
@@ -79,7 +84,7 @@ export function PersonalMascot({
 
     return (
         <div className="flex min-w-0 max-w-full flex-col items-center gap-1.5">
-            <button type="button" ref={button} aria-label={`คุยกับ${avatar.name}`} className="vz-plush w-28 sm:w-32" />
+            <button type="button" ref={button} aria-label={`คุยกับ${avatar.name}`} className={avatar.vip ? "vz-plush w-36 sm:w-44" : "vz-plush w-28 sm:w-32"} />
             <label htmlFor={selectId} className="text-xs font-medium text-foreground">
                 เลือกอวาตาร์เลขา
             </label>
@@ -89,10 +94,10 @@ export function PersonalMascot({
                 className="max-w-full rounded-xl border border-border bg-card px-2 py-1.5 text-sm text-foreground focus-visible:outline-2 focus-visible:outline-primary"
                 onChange={(event) => onChoose(event.target.value)}
             >
-                {members.map(({ id, name, fx, rig }) => (
+                {members.map(({ id, name, fx, vip }) => (
                     <option key={id} value={id}>
                         {fx[0]} {name}
-                        {rig ? " (ตัวพิเศษของคุณ)" : ""}
+                        {vip ? " (ตัวพิเศษของคุณ)" : ""}
                     </option>
                 ))}
             </select>
