@@ -16,7 +16,7 @@ import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
 import IconPicker from "./icon-picker";
-import { StatusToggle } from "./status-toggle";
+import { LocalStatusToggle, StatusToggle } from "./status-toggle";
 
 /**
  * หน้าสร้าง/แก้สินค้า "หน้าเดียวจบ" → API POST/PUT /admin/products (products/product.service.ts upsert)
@@ -614,21 +614,21 @@ function VariantCard({
                             />
                         </Field>
                         <Field label="สถานะตัวเลือก">
-                            {v.id && productId ? (
-                                <StatusToggle
-                                    size="sm"
-                                    checked={v.active}
-                                    onToggle={async (next) => {
-                                        const r = await setVariantActive(v.id!, next, productId);
-                                        if (r.ok) set({ active: next });
-                                        return r;
-                                    }}
-                                />
-                            ) : (
-                                <label className="flex h-11 items-center gap-2 text-sm">
-                                    <Switch checked={v.active} onChange={(next) => set({ active: next })} /> เปิดขาย
-                                </label>
-                            )}
+                            {/* สูง h-11 เท่าช่องกรอกข้างๆ · บันทึกแล้ว = กดแล้วบันทึกทันที, ยังไม่บันทึก = เปลี่ยนแค่ในฟอร์ม */}
+                            <div className="flex h-11 items-center">
+                                {v.id && productId ? (
+                                    <StatusToggle
+                                        checked={v.active}
+                                        onToggle={async (next) => {
+                                            const r = await setVariantActive(v.id!, next, productId);
+                                            if (r.ok) set({ active: next });
+                                            return r;
+                                        }}
+                                    />
+                                ) : (
+                                    <LocalStatusToggle checked={v.active} onChange={(next) => set({ active: next })} />
+                                )}
+                            </div>
                         </Field>
                     </div>
 
