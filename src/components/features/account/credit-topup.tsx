@@ -103,7 +103,8 @@ export default function CreditTopup({ enabled, rules, balance, accounts, slipNot
             <h1 className="text-3xl">เติมเครดิต</h1>
             <div className="flex flex-wrap items-center gap-4 rounded-2xl border border-primary/15 bg-primary/8 p-4">
                 <Wallet className="size-7 shrink-0 text-primary" aria-hidden="true" />
-                <div className="min-w-0 flex-1"><p className="text-sm text-muted-foreground">เครดิตคงเหลือ</p><p className="font-display text-2xl tabular-nums">{formatTHB(balance)}</p></div>
+                {/* min-w-32: จอแคบให้ปุ่มประวัติปัดลงบรรทัดใหม่ แทนการบีบคำ "เครดิตคงเหลือ" จนแตกทีละคำ */}
+                <div className="min-w-32 flex-1"><p className="text-sm text-muted-foreground">เครดิตคงเหลือ</p><p className="font-display text-2xl tabular-nums">{formatTHB(balance)}</p></div>
                 <Link href="/account/wallet" className={buttonVariants({ variant: "outline", size: "sm" })}><History aria-hidden="true" />ประวัติการเติมเงิน</Link>
             </div>
             {method && method !== "gift" && <fieldset disabled={pending} className="space-y-2">
