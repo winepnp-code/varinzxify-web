@@ -58,7 +58,11 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
             await paymentInfoEditor(value, actor.permissions.has("payments.manage"))
         ) : key === "channels" ? (
             // ช่องทางขาย / โหมดหน้าเว็บ: เปิดปิด + เลือกหน้าแรก (components/features/admin/channels-editor.tsx)
-            <ChannelsEditor value={value} walletOn={isOn((await getSettings()).features, "wallet")} />
+            <ChannelsEditor
+                value={value}
+                walletOn={isOn((await getSettings()).features, "wallet")}
+                features={(await getSettings()).features}
+            />
         ) : key === "music" ? (
             // เพลงประจำร้าน: ไฟล์เสียง (เครื่องดนตรี 6 แบบ) หรือ YouTube + พรีวิวกดเล่นได้ (components/features/admin/music-editor.tsx)
             <MusicEditor value={value as never} />

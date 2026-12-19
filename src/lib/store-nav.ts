@@ -1,6 +1,7 @@
 import { channelOn, openChannels } from "@/lib/channels";
 import type { getSettings } from "@/lib/data";
 import { routeOff } from "@/lib/features";
+import type { NavLink } from "@/lib/nav-links";
 
 /**
  * เมนูหน้าร้านชุดเดียว ใช้ทั้ง Drawer มือถือและแถบบนคอม ← components/layout/site-header.tsx
@@ -74,26 +75,18 @@ export function storeNav(settings: Settings, account: { hidden: string[] } | nul
 }
 
 // แถบคอม (แสดงที่ components/layout/desktop-nav.tsx) จัดเป็น 3 ส่วน:
-//   1) แท็บหน้าสำคัญ เรียงตามนี้ (ที่ปิดอยู่ข้ามไป): หน้าแรก · สินค้าทั้งหมด · เติมเงิน · เติมเกม · สติกเกอร์ LINE · โปรโมชั่น
-//   2) ปุ่ม "ช่วยเหลือ" = หมวดช่วยเหลือทั้งหมด (ตรวจสอบคำสั่งซื้อ · FAQ · แจ้งปัญหา · ติดต่อเรา)
-//   3) ปุ่ม "เพิ่มเติม" = ที่เหลือ (หมวดหมู่ · ฟอนต์ · บริการอื่น ฯลฯ)
-const DESKTOP = ["/", "/products", "/topup", "/games", "/line-stickers", "/promotions"];
-
-// ชื่อสั้นเฉพาะแท็บบนแถบคอม (แถบที่แคบ) · Drawer มือถือ/ปุ่มเพิ่มเติม ยังใช้ชื่อเต็มจาก lib/channels.ts
-const SHORT_LABEL: Record<string, string> = {
-    "/line-stickers": "สติกเกอร์ LINE",
-};
-
-export function desktopNav(sections: NavSection[]) {
-    const all = sections.flatMap((s) => s.items);
-    const main = DESKTOP.map((href) => all.find((i) => i.href === href))
-        .filter((i): i is NavItem => Boolean(i))
-        .map((i) => ({ ...i, label: SHORT_LABEL[i.href] ?? i.label }));
-    const help = sections.find((s) => s.key === "help")?.items ?? [];
+//   1) แท็บที่แอดมินเลือก + เรียงเอง (lib/nav-links.ts navLinks "header" ← หลังบ้าน /admin/settings/channels)
+//      แท็บใช้ชื่อสั้น (short) ถ้ามี เช่น "สติกเกอร์ LINE"
+//   2) ปุ่ม "ช่วยเหลือ" = หมวดช่วยเหลือ (ตรวจสอบคำสั่งซื้อ · FAQ · แจ้งปัญหา · ติดต่อเรา) ที่ยังไม่ได้เป็นแท็บ
+//   3) ปุ่ม "เพิ่มเติม" = ที่เหลือ (หมวดหมู่ · บริการอื่น ฯลฯ)
+export function desktopNav(sections: NavSection[], tabs: NavLink[]) {
+    const main: NavItem[] = tabs.map((t) => ({ href: t.href, label: t.short ?? t.label, icon: t.icon }));
+    const onBar = new Set(main.map((i) => i.href));
+    const help = (sections.find((s) => s.key === "help")?.items ?? []).filter((i) => !onBar.has(i.href));
     const more = sections
         // บัญชีอยู่ในปุ่มบัญชีด้านขวา · ช่วยเหลือมีปุ่มของตัวเอง
         .filter((s) => s.key !== "mine" && s.key !== "help")
-        .map((s) => ({ ...s, items: s.items.filter((i) => !DESKTOP.includes(i.href)) }))
+        .map((s) => ({ ...s, items: s.items.filter((i) => !onBar.has(i.href)) }))
         .filter((s) => s.items.length > 0);
     return { main, help, more };
 }

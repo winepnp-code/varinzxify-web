@@ -1,6 +1,6 @@
 import {
     ArrowRight, BadgePercent, ChevronDown, CircleHelp, Crown, Flame, Gift,
-    House, LayoutGrid, PackagePlus, Receipt, ShoppingCart, TicketPercent, UserRoundPlus,
+    House, LayoutGrid, PackagePlus, Receipt, ShoppingCart, UserRoundPlus,
 } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -14,6 +14,7 @@ import { Popover, PopoverClose } from "@/components/ui/overlay";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { getActor } from "@/lib/auth";
 import { openChannels } from "@/lib/channels";
+import { navLinks } from "@/lib/nav-links";
 import { getContent, getHomeShelves, getProducts, type getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
 import { heroLook } from "@/lib/hero-style";
@@ -253,25 +254,15 @@ function Tile({ product, deal }: { product: ProductListItem; deal: boolean }) {
 
 /**
  * ปุ่มหมวดแบบไอคอนวงกลม (เฉพาะ market) ใต้แบนเนอร์
- * ช่องทางจาก openChannels() (lib/channels.ts) + ลิงก์ลัดที่ร้านเปิดฟังก์ชันไว้ (lib/features.ts)
+ * แอดมินเลือก + เรียงเองที่ /admin/settings/channels → lib/nav-links.ts navLinks "chips"
+ *   (ช่องทาง/ฟังก์ชันที่ปิดอยู่ข้ามให้เอง)
  */
 function CategoryChips({ settings }: { settings: Settings }) {
-    const { features } = settings;
-    const links = [
-        ...openChannels(settings).map(channel => channel.key === "shop"
-            ? { href: "/products?kind=app", label: "แอปพรีเมียม", icon: <Crown /> }
-            : { href: channel.href, label: channel.label, icon: <CategoryIcon name={channel.icon} /> }),
-        { href: "/products?sort=popular", label: "ขายดี", icon: <Flame /> },
-        { href: "/products?sort=newest", label: "มาใหม่", icon: <PackagePlus /> },
-        ...(isOn(features, "promotions") ? [{ href: "/promotions", label: "โปรโมชัน", icon: <BadgePercent /> }] : []),
-        ...(isOn(features, "coupons") ? [{ href: "/account/coupons", label: "แจกโค้ด", icon: <TicketPercent /> }] : []),
-        { href: "/categories", label: "ทุกหมวด", icon: <LayoutGrid /> },
-    ].filter(({ href }) => !routeOff(features, href));
     return (
         <nav aria-label="หมวดสินค้า" className={styles.chips}>
-            {links.map(({ href, label, icon }) => (
+            {navLinks(settings, "chips").map(({ href, label, icon }) => (
                 <Link key={href} href={href} prefetch={false}>
-                    <span aria-hidden="true">{icon}</span>
+                    <span aria-hidden="true"><CategoryIcon name={icon} /></span>
                     {label}
                 </Link>
             ))}

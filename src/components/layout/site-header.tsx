@@ -14,6 +14,7 @@ import { Tip } from "@/components/ui/overlay";
 import { openChannels, storeShortcuts } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
+import { navLinks } from "@/lib/nav-links";
 import { desktopNav, storeNav } from "@/lib/store-nav";
 import { publicImageUrl } from "@/lib/storage-url";
 import { normalizeTheme } from "@/lib/theme";
@@ -53,7 +54,8 @@ export async function SiteHeader({
     const settings = await getSettings();
     // เมนูหน้าร้านชุดเดียว (lib/store-nav.ts): มือถือแสดงทุกหมวดใน Drawer · คอมแสดงหน้าสำคัญ + "ช่วยเหลือ" + "เพิ่มเติม"
     const sections = storeNav(settings, account);
-    const desktop = desktopNav(sections);
+    // แท็บหัวเว็บคอม: แอดมินเลือก + เรียงเองที่ /admin/settings/channels → lib/nav-links.ts
+    const desktop = desktopNav(sections, navLinks(settings, "header"));
     const shortcuts = storeShortcuts(settings);
     const balance = account?.balance ?? null;
     const showWallet = account && !account.hidden.includes("wallet");

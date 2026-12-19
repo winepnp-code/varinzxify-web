@@ -9,20 +9,25 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
 import { CHANNELS, homeChannel, openChannels, type ChannelKey } from "@/lib/channels";
+import type { getSettings } from "@/lib/data";
+import { DEFAULT_CHIPS, DEFAULT_HEADER, NAV_LINK_OPTIONS, navLinks } from "@/lib/nav-links";
 import { AdminPreview } from "./admin-preview";
+import { NavLinksPicker } from "./nav-links-picker";
 import { cn } from "@/lib/utils";
 
-type Value = { home?: ChannelKey } & Partial<Record<ChannelKey, boolean>>;
+type Value = { home?: ChannelKey; header_tabs?: string[]; home_chips?: string[] } & Partial<Record<ChannelKey, boolean>>;
+type Features = Awaited<ReturnType<typeof getSettings>>["features"];
 
 /**
  * หลังบ้าน → ช่องทางขาย / โหมดหน้าเว็บ (/admin/settings/channels)
  *   - สวิตช์เปิด/ปิดแต่ละช่องทาง (ร้านค้า เติมเงิน เติมเกม ฟอนต์)
  *   - เลือกโหมดที่เป็น "หน้าแรก" (คนเข้า / จะถูกพาไปหน้านั้น)
+ *   - เลือก + เรียง แท็บหัวเว็บ และปุ่มลัดหน้าแรก (NavLinksPicker → lib/nav-links.ts)
  * บันทึก → saveSetting("channels") → API PUT /admin/settings/channels
  *   ตรวจด้วย settingSchemas.channels (varinzxify-api/src/modules/settings/dtos/settings.dto.ts)
  * รายชื่อช่องทางมาจาก lib/channels.ts (เพิ่มช่องทางใหม่ที่นั่น หน้านี้แสดงให้เอง)
  */
-export default function ChannelsEditor({ value, walletOn }: { value: Value; walletOn: boolean }) {
+export default function ChannelsEditor({ value, walletOn, features }: { value: Value; walletOn: boolean; features: Features }) {
     const router = useRouter();
     const initial = () => ({
         home: value.home ?? "shop",
@@ -31,13 +36,25 @@ export default function ChannelsEditor({ value, walletOn }: { value: Value; wall
         ) as Record<ChannelKey, boolean>),
     });
     const [state, setState] = useState(initial);
+    // แท็บหัวเว็บ / ปุ่มลัดหน้าแรก (ไม่เคยตั้ง = ค่าเริ่มต้นใน lib/nav-links.ts)
+    const [header, setHeader] = useState(value.header_tabs ?? DEFAULT_HEADER);
+    const [chips, setChips] = useState(value.home_chips ?? DEFAULT_CHIPS);
     const [pending, start] = useTransition();
-    const dirty = JSON.stringify(state) !== JSON.stringify(initial());
+    const dirty =
+        JSON.stringify(state) !== JSON.stringify(initial()) ||
+        JSON.stringify(header) !== JSON.stringify(value.header_tabs ?? DEFAULT_HEADER) ||
+        JSON.stringify(chips) !== JSON.stringify(value.home_chips ?? DEFAULT_CHIPS);
     const noneOn = CHANNELS.every((c) => !state[c.key]);
     const home = state[state.home] ? state.home : "shop";
-    const preview = { channels: { ...state, home }, features: { wallet: walletOn } } as Parameters<
+    const preview = { channels: { ...state, home }, features: { ...features, wallet: walletOn } } as Parameters<
         typeof openChannels
     >[0];
+    // ลิงก์ที่ร้านเปิดอยู่จริงตามสวิตช์ด้านบน (ใช้ขึ้นป้าย "ปิดอยู่" ในตัวเลือก)
+    const active = new Set(
+        navLinks({ ...preview, channels: { ...preview.channels!, header_tabs: NAV_LINK_OPTIONS.map((l) => l.id) } }, "header").map(
+            (l) => l.id,
+        ),
+    );
     const redirect = homeChannel(preview);
 
     return (
@@ -136,6 +153,23 @@ export default function ChannelsEditor({ value, walletOn }: { value: Value; wall
                 </ul>
             </AdminPreview>
 
+            <NavLinksPicker
+                title="แท็บบนหัวเว็บ (จอคอม)"
+                hint="เรียงจากซ้ายไปขวา · จอแคบ แท็บท้ายๆ จะย้ายไปอยู่ในปุ่ม &quot;เพิ่มเติม&quot; เอง · ที่ไม่ได้เลือกยังอยู่ในปุ่มเพิ่มเติม/ช่วยเหลือ"
+                value={header}
+                onChange={setHeader}
+                active={active}
+                max={12}
+            />
+            <NavLinksPicker
+                title="ปุ่มลัดใต้แบนเนอร์หน้าแรก (เทมเพลตร้านแน่น)"
+                hint="ปุ่มไอคอนกลมแถวใต้แบนเนอร์ เรียงจากซ้ายไปขวา"
+                value={chips}
+                onChange={setChips}
+                active={active}
+                max={20}
+            />
+
             <p className="text-sm text-muted-foreground">
                 หน้าแรกเป็น &quot;ร้านค้า&quot; = หน้าแรกแบบเดิม (จัด Section ได้ที่{" "}
                 <Link href="/admin/sections" className="text-primary hover:underline">
@@ -153,7 +187,7 @@ export default function ChannelsEditor({ value, walletOn }: { value: Value; wall
                     onClick={() =>
                         start(async () => {
                             // หน้าแรกที่เลือกถูกปิดไปแล้ว → บันทึกเป็นร้านค้าแทน
-                            const r = await saveSetting("channels", { ...state, home });
+                            const r = await saveSetting("channels", { ...state, home, header_tabs: header, home_chips: chips });
                             toast.result(r, "บันทึกแล้ว — เมนูและหน้าแรกเปลี่ยนทันที");
                             if (r.ok) router.refresh();
                         })
