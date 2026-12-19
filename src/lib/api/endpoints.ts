@@ -353,11 +353,20 @@ export const premiumApi = {
         api.put<R<typeof providerService.save>>(`/admin/premium/providers/${seg(id)}`, input),
     deleteProvider: (id: string) => api.delete(`/admin/premium/providers/${seg(id)}`),
     telegramTest: () => api.post<{ ok: boolean }>("/admin/telegram/test", {}),
-    telegramToken: () =>
-        api.get<{ source: "admin" | "environment" | "none"; canStore: boolean }>("/admin/telegram/token"),
-    saveTelegramToken: (token: string) =>
-        api.put<{ source: "admin" | "environment" | "none"; canStore: boolean }>("/admin/telegram/token", { token }),
+    // บอตแจ้งเตือนของร้าน (ร้านเช่าตั้งเองได้) → varinzxify-api/src/shared/notify/telegram.ts
+    telegramToken: () => api.get<TelegramStatus>("/admin/telegram/token"),
+    saveTelegramToken: (token: string) => api.put<TelegramStatus>("/admin/telegram/token", { token }),
+    removeTelegramToken: async () => {
+        await api.delete("/admin/telegram/token");
+        return api.get<TelegramStatus>("/admin/telegram/token");
+    },
+    telegramChats: () => api.get<{ id: string; title: string; type: string }[]>("/admin/telegram/chats"),
+    useTelegramChat: (chatId: string) =>
+        api.post<{ chat_id: string; enabled: boolean }>("/admin/telegram/chat", { chat_id: chatId }),
 };
+
+/** สถานะบอต Telegram ของร้าน (ไม่มีโทเคนจริง) */
+export type TelegramStatus = { source: "admin" | "environment" | "none"; canStore: boolean; bot: string | null };
 
 /* ---------- back office ---------- */
 export interface ResourceMeta {

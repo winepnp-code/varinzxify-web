@@ -108,7 +108,13 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
             ) : (
                 <>
                     {SETTING_DESTINATIONS[key] && <PreviewPlacement destinations={SETTING_DESTINATIONS[key]} />}
-                    {telegram && <TelegramTest initial={telegram} />}
+                    {telegram && (
+                        <TelegramTest
+                            initial={telegram}
+                            chatId={String(value.chat_id ?? "")}
+                            enabled={value.enabled === true}
+                        />
+                    )}
                     {editor}
                 </>
             )}

@@ -217,3 +217,22 @@ export async function testTelegram() {
 export async function updateTelegramToken(token: string) {
     return run(() => premiumApi.saveTelegramToken(token));
 }
+
+/** ลบโทเคนที่ร้านบันทึกไว้ (เปลี่ยนบอต) */
+export async function removeTelegramToken() {
+    return run(() => premiumApi.removeTelegramToken());
+}
+
+/** ปุ่ม "ค้นหาห้อง": ห้องที่บอตได้รับข้อความล่าสุด */
+export async function findTelegramChats() {
+    return run(() => premiumApi.telegramChats());
+}
+
+/** ปุ่ม "ใช้ห้องนี้": API ส่งข้อความยืนยัน → บันทึก Chat ID + เปิดแจ้งเตือน */
+export async function chooseTelegramChat(chatId: string) {
+    return run(async () => {
+        const result = await premiumApi.useTelegramChat(chatId);
+        revalidatePath("/admin/settings/telegram");
+        return result;
+    });
+}
