@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { LineGiftPrice } from "@/components/features/line-stickers/line-gift-price";
 import { LinePreviewGallery } from "@/components/features/line-stickers/line-preview-gallery";
+import { LineRowReveal } from "@/components/features/line-stickers/line-row-reveal";
 import { LineStickerShop } from "@/components/features/line-stickers/line-sticker-shop";
 import { buttonVariants } from "@/components/ui/button";
 import type { lineStickerApi } from "@/lib/api/endpoints";
@@ -60,8 +61,9 @@ export function LinePreviewShop({ catalog, kind, item, baseHref, signedIn, resel
                 </section>
             )}
             {catalog.products.length ? (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
-                    {catalog.products.map((product) => (
+                // แสดงทีละแถว ไม่ใส่ทั้งหน้าในครั้งเดียว → line-row-reveal.tsx
+                <LineRowReveal key={baseHref} className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5"
+                    items={catalog.products.map((product) => (
                         <Link key={product.id} href={`${baseHref}&item=${encodeURIComponent(product.id)}#line-preview`} prefetch={false}
                             aria-current={itemId === product.id ? "true" : undefined}
                             className="space-y-2 rounded-2xl border border-border bg-card p-3 transition hover:border-primary aria-[current=true]:border-primary">
@@ -78,8 +80,7 @@ export function LinePreviewShop({ catalog, kind, item, baseHref, signedIn, resel
                                 ? <span className="text-sm text-muted-foreground">รอยืนยันราคา</span>
                                 : <LineGiftPrice price_status={product.price_status} price_satang={product.price_satang} />}
                         </Link>
-                    ))}
-                </div>
+                    ))} />
             ) : catalog.catalog_available && <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">ไม่พบสินค้าในหมวดนี้</p>}
         </>
     );

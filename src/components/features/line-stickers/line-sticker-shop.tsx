@@ -17,6 +17,7 @@ import { LINE_GIFT_MESSAGE_LIMIT, validLineGiftMessage } from "@/lib/validators/
 import { LinePreviewGallery } from "./line-preview-gallery";
 import { priceLabels } from "./line-gift-price";
 import { LineRecipientFields, type VerifiedRecipient } from "./line-recipient-fields";
+import { LineRowReveal } from "./line-row-reveal";
 import { LineStickerRecommendations } from "./line-sticker-recommendations";
 
 type Product = Awaited<ReturnType<typeof lineStickerApi.catalog>>["products"][number];
@@ -341,8 +342,9 @@ export function LineStickerShop({ products, signedIn, reseller, query, canManage
                         </select>
                     </label>
                 </div>
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
-                    {visible.map(product => {
+                {/* แสดงทีละแถว เปลี่ยนหมวด/การเรียง = เริ่มแถวแรกใหม่ (key) → line-row-reveal.tsx */}
+                <LineRowReveal key={group + ":" + sort} className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5"
+                    items={visible.map(product => {
                         const currentPrice = cardPrice(product);
                         const currentCoins = selectedCode === product.product_code ? coins : product.coins;
                         return (
@@ -365,8 +367,7 @@ export function LineStickerShop({ products, signedIn, reseller, query, canManage
                                 </span>
                             </button>
                         );
-                    })}
-                </div>
+                    })} />
             </section>
         </div>
     );

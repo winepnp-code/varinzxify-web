@@ -2,6 +2,7 @@ import { ExternalLink, Music2, X } from "lucide-react";
 import Link from "next/link";
 
 import { LineGiftPrice } from "@/components/features/line-stickers/line-gift-price";
+import { LineRowReveal } from "@/components/features/line-stickers/line-row-reveal";
 import { LineStickerShop } from "@/components/features/line-stickers/line-sticker-shop";
 import { buttonVariants } from "@/components/ui/button";
 import type { lineStickerApi } from "@/lib/api/endpoints";
@@ -34,8 +35,9 @@ export function LineMelodyList({ catalog, searching, item, baseHref, signedIn }:
                 </section>
             )}
             {catalog.products.length ? (
-                <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                    {catalog.products.map((song) => (
+                // แสดงทีละ 12 เพลง (4 แถวของ 3 คอลัมน์) → line-row-reveal.tsx
+                <LineRowReveal key={baseHref} as="ul" step={12} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3"
+                    items={catalog.products.map((song) => (
                         <li key={song.id} className="min-w-0 space-y-3 rounded-2xl border border-border bg-card p-4">
                             <div className="flex items-center gap-3">
                                 <div className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-xl bg-muted text-primary">
@@ -59,8 +61,7 @@ export function LineMelodyList({ catalog, searching, item, baseHref, signedIn }:
                                 เปิดใน LINE MELODY <ExternalLink aria-hidden="true" className="size-4" />
                             </a>
                         </li>
-                    ))}
-                </ul>
+                    ))} />
             ) : (
                 <p role="status" className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
                     {catalog.catalog_available ? "ไม่พบเมโลดี้ ลองค้นหาชื่อเพลงหรือศิลปิน" : "โหลดรายการเมโลดี้ไม่สำเร็จ ลองใหม่หรือเปิด LINE MELODY"}
