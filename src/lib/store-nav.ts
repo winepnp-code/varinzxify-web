@@ -72,9 +72,10 @@ export function storeNav(settings: Settings, account: { hidden: string[] } | nul
     return sections.filter((s) => s.items.length > 0);
 }
 
-// หน้าสำคัญบนแถบคอม เรียงตามนี้ (ที่ปิดอยู่ข้ามไป) · ที่เหลืออยู่ในปุ่ม "เพิ่มเติม"
-//   มี "ติดต่อเรา" ตามรูปอ้างอิงของเจ้าของร้าน (คงโปรโมชั่นไว้) → แสดงที่ components/layout/desktop-nav.tsx
-const DESKTOP = ["/", "/products", "/promotions", "/topup", "/games", "/fonts", "/contact"];
+// หน้าสำคัญบนแถบคอม เรียงตามนี้ (ที่ปิดอยู่ข้ามไป) · ที่เหลือ (โปรโมชั่น ฟอนต์ ฯลฯ) อยู่ในปุ่ม "เพิ่มเติม"
+//   5 แท็บตามรูปอ้างอิงของเจ้าของร้าน: หน้าแรก · สินค้าทั้งหมด · เติมเงิน · เติมเกม · ติดต่อเรา
+//   แท็บน้อยลง → ชื่อแท็บโชว์คู่ไอคอนได้ตั้งแต่จอโน้ตบุ๊ก → แสดงที่ components/layout/desktop-nav.tsx
+const DESKTOP = ["/", "/products", "/topup", "/games", "/contact"];
 
 export function desktopNav(sections: NavSection[]) {
     const all = sections.flatMap((s) => s.items);

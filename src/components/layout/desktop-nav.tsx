@@ -14,7 +14,7 @@ import { isActive } from "./store-drawer-nav";
 /**
  * แถบเมนูบนคอม แถวเดียวกับโลโก้ ← site-header.tsx
  *   หน้าสำคัญ = ไอคอน+ชื่อ · หน้าที่เปิดอยู่มีเส้นใต้สี primary
- *   ชื่อโชว์ตามพื้นที่แถบที่เหลือจริง (container query @[46rem]) ไม่ใช่ตามขนาดจอ
+ *   ชื่อโชว์ตามพื้นที่แถบที่เหลือจริง (container query @[38rem] ≈ 5 แท็บ + เพิ่มเติม) ไม่ใช่ตามขนาดจอ
  *   → ล็อกอินแล้วมีปุ่มกระเป๋าเงินเพิ่มทางขวา แถบแคบลง ชื่อจะหลบเหลือไอคอน (ชื่ออยู่ใน Tip) ไม่ล้นทับปุ่มขวา
  *   ที่เหลืออยู่ในปุ่ม "เพิ่มเติม" แบ่งหมวดมีเส้นคั่น · รายการมาจาก lib/store-nav.ts (desktopNav)
  */
@@ -31,7 +31,7 @@ export function DesktopNav({ main, more }: { main: NavItem[]; more: NavSection[]
     return (
         <nav aria-label="เมนูหลัก" className="@container hidden min-w-0 flex-1 lg:block">
             {/* @container ต้องอยู่ที่ nav (กว้างตาม flex-1) แถวไอคอนอยู่ใน div นี้ */}
-            <div className="flex items-center @[46rem]:gap-1">
+            <div className="flex items-center @[38rem]:gap-1">
                 {main.map((it) => {
                     const active = isActive(path, it.href);
                     return (
@@ -40,7 +40,7 @@ export function DesktopNav({ main, more }: { main: NavItem[]; more: NavSection[]
                                 <AppIcon name={it.icon} className="size-5 shrink-0" />
                                 {/* แถบแคบ = ซ่อนชื่อ (ยังอ่านได้ด้วยโปรแกรมอ่านหน้าจอ)
                                 not-sr-only ตั้ง white-space: normal → ต้องใส่ whitespace-nowrap ซ้ำ ไม่งั้นชื่อตัด 2 บรรทัด */}
-                                <span className="sr-only @[46rem]:not-sr-only @[46rem]:whitespace-nowrap">
+                                <span className="sr-only @[38rem]:not-sr-only @[38rem]:whitespace-nowrap">
                                     {it.label}
                                 </span>
                             </Link>
