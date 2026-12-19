@@ -1,3 +1,5 @@
+import { type PricingRule } from './topup-pricing';
+import { type BillMeta } from './wepay.client';
 export type WepaySku = {
     type: string;
     company: string;
@@ -25,9 +27,38 @@ export declare const TYPE_META: {
         readonly label: 'บัตร';
         readonly code: 'wpc';
     };
+    readonly billpay: {
+        readonly kind: 'bill';
+        readonly slug: 'bill';
+        readonly label: 'จ่ายบิล';
+        readonly code: 'wpb';
+    };
 };
-/** ค่า pay_to_ref1 ตามประเภท: เกม = "UID เซิร์ฟเวอร์" · มือถือ = เบอร์ · บัตร = 0000000000 (เอกสาร wePAY) */
+/** ค่า pay_to_ref1 ตามประเภท: เกม = "UID เซิร์ฟเวอร์" · มือถือ = เบอร์ · บัตร = 0000000000 (เอกสาร wePAY) · บิล = เลขอ้างอิงที่ 1 */
 export declare function payRef1(type: string, uid: string, server: string | null | undefined): string;
+/** ราคาแพ็กเกจจ่ายบิล = ค่าบริการ (หน้าบัตร = ค่าธรรมเนียม wePAY ต่อรายการ) → ใช้ตอนนำเข้า + ซิงก์ */
+export declare function billPackagePrice(feeBaht: number, rule: PricingRule): {
+    sale_satang: number;
+    cost_satang: number;
+    profit_satang: number;
+};
+/**
+ * ตรวจยอดบิล + เลขอ้างอิงตามข้อมูลบิลจาก wePAY ก่อนรับเงิน (place_order ตรวจยอดซ้ำอีกชั้น)
+ * คืนค่าที่ทำความสะอาดแล้ว: ref1 (เก็บใน player_uid), ref2/ref3 (เก็บใน order_items.bill_refs)
+ */
+export declare function checkBillInput(bill: BillMeta, input: {
+    amount_baht?: number;
+    ref1?: string;
+    ref2?: string;
+    ref3?: string;
+}): {
+    amount_satang: number;
+    ref1: string;
+    ref2: string;
+    ref3: string;
+};
+/** ข้อมูลบิลที่นำเข้าแล้วของผู้ให้บริการนี้ (null = ยังไม่นำเข้า) */
+export declare function importedBill(company: string): Promise<BillMeta | null>;
 /** 90 → "90" · 90.02 → "90.02" (ตรงกับที่ wePAY ใช้แยกแพ็กเกจ) */
 export declare function priceText(price: number): string;
 /** รหัส variant (a-z0-9_ ≤ 40) เช่น wp_rov_m_9000 (เกม) · wpm_12call_1000 (มือถือ) · wpc_tmn_5000 (บัตร) */

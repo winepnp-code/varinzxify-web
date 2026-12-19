@@ -5,7 +5,7 @@
  *   หน้าเว็บ: การ์ด "กำไรเติมเกม" ใน /admin/game-topup (varinzxify-client/src/components/features/admin/game-topup-report.tsx)
  */
 import { type Actor } from '../../common/guards/actor.guard';
-export type TopupKind = 'game' | 'mobile' | 'card';
+export type TopupKind = 'game' | 'mobile' | 'card' | 'bill';
 type Sums = {
     succeeded: number;
     refunded: number;

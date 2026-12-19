@@ -4,6 +4,7 @@ export declare const productListQuery: z.ZodObject<{
     category: z.ZodOptional<z.ZodString>;
     kind: z.ZodOptional<z.ZodEnum<{
         app: "app";
+        bill: "bill";
         card: "card";
         font: "font";
         game: "game";
@@ -86,6 +87,7 @@ export declare const productUpsert: z.ZodObject<{
     icon: z.ZodOptional<z.ZodNullable<z.ZodUnion<readonly [z.ZodPipe<z.ZodLiteral<"">, z.ZodTransform<null, "">>, z.ZodString]>>>;
     kind: z.ZodDefault<z.ZodEnum<{
         app: "app";
+        bill: "bill";
         card: "card";
         font: "font";
         game: "game";

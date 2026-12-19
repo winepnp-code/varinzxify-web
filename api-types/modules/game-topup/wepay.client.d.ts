@@ -21,6 +21,9 @@ export declare const wepay: {
         company: string;
         amount: string;
         ref1: string;
+        /** จ่ายบิลเท่านั้น: เลขอ้างอิงที่ 2/3 (ว่าง = ไม่ส่ง) */
+        ref2?: string | null;
+        ref3?: string | null;
     }): Promise<{
         code: string | undefined;
         decision: PayDecision;
@@ -49,7 +52,19 @@ export declare const wepay: {
      */
     catalog(type?: CatalogType): Promise<WepayGame[]>;
 };
-export type CatalogType = 'gtopup' | 'mtopup' | 'cashcard';
+export type CatalogType = 'gtopup' | 'mtopup' | 'cashcard' | 'billpay';
+/**
+ * บิลที่เปิดให้จ่าย (เจ้าของร้านเลือก 2026-12-20): ไฟฟ้า · ประปา · เน็ตบ้าน · มือถือรายเดือน · ทีวี · บัตรทางด่วน
+ * ไม่เปิด: บัตรเครดิต/สินเชื่อ/ลีสซิ่ง/ประกัน/ภาษี/ตัวแทนเติมเงิน
+ *   (ถ้ามีคนเติมกระเป๋าด้วยเงินโกงแล้วเอาไปจ่ายหนี้ตัวเอง ร้านรับเคราะห์)
+ * ประปา (MWA/PWA) ตอนนี้ wePAY บังคับบาร์โค้ด → catalog กรองออกเอง จะโผล่เมื่อ wePAY เลิกบังคับ
+ */
+export declare const BILL_ALLOWED: Set<string>;
+/** ชื่อช่องเลขอ้างอิงที่ 2/3 ที่ส่งให้ wePAY (เดาตามแบบ pay_to_ref1 — ถ้า wePAY แจ้งชื่ออื่น แก้ที่นี่ที่เดียว) */
+export declare const BILL_REF_FIELDS: {
+    readonly ref2: 'pay_to_ref2';
+    readonly ref3: 'pay_to_ref3';
+};
 /** ใช้ในเทสต์ */
 export declare function clearWepayCatalogCache(): void;
 export declare function parseResult(form: URLSearchParams): {
@@ -58,6 +73,19 @@ export declare function parseResult(form: URLSearchParams): {
     status: "failed" | "succeeded" | null;
     sms: string;
     operatorRef: string;
+};
+/** ข้อมูลบิล (เก็บใน game_topup_games.bill → place_order ใช้ตรวจยอด, หน้าร้านใช้สร้างช่องกรอก) */
+export type BillMeta = {
+    /** ช่องที่ต้องกรอก ตามลำดับ ref1, ref2, ref3 */
+    refs: {
+        key: 'ref1' | 'ref2' | 'ref3';
+        name: string;
+    }[];
+    min: number;
+    max: number;
+    /** ค่าธรรมเนียมที่ wePAY เก็บต่อรายการ (บาท) */
+    fee: number;
+    info: string;
 };
 export type WepayGame = {
     type: CatalogType;
@@ -76,6 +104,8 @@ export type WepayGame = {
         label: string;
         available: boolean;
     }[];
+    /** จ่ายบิลเท่านั้น (ประเภทอื่น = null) */
+    bill: BillMeta | null;
 };
 /** คำอธิบายแพ็กเกจจาก wePAY เป็น HTML → ตัดแท็กเหลือข้อความสั้น */
 export declare function plainText(html: string | null | undefined): string;

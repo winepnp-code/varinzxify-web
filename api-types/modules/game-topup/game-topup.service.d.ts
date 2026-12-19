@@ -9,12 +9,13 @@
 import { type Actor } from '../../common/guards/actor.guard';
 import { gameTopupReport } from './game-topup.report';
 import { type WepayType } from './topup-pricing';
+import { type BillMeta } from './wepay.client';
 export declare function typeOfKind(kind: string | undefined): WepayType;
 export declare const gameTopupService: {
     /** GET /game-topup/games?type=game|mobile|card — ค่ายที่เปิดขาย + ราคาเริ่มต้น (ไม่ส่ง = เกม) */
     games(kind?: string): Promise<{
         live: boolean;
-        type: "cashcard" | "gtopup" | "mtopup";
+        type: "billpay" | "cashcard" | "gtopup" | "mtopup";
         items: {
             company_id: string;
             slug: string;
@@ -31,8 +32,8 @@ export declare const gameTopupService: {
     /** GET /game-topup/games/:slug — แพ็กเกจ + เซิร์ฟเวอร์ + คำแนะนำการกรอก UID */
     game(slug: string): Promise<{
         live: boolean;
-        type: "cashcard" | "gtopup" | "mtopup";
-        input: "none" | "phone" | "uid";
+        type: "billpay" | "cashcard" | "gtopup" | "mtopup";
+        input: "bill" | "none" | "phone" | "uid";
         company_id: string;
         product_id: string;
         slug: string;
@@ -49,6 +50,7 @@ export declare const gameTopupService: {
         }[];
         needs_server: boolean;
         uid_hint: string;
+        bill: BillMeta | null;
         packages: {
             variant_id: string;
             face_satang: number;
@@ -74,6 +76,7 @@ export declare const gameTopupService: {
             name: string;
             player_uid: string | null;
             player_server: string | null | undefined;
+            bill_amount_satang: number | null;
             status: string;
             refunded_satang: number | null;
         }[];
@@ -92,7 +95,7 @@ export declare const gameTopupService: {
     }>;
     /** GET /admin/game-topup/catalog?type= — ค่ายทั้งหมดจาก wePAY + นำเข้าแล้วไหม + ส่วนลด/ตัวอย่างราคา */
     catalog(actor: Actor | null, typeParam?: string): Promise<{
-        type: "cashcard" | "gtopup" | "mtopup";
+        type: "billpay" | "cashcard" | "gtopup" | "mtopup";
         company_id: string;
         name: string;
         packages: number;
@@ -105,6 +108,7 @@ export declare const gameTopupService: {
             cost_satang: number;
             profit_satang: number;
         };
+        bill: BillMeta | null;
         amounts: {
             price: number;
             label: string;
@@ -142,7 +146,7 @@ export declare const gameTopupService: {
         }[];
         rates: import("./topup-pricing").RateRow[];
         defaults: {
-            type: "cashcard" | "gtopup" | "mtopup";
+            type: "billpay" | "cashcard" | "gtopup" | "mtopup";
             rule: {
                 mode: "cost_plus" | "face_plus";
                 markup_percent: number;

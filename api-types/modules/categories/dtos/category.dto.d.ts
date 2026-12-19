@@ -16,6 +16,7 @@ export declare const categoryCreate: z.ZodObject<{
     slug: z.ZodString;
     kind: z.ZodDefault<z.ZodEnum<{
         app: "app";
+        bill: "bill";
         card: "card";
         font: "font";
         game: "game";

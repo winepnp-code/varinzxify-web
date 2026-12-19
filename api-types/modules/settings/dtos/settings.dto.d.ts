@@ -197,6 +197,7 @@ export declare const settingSchemas: {
     }, z.core.$strip>;
     readonly channels: z.ZodObject<{
         home: z.ZodDefault<z.ZodEnum<{
+            bills: "bills";
             cards: "cards";
             fonts: "fonts";
             games: "games";
@@ -211,6 +212,7 @@ export declare const settingSchemas: {
         fonts: z.ZodDefault<z.ZodBoolean>;
         mobile: z.ZodDefault<z.ZodBoolean>;
         cards: z.ZodDefault<z.ZodBoolean>;
+        bills: z.ZodDefault<z.ZodBoolean>;
         'line-stickers': z.ZodDefault<z.ZodBoolean>;
         header_tabs: z.ZodOptional<z.ZodArray<z.ZodString>>;
         home_chips: z.ZodOptional<z.ZodArray<z.ZodString>>;

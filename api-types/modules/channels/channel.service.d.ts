@@ -7,12 +7,12 @@ import { type ChannelDef } from './channel.registry';
 export declare const channelService: {
     /** รายการช่องทางที่เปิด + โหมดหน้าแรก (ให้แอป/เว็บอื่นรู้ว่าร้านนี้มีอะไรขาย) */
     list(): Promise<{
-        home: "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup";
+        home: "bills" | "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup";
         items: {
-            key: "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup";
+            key: "bills" | "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup";
             label: string;
             href: string;
-            kind: "app" | "card" | "font" | "game" | "mobile" | null;
+            kind: "app" | "bill" | "card" | "font" | "game" | "mobile" | null;
             api: string[];
         }[];
     }>;

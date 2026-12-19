@@ -1,16 +1,21 @@
 import { z } from 'zod';
-/** POST /game-topup/orders — สั่งเติมเกม/เติมมือถือ/ซื้อบัตรทันที (จ่ายด้วยยอดเงินในกระเป๋า ไม่ผ่านตะกร้า)
+/** POST /game-topup/orders — สั่งเติมเกม/เติมมือถือ/ซื้อบัตร/จ่ายบิลทันที (จ่ายด้วยยอดเงินในกระเป๋า ไม่ผ่านตะกร้า)
  *  player_uid: เกม = UID · มือถือ = เบอร์ 10 หลัก · บัตร = ไม่ต้องส่ง (service ใส่ 'CARD' ให้) */
 export declare const gameTopupOrderInput: z.ZodObject<{
     variant_id: z.ZodUUID;
     player_uid: z.ZodOptional<z.ZodString>;
     player_server: z.ZodOptional<z.ZodString>;
     coupon_code: z.ZodOptional<z.ZodString>;
+    bill_amount: z.ZodOptional<z.ZodNumber>;
+    bill_ref1: z.ZodOptional<z.ZodString>;
+    bill_ref2: z.ZodOptional<z.ZodString>;
+    bill_ref3: z.ZodOptional<z.ZodString>;
     idempotency_key: z.ZodString;
 }, z.core.$strip>;
 /** POST /admin/game-topup/import — นำค่ายจาก wePAY มาเป็นสินค้า (ซ้ำ = อัปเดตแพ็กเกจ/ราคา) */
 export declare const gameTopupImportInput: z.ZodObject<{
     type: z.ZodDefault<z.ZodEnum<{
+        billpay: "billpay";
         cashcard: "cashcard";
         gtopup: "gtopup";
         mtopup: "mtopup";
@@ -39,6 +44,7 @@ export declare const topupPricingInput: z.ZodUnion<readonly [z.ZodObject<{
     }>>;
     cap_at_face: z.ZodDefault<z.ZodBoolean>;
     type: z.ZodEnum<{
+        billpay: "billpay";
         cashcard: "cashcard";
         gtopup: "gtopup";
         mtopup: "mtopup";
@@ -46,6 +52,7 @@ export declare const topupPricingInput: z.ZodUnion<readonly [z.ZodObject<{
     company_id: z.ZodUnion<readonly [z.ZodLiteral<"*">, z.ZodString]>;
 }, z.core.$strip>, z.ZodObject<{
     type: z.ZodEnum<{
+        billpay: "billpay";
         cashcard: "cashcard";
         gtopup: "gtopup";
         mtopup: "mtopup";
@@ -56,6 +63,7 @@ export declare const topupPricingInput: z.ZodUnion<readonly [z.ZodObject<{
 /** PUT /admin/game-topup/rates — แอดมินกรอกส่วนลด wePAY เอง (สำรองเมื่อ wePAY ไม่คืนค่า) · null = กลับไปใช้ค่าที่ซิงก์ */
 export declare const topupRateInput: z.ZodObject<{
     type: z.ZodEnum<{
+        billpay: "billpay";
         cashcard: "cashcard";
         gtopup: "gtopup";
         mtopup: "mtopup";

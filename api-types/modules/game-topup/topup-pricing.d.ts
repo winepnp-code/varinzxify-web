@@ -9,7 +9,7 @@
  * ใช้ที่: นำเข้า (game-topup.service.ts importGame), ซิงก์ราคา (wepay-sync.ts), ตัวอย่างในหลังบ้าน (pricing())
  */
 import { z } from 'zod';
-export declare const WEPAY_TYPES: readonly ['gtopup', 'mtopup', 'cashcard'];
+export declare const WEPAY_TYPES: readonly ['gtopup', 'mtopup', 'cashcard', 'billpay'];
 export type WepayType = (typeof WEPAY_TYPES)[number];
 export declare const pricingRule: z.ZodObject<{
     mode: z.ZodEnum<{
