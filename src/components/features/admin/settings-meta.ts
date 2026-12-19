@@ -256,7 +256,11 @@ export const SETTING_META: Record<
         fields: {
             enabled: "เปิดแจ้งเตือน Telegram",
             chat_id: "Chat id (ตัวเลข เช่น -100123… หรือ @ชื่อช่อง)",
-            on_order_paid: "ขายแล้ว",
+            on_order_paid: "ขายแล้ว: แอปพรีเมียม / สินค้าทั่วไป / สมาชิก",
+            on_order_game: "ขายแล้ว: เติมเกม / เติมเงินมือถือ / บัตรเงินสด",
+            on_order_font: "ขายแล้ว: ฟอนต์",
+            on_preorder: "พรีออเดอร์ใหม่ + ส่งของพรีออเดอร์แล้ว",
+            on_order_issue: "ออเดอร์ที่จ่ายแล้วล้มเหลว / คืนเงิน / ยกเลิก",
             on_low_stock: "สต๊อกใกล้หมด/หมด",
             on_claim: "ลูกค้าแจ้งเคลม",
             on_delivery_failed: "งานส่งไม่สำเร็จ (ครบ 5 ครั้ง)",
@@ -271,6 +275,10 @@ export const SETTING_META: Record<
             nethinat_low_balance_baht: "เตือนเมื่อเครดิต Nethinat เหลือไม่เกิน (บาท · 0 = ปิด)",
             on_line_order_paid: "ออเดอร์ LINE ใหม่ที่ชำระแล้ว",
             on_line_order_failed: "ชำระหรือส่งออเดอร์ LINE ไม่สำเร็จ / ต้องตรวจสอบ",
+            on_system: "เว็บล่ม / ระบบมีปัญหา / กลับมาปกติ",
+            on_deploy: "อัปเดตเวอร์ชันระบบ (deploy ใหม่)",
+            on_staff_login: "แอดมินหรือพนักงานเข้าสู่ระบบ",
+            on_site_change: "ทีมงานแก้ไขหน้าเว็บ (สินค้า ค่าตั้ง สิทธิ์)",
         },
     },
     // ลบสลิป/ประวัติเก่าอัตโนมัติ → varinzxify-api/src/modules/admin/retention.service.ts (ดูยอดที่จะลบที่หน้าพื้นที่เก็บข้อมูล)

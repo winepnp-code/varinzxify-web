@@ -679,6 +679,13 @@ export declare const settingSchemas: {
         nethinat_low_balance_baht: z.ZodDefault<z.ZodNumber>;
         on_line_order_paid: z.ZodDefault<z.ZodBoolean>;
         on_line_order_failed: z.ZodDefault<z.ZodBoolean>;
+        on_order_game: z.ZodDefault<z.ZodBoolean>;
+        on_order_font: z.ZodDefault<z.ZodBoolean>;
+        on_preorder: z.ZodDefault<z.ZodBoolean>;
+        on_order_issue: z.ZodDefault<z.ZodBoolean>;
+        on_staff_login: z.ZodDefault<z.ZodBoolean>;
+        on_site_change: z.ZodDefault<z.ZodBoolean>;
+        on_deploy: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly retention: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;

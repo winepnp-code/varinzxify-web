@@ -138,6 +138,29 @@ export declare const settingsService: {
     /** อ่านค่าตั้งค่าหนึ่งคีย์ (รวมคีย์ที่ไม่สาธารณะ) — หลังบ้านเท่านั้น */
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
+        template: "original";
+    } | {
+        template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
+        primary?: string | undefined;
+        accent?: string | undefined;
+        background?: string | undefined;
+        font?: "kanit" | "prompt" | "store" | undefined;
+        card?: "compact" | "cover" | "purchase" | "standard" | undefined;
+        items?: number | undefined;
+        signup_image_path?: string | null | undefined;
+        signup_title?: string | undefined;
+        signup_text?: string | undefined;
+        topbar?: {
+            label: string;
+            href: string;
+        }[] | undefined;
+        topbar_right?: {
+            label: string;
+            href: string;
+        }[] | undefined;
+        header?: "bar" | "stack" | undefined;
+        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
+    } | {
         enabled: boolean;
         allow_customer: boolean;
         manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
@@ -170,48 +193,6 @@ export declare const settingsService: {
             to: string;
             label: string;
         }[];
-    } | {
-        enabled: boolean;
-        chat_id: string;
-        on_order_paid: boolean;
-        on_low_stock: boolean;
-        on_claim: boolean;
-        on_delivery_failed: boolean;
-        on_paid_no_stock: boolean;
-        on_report: boolean;
-        on_tax_request: boolean;
-        on_topup: boolean;
-        on_system: boolean;
-        on_storage: boolean;
-        on_game_review: boolean;
-        on_wepay_balance: boolean;
-        on_nethinat_balance: boolean;
-        nethinat_low_balance_baht: number;
-        on_line_order_paid: boolean;
-        on_line_order_failed: boolean;
-    } | {
-        template: "original";
-    } | {
-        template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
-        primary?: string | undefined;
-        accent?: string | undefined;
-        background?: string | undefined;
-        font?: "kanit" | "prompt" | "store" | undefined;
-        card?: "compact" | "cover" | "purchase" | "standard" | undefined;
-        items?: number | undefined;
-        signup_image_path?: string | null | undefined;
-        signup_title?: string | undefined;
-        signup_text?: string | undefined;
-        topbar?: {
-            label: string;
-            href: string;
-        }[] | undefined;
-        topbar_right?: {
-            label: string;
-            href: string;
-        }[] | undefined;
-        header?: "bar" | "stack" | undefined;
-        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
     } | {
         google: boolean;
         discord: boolean;
@@ -429,6 +410,32 @@ export declare const settingsService: {
         report_enabled: boolean;
         report_emails: string;
         report_frequency: "daily" | "weekly";
+    } | {
+        enabled: boolean;
+        chat_id: string;
+        on_order_paid: boolean;
+        on_low_stock: boolean;
+        on_claim: boolean;
+        on_delivery_failed: boolean;
+        on_paid_no_stock: boolean;
+        on_report: boolean;
+        on_tax_request: boolean;
+        on_topup: boolean;
+        on_system: boolean;
+        on_storage: boolean;
+        on_game_review: boolean;
+        on_wepay_balance: boolean;
+        on_nethinat_balance: boolean;
+        nethinat_low_balance_baht: number;
+        on_line_order_paid: boolean;
+        on_line_order_failed: boolean;
+        on_order_game: boolean;
+        on_order_font: boolean;
+        on_preorder: boolean;
+        on_order_issue: boolean;
+        on_staff_login: boolean;
+        on_site_change: boolean;
+        on_deploy: boolean;
     } | {
         enabled: boolean;
         slip_days: number;
