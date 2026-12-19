@@ -10,6 +10,7 @@ import { SiteUpdateBell } from "@/components/layout/site-update-bell";
 import { StoreSearch } from "@/components/layout/store-search";
 import { MusicRestore } from "@/components/music/music-restore";
 import { AnimatedLogo } from "@/components/ui/animated-logo";
+import { Tip } from "@/components/ui/overlay";
 import { openChannels, storeShortcuts } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
@@ -192,14 +193,17 @@ export async function SiteHeader({
                     )}
                 </div>
                 <div className="ms-auto flex shrink-0 items-center min-[360px]:gap-0.5 sm:gap-1 lg:gap-2">
+                    {/* ปุ่มไอคอนล้วน: ชี้เมาส์ขึ้นชื่อหน้า (Tip จากชุด UI → components/ui/overlay/tooltip.tsx) */}
                     {account?.showBackOffice && (
-                        <Link
-                            href="/admin"
-                            aria-label="จัดการหลังบ้าน"
-                            className="hidden size-11 place-items-center rounded-full hover:bg-muted xl:grid"
-                        >
-                            <LayoutDashboard className="size-5" aria-hidden="true" />
-                        </Link>
+                        <Tip content="หลังบ้าน" side="bottom">
+                            <Link
+                                href="/admin"
+                                aria-label="จัดการหลังบ้าน"
+                                className="hidden size-11 place-items-center rounded-full hover:bg-muted xl:grid"
+                            >
+                                <LayoutDashboard className="size-5" aria-hidden="true" />
+                            </Link>
+                        </Tip>
                     )}
                     {musicRestore && (
                         <div className="hidden lg:block">
@@ -207,21 +211,23 @@ export async function SiteHeader({
                         </div>
                     )}
                     {showWallet && (
-                        <Link
-                            href="/account/wallet"
-                            className={cn(
-                                "flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-medium transition sm:w-auto sm:max-w-36",
-                                pastel
-                                    ? "border-transparent bg-pastel-pink/70 text-foreground hover:bg-pastel-pink"
-                                    : "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15",
-                            )}
-                            aria-label={balance === null ? "กระเป๋าเงิน" : `กระเป๋าเงิน ยอดคงเหลือ ${formatTHB(balance)}`}
-                        >
-                            <Wallet className="size-4 shrink-0" aria-hidden="true" />
-                            {balance !== null && (
-                                <span className="hidden truncate tabular-nums sm:inline">{formatTHB(balance)}</span>
-                            )}
-                        </Link>
+                        <Tip content="กระเป๋าเงิน" side="bottom">
+                            <Link
+                                href="/account/wallet"
+                                className={cn(
+                                    "flex size-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-medium transition sm:w-auto sm:max-w-36",
+                                    pastel
+                                        ? "border-transparent bg-pastel-pink/70 text-foreground hover:bg-pastel-pink"
+                                        : "border-primary/30 bg-primary/10 text-primary hover:bg-primary/15",
+                                )}
+                                aria-label={balance === null ? "กระเป๋าเงิน" : `กระเป๋าเงิน ยอดคงเหลือ ${formatTHB(balance)}`}
+                            >
+                                <Wallet className="size-4 shrink-0" aria-hidden="true" />
+                                {balance !== null && (
+                                    <span className="hidden truncate tabular-nums sm:inline">{formatTHB(balance)}</span>
+                                )}
+                            </Link>
+                        </Tip>
                     )}
                     {/* หัวเว็บ 3 ชั้นมีช่องค้นหากลางบนคอมแล้ว → ปุ่มค้นหาเหลือเฉพาะมือถือ */}
                     <div className={stack ? "lg:hidden" : "contents"}>
