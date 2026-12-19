@@ -111,14 +111,14 @@ export async function SiteHeader({
                     </div>
                 </div>
             )}
-            {/* ร้านแน่นแถวเดียว: กว้างเท่าเนื้อหาหน้าแรก (.showcase ใน store-showcase.module.css: 89rem + ขอบ clamp) → โลโก้/ไอคอนชิดขอบเดียวกับแบนเนอร์ */}
+            {/* ร้านแน่นแถวเดียว: เต็มความกว้างจอ → โลโก้ชิดซ้าย ปุ่มบัญชีชิดขวา เมนูกลางมีที่หายใจ (เนื้อหาหน้าแรกยังกว้าง 89rem เหมือนเดิม) */}
             <div
                 inert={preview}
                 data-brand-row
                 className={cn(
-                    "flex h-16 min-w-0 items-center min-[360px]:gap-1 sm:gap-2 lg:gap-3",
+                    "flex h-16 min-w-0 items-center min-[360px]:gap-1 sm:gap-2 lg:gap-6",
                     pastel && !stack
-                        ? "mx-auto w-full max-w-[89rem] px-[clamp(0.75rem,2vw,2rem)]"
+                        ? "w-full px-[clamp(0.75rem,2.5vw,2.5rem)]"
                         : "container-page px-2 sm:px-6",
                 )}
             >
@@ -161,7 +161,8 @@ export async function SiteHeader({
                 </MobileNav>
                 <Link
                     href="/"
-                    className="flex min-w-0 items-center gap-1.5 font-display text-lg font-semibold tracking-tight sm:text-xl"
+                    // คอม: ห้ามโลโก้หด (เดิมโดนเมนูเบียดจนชื่อร้านเหลือ "VA") · มือถือหดได้ ตัดชื่อด้วย ...
+                    className="flex min-w-0 items-center gap-1.5 font-display text-lg font-semibold tracking-tight sm:text-xl lg:shrink-0"
                     aria-label={`${settings.store.name} หน้าแรก`}
                 >
                     {/* โลโก้ + ชื่อร้านมีแอนิเมชัน (ตั้งค่าที่หลังบ้าน → ธีม → แอนิเมชันโลโก้) → components/ui/animated-logo.tsx */}
@@ -190,7 +191,7 @@ export async function SiteHeader({
                         </Link>
                     )}
                 </div>
-                <div className="ms-auto flex shrink-0 items-center min-[360px]:gap-0.5 sm:gap-1">
+                <div className="ms-auto flex shrink-0 items-center min-[360px]:gap-0.5 sm:gap-1 lg:gap-2">
                     {account?.showBackOffice && (
                         <Link
                             href="/admin"

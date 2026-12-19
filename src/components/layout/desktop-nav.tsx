@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { AppIcon } from "@/components/ui/app-icon";
 import { Popover, PopoverClose, Tip } from "@/components/ui/overlay";
@@ -12,29 +13,77 @@ import { cn } from "@/lib/utils";
 import { isActive } from "./store-drawer-nav";
 
 /**
- * แถบเมนูบนคอม แถวเดียวกับโลโก้ ← site-header.tsx · รายการมาจาก lib/store-nav.ts (desktopNav)
+ * แถบเมนูบนคอม แถวเดียวกับโลโก้ (อยู่กลางระหว่างโลโก้กับปุ่มขวา) ← site-header.tsx · รายการมาจาก lib/store-nav.ts (desktopNav)
  *   main = แท็บหน้าสำคัญ (ไอคอน+ชื่อ) · หน้าที่เปิดอยู่มีเส้นใต้สี primary
  *   help = ปุ่ม "ช่วยเหลือ" (ไอคอนหูฟัง) เปิดรายการช่วยเหลือ/ติดต่อเรา
  *   more = ปุ่ม "เพิ่มเติม" แบ่งหมวดมีเส้นคั่น
- *   ชื่อโชว์ตามพื้นที่แถบที่เหลือจริง (container query @[48rem] ≈ 6 แท็บ + 2 ปุ่ม) ไม่ใช่ตามขนาดจอ
- *   → ล็อกอินแล้วมีปุ่มกระเป๋าเงินเพิ่มทางขวา แถบแคบลง ชื่อจะหลบเหลือไอคอน (ชื่ออยู่ใน Tip) ไม่ล้นทับปุ่มขวา
+ *   ชื่อแท็บโชว์เมื่อ "วัดแล้วพอดีจริง": แถวเงา (ghost) ล่องหนกางชื่อเต็มไว้ แล้วเทียบกับความกว้างแถบ
+ *   → ไม่พอ (จอโน้ตบุ๊ก / ล็อกอินแล้วมีปุ่มกระเป๋าเงิน / แอดมินตั้งชื่อยาว) เหลือแต่ไอคอน ชื่ออยู่ใน Tip ไม่ล้นทับปุ่มขวา
  */
 export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavItem[]; more: NavSection[] }) {
     const path = usePathname();
+    const navRef = useRef<HTMLElement>(null);
+    const ghostRef = useRef<HTMLDivElement>(null);
+    // null = ยังไม่ได้วัด (ตอน render ฝั่งเซิร์ฟเวอร์) → ใช้ container query กว้างๆ ไปก่อน
+    const [fit, setFit] = useState<boolean | null>(null);
+
+    useLayoutEffect(() => {
+        const nav = navRef.current;
+        const ghost = ghostRef.current;
+        if (!nav || !ghost) return;
+        const check = () => setFit(ghost.offsetWidth <= nav.clientWidth);
+        check();
+        // วัดใหม่เมื่อแถบกว้าง/แคบลง หรือฟอนต์โหลดเสร็จแล้วชื่อยาวขึ้น
+        const ro = new ResizeObserver(check);
+        ro.observe(nav);
+        ro.observe(ghost);
+        return () => ro.disconnect();
+    }, []);
+
     const tab = (active: boolean) =>
         cn(
-            "relative flex h-16 items-center gap-2 whitespace-nowrap px-2.5 text-[15px] transition-colors hover:text-foreground",
-            "after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full",
+            "relative flex h-16 items-center gap-2 whitespace-nowrap px-3 text-[15px] transition-colors hover:text-foreground",
+            "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full",
             active ? "font-medium text-primary after:bg-primary" : "text-muted-foreground",
         );
-    // แถบแคบ = ซ่อนชื่อ (ยังอ่านได้ด้วยโปรแกรมอ่านหน้าจอ)
+    // ซ่อนชื่อด้วย sr-only (โปรแกรมอ่านหน้าจอยังอ่านได้)
     // not-sr-only ตั้ง white-space: normal → ต้องใส่ whitespace-nowrap ซ้ำ ไม่งั้นชื่อตัด 2 บรรทัด
-    const label = "sr-only @[48rem]:not-sr-only @[48rem]:whitespace-nowrap";
+    const label =
+        fit === null
+            ? "sr-only @[62rem]:not-sr-only @[62rem]:whitespace-nowrap"
+            : fit
+              ? "whitespace-nowrap"
+              : "sr-only";
+    const row = "flex items-center gap-1";
 
     return (
-        <nav aria-label="เมนูหลัก" className="@container hidden min-w-0 flex-1 lg:block">
-            {/* @container ต้องอยู่ที่ nav (กว้างตาม flex-1) แถวไอคอนอยู่ใน div นี้ */}
-            <div className="flex items-center @[48rem]:gap-1">
+        <nav ref={navRef} aria-label="เมนูหลัก" className="@container relative hidden min-w-0 flex-1 lg:block">
+            {/* แถวเงาสำหรับวัดความกว้างตอนโชว์ชื่อครบ: ล่องหน ไม่รับคลิก ไม่ถูกอ่าน · กรอบ overflow-hidden กันหน้าเลื่อนข้าง */}
+            <div aria-hidden="true" className="pointer-events-none invisible absolute inset-0 overflow-hidden">
+                <div ref={ghostRef} className={cn(row, "w-max")}>
+                    {main.map((it) => (
+                        <span key={it.href} className={tab(false)}>
+                            <AppIcon name={it.icon} className="size-5 shrink-0" />
+                            {it.label}
+                        </span>
+                    ))}
+                    {help.length > 0 && (
+                        <span className={tab(false)}>
+                            <AppIcon name="headphones" className="size-5 shrink-0" />
+                            ช่วยเหลือ
+                            <ChevronDown className="size-4" />
+                        </span>
+                    )}
+                    {more.length > 0 && (
+                        <span className={tab(false)}>
+                            เพิ่มเติม
+                            <ChevronDown className="size-4" />
+                        </span>
+                    )}
+                </div>
+            </div>
+
+            <div className={cn(row, "justify-center")}>
                 {main.map((it) => {
                     const active = isActive(path, it.href);
                     return (
@@ -77,6 +126,7 @@ export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavIte
         </nav>
     );
 }
+
 
 // ปุ่มเปิดรายการ (Popover ของชุด UI) ใช้ทั้ง "ช่วยเหลือ" และ "เพิ่มเติม"
 //   ปุ่มขึ้นสี primary ถ้าหน้าที่เปิดอยู่เป็นหนึ่งในรายการ · หมวดคั่นด้วยเส้น + หัวข้อ (ถ้ามี)
