@@ -44,7 +44,7 @@ export default function SecretaryChat({
     reports?: Record<"sales" | "orders" | "stock", boolean>;
     supportHref?: string;
     avatarOwnerId?: string;
-    /** super admin: เลือกตัวพิเศษ เลดี้สการ์เล็ต ได้ (← admin-desk.tsx) */
+    /** บัญชีเจ้าของตัวพิเศษ เลดี้สการ์เล็ต (ล็อกบัญชีเดียว) (← admin-desk.tsx) */
     vip?: boolean;
 }) {
     const id = useId();
