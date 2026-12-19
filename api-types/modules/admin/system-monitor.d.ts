@@ -23,6 +23,8 @@ export interface MonitorState {
     last_recovery_at?: string | null;
     last_recovery_kind?: 'outbox' | 'cache' | null;
     checked_at?: string;
+    /** เวอร์ชันที่ deploy ล่าสุดที่เห็น (VERCEL_GIT_COMMIT_SHA) → แจ้ง "อัปเดตระบบ" เมื่อเปลี่ยน */
+    version?: string | null;
 }
 export interface StorefrontSample {
     level: CheckLevel;

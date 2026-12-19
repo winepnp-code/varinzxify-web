@@ -30,6 +30,9 @@ declare const schema: z.ZodObject<{
     RDCW_CLIENT_ID: z.ZodOptional<z.ZodString>;
     RDCW_CLIENT_SECRET: z.ZodOptional<z.ZodString>;
     TELEGRAM_BOT_TOKEN: z.ZodOptional<z.ZodString>;
+    TELEGRAM_ALERT_CHAT_ID: z.ZodOptional<z.ZodString>;
+    VERCEL_GIT_COMMIT_SHA: z.ZodOptional<z.ZodString>;
+    VERCEL_GIT_COMMIT_MESSAGE: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 export type ServerEnv = z.infer<typeof schema>;
 export declare function env(): ServerEnv;
