@@ -1,7 +1,8 @@
 // ตุ๊กตา mesh ของเลดี้สการ์เล็ต (แบบ Live2D ย่อส่วน)
 // รูปเดียววางบนตาข่ายสามเหลี่ยม แล้วให้กระดูกแต่ละท่อนดัดภาพ: ขาถ่ายน้ำหนัก · หายใจ · ผม/กระโปรงแกว่ง
 // · หูกระดิก · กะพริบตา · มือข้างที่ใกล้เมาส์โบกไปทางเมาส์
-// เรียกจาก plush.ts ผ่าน options.body ← personal-mascot.tsx · รูป public/assistant/chars/scarlet-full.webp
+// เรียกจาก plush.ts ผ่าน options.body ← personal-mascot.tsx
+// รูป public/assistant/chars/: scarlet-full.webp = ตัว (ลบปลายแขนออก เติมผมแทน) · scarlet-arms.webp = ปลายแขน+มือ 2 ข้าง (วาดทับ หมุนได้อิสระ)
 // ท่าจาก plush.ts อ่านจาก doll.dataset.pose / mood (sleep, wave, hop, giggle, dizzy, thinking)
 
 type Vec = [number, number];
@@ -15,6 +16,9 @@ const BOX = 1600;
 const OX = 288;
 const OY = 32;
 const TEXTURE = "/assistant/chars/scarlet-full.webp";
+const ARMS = "/assistant/chars/scarlet-arms.webp";
+// กรอบของชิ้นแขนในรูป (x0, y0, x1, y1)
+const ARM_BOX = { foreL: [316, 484, 444, 774], foreR: [532, 604, 720, 780] } as const;
 
 // จุดข้อต่อในท่ายืนต้นฉบับ
 const J = {
@@ -26,10 +30,9 @@ const J = {
     hairL: [420, 330],
     hairR: [605, 330],
     shoulderR: [650, 575],
-    elbowR: [685, 750],
-    handR: [565, 680],
-    elbowL: [345, 745],
-    handL: [385, 500],
+    elbowR: [665, 738],
+    shoulderL: [445, 600], // ไหล่ซ้ายซ่อนใต้ผม ใช้เป็นจุดหมุนตอนยกแขนสูง
+    elbowL: [355, 752],
     ankleL: [440, 1450],
     kneeL: [462, 1160],
     hipL: [465, 990],
@@ -62,9 +65,7 @@ const LAYERS: [Bone, (p: Vec) => number][] = [
     ["ground", ([, y]) => smooth(1462, 1500, y)], // พื้นรองเท้าอยู่กับที่ เท้าจึงไม่ไถล
     ["earL", (p) => near(p, J.earL, [360, 30], 70) * smooth(225, 195, p[1])],
     ["earR", (p) => near(p, J.earR, [765, 70], 70) * smooth(250, 220, p[1])],
-    ["foreL", (p) => near(p, J.elbowL, [383, 515], 48, 16)],
-    ["foreR", (p) => near(p, J.elbowR, [560, 682], 42, 14)],
-    ["armR", (p) => near(p, J.shoulderR, J.elbowR, 44, 22) * smooth(590, 620, p[0])],
+    ["armR", (p) => near(p, J.shoulderR, J.elbowR, 40, 22) * smooth(595, 625, p[0])],
     ["shinL", (p) => near(p, J.ankleL, J.kneeL, 85, 30) * smooth(1130, 1190, p[1]) * smooth(560, 530, p[0])],
     ["shinR", (p) => near(p, J.ankleR, J.kneeR, 90, 30) * smooth(1130, 1190, p[1]) * smooth(520, 550, p[0])],
     ["thighL", (p) => near(p, J.kneeL, J.hipL, 78, 25) * smooth(975, 1015, p[1]) * smooth(560, 530, p[0])],
@@ -231,26 +232,28 @@ function solve(scene: Scene, m: Motion, dt: number): Mat[] {
         g[`hair${side}`] = place(pivot, apply(head, pivot), torsoTurn + headLocal * 0.5 + lag);
     }
 
-    // แขน: ขยับเบา ๆ ตลอด · ข้างที่โบกยกมือขึ้น เอียงไปทางเมาส์ แล้วสะบัดมือ
-    // มุมจำกัดไว้แคบ: มือบังผม/เสื้อ ถ้าหมุนมากเนื้อภาพข้างหลังจะยืดตาม
-    const wave = Math.sin(t * 9) * 0.2;
-    const aimAt = (elbow: Vec, hand: Vec) => {
+    // แขน: ปลายแขนเป็นชิ้นแยก (ข้างหลังเติมผมไว้แล้ว) จึงยกสูงและโบกกว้างได้โดยภาพไม่ยืด
+    // ข้างที่ใกล้เมาส์: ยกศอกขึ้น ปลายแขนตั้งชี้ฟ้า เอียงไปทางเมาส์ แล้วโบกซ้าย-ขวากว้าง ๆ
+    const swing = Math.sin(t * 8) * 0.5;
+    const aimUp = (elbow: Vec) => {
         if (!scene.mouse || !scene.mouseActive) return 0;
-        return clamp(wrap(angleOf(sub(scene.mouse, elbow)) - angleOf(sub(hand, elbow))), 0.3);
+        return clamp(wrap(angleOf(sub(scene.mouse, elbow)) + Math.PI / 2), 0.4);
     };
-    const elbowL = apply(torso, J.elbowL);
-    const leftWave = m.wave * (1 - m.waveSide);
-    m.aim = ease(m.aim, aimAt(elbowL, apply(torso, J.handL)), 4);
-    const foreL = Math.sin(t * 1.3) * 0.04 + (asleep ? 0.2 : 0) + leftWave * (m.aim + wave);
+    const liftL = m.wave * (1 - m.waveSide);
+    const liftR = m.wave * m.waveSide;
+
+    // ซ้าย: ต้นแขนหมุนรอบไหล่ (ตามเข็ม = ศอกออกข้างแล้วขึ้น) → ศอกไปอยู่ระดับไหล่ มือสูงข้างหัว
+    const upperL = place(J.shoulderL, apply(torso, J.shoulderL), torsoTurn + liftL * 0.95 + (asleep ? -0.08 : 0));
+    const elbowL = apply(upperL, J.elbowL);
+    m.aim = ease(m.aim, aimUp(elbowL), 4);
+    const foreL = Math.sin(t * 1.3) * 0.04 + (asleep ? 0.2 : 0) + liftL * (-0.15 + m.aim + swing);
     g.foreL = place(J.elbowL, elbowL, torsoTurn + foreL);
 
-    const armR = (g.armR = place(J.shoulderR, apply(torso, J.shoulderR), torsoTurn + Math.sin(t * 1.1) * 0.03 + (asleep ? 0.05 : 0)));
+    // ขวา: ต้นแขนอยู่ใน mesh กางออกได้นิดหน่อย · ปลายแขนเดิมชี้ไปซ้าย หมุนตามเข็ม ~1.2 rad = ตั้งขึ้น
+    const armR = (g.armR = place(J.shoulderR, apply(torso, J.shoulderR), torsoTurn + Math.sin(t * 1.1) * 0.03 - liftR * 0.25 + (asleep ? 0.05 : 0)));
     const elbowR = apply(armR, J.elbowR);
-    const rightWave = m.wave * m.waveSide;
-    const aimR = aimAt(elbowR, apply(armR, J.handR));
-    // มือขวาชี้ไปทางซ้าย: หมุนตามเข็ม (+) = ยกมือขึ้น
-    const foreR = Math.sin(t * 1.1 + 0.6) * 0.05 + (asleep ? -0.15 : 0) + rightWave * (0.18 + aimR * 0.5 + wave);
-    g.foreR = place(J.elbowR, elbowR, torsoTurn + Math.sin(t * 1.1) * 0.03 + foreR);
+    const foreR = Math.sin(t * 1.1 + 0.6) * 0.05 + (asleep ? -0.15 : 0) + liftR * (1.2 + aimUp(elbowR) - swing);
+    g.foreR = place(J.elbowR, elbowR, torsoTurn + Math.sin(t * 1.1) * 0.03 - liftR * 0.25 + foreR);
 
     // เปลือกตา: กะพริบ หรือปิดค้างตอนหลับ/หัวเราะ/มึน
     const shut = asleep || pose === "giggle" || pose === "dizzy" ? 1 : scene.blink;
@@ -301,6 +304,8 @@ export function mountScarletRig(doll: HTMLElement): { destroy(): void } {
     const gl = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: true });
     const image = new Image();
     image.src = TEXTURE;
+    const armsImage = new Image();
+    armsImage.src = ARMS;
 
     // ไม่มี WebGL → แสดงรูปนิ่งแทน
     if (!gl) {
@@ -313,8 +318,16 @@ export function mountScarletRig(doll: HTMLElement): { destroy(): void } {
             width: (IMG_W / BOX) * 100 + "%",
             height: (IMG_H / BOX) * 100 + "%",
         });
-        doll.appendChild(image);
-        return { destroy: () => image.remove() };
+        armsImage.className = "vz-mesh";
+        armsImage.alt = "";
+        armsImage.style.cssText = image.style.cssText;
+        doll.append(image, armsImage);
+        return {
+            destroy() {
+                image.remove();
+                armsImage.remove();
+            },
+        };
     }
 
     const mesh = buildMesh();
@@ -332,22 +345,29 @@ export function mountScarletRig(doll: HTMLElement): { destroy(): void } {
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.index, gl.STATIC_DRAW);
     gl.bindBuffer(gl.ARRAY_BUFFER, lidUv);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
-    const texture = gl.createTexture();
-    let loaded = false;
-    image.onload = () => {
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image);
-        for (const [key, value] of [
-            [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
-            [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
-            [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
-            [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
-        ])
-            gl.texParameteri(gl.TEXTURE_2D, key!, value!);
-        loaded = true;
-        frame(performance.now());
+    const armQuad = gl.createBuffer();
+    const armUv = gl.createBuffer();
+    // อัปโหลดรูปเป็น texture เมื่อโหลดเสร็จ · วาดเมื่อครบทั้ง 2 รูป
+    let pending = 2;
+    const upload = (img: HTMLImageElement) => {
+        const texture = gl.createTexture();
+        img.onload = () => {
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+            for (const [key, value] of [
+                [gl.TEXTURE_MIN_FILTER, gl.LINEAR],
+                [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+                [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE],
+                [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE],
+            ])
+                gl.texParameteri(gl.TEXTURE_2D, key!, value!);
+            if (--pending === 0) frame(performance.now());
+        };
+        return texture;
     };
+    const bodyTexture = upload(image);
+    const armsTexture = upload(armsImage);
 
     const positions = new Float32Array(count * 2);
     const lidCorners = new Float32Array(8);
@@ -394,6 +414,7 @@ export function mountScarletRig(doll: HTMLElement): { destroy(): void } {
             gl!.vertexAttribPointer(loc, 2, gl!.FLOAT, false, 0, 0);
         };
         gl!.useProgram(program);
+        gl!.bindTexture(gl!.TEXTURE_2D, bodyTexture);
         gl!.bindBuffer(gl!.ARRAY_BUFFER, posBuffer);
         gl!.bufferData(gl!.ARRAY_BUFFER, positions, gl!.DYNAMIC_DRAW);
         bind(program, posBuffer, "pos");
@@ -417,11 +438,32 @@ export function mountScarletRig(doll: HTMLElement): { destroy(): void } {
             gl!.uniform1f(gl!.getUniformLocation(lidProgram, "lid"), motion.lid);
             gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
         }
+
+        // ปลายแขน 2 ข้าง: สี่เหลี่ยมละชิ้น หมุนตามกระดูกของตัวเอง วาดทับบนสุด
+        gl!.useProgram(program);
+        gl!.bindTexture(gl!.TEXTURE_2D, armsTexture);
+        for (const bone of ["foreL", "foreR"] as const) {
+            const [x0, y0, x1, y1] = ARM_BOX[bone];
+            const m = mats[BONES.indexOf(bone)]!;
+            const corners: Vec[] = [[x0, y0], [x1, y0], [x0, y1], [x1, y1]];
+            const quad = new Float32Array(8);
+            corners.forEach((c, k) => {
+                const [x, y] = apply(m, c);
+                toClip(x, y, quad, k * 2);
+            });
+            gl!.bindBuffer(gl!.ARRAY_BUFFER, armQuad);
+            gl!.bufferData(gl!.ARRAY_BUFFER, quad, gl!.DYNAMIC_DRAW);
+            bind(program, armQuad, "pos");
+            gl!.bindBuffer(gl!.ARRAY_BUFFER, armUv);
+            gl!.bufferData(gl!.ARRAY_BUFFER, new Float32Array(corners.flatMap(([x, y]) => [x / IMG_W, y / IMG_H])), gl!.DYNAMIC_DRAW);
+            bind(program, armUv, "uv");
+            gl!.drawArrays(gl!.TRIANGLE_STRIP, 0, 4);
+        }
     }
 
     function frame(now: number) {
         raf = 0;
-        if (!loaded) return;
+        if (pending) return;
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         if (now > nextBlink) {
