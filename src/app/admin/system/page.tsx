@@ -66,8 +66,9 @@ export default async function AdminSystem() {
     const apiOrigin = process.env.NEXT_PUBLIC_API_URL || process.env.API_URL;
     const readyUrl = apiOrigin ? `${apiOrigin.replace(/\/+$/, "")}/api/v1/health/ready` : "/v1/health/ready";
 
+    // ใช้เต็มความกว้างพื้นที่แอดมิน เหมือนหน้าอื่นๆ (เดิมจำกัด max-w-4xl ทำให้ฝั่งขวาว่าง)
     return (
-        <div className="max-w-4xl space-y-4">
+        <div className="space-y-4">
             <AdminHeader
                 title="สถานะระบบ"
                 subtitle="ตรวจว่าระบบหลังบ้านทำงานปกติ และพร้อมเปิดขายจริงหรือยัง"
