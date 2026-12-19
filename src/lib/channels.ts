@@ -137,7 +137,7 @@ export function storeShortcuts(settings: Settings) {
     return {
         services: [
             ...channels.map(({ href, icon, label, key }) => ({ href, icon, label: key === "shop" ? "สินค้าทั้งหมด" : label })),
-            ...(channels.some(c => c.key === "shop") ? [{ href: "/categories", label: "หมวดหมู่", icon: "layout-grid" }] : []),
+            ...(channels.some(c => c.key === "shop") ? [{ href: "/categories", label: "หมวดหมู่", icon: "tag" }] : []),
             ...("discord_gift_available" in settings && settings.discord_gift_available ?
                 [{href:"/discord-gifts",label:"Discord",icon:"gift"}]:[]),
         ],

@@ -24,7 +24,8 @@ export function storeNav(settings: Settings, account: { hidden: string[] } | nul
             items: open([
                 { href: "/", label: "หน้าแรก", icon: "house" },
                 shop && { href: "/products", label: "สินค้าทั้งหมด", icon: "shopping-bag" },
-                shop && { href: "/categories", label: "หมวดหมู่", icon: "layout-grid" },
+                // หมวดหมู่ใช้ไอคอนป้าย (tag) ไม่ให้ซ้ำกับไอคอนหลังบ้าน (LayoutDashboard ใน site-header.tsx)
+                shop && { href: "/categories", label: "หมวดหมู่", icon: "tag" },
                 { href: "/promotions", label: "โปรโมชั่น", icon: "badge-percent" },
             ]),
         },
