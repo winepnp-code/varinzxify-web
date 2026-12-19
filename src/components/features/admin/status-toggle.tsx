@@ -1,6 +1,5 @@
 "use client";
 
-import { Eye, EyeOff } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 
@@ -54,37 +53,34 @@ export function StatusToggle({
                     router.refresh();
                 });
             }}
+            // แบบกะทัดรัด: สวิตช์เล็ก + คำสั้นๆ ไม่มีกรอบ/ไอคอน · สี success ของธีม (เปลี่ยนตามธีมที่แอดมินตั้ง)
             className={cn(
-                "group inline-flex items-center gap-2 rounded-full border px-1 py-1 pe-3 text-xs font-medium transition-colors disabled:opacity-70",
-                // ใช้สี success ของธีม (เปลี่ยนตามธีมที่แอดมินตั้ง)
-                optimistic
-                    ? "border-success/40 bg-success/10 text-success"
-                    : "border-border bg-muted text-muted-foreground",
-                size === "sm" && "py-0.5",
+                "inline-flex items-center gap-1.5 rounded-full font-medium whitespace-nowrap transition-colors disabled:opacity-70",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                size === "sm" ? "text-[11px]" : "text-xs",
+                optimistic ? "text-success" : "text-muted-foreground",
             )}
         >
+            {/* ราง + ปุ่มกลม (sm เล็กกว่า md) */}
             <span
                 className={cn(
-                    "relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors",
-                    optimistic ? "bg-success" : "bg-muted-foreground/40",
+                    "relative inline-flex shrink-0 items-center rounded-full transition-colors",
+                    size === "sm" ? "h-4 w-7" : "h-5 w-9",
+                    optimistic ? "bg-success" : "bg-muted-foreground/35",
                 )}
             >
                 <span
                     className={cn(
-                        "absolute grid size-4 place-items-center rounded-full bg-white shadow transition-transform",
-                        optimistic ? "translate-x-4.5" : "translate-x-0.5",
+                        "absolute grid place-items-center rounded-full bg-white shadow-sm transition-transform",
+                        size === "sm" ? "size-3" : "size-4",
+                        optimistic ? (size === "sm" ? "translate-x-3.5" : "translate-x-4.5") : "translate-x-0.5",
                     )}
                 >
                     {pending && (
-                        <span className="size-2 animate-ping rounded-full bg-muted-foreground/60" aria-hidden="true" />
+                        <span className="size-1.5 animate-ping rounded-full bg-muted-foreground/60" aria-hidden="true" />
                     )}
                 </span>
             </span>
-            {optimistic ? (
-                <Eye className="size-3.5" aria-hidden="true" />
-            ) : (
-                <EyeOff className="size-3.5" aria-hidden="true" />
-            )}
             {optimistic ? onLabel : offLabel}
         </button>
     );
