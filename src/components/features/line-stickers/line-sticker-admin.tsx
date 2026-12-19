@@ -46,12 +46,25 @@ export function LineStickerAdmin({ data, view, initialProduct, selectedCode, foc
         });
     }
 
-    function saveMarkup(event: FormEvent<HTMLFormElement>) {
+    // ผู้ดูแลกรอกราคาขายเต็ม → หักทุนล่าสุดเป็นยอดบวก แล้วส่งให้ API เดิม (PUT /admin/line-stickers/markup)
+    // ราคาตัวแทนว่าง = ใช้ราคาปลีก · ราคาปลีกว่าง = ปิดขายระดับเหรียญนี้
+    function saveMarkup(event: FormEvent<HTMLFormElement>, cost: number) {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
+        const retail = satang(form.get("retail"));
+        const reseller = satang(form.get("reseller"));
+        if ((retail !== null && retail < cost) || (reseller !== null && reseller < cost)) {
+            toast.error(`ราคาขายต้องไม่ต่ำกว่าทุน ${formatTHB(cost)}`);
+            return;
+        }
+        if (reseller !== null && (retail === null || reseller > retail)) {
+            toast.error("ราคาตัวแทนต้องไม่เกินราคาปลีก");
+            return;
+        }
         start(async () => {
             const result = await saveLineStickerMarkup({ coins: Number(form.get("coins")),
-                retail_markup_satang: satang(form.get("retail")), reseller_markup_satang: satang(form.get("reseller")) });
+                retail_markup_satang: retail === null ? null : retail - cost,
+                reseller_markup_satang: reseller === null ? null : reseller - cost });
             toast.result(result, "บันทึกราคาขายแล้ว");
             if (result.ok) router.refresh();
         });
@@ -119,21 +132,21 @@ export function LineStickerAdmin({ data, view, initialProduct, selectedCode, foc
             </section>}
             {view === "rates" && <section className="space-y-3 rounded-2xl border border-border bg-card p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-lg font-semibold">ยอดบวกตามจำนวนเหรียญ</h2>
+                    <h2 className="text-lg font-semibold">ราคาขายตามจำนวนเหรียญ</h2>
                     {canRefresh && <Button type="button" variant="outline" size="sm" loading={busy} onClick={() => start(async () => {
                         const result = await testNethinatConnection();
                         toast.result(result, result.ok && !result.data.rates.length ? "เชื่อมต่อสำเร็จ · ไม่มีเรทใหม่" : "อัปเดตต้นทุนแล้ว");
                         if (result.ok) router.refresh();
                     })}>อัปเดตต้นทุนจาก Nethinat</Button>}
                 </div>
-                <p className="text-sm text-muted-foreground">ตั้งยอดบวกปลีกเพื่อให้ลูกค้าสั่งชุดในแคตตาล็อกที่ใช้จำนวนเหรียญนี้ได้ ราคาขายคือทุนล่าสุดจาก Nethinat บวกยอดที่ตั้งไว้ เว้นยอดบวกตัวแทนว่างเพื่อใช้ราคาปลีก</p>
+                <p className="text-sm text-muted-foreground">กรอกราคาขายเต็มที่ลูกค้าจ่าย (รวมทุนแล้ว) ระบบเก็บเป็นกำไรต่อชุด ถ้าทุนจาก Nethinat เปลี่ยน ราคาขายจะขยับตามทุนโดยกำไรเท่าเดิม เว้นราคาตัวแทนว่างเพื่อใช้ราคาปลีก</p>
                 {!rates.length && <p className="text-sm text-muted-foreground">อัปเดตต้นทุนจาก Nethinat เพื่อโหลดระดับเหรียญ</p>}
                 {rates.map((rate) => (
                     <div key={rate.coins} id={`line-rate-${rate.coins}`} role="group" aria-label={`${rate.coins} เหรียญ`}
                         className="scroll-mt-24 space-y-2 border-t border-border p-2 target:rounded-lg target:bg-primary/5 target:ring-1 target:ring-primary/40">
                         <p className="text-sm font-medium">{rate.coins} เหรียญ · ต้นทุน {rate.cost_satang === null ? "รอเรท" : formatTHB(rate.cost_satang)}</p>
                         {rate.cost_satang !== null && rate.retail_markup_satang !== null && (
-                            <p className="text-xs text-muted-foreground">ปลีก {formatTHB(rate.cost_satang + rate.retail_markup_satang)} · ตัวแทน {formatTHB(rate.cost_satang + (rate.reseller_markup_satang ?? rate.retail_markup_satang))}</p>
+                            <p className="text-xs text-muted-foreground">ขายอยู่ · ปลีก {formatTHB(rate.cost_satang + rate.retail_markup_satang)} (กำไร {formatTHB(rate.retail_markup_satang)}) · ตัวแทน {formatTHB(rate.cost_satang + (rate.reseller_markup_satang ?? rate.retail_markup_satang))} (กำไร {formatTHB(rate.reseller_markup_satang ?? rate.retail_markup_satang)})</p>
                         )}
                         {rate.previous_cost_satang != null && rate.previous_cost_satang !== rate.cost_satang && rate.cost_changed_at && (
                             <p className="text-xs text-primary">ทุนเปลี่ยนจาก {formatTHB(rate.previous_cost_satang)} เป็น {rate.cost_satang === null ? "รอเรทใหม่" : formatTHB(rate.cost_satang)} · {new Intl.DateTimeFormat("th-TH", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date(rate.cost_changed_at))}</p>
@@ -141,16 +154,24 @@ export function LineStickerAdmin({ data, view, initialProduct, selectedCode, foc
                         {rate.pending_retail_satang != null && rate.pending_reseller_satang != null && (
                             <p className="text-xs text-muted-foreground">รอทุนที่รองรับราคาที่ตั้งไว้ · ปลีก {formatTHB(rate.pending_retail_satang)} · ตัวแทน {formatTHB(rate.pending_reseller_satang)}</p>
                         )}
-                        <form key={`${rate.retail_markup_satang}:${rate.reseller_markup_satang}`} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={saveMarkup}>
-                            <input type="hidden" name="coins" value={rate.coins} />
-                            <label className="space-y-1 text-xs"><span>บวกปลีก (บาท)</span>
-                                <Input name="retail" type="number" min={0} max={1000} step="0.01" defaultValue={rate.retail_markup_satang === null ? "" : rate.retail_markup_satang / 100} />
-                            </label>
-                            <label className="space-y-1 text-xs"><span>บวกตัวแทน (บาท)</span>
-                                <Input name="reseller" type="number" min={0} max={1000} step="0.01" defaultValue={rate.reseller_markup_satang === null ? "" : rate.reseller_markup_satang / 100} />
-                            </label>
-                            <Button size="sm" type="submit" loading={busy}>บันทึก</Button>
-                        </form>
+                        {/* กรอกราคาเต็ม ต้องรู้ทุนก่อน · ยังไม่มีทุน = ใช้ "ตั้งราคาขายล่วงหน้า" ด้านล่าง */}
+                        {rate.cost_satang !== null ? (() => {
+                            const cost = rate.cost_satang;
+                            return (
+                                <form key={`${cost}:${rate.retail_markup_satang}:${rate.reseller_markup_satang}`} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]" onSubmit={(event) => saveMarkup(event, cost)}>
+                                    <input type="hidden" name="coins" value={rate.coins} />
+                                    <label className="space-y-1 text-xs"><span>ราคาปลีก (บาท)</span>
+                                        <Input name="retail" type="number" min={cost / 100} max={(cost + 100_000) / 100} step="0.01"
+                                            defaultValue={rate.retail_markup_satang === null ? "" : (cost + rate.retail_markup_satang) / 100} />
+                                    </label>
+                                    <label className="space-y-1 text-xs"><span>ราคาตัวแทน (บาท)</span>
+                                        <Input name="reseller" type="number" min={cost / 100} max={(cost + 100_000) / 100} step="0.01"
+                                            defaultValue={rate.reseller_markup_satang === null ? "" : (cost + rate.reseller_markup_satang) / 100} />
+                                    </label>
+                                    <Button size="sm" type="submit" loading={busy}>บันทึก</Button>
+                                </form>
+                            );
+                        })() : <p className="text-xs text-muted-foreground">ยังไม่มีทุนของระดับนี้ ใช้ "ตั้งราคาขายล่วงหน้า" ด้านล่าง</p>}
                         <details className="rounded-lg border border-border p-3 text-sm">
                             <summary className="cursor-pointer font-medium">ตั้งราคาขายล่วงหน้า</summary>
                             <p className="my-2 text-xs text-muted-foreground">ระบบพักการขายระดับเหรียญนี้จนกว่าจะได้ต้นทุนที่รองรับราคาที่ตั้งไว้</p>
