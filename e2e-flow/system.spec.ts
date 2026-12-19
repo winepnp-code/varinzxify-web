@@ -99,7 +99,8 @@ test("storefront heading and body fonts preview independently and publish", asyn
         await expect(body).toHaveValue("prompt");
         await heading.selectOption("anuphan");
         await body.selectOption("sarabun");
-        await expect(preview.getByText("ร้านของคุณ", { exact: true })).toHaveCSS("font-family", /^"Anuphan Variable"/);
+        // หัวตัวอย่างแสดงชื่อร้านจริงผ่านโลโก้แอนิเมชัน (ui/animated-logo.tsx) ไม่ใช่คำว่า "ร้านของคุณ" แล้ว → ตรวจจากช่องชื่อร้านของโลโก้
+        await expect(preview.locator(".vz-alogo-word")).toHaveCSS("font-family", /^"Anuphan Variable"/);
         await expect(preview.getByText("สั่งซื้อเลย", { exact: true })).toHaveCSS("font-family", /^Sarabun/);
         expect(await page.evaluate(async () => {
             const samples = await Promise.all([
