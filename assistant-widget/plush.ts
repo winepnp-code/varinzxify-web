@@ -2,7 +2,11 @@
 import roster from "./supabase-function/crew.json";
 
 export const crew = roster;
-export type Member = (typeof crew)[number];
+// rig = ตัวที่ขยับเป็นชิ้น (หู 2 ข้าง + เปลือกตา) แทนชั้นตาตามเมาส์/ท่าโบก · ตำแหน่งเป็น % ของรูปจัตุรัส
+// ears: [x หูซ้าย, y หูซ้าย, x หูขวา, y หูขวา] จุดหมุนที่โคนหู · eye: [x กลางตา, y กลางตา, กว้าง, สูง]
+// ตอนนี้ใช้กับตัวของ super admin (src/components/features/secretary/scarlet.ts)
+export type Rig = { ears: number[]; eye: number[] };
+export type Member = (typeof crew)[number] & { rig?: Rig };
 export const customerKey = "mj-char";
 export const changeEvent = "vixie-character";
 
@@ -46,6 +50,8 @@ export function mountPlush(button: HTMLButtonElement, member: Member, options: P
         return el;
     };
     button.classList.add("vz-plush");
+    const rig = member.rig;
+    if (rig) span(button, "aura"); // แสงออร่าเต้นเป็นจังหวะหลังตัว (plush.css .vz-aura)
     const doll = span(button, "doll");
     const picture = (cls: string, suffix: string) => {
         const img = new Image();
@@ -57,21 +63,38 @@ export function mountPlush(button: HTMLButtonElement, member: Member, options: P
         return img;
     };
     const normal = picture("normal", "");
-    const wave = picture("wave", "-wave");
+    // ตัวแบบ rig ไม่มีรูปท่าโบก/แถบเลนส์ จึงไม่โหลด (กัน 404)
+    const wave = rig ? undefined : picture("wave", "-wave");
     // แถบขนใต้แว่นและตำแหน่งตาจริงของแต่ละตัว วัดเป็น % ของรูปสี่เหลี่ยมจัตุรัส
-    const lenses = picture("lenses", "-lenses");
-    const eyes = picture("pupils", "");
+    const lenses = rig ? undefined : picture("lenses", "-lenses");
+    const eyes = rig ? undefined : picture("pupils", "");
     const [left, right, level, rx, ry] = member.eyes;
-    const mask = [left, right]
-        .map((x) => `radial-gradient(ellipse ${rx}% ${ry}% at ${x}% ${level}%, black 80%, transparent)`)
-        .join(",");
-    doll.style.setProperty("--eyes", mask);
-    doll.style.setProperty("--level", level + "%");
-    doll.style.setProperty("--radius", rx + "%");
-    for (const x of [left, right]) {
-        const lid = span(doll, "lid");
-        lid.style.left = x + "%";
-        lid.textContent = "🌀";
+    if (rig) {
+        doll.dataset.rig = "yes";
+        // หูซ้าย/ขวาเป็นรูปแยก หมุนรอบโคนหู · --dir กลับทิศให้หูขวากระดิกออกด้านนอก
+        const [lx, ly, rx2, ry2] = rig.ears;
+        for (const [side, ox, oy, dir] of [["l", lx, ly, -1], ["r", rx2, ry2, 1]] as const) {
+            const ear = picture("ear vz-ear-" + side, "-ear-" + side);
+            ear.style.transformOrigin = ox + "% " + oy + "%";
+            ear.style.setProperty("--dir", String(dir));
+        }
+        // เปลือกตาสีผิวที่ปิดลงมาตอนกะพริบ/หลับ
+        const [x = 50, y = 25, w = 4, h = 3] = rig.eye;
+        const blink = span(doll, "blink");
+        Object.assign(blink.style, { left: x - w / 2 + "%", top: y - h / 2 + "%", width: w + "%", height: h + "%" });
+        doll.style.setProperty("--level", y + "%");
+    } else {
+        const mask = [left, right]
+            .map((x) => `radial-gradient(ellipse ${rx}% ${ry}% at ${x}% ${level}%, black 80%, transparent)`)
+            .join(",");
+        doll.style.setProperty("--eyes", mask);
+        doll.style.setProperty("--radius", rx + "%");
+        doll.style.setProperty("--level", level + "%");
+        for (const x of [left, right]) {
+            const lid = span(doll, "lid");
+            lid.style.left = x + "%";
+            lid.textContent = "🌀";
+        }
     }
     const marks = span(doll, "marks");
     const speech = span(button, "speech");
@@ -131,12 +154,14 @@ export function mountPlush(button: HTMLButtonElement, member: Member, options: P
         if (next === "happy") pose("wave", 1200);
     }
 
-    Promise.all([normal.decode(), eyes.decode(), lenses.decode()])
+    // ตัวแบบ rig มีแค่รูปหลัก (หูโหลดตามมาได้) ส่วนตัวปกติรอชั้นตาและเลนส์ด้วย
+    Promise.all(eyes && lenses ? [normal.decode(), eyes.decode(), lenses.decode()] : [normal.decode()])
         .then(() => {
             if (!signal.aborted) doll.dataset.ready = "yes";
         })
         .catch(() => {}); // รูปหลักยังมีตาแม้แถบเลนส์โหลดไม่ได้
-    wave.decode()
+    wave
+        ?.decode()
         .then(() => {
             if (signal.aborted) return;
             doll.dataset.wave = "yes";
@@ -291,6 +316,11 @@ export function mountPlush(button: HTMLButtonElement, member: Member, options: P
                 const r = button.getBoundingClientRect();
                 if (!r.width || r.bottom < 0 || r.top > innerHeight) return;
                 const x = e.clientX - r.left - r.width / 2;
+                // ตัวแบบ rig: หูเอียงตามเมาส์ (plush.css .vz-ear ใช้ --look)
+                if (!eyes) {
+                    doll.style.setProperty("--look", Math.max(-1, Math.min(1, x / 160)).toFixed(2));
+                    return;
+                }
                 const y = e.clientY - r.top - (r.height * level!) / 100;
                 const length = Math.max(70, Math.hypot(x, y));
                 eyes.style.translate = `${(x / length) * 0.95}% ${(y / length) * 0.65}%`;

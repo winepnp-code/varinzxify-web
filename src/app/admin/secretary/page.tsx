@@ -31,7 +31,13 @@ export default async function SecretaryPage() {
     return (
         <>
             <AdminHeader title="เลขาส่วนตัว" subtitle="ดูยอดขาย เช็กออเดอร์และสต็อก หรือถามเรื่องงานในร้าน" />
-            <SecretaryDesk initial={initial} groups={groups} ownerId={actor.userId} />
+            {/* super admin ได้ตัวละครพิเศษ เลดี้สการ์เล็ต (secretary/scarlet.ts) */}
+            <SecretaryDesk
+                initial={initial}
+                groups={groups}
+                ownerId={actor.userId}
+                vip={actor.roles.includes("super_admin")}
+            />
         </>
     );
 }

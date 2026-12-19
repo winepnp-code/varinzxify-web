@@ -27,10 +27,13 @@ export default function SecretaryDesk({
     initial,
     groups,
     ownerId,
+    vip = false,
 }: {
     initial: SecretaryAdmin;
     groups: { group: string; items: { href: string; label: string }[] }[];
     ownerId: string;
+    /** บัญชี super admin ← src/app/admin/secretary/page.tsx */
+    vip?: boolean;
 }) {
     const [saved, setSaved] = useState(initial.config);
     const [draft, setDraft] = useState(initial.config);
@@ -124,6 +127,7 @@ export default function SecretaryDesk({
                         stock: accessibleLinks.has("/admin/inventory"),
                     }}
                     avatarOwnerId={ownerId}
+                    vip={vip}
                 />
                 <div className="space-y-4">
                     <section className="space-y-3 rounded-2xl border border-border bg-card p-5">

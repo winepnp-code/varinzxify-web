@@ -32,6 +32,7 @@ export default function SecretaryChat({
     reports,
     supportHref,
     avatarOwnerId,
+    vip = false,
     dailyLimit,
 }: {
     name: string;
@@ -43,6 +44,8 @@ export default function SecretaryChat({
     reports?: Record<"sales" | "orders" | "stock", boolean>;
     supportHref?: string;
     avatarOwnerId?: string;
+    /** super admin: เลือกตัวพิเศษ เลดี้สการ์เล็ต ได้ (← admin-desk.tsx) */
+    vip?: boolean;
 }) {
     const id = useId();
     const input = useRef<HTMLTextAreaElement>(null);
@@ -55,7 +58,7 @@ export default function SecretaryChat({
     const [allowAi, setAllowAi] = useState(false);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
-    const { avatar, chooseAvatar } = useSecretaryAvatar(avatarOwnerId);
+    const { avatar, members, chooseAvatar } = useSecretaryAvatar(avatarOwnerId, vip);
     const mood = pending ? "thinking" : turns.length > 0 && !error ? "happy" : "idle";
     const prompt = admin ? "วันนี้มีอะไรที่ควรจัดการก่อน" : "ชำระเงินแล้ว แต่สถานะยังไม่เปลี่ยน ควรทำอย่างไร";
 
@@ -88,7 +91,7 @@ export default function SecretaryChat({
     return (
         <section aria-labelledby={id} className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
             <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-pastel-pink p-4 text-foreground">
-                <PersonalMascot avatar={avatar} onChoose={chooseAvatar} mood={mood} onChat={() => input.current?.focus()} />
+                <PersonalMascot avatar={avatar} members={members} onChoose={chooseAvatar} mood={mood} onChat={() => input.current?.focus()} />
                 <div className="min-w-0 flex-[1_1_10rem]">
                     <h2 id={id} className="break-words font-display text-2xl">
                         คุยกับ{avatar.name}

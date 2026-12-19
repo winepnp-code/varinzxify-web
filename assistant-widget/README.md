@@ -9,6 +9,7 @@
 | `supabase-function/crew.json` | ชื่อ บุคลิก เอฟเฟกต์ และตำแหน่งตาทั้ง 9 ตัว นำไฟล์นี้ไปพร้อม index.ts เมื่อเผยแพร่ Edge Function |
 | `build.cjs` | `node assistant-widget/build.cjs` → สร้าง `public/assistant/widget.js` (ตัดส่วนเดโม ห่อด้วย Shadow DOM) |
 | `../public/assistant/chars/` | ภาพ WebP แยกตาม id มีท่าปกติ ท่าโบก (-wave) แถบขนหลังดวงตา (-lenses) และรูปย่อ (-small) |
+| `src/components/features/secretary/scarlet.ts` | ตัวพิเศษ "เลดี้สการ์เล็ต" เฉพาะ super admin ในเลขาหลังบ้าน (ไม่อยู่ใน crew.json) ขยับแบบ rig: หูแยกชิ้น `scarlet-ear-l/-r` กระดิก · กะพริบตา · ออร่า |
 | `supabase-function/index.ts` | สำเนาโค้ด Edge Function `assistant-chat` (Supabase project `exqqfuszwkqkahktofkd`) |
 | `src/app/(main)/layout.tsx` | โหลดด้วย afterInteractive เฉพาะร้านหลัก ปิดอัตโนมัติเมื่อกำหนด RENTAL_TENANT หรือ RENTAL_PORTAL เพื่อแยกประวัติแชต |
 
