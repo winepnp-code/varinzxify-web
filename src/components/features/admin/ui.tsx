@@ -138,10 +138,13 @@ export function DataTable<T>({
                 {empty}
             </p>
         );
+    // ตารางชุดเดียว: คอม/แท็บเล็ต (md ขึ้นไป) = ตารางปกติ · มือถือ (max-md) = CSS จัดแต่ละแถวเป็นการ์ด
+    //   ช่องแรก = หัวการ์ด · ช่องที่มีชื่อคอลัมน์ = "ชื่อ ... ค่า" (ชื่อมาจาก data-label) · ช่องไม่มีชื่อ (ปุ่มจัดการ) อยู่ท้ายการ์ด
+    //   ไม่ render ซ้ำ 2 ชุด → ข้อความในหน้าไม่ซ้ำ (เทสต์/โปรแกรมอ่านจอเจอแค่ที่เดียว)
     return (
-        <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-            <table className="w-full min-w-[640px] text-sm">
-                <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
+        <div className="md:overflow-x-auto md:rounded-2xl md:border md:border-border md:bg-card md:shadow-sm">
+            <table className="w-full text-sm md:min-w-[640px]">
+                <thead className="bg-muted/40 text-left text-xs text-muted-foreground max-md:hidden">
                     <tr>
                         {columns.map((c) => (
                             <th key={c.label} scope="col" className={cn("px-4 py-2.5 font-medium", c.className)}>
@@ -150,11 +153,26 @@ export function DataTable<T>({
                         ))}
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
+                <tbody className="max-md:grid max-md:gap-3 md:divide-y md:divide-border">
                     {rows.map((row, i) => (
-                        <tr key={i} className="transition hover:bg-muted/40">
+                        <tr
+                            key={i}
+                            className="transition hover:bg-muted/40 max-md:flex max-md:flex-col max-md:gap-1.5 max-md:rounded-2xl max-md:border max-md:border-border max-md:bg-card max-md:p-4 max-md:shadow-sm max-md:hover:bg-card"
+                        >
                             {columns.map((c, j) => (
-                                <td key={c.label} className={cn("px-4 py-2.5 align-top", c.className)}>
+                                <td
+                                    key={c.label}
+                                    data-label={c.label}
+                                    className={cn(
+                                        "px-4 py-2.5 align-top max-md:p-0",
+                                        j === 0
+                                            ? "max-md:mb-1 max-md:font-medium max-md:wrap-break-word"
+                                            : c.label
+                                              ? "max-md:flex max-md:min-w-0 max-md:items-start max-md:justify-between max-md:gap-4 max-md:text-right max-md:wrap-break-word max-md:before:shrink-0 max-md:before:text-left max-md:before:text-xs max-md:before:leading-5 max-md:before:text-muted-foreground max-md:before:content-[attr(data-label)]"
+                                              : "max-md:mt-2 max-md:border-t max-md:border-border max-md:pt-3 max-md:empty:hidden",
+                                        c.className,
+                                    )}
+                                >
                                     {j === 0 && rowHref ? (
                                         <Link href={rowHref(row)} className="font-medium text-primary hover:underline">
                                             {c.cell(row)}
