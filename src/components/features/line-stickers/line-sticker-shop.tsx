@@ -324,7 +324,8 @@ export function LineStickerShop({ products, signedIn, reseller, query, canManage
                     <div className="mt-4 empty:hidden"><LineStickerRecommendations productCode={selectedSticker.product_code} /></div>
                 </section>
             )}
-            <section aria-label="รายการสติกเกอร์" className="space-y-3">
+            {/* เปิดรายละเอียดอยู่ = ซ่อนรายการทั้งหมด ให้ดูสติกเกอร์แนะนำด้านบนแทน · กด X ปิดรายละเอียดแล้วรายการกลับมา */}
+            {!selectedSticker && <section aria-label="รายการสติกเกอร์" className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <div role="group" aria-label="หมวดสติกเกอร์" className="flex flex-wrap gap-1 rounded-xl border border-border bg-card p-1">
                         {(Object.keys(GROUPS) as Group[]).filter(key => key === "all" || products.some(product => product.groups.includes(key))).map(key => (
@@ -368,7 +369,7 @@ export function LineStickerShop({ products, signedIn, reseller, query, canManage
                             </button>
                         );
                     })} />
-            </section>
+            </section>}
         </div>
     );
 }
