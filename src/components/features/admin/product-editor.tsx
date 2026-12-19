@@ -662,62 +662,8 @@ function VariantCard({
                         <LegacyDelivery v={v} set={set} />
                     )}
 
-                    <details className="rounded-lg border border-border p-3 text-sm">
-                        <summary className="cursor-pointer text-muted-foreground">
-                            รับประกัน · อุปกรณ์ · แจ้งเตือนสต๊อก · รหัสตัวเลือก
-                        </summary>
-                        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-                            <Field label="การรับประกัน">
-                                <Input
-                                    value={v.warranty}
-                                    placeholder="รับประกันตลอดอายุการใช้งาน"
-                                    onChange={(e) => set({ warranty: e.target.value })}
-                                />
-                            </Field>
-                            <Field label="รับประกัน (วัน)">
-                                <Input
-                                    type="number"
-                                    min={0}
-                                    value={v.warranty_days}
-                                    onChange={(e) => set({ warranty_days: e.target.value })}
-                                />
-                            </Field>
-                            <Field label="อุปกรณ์ (คั่นด้วย ,)">
-                                <Input
-                                    value={v.devices}
-                                    placeholder="TV, มือถือ"
-                                    onChange={(e) => set({ devices: e.target.value })}
-                                />
-                            </Field>
-                            <Field label="แจ้งเตือนเมื่อเหลือ ≤">
-                                <Input
-                                    type="number"
-                                    min={0}
-                                    value={v.low_stock_threshold}
-                                    onChange={(e) => set({ low_stock_threshold: e.target.value })}
-                                />
-                            </Field>
-                            <Field label="รหัสตัวเลือก" hint="ว่าง = ตั้งให้อัตโนมัติ · a-z 0-9 _">
-                                <Input
-                                    value={v.code}
-                                    pattern="[a-z0-9_]+"
-                                    disabled={Boolean(v.id)}
-                                    onChange={(e) => set({ code: e.target.value })}
-                                />
-                            </Field>
-                            <label className="flex items-center gap-2 self-end pb-3">
-                                <input
-                                    type="checkbox"
-                                    checked={v.renewable}
-                                    onChange={(e) => set({ renewable: e.target.checked })}
-                                />
-                                ต่ออายุได้
-                            </label>
-                        </div>
-                        {v.id && (
-                            <p className="mt-2 text-xs text-muted-foreground">ตัวเลือกที่บันทึกแล้วลบไม่ได้ ให้ปิดการขายแทน</p>
-                        )}
-                    </details>
+                    {/* ซ่อนส่วน "รับประกัน · อุปกรณ์ · แจ้งเตือนสต๊อก · รหัสตัวเลือก" ตามที่เจ้าของสั่ง
+                        ค่าเดิมยังอยู่ใน state v และส่งไปบันทึกตามปกติ (warranty, devices, low_stock_threshold, code, renewable) */}
                 </div>
             )}
         </li>
