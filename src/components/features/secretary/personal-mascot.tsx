@@ -14,7 +14,7 @@ import "../../../../assistant-widget/plush.css";
 
 import { scarlet } from "./scarlet";
 
-// รายชื่อที่เลือกได้: super admin (vip) ได้ตัวพิเศษเพิ่ม 1 ตัว ← scarlet.ts
+// รายชื่อที่เลือกได้: บัญชีเจ้าของตัวพิเศษ (vip) ได้เพิ่ม 1 ตัว ← scarlet.ts
 function membersFor(vip: boolean): Member[] {
     return vip ? [...crew, scarlet] : crew;
 }
@@ -92,7 +92,7 @@ export function PersonalMascot({
                 {members.map(({ id, name, fx, rig }) => (
                     <option key={id} value={id}>
                         {fx[0]} {name}
-                        {rig ? " (เฉพาะ Super Admin)" : ""}
+                        {rig ? " (ตัวพิเศษของคุณ)" : ""}
                     </option>
                 ))}
             </select>

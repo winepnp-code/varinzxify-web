@@ -32,7 +32,7 @@ export default function SecretaryDesk({
     initial: SecretaryAdmin;
     groups: { group: string; items: { href: string; label: string }[] }[];
     ownerId: string;
-    /** บัญชี super admin ← src/app/admin/secretary/page.tsx */
+    /** บัญชีเจ้าของตัวพิเศษ เลดี้สการ์เล็ต ← ownsScarlet() ใน src/app/admin/secretary/page.tsx */
     vip?: boolean;
 }) {
     const [saved, setSaved] = useState(initial.config);

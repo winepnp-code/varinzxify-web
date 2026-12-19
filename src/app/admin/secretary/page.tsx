@@ -2,7 +2,7 @@ import { ADMIN_MENU } from "@/components/features/admin/admin-menu";
 import { AdminHeader } from "@/components/features/admin/ui";
 import SecretaryDesk from "@/components/features/secretary/admin-desk";
 import { secretaryApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { type Actor, requireStaff } from "@/lib/auth";
 
 export const metadata = { title: "เลขาส่วนตัว" };
 
@@ -31,13 +31,16 @@ export default async function SecretaryPage() {
     return (
         <>
             <AdminHeader title="เลขาส่วนตัว" subtitle="ดูยอดขาย เช็กออเดอร์และสต็อก หรือถามเรื่องงานในร้าน" />
-            {/* super admin ได้ตัวละครพิเศษ เลดี้สการ์เล็ต (secretary/scarlet.ts) */}
-            <SecretaryDesk
-                initial={initial}
-                groups={groups}
-                ownerId={actor.userId}
-                vip={actor.roles.includes("super_admin")}
-            />
+            {/* ตัวละครพิเศษ เลดี้สการ์เล็ต (secretary/scarlet.ts) ล็อกไว้บัญชีเดียว ← ownsScarlet() ด้านล่าง */}
+            <SecretaryDesk initial={initial} groups={groups} ownerId={actor.userId} vip={ownsScarlet(actor)} />
         </>
     );
+}
+
+// เจ้าของตัวละครพิเศษมีบัญชีเดียว: super admin ที่ user id หรืออีเมลตรงกับ env SCARLET_OWNER (ฝั่งเซิร์ฟเวอร์เท่านั้น)
+// ไม่ได้ตั้ง env = ไม่มีใครเลือกได้ · ตั้งค่าใน .env.local และ Vercel (โปรเจกต์ varinzxify-web)
+function ownsScarlet(actor: Actor) {
+    const owner = process.env.SCARLET_OWNER?.trim().toLowerCase();
+    if (!owner || !actor.roles.includes("super_admin")) return false;
+    return owner === actor.userId.toLowerCase() || owner === actor.email?.trim().toLowerCase();
 }

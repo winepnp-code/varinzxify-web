@@ -1,7 +1,7 @@
 import type { Member } from "../../../../assistant-widget/plush";
 
-// ตัวละครพิเศษของ super admin เท่านั้น: ไม่อยู่ใน crew.json จึงไม่โผล่ในวิดเจ็ตหน้าร้านหรือให้ลูกค้าเลือก
-// เพิ่มเข้ารายการเลือกที่ personal-mascot.tsx เมื่อ admin-desk ส่ง vip (← src/app/admin/secretary/page.tsx เช็ก role super_admin)
+// ตัวละครพิเศษ ล็อกไว้บัญชีเดียว (super admin ที่ตรงกับ env SCARLET_OWNER): ไม่อยู่ใน crew.json จึงไม่โผล่ในวิดเจ็ตหน้าร้านหรือให้ลูกค้าเลือก
+// เพิ่มเข้ารายการเลือกที่ personal-mascot.tsx เมื่อ admin-desk ส่ง vip (← src/app/admin/secretary/page.tsx ownsScarlet())
 // รูปอยู่ที่ public/assistant/chars/scarlet*.webp (ตัวหลักที่ลบหูออก · หูซ้าย · หูขวา · รูปย่อ)
 export const scarlet: Member = {
     id: "scarlet",
