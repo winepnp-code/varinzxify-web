@@ -100,17 +100,39 @@ export default async function AdminSystem() {
             <div className="grid gap-4 lg:grid-cols-2">
                 <div className="flex flex-col gap-4">
                     <Checks title="ตรวจตอนนี้" items={s.runtime} />
-                    <section className={cn(ADMIN_CARD, "flex-1 space-y-2 p-4 text-sm")}>
+                    {/* การ์ดความเร็ว: กล่องตัวเลข 2 ช่องยืดเต็มความสูงที่เหลือ (flex-1) การ์ดเลยไม่มีที่ว่างท้ายการ์ด */}
+                    <section className={cn(ADMIN_CARD, "flex flex-1 flex-col gap-3 p-4 text-sm")}>
                         <h2 className="font-medium">ความเร็วหน้าร้านและการกู้คืน</h2>
-                        <p className="text-muted-foreground">
-                            {s.storefront
-                                ? `เวลารอหน้าร้านตอบกลับ ${s.storefront.ms.toLocaleString("th-TH")} มิลลิวินาที · ตรวจล่าสุด ${dt(s.storefront.checked_at)}`
-                                : "ตัวตรวจความเร็วเริ่มทำงานเมื่อ API ใช้ฐานข้อมูลจริงและตั้ง URL หน้าร้านเป็น HTTPS"}
-                        </p>
-                        <p className="text-muted-foreground">
-                            ระบบลองระบายคิวค้างหรืออุ่นแคชหน้าร้านเมื่อพบความช้าที่ต่อเนื่อง แล้วเว้นอย่างน้อย 15 นาทีระหว่างการลอง
-                            {s.last_recovery_at &&
-                                ` · ${s.last_recovery_kind === "cache" ? "ลองอุ่นแคช" : "ลองระบายคิว"}ล่าสุด ${dt(s.last_recovery_at)}`}
+                        <div className="grid flex-1 gap-3 sm:grid-cols-2">
+                            <div className="flex flex-col justify-center gap-1 rounded-xl bg-muted/60 p-3">
+                                <p className="text-xs text-muted-foreground">เวลารอหน้าร้านตอบกลับ</p>
+                                <p className="text-lg font-semibold">
+                                    {s.storefront
+                                        ? `${s.storefront.ms.toLocaleString("th-TH")} มิลลิวินาที`
+                                        : "ยังไม่เริ่มตรวจ"}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    {s.storefront
+                                        ? `ตรวจล่าสุด ${dt(s.storefront.checked_at)}`
+                                        : "เริ่มเมื่อ API ใช้ฐานข้อมูลจริงและตั้ง URL หน้าร้านเป็น HTTPS"}
+                                </p>
+                            </div>
+                            <div className="flex flex-col justify-center gap-1 rounded-xl bg-muted/60 p-3">
+                                <p className="text-xs text-muted-foreground">กู้คืนอัตโนมัติล่าสุด</p>
+                                <p className="text-lg font-semibold">
+                                    {s.last_recovery_at
+                                        ? s.last_recovery_kind === "cache"
+                                            ? "อุ่นแคชหน้าร้าน"
+                                            : "ระบายคิวค้าง"
+                                        : "ยังไม่เคย"}
+                                </p>
+                                <p className="text-xs text-muted-foreground">
+                                    {s.last_recovery_at ? dt(s.last_recovery_at) : "ยังไม่มีบันทึกการกู้คืน"}
+                                </p>
+                            </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                            ระบบลองระบายคิวค้างหรืออุ่นแคชหน้าร้านเองเมื่อพบความช้าที่ต่อเนื่อง แล้วเว้นอย่างน้อย 15 นาทีระหว่างการลอง
                         </p>
                     </section>
                 </div>
