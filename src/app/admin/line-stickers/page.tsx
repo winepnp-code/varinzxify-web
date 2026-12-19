@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AdminHeader } from "@/components/features/admin/ui";
+import { LineCreditCard } from "@/components/features/line-stickers/line-credit-card";
 import { LinePriceCheckPanel, type PriceCheckSearch } from "@/components/features/line-stickers/line-price-check-panel";
 import { LineStickerAdmin } from "@/components/features/line-stickers/line-sticker-admin";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,9 +25,12 @@ export default async function AdminLineStickers({ searchParams }: { searchParams
     };
     const page = view === "checks" && typeof params.page === "string" && /^[1-9]\d{0,3}$/.test(params.page) ? Number(params.page) : 1;
     const coins = view === "rates" && typeof params.coins === "string" && /^[1-9]\d{0,5}$/.test(params.coins) ? Number(params.coins) : undefined;
-    const [data, checks] = await Promise.all([
+    // ยอดเครดิต Nethinat ดูได้เฉพาะผู้ดูแลสูงสุด (API ตรวจสิทธิ์ซ้ำใน nethinat.connection.ts)
+    const owner = actor.roles.includes("super_admin");
+    const [data, checks, connection] = await Promise.all([
         view !== "checks" ? adminApi.lineStickers() : null,
         view === "checks" || view === "rates" ? adminApi.linePriceChecks({ ...query, page }) : null,
+        owner ? adminApi.nethinatConnection().catch(() => null) : null,
     ]);
     const existing = view === "products" ? data?.products.find((row) => row.product_code === product) : null;
     const incoming = view === "products" && !existing && product
@@ -40,6 +44,7 @@ export default async function AdminLineStickers({ searchParams }: { searchParams
                     <Link href="/line-stickers" className={buttonVariants()}>เปิดหน้าร้าน</Link>
                 </div>
             } />
+            {connection && <LineCreditCard configured={connection.configured} lowBalanceBaht={connection.low_balance_baht} />}
             <nav aria-label="ส่วนจัดการ LINE" className="flex flex-wrap gap-2">
                 {Object.entries(views).map(([key, label]) => <Link key={key} href={key === "rates" ? base : `${base}?view=${key}`}
                     aria-current={key === view ? "page" : undefined}
