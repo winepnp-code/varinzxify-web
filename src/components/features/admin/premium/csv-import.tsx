@@ -154,8 +154,9 @@ export default function CsvImport({
                                     ไม่รู้จักคอลัมน์: {result.unknown.join(", ")} (ข้ามไป)
                                 </p>
                             )}
-                            <div className="max-h-72 overflow-auto rounded-xl border border-border">
-                                <table className="w-full text-xs">
+                            {/* มือถือ: แต่ละแถวไฟล์เป็นการ์ด (vz-card-table ใน styles/globals.css) */}
+                            <div className="max-h-72 overflow-auto rounded-xl border border-border max-md:border-0">
+                                <table className="vz-card-table w-full text-xs">
                                     <thead className="sticky top-0 bg-muted text-left">
                                         <tr>
                                             <th className="p-2">แถว</th>
@@ -180,11 +181,11 @@ export default function CsvImport({
                                                         notes.length && "bg-pastel-peach/60",
                                                     )}
                                                 >
-                                                    <td className="p-2">{r.line}</td>
-                                                    <td className="p-2">{r.form_no}</td>
-                                                    <td className="p-2">{r.slot ?? "–"}</td>
-                                                    <td className="max-w-40 truncate p-2">{r.label}</td>
-                                                    <td className="p-2">
+                                                    <td className="p-2" data-label="แถว">{r.line}</td>
+                                                    <td className="p-2" data-label="ฟอร์ม">{r.form_no}</td>
+                                                    <td className="p-2" data-label="จอ">{r.slot ?? "–"}</td>
+                                                    <td className="max-w-40 truncate p-2" data-label="บัญชี">{r.label}</td>
+                                                    <td className="p-2" data-label="ผลตรวจ">
                                                         {notes.length ? (
                                                             notes.join(" · ")
                                                         ) : (

@@ -76,7 +76,8 @@ export default function GameTopupReport({ report, days, tab }: { report: Report;
                 </p>
             ) : (
                 <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    {/* มือถือ: แต่ละวันเป็นการ์ด (vz-card-table ใน styles/globals.css) */}
+                    <table className="vz-card-table w-full text-sm">
                         <thead className="text-left text-xs text-muted-foreground">
                             <tr>
                                 <th className="py-1 pr-3 font-normal">วันที่</th>
@@ -94,17 +95,17 @@ export default function GameTopupReport({ report, days, tab }: { report: Report;
                                     <td className="py-1 pr-3">
                                         {new Date(`${r.day}T00:00:00`).toLocaleDateString("th-TH", { dateStyle: "medium" })}
                                     </td>
-                                    <td className="py-1 pr-3">{KIND_LABEL[r.kind] ?? r.kind}</td>
-                                    <td className="py-1 pr-3 text-right">
+                                    <td className="py-1 pr-3" data-label="ชนิด">{KIND_LABEL[r.kind] ?? r.kind}</td>
+                                    <td className="py-1 pr-3 text-right" data-label="สำเร็จ">
                                         {r.succeeded}
                                         {r.pending > 0 && <span className="text-muted-foreground"> (+{r.pending} รอ)</span>}
                                     </td>
-                                    <td className="py-1 pr-3 text-right">{money(r.revenue_satang)}</td>
-                                    <td className="py-1 pr-3 text-right">{money(r.cost_satang)}</td>
-                                    <td className={cn("py-1 pr-3 text-right", r.profit_satang < 0 && "text-destructive")}>
+                                    <td className="py-1 pr-3 text-right" data-label="ยอดขาย">{money(r.revenue_satang)}</td>
+                                    <td className="py-1 pr-3 text-right" data-label="ทุน">{money(r.cost_satang)}</td>
+                                    <td data-label="กำไร" className={cn("py-1 pr-3 text-right", r.profit_satang < 0 && "text-destructive")}>
                                         {money(r.profit_satang)}
                                     </td>
-                                    <td className="py-1 pr-3 text-right">
+                                    <td className="py-1 pr-3 text-right" data-label="คืนเงิน">
                                         {r.refunded > 0 ? `${money(r.refunded_satang)} (${r.refunded})` : "-"}
                                     </td>
                                 </tr>

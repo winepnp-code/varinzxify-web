@@ -17,8 +17,9 @@ export default async function AdminPermissions() {
     return (
         <>
             <AdminHeader title="กำหนดสิทธิ์" subtitle="สิทธิ์ถูกตรวจที่ Backend และ RLS ทุกครั้ง · Super Admin มีทุกสิทธิ์เสมอ" />
-            <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-                <table className="w-full text-sm">
+            {/* มือถือ: แต่ละสิทธิ์เป็นการ์ด มีสวิตช์ทีละบทบาท (vz-card-table ใน styles/globals.css) */}
+            <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+                <table className="vz-card-table w-full text-sm">
                     <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
                         <tr>
                             <th scope="col" className="px-4 py-3">
@@ -41,7 +42,7 @@ export default async function AdminPermissions() {
                                         <p className="text-xs text-muted-foreground">{p.code}</p>
                                     </td>
                                     {ROLES.map(({ code, label }) => (
-                                        <td key={code} className="px-4 py-3 text-center">
+                                        <td key={code} data-label={label} className="px-4 py-3 text-center">
                                             <PermissionToggle
                                                 label={`${label} ${p.code}`}
                                                 checked={has.has(`${code}:${p.code}`)}

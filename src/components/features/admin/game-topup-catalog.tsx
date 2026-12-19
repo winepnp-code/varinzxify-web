@@ -210,8 +210,9 @@ export default function GameCatalog({
                 </div>
             </div>
             <div className="flex flex-wrap items-center gap-3"><Button disabled={!!busy||!games.length} onClick={importAll}>นำเข้าทั้งหมด {games.length} ค่าย</Button><p role="status" className="text-sm">{report}</p></div>
-            <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-                <table className="w-full text-sm">
+            {/* มือถือ: แต่ละค่ายเป็นการ์ด (vz-card-table ใน styles/globals.css) */}
+            <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+                <table className="vz-card-table w-full text-sm">
                     <thead className="text-left text-muted-foreground">
                         <tr className="border-b border-border">
                             <th className="p-3 font-medium">{text.noun}</th>
@@ -232,17 +233,17 @@ export default function GameCatalog({
                                         {g.needs_server ? " · ต้องระบุเซิร์ฟเวอร์/โซน" : ""}
                                     </p>
                                 </td>
-                                <td className="p-3">
+                                <td className="p-3" data-label="แพ็กเกจ">
                                     {g.available}/{g.packages}
                                 </td>
-                                <td className="p-3">{g.discount_percent ? `${g.discount_percent}%` : "-"}</td>
-                                <td className="p-3">
+                                <td className="p-3" data-label="ส่วนลด wePAY">{g.discount_percent ? `${g.discount_percent}%` : "-"}</td>
+                                <td className="p-3" data-label="ยอด 100 บาท → ขาย / กำไร">
                                     {formatTHB(g.example_100.sale_satang)}{" "}
                                     <span className="text-xs text-success">
                                         +{formatTHB(g.example_100.profit_satang)}
                                     </span>
                                 </td>
-                                <td className="p-3">
+                                <td className="p-3" data-label="สถานะ">
                                     {g.imported ? (
                                         <Link
                                             href={`${text.store}/${g.imported.slug}`}

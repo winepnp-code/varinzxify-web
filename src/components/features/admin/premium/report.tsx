@@ -104,8 +104,9 @@ export default function PremiumReport({ data }: { data: ReportData }) {
                 {data.receipts.length === 0 ? (
                     <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">ไม่มีรอบรับเข้าในช่วงนี้</p>
                 ) : (
-                    <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm">
-                        <table className="w-full min-w-[760px] text-sm">
+                    <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-sm max-md:overflow-visible max-md:rounded-none max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+                        {/* มือถือ: แต่ละรอบรับเข้าเป็นการ์ด (vz-card-table ใน styles/globals.css) */}
+                        <table className="vz-card-table w-full min-w-[760px] text-sm">
                             <thead className="bg-muted/60 text-left text-xs text-muted-foreground">
                                 <tr>
                                     <th className="p-3">รับเข้า</th>
@@ -125,18 +126,19 @@ export default function PremiumReport({ data }: { data: ReportData }) {
                                             {thaiDate(r.received_at)}
                                             {r.source && <span className="block text-xs text-muted-foreground">{r.source}</span>}
                                         </td>
-                                        <td className="p-3">{r.name}</td>
-                                        <td className="p-3 text-right tabular-nums">{formatTHB(r.cost_satang)}</td>
-                                        <td className="p-3 text-right tabular-nums">
+                                        <td className="p-3" data-label="แพ็กเกจ">{r.name}</td>
+                                        <td className="p-3 text-right tabular-nums" data-label="ทุนรอบ">{formatTHB(r.cost_satang)}</td>
+                                        <td className="p-3 text-right tabular-nums" data-label="ขาย/ทั้งหมด">
                                             {r.sold}/{r.units}
                                             {r.replaced > 0 && (
                                                 <span className="block text-xs text-muted-foreground">ส่งแทนเคลม {r.replaced}</span>
                                             )}
                                         </td>
-                                        <td className="p-3 text-right tabular-nums">{r.available}</td>
-                                        <td className="p-3 text-right tabular-nums">{formatTHB(r.revenue_satang)}</td>
-                                        <td className="p-3 text-right tabular-nums">{formatTHB(r.renew_revenue_satang)}</td>
+                                        <td className="p-3 text-right tabular-nums" data-label="ว่าง">{r.available}</td>
+                                        <td className="p-3 text-right tabular-nums" data-label="รายได้">{formatTHB(r.revenue_satang)}</td>
+                                        <td className="p-3 text-right tabular-nums" data-label="ต่ออายุ">{formatTHB(r.renew_revenue_satang)}</td>
                                         <td
+                                            data-label="กำไร"
                                             className={cn(
                                                 "p-3 text-right font-medium tabular-nums",
                                                 r.profit_satang >= 0 ? "text-success" : "text-destructive",

@@ -341,7 +341,8 @@ export default function TopupPricingCard({
                     <p className="mt-2 text-muted-foreground">ยังไม่มีการเปลี่ยนแปลง</p>
                 ) : (
                     <div className="mt-2 max-h-72 overflow-y-auto">
-                        <table className="w-full text-xs">
+                        {/* มือถือ: แต่ละการเปลี่ยนเป็นการ์ด (vz-card-table ใน styles/globals.css) */}
+                        <table className="vz-card-table w-full text-xs">
                             <tbody className="divide-y divide-border">
                                 {log.map((l) => (
                                     <tr key={l.id}>
@@ -351,8 +352,8 @@ export default function TopupPricingCard({
                                                 timeStyle: "short",
                                             })}
                                         </td>
-                                        <td className="py-1 pr-2">{l.variant_code}</td>
-                                        <td className="py-1 pr-2">
+                                        <td className="py-1 pr-2" data-label="แพ็กเกจ">{l.variant_code}</td>
+                                        <td className="py-1 pr-2" data-label="ราคา">
                                             {l.old_price_satang !== null && l.new_price_satang !== null
                                                 ? `${formatTHB(l.old_price_satang)} → ${formatTHB(l.new_price_satang)}`
                                                 : l.active === false
@@ -361,7 +362,7 @@ export default function TopupPricingCard({
                                                     ? "เปิดขาย"
                                                     : ""}
                                         </td>
-                                        <td className="py-1 text-muted-foreground">{l.reason}</td>
+                                        <td className="py-1 text-muted-foreground" data-label="เหตุผล">{l.reason}</td>
                                     </tr>
                                 ))}
                             </tbody>

@@ -479,3 +479,76 @@
         filter: blur(2px);
     }
 }
+
+/* ตารางหลังบ้านแบบเขียนเอง → การ์ดบนมือถือ (< 48rem = md ของ Tailwind)
+   ใช้: ใส่ class "vz-card-table" ที่ <table> + data-label="ชื่อคอลัมน์" ที่ <td> (ช่องแรก = หัวการ์ด ไม่ต้องมี label)
+   ตารางกลาง DataTable (components/features/admin/ui.tsx) จัดด้วยคลาส Tailwind เองแล้ว ไม่ได้ใช้ตัวนี้
+   !important เพราะต้องชนะคลาส padding/text-align/min-width ของ Tailwind ที่ติดอยู่บน td/table */
+@layer components {
+    @media (width < 48rem) {
+        .vz-card-table {
+            min-width: 0 !important;
+        }
+        .vz-card-table,
+        .vz-card-table tbody {
+            display: grid;
+            gap: 0.75rem;
+        }
+        .vz-card-table thead {
+            display: none;
+        }
+        .vz-card-table tr {
+            display: flex;
+            flex-direction: column;
+            gap: 0.375rem;
+            padding: 1rem;
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            background: var(--card);
+            box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 6%, transparent);
+        }
+        /* block (ไม่ใช่ flex) → ข้อความหลายบรรทัดในช่องยังซ้อนกันตามเดิม · ชื่อคอลัมน์ลอยซ้าย ค่าชิดขวา */
+        .vz-card-table td,
+        .vz-card-table th[scope="row"] {
+            display: block;
+            min-width: 0;
+            max-width: none !important;
+            padding: 0 !important;
+            text-align: right !important;
+            white-space: normal !important;
+            overflow-wrap: anywhere;
+        }
+        /* ช่องแรก = หัวการ์ด ชิดซ้าย */
+        .vz-card-table td:first-child {
+            text-align: left !important;
+            font-weight: 500;
+        }
+        /* บรรทัดรองใต้หัวการ์ด (ตัวเล็ก) ไม่ต้องหนา */
+        .vz-card-table td:first-child .text-xs {
+            font-weight: 400;
+        }
+        .vz-card-table td[data-label]::before {
+            content: attr(data-label);
+            float: left;
+            margin-right: 1rem;
+            text-align: left;
+            font-size: 0.75rem;
+            font-weight: 400;
+            line-height: 1.25rem;
+            color: var(--muted-foreground);
+        }
+        .vz-card-table td:empty {
+            display: none;
+        }
+    }
+}
+/* ช่องปุ่มจัดการ (ไม่มี data-label และไม่ใช่ช่องแรก) → ชิดขวา มีเส้นคั่นเหนือปุ่ม */
+@layer components {
+    @media (width < 48rem) {
+        .vz-card-table td:not(:first-child):not([data-label]) {
+            margin-top: 0.25rem;
+            padding-top: 0.75rem !important;
+            border-top: 1px solid var(--border);
+        }
+    }
+}
