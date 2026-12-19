@@ -9,4 +9,5 @@ export const TAB_TEXT: Record<WepayTab, { noun: string; store: string; search: s
     gtopup: { noun: "เกม", store: "/games", search: "ชื่อหรือรหัส เช่น ROV" },
     mtopup: { noun: "ค่ายมือถือ", store: "/mobile", search: "เช่น TRMV, 12CALL, AOP" },
     cashcard: { noun: "บัตร", store: "/cards", search: "เช่น TMN, STEAM" },
+    billpay: { noun: "บิล", store: "/bills", search: "เช่น MEA, PEA, TTTI" },
 };

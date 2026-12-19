@@ -218,12 +218,12 @@ export const taxApi = {
  * ช่องทางเติมเกม (wePAY) → API varinzxify-api/src/modules/game-topup (README.md)
  * หน้าร้าน /games, /games/[slug], /games/orders/[id] · หลังบ้าน /admin/game-topup, /admin/game-delivery
  */
-/** ประเภทของ wePAY: gtopup = เติมเกม · mtopup = เติมเงินมือถือ · cashcard = บัตรเงินสด/บัตรเกม */
-export type WepayTab = "gtopup" | "mtopup" | "cashcard";
+/** ประเภทของ wePAY: gtopup = เติมเกม · mtopup = เติมเงินมือถือ · cashcard = บัตรเงินสด/บัตรเกม · billpay = จ่ายบิล */
+export type WepayTab = "gtopup" | "mtopup" | "cashcard" | "billpay";
 
 export const gameTopupApi = {
-    /** type: game (ค่าเริ่มต้น) / mobile = เติมเงินมือถือ / card = บัตรเงินสด/บัตรเกม */
-    games: (type: "game" | "mobile" | "card" = "game") =>
+    /** type: game (ค่าเริ่มต้น) / mobile = เติมเงินมือถือ / card = บัตรเงินสด/บัตรเกม / bill = จ่ายบิล */
+    games: (type: "game" | "mobile" | "card" | "bill" = "game") =>
         api.get<R<typeof gameTopupService.games>>(`/game-topup/games?type=${type}`),
     game: (slug: string) => api.get<R<typeof gameTopupService.game>>(`/game-topup/games/${seg(slug)}`),
     order: (input: unknown) => api.post<R<typeof gameTopupService.order>>("/game-topup/orders", input),

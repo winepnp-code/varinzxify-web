@@ -66,7 +66,15 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                         </div>
                         {/* บัตรเงินสด/บัตรเกม: player_uid = "CARD" (ไม่ต้องกรอก) → ไม่แสดง UID */}
                         {i.player_uid && i.player_uid !== "CARD" && (
-                            <p className="text-sm text-muted-foreground">UID / เบอร์ {i.player_uid}</p>
+                            <p className="text-sm text-muted-foreground">
+                                {i.bill_amount_satang ? "เลขอ้างอิงบิล" : "UID / เบอร์"} {i.player_uid}
+                            </p>
+                        )}
+                        {/* จ่ายบิล: ราคารวม = ยอดบิล + ค่าบริการ */}
+                        {!!i.bill_amount_satang && (
+                            <p className="text-sm text-muted-foreground">
+                                ยอดบิล {formatTHB(i.bill_amount_satang)} + ค่าบริการ {formatTHB(i.unit_price_satang - i.bill_amount_satang)}
+                            </p>
                         )}
                         {i.player_server && <p className="text-sm text-muted-foreground">เซิร์ฟเวอร์ {i.player_server}</p>}
                         {i.line_sticker_delivery ? (

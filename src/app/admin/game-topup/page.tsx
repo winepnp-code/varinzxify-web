@@ -14,18 +14,19 @@ import { cn } from "@/lib/utils";
 
 export const metadata = { title: "เติมเกม · มือถือ · บัตร (wePAY)" };
 
-// แท็บ 3 ประเภทของ wePAY (?tab=) → ชนิดสินค้า/หมวดที่แนะนำ
+// แท็บ 4 ประเภทของ wePAY (?tab=) → ชนิดสินค้า/หมวดที่แนะนำ
 const TABS: { key: WepayTab; label: string; kind: string }[] = [
     { key: "gtopup", label: "เติมเกม", kind: "game" },
     { key: "mtopup", label: "เติมเงินมือถือ", kind: "mobile" },
     { key: "cashcard", label: "บัตรเงินสด/บัตรเกม", kind: "card" },
+    { key: "billpay", label: "จ่ายบิล", kind: "bill" },
 ];
 
 /**
  * หลังบ้านเติมเกมผ่าน wePAY (สิทธิ์ orders.manage + products.manage สำหรับนำเข้า)
  *   สถานะเชื่อมต่อ/ยอดเงิน: API GET /admin/game-topup/provider
  *   ตั้ง ชื่อผู้ใช้/รหัสผ่าน/IP wePAY เอง (บันทึกแล้วล็อก): GET/PUT /admin/game-topup/connection → wepay-connection.tsx
- *   แท็บ ?tab=gtopup|mtopup|cashcard: รายชื่อจาก wePAY + นำเข้าเป็นสินค้า: GET /admin/game-topup/catalog?type= · POST /admin/game-topup/import
+ *   แท็บ ?tab=gtopup|mtopup|cashcard|billpay: รายชื่อจาก wePAY + นำเข้าเป็นสินค้า: GET /admin/game-topup/catalog?type= · POST /admin/game-topup/import
  *   กฎกำไร/ส่วนลด/ซิงก์ราคา: GET/PUT /admin/game-topup/pricing, PUT /rates, POST /sync, GET /sync-log → topup-pricing-card.tsx
  *   กำไรรายวัน (?days=7|30|90, สิทธิ์ reports.financial): GET /admin/game-topup/report → game-topup-report.tsx
  *   เปิด/ปิดขายจริง + % กำไร + แจ้งยอด wePAY ต่ำ: /admin/settings/game_topup · งานค้างตรวจ: /admin/game-delivery

@@ -432,6 +432,7 @@ export default function ProductEditor({
                                         <option value="font">ฟอนต์</option>
                                         <option value="mobile">เติมเงินมือถือ</option>
                                         <option value="card">บัตรเงินสด/บัตรเกม</option>
+                                        <option value="bill">จ่ายบิล</option>
                                     </select>
                                 </Field>
                                 <label className="flex items-center gap-2">

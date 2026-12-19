@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, Gamepad2, Smartphone } from "lucide-react";
+import { CreditCard, Gamepad2, Receipt, Smartphone } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -20,11 +20,12 @@ type Game = {
     packages: number;
 };
 
-// ไอคอน/คำค้นตัวอย่างของแต่ละหน้า: /games, /mobile, /cards
+// ไอคอน/คำค้นตัวอย่างของแต่ละหน้า: /games, /mobile, /cards, /bills
 const KIND = {
     game: { icon: Gamepad2, search: "ค้นหาเกม", placeholder: "ค้นหาเกม เช่น RoV, Free Fire", empty: "ไม่พบเกมที่ค้นหา" },
     mobile: { icon: Smartphone, search: "ค้นหาค่าย", placeholder: "ค้นหาค่าย เช่น AIS, True, dtac", empty: "ไม่พบค่ายที่ค้นหา" },
     card: { icon: CreditCard, search: "ค้นหาบัตร", placeholder: "ค้นหาบัตร เช่น TrueMoney, Steam", empty: "ไม่พบบัตรที่ค้นหา" },
+    bill: { icon: Receipt, search: "ค้นหาบิล", placeholder: "ค้นหาบิล เช่น การไฟฟ้า, 3BB, ทรู", empty: "ไม่พบบิลที่ค้นหา" },
 } as const;
 
 /**

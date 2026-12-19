@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 type Report = Awaited<ReturnType<typeof gameTopupApi.report>>;
 
 // ชื่อชนิดรายการ (products.kind ของ wePAY)
-const KIND_LABEL: Record<string, string> = { game: "เติมเกม", mobile: "มือถือ", card: "บัตร" };
+const KIND_LABEL: Record<string, string> = { game: "เติมเกม", mobile: "มือถือ", card: "บัตร", bill: "บิล" };
 
 // เงินแบบมีเครื่องหมายลบได้ (กำไรติดลบ) — formatTHB รับเฉพาะค่าบวก
 const money = (satang: number) => (satang < 0 ? `-${formatTHB(-satang)}` : formatTHB(satang));

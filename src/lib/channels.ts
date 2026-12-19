@@ -26,7 +26,7 @@ export const CHANNELS: {
     /** ไอคอน (ชื่อ lucide ใช้ในหลังบ้าน) */
     icon: string;
     /** ช่องทางแบบแคตตาล็อก: กรองสินค้าตามชนิดนี้ */
-    kind?: "app" | "game" | "font" | "mobile" | "card";
+    kind?: "app" | "game" | "font" | "mobile" | "card" | "bill";
     /** ร้านที่ยังไม่เคยตั้งค่า ถือว่าเปิดไหม (ต้องตรงกับ defaultOn ฝั่ง API) */
     defaultOn: boolean;
     /** หัวข้อ/คำโปรยบนหน้าแคตตาล็อก */
@@ -92,6 +92,17 @@ export const CHANNELS: {
         defaultOn: false,
         title: "บัตรเงินสด/บัตรเกม",
         subtitle: "ซื้อบัตรแล้วรับรหัสทันที ดูรหัสได้ที่ประวัติคำสั่งซื้อ",
+    },
+    {
+        key: "bills",
+        label: "จ่ายบิล",
+        hint: "จ่ายค่าไฟ เน็ตบ้าน มือถือรายเดือน ทีวี บัตรทางด่วน ผ่าน wePAY ที่หน้า /bills · ไม่รับบัตรเครดิต/สินเชื่อ · ลองจ่ายจริง 1 รายการก่อนเปิด",
+        href: "/bills",
+        icon: "receipt",
+        kind: "bill",
+        defaultOn: false,
+        title: "จ่ายบิล",
+        subtitle: "จ่ายค่าไฟ เน็ต มือถือรายเดือน ด้วยยอดเงินในกระเป๋า ไม่สำเร็จคืนเงินอัตโนมัติ",
     },
     {
         key: "line-stickers",

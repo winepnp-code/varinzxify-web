@@ -62,10 +62,12 @@ export default async function GameOrderPage({ params }: P) {
                                 <p className="font-medium">{item.name}</p>
                                 <Badge tone={s.tone}>{s.label}</Badge>
                             </div>
-                            {/* บัตร (player_uid = "CARD") ไม่มี UID · มือถือ = เบอร์ */}
+                            {/* บัตร (player_uid = "CARD") ไม่มี UID · มือถือ = เบอร์ · บิล = เลขอ้างอิง + ยอดบิล */}
                             {item.player_uid !== "CARD" && (
                                 <p className="text-sm text-muted-foreground">
-                                    {/^0\d{9}$/.test(item.player_uid ?? "") ? "เบอร์" : "UID"} {item.player_uid}
+                                    {item.bill_amount_satang
+                                        ? `เลขอ้างอิง ${item.player_uid} · ยอดบิล ${formatTHB(item.bill_amount_satang)}`
+                                        : `${/^0\d{9}$/.test(item.player_uid ?? "") ? "เบอร์" : "UID"} ${item.player_uid}`}
                                     {item.player_server ? ` · ${item.player_server}` : ""}
                                 </p>
                             )}

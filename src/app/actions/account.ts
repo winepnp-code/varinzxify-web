@@ -187,6 +187,11 @@ export async function orderGameTopup(input: {
     variant_id: string;
     player_uid?: string;
     player_server?: string;
+    // จ่ายบิล: ยอด (บาท) + เลขอ้างอิงตามช่องของบิล
+    bill_amount?: number;
+    bill_ref1?: string;
+    bill_ref2?: string;
+    bill_ref3?: string;
     idempotency_key: string;
 }) {
     return run(() => gameTopupApi.order(input));

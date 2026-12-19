@@ -129,6 +129,7 @@ export const SETTING_META: Record<
             fonts: "ขายฟอนต์",
             mobile: "เติมเงินมือถือ",
             cards: "บัตรเงินสด / บัตรเกม",
+            bills: "จ่ายบิล",
         },
     },
     stock_push: {

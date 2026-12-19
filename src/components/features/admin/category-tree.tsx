@@ -44,6 +44,7 @@ const KINDS = [
     { value: "font", label: "ฟอนต์" },
     { value: "mobile", label: "เติมเงินมือถือ" },
     { value: "card", label: "บัตรเงินสด/บัตรเกม" },
+    { value: "bill", label: "จ่ายบิล" },
 ] as const;
 type Kind = (typeof KINDS)[number]["value"];
 

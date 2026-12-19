@@ -6,6 +6,7 @@ import { getActor } from "@/lib/auth";
 import { channelDef } from "@/lib/channels";
 import { requireChannel } from "@/lib/feature-guard";
 
+import { BillPayForm } from "./bill-pay-form";
 import {ProviderArt} from "./provider-art";
 import { GameGrid } from "./game-grid";
 import { GameTopupForm } from "./game-topup-form";
@@ -14,6 +15,7 @@ import { GameTopupForm } from "./game-topup-form";
  * หน้าของช่องทาง wePAY แบบใหม่ (ใช้ร่วมกัน):
  *   /mobile, /mobile/[slug]  = เติมเงินมือถือ (channel "mobile", API ?type=mobile)
  *   /cards,  /cards/[slug]   = บัตรเงินสด/บัตรเกม (channel "cards", API ?type=card)
+ *   /bills,  /bills/[slug]   = จ่ายบิล (channel "bills", API ?type=bill) → ฟอร์ม BillPayForm (เลขอ้างอิง + ยอดบิล)
  * ข้อมูล: API GET /game-topup/games?type= และ /game-topup/games/:slug (varinzxify-api/src/modules/game-topup)
  * สั่งซื้อ: GameTopupForm → POST /game-topup/orders → ติดตามที่ /games/orders/[id]
  * ช่องทางปิดที่ /admin/settings/channels = 404 (requireChannel)
@@ -21,6 +23,7 @@ import { GameTopupForm } from "./game-topup-form";
 const PAGES = {
     mobile: { channel: "mobile", type: "mobile", basePath: "/mobile", eyebrow: "Mobile Top-up" },
     cards: { channel: "cards", type: "card", basePath: "/cards", eyebrow: "Cash & Game Cards" },
+    bills: { channel: "bills", type: "bill", basePath: "/bills", eyebrow: "Bill Payment" },
 } as const;
 type PageKey = keyof typeof PAGES;
 
@@ -50,7 +53,7 @@ export async function TopupListPage({ page, focusSearch }: { page: PageKey; focu
 
 /** โหลดค่ายเดียว · ไม่พบ หรือเป็นคนละประเภทกับหน้า → 404 */
 export async function loadTopupItem(page: PageKey, slug: string) {
-    const want = page === "mobile" ? "mtopup" : "cashcard";
+    const want = page === "mobile" ? "mtopup" : page === "bills" ? "billpay" : "cashcard";
     try {
         const item = await gameTopupApi.game(slug);
         if (item.type !== want) notFound();
@@ -84,6 +87,9 @@ export async function TopupItemPage({ page, slug }: { page: PageKey; slug: strin
             {item.input==="phone"&&<ol className="mb-5 grid gap-2 rounded-2xl bg-muted p-4 text-sm sm:grid-cols-3">
              <li>① เลือกยอดหรือแพ็กเสริม</li><li>② กรอกเบอร์ในเครือข่ายนี้</li><li>③ ตรวจเบอร์และยอดจ่ายก่อนยืนยัน</li>
             </ol>}
+            {item.input === "bill" ? (
+                <BillPayForm item={item} signedIn={Boolean(actor)} balanceSatang={balance} />
+            ) : (
             <GameTopupForm
                 game={{
                     slug: item.slug,
@@ -99,6 +105,7 @@ export async function TopupItemPage({ page, slug }: { page: PageKey; slug: strin
                 signedIn={Boolean(actor)}
                 balanceSatang={balance}
             />
+            )}
         </div>
     );
 }
