@@ -85,9 +85,10 @@ function url(path: string, query?: Query): string {
     return u.toString();
 }
 
-// อนุญาตเฉพาะข้อมูลสาธารณะจาก settings.controller ที่ไม่ขึ้นกับผู้ใช้
-// หลังบ้านเรียก revalidatePath("/", "layout") เมื่อบันทึก ส่วนฐานจำลองอ่านค่าล่าสุดตรงจาก API
-const publicSettings = new Set(["/storefront/settings", "/storefront/sections"]);
+// อนุญาตเฉพาะข้อมูลสาธารณะจาก settings.controller ที่ไม่ขึ้นกับผู้ใช้ → แคชที่หน้าเว็บ 30 วินาที (ชั้นเดียว)
+// หลังบ้านเรียก revalidatePath("/", "layout") เมื่อบันทึก = ล้างทันที (API ไม่ให้ CDN แคชเส้นเหล่านี้แล้ว จึงได้ค่าใหม่จริง)
+// ส่วนฐานจำลองอ่านค่าล่าสุดตรงจาก API
+const publicSettings = new Set(["/storefront/settings", "/storefront/sections", "/storefront/content"]);
 
 /** Raw fetch to the API (for non-JSON responses such as CSV). Throws ApiError on failure. */
 export async function apiFetch(method: string, path: string, options: RequestOptions = {}): Promise<Response> {
