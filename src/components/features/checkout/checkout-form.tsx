@@ -32,13 +32,17 @@ export default function CheckoutForm({
     couponsEnabled,
     lines,
     subtotal,
+    fontDeal = null,
 }: {
     defaultEmail: string;
     methods: Method[];
     gameTest?: boolean;
     couponsEnabled: boolean;
     lines: { id: string; name: string; quantity: number; total: number }[];
+    /** ยอดหลังหักโปรร้านฟอนต์แล้ว */
     subtotal: number;
+    /** โปรร้านฟอนต์ที่ใช้ (แสดงเป็นบรรทัดส่วนลด) */
+    fontDeal?: { discount_satang: number; applied: { title: string; times: number }[] } | null;
 }) {
     const router = useRouter();
     const [pending, start] = useTransition();
@@ -178,6 +182,20 @@ export default function CheckoutForm({
                         </li>
                     ))}
                 </ul>
+                {fontDeal?.applied.map((d) => (
+                    <div key={d.title} className="flex justify-between gap-3 text-sm text-success">
+                        <span>
+                            🎉 {d.title}
+                            {d.times > 1 && ` × ${d.times}`}
+                        </span>
+                    </div>
+                ))}
+                {fontDeal && (
+                    <div className="flex justify-between text-sm text-success">
+                        <span>ส่วนลดโปรร้านฟอนต์</span>
+                        <span>-{formatTHB(fontDeal.discount_satang)}</span>
+                    </div>
+                )}
                 {coupon && (
                     <div className="flex justify-between text-sm text-success">
                         <span>คูปอง</span>

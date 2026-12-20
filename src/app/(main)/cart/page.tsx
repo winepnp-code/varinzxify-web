@@ -41,9 +41,27 @@ export default async function CartPage() {
                         }))}
                     />
                     <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-5">
+                        {/* โปรร้านฟอนต์: จับคู่/ซื้อครบ N ฟอนต์ ← API cart font_deal (คิดในฐานข้อมูล) */}
+                        {cart.font_deal && (
+                            <>
+                                <div className="flex justify-between text-sm text-muted-foreground">
+                                    <span>ราคาสินค้า</span>
+                                    <span className="tabular-nums">{formatTHB(cart.subtotal_satang)}</span>
+                                </div>
+                                {cart.font_deal.applied.map((d) => (
+                                    <div key={d.deal_id} className="flex justify-between gap-3 text-sm text-success">
+                                        <span>
+                                            🎉 {d.title}
+                                            {d.times > 1 && ` × ${d.times}`}
+                                        </span>
+                                        <span className="tabular-nums">-{formatTHB(d.saving_satang)}</span>
+                                    </div>
+                                ))}
+                            </>
+                        )}
                         <div className="flex justify-between text-lg">
                             <span>ยอดรวม</span>
-                            <b>{formatTHB(cart.subtotal_satang)}</b>
+                            <b>{formatTHB(cart.subtotal_satang - (cart.font_deal?.discount_satang ?? 0))}</b>
                         </div>
                         <p className="text-sm text-muted-foreground">ส่วนลดสมาชิก VIP และคูปองคำนวณในขั้นตอนชำระเงิน</p>
                         <Link href="/checkout" className={buttonVariants({ size: "lg" })}>

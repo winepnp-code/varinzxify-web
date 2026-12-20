@@ -166,6 +166,7 @@ export const ADMIN_MENU: MenuGroup[] = [
                 tabs: [
                     { href: "/admin/fonts/licenses", label: "ใบอนุญาตที่ออก", permission: "orders.manage" },
                     { href: "/admin/r/font_license_tiers", label: "ประเภทใบอนุญาต", permission: "products.manage" },
+                    { href: "/admin/r/font_deals", label: "โปรร้านฟอนต์", permission: "products.manage" },
                 ],
             },
             // รับรหัสยืนยันจากอีเมล: กล่องอีเมล + ประวัติค้น (app/admin/mail-codes) · หน้าร้าน /code

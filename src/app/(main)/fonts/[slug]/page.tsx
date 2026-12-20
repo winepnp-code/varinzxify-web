@@ -7,6 +7,7 @@ import { cache } from "react";
 
 import { BundleFonts } from "@/components/features/fonts/bundle-fonts";
 import { FontCard } from "@/components/features/fonts/font-card";
+import { FontDeals } from "@/components/features/fonts/font-deals";
 import { FontTester, GlyphGrid } from "@/components/features/fonts/font-tester";
 import { LicensePicker } from "@/components/features/fonts/license-picker";
 import { imageUrl } from "@/components/features/products/product-card";
@@ -152,6 +153,8 @@ export default async function FontPage({ params }: { params: Params }) {
                         🔒 เลือกประเภทใบอนุญาต
                     </h2>
                     <LicensePicker licenses={font.licenses} slug={p.slug} signedIn={Boolean(actor)} />
+                    {/* โปรจับคู่/ซื้อครบ N ฟอนต์ ที่ฟอนต์นี้ร่วมได้ (เฉพาะหน้าร้านฟอนต์) */}
+                    <FontDeals deals={font.deals} compact />
                 </section>
             </div>
 

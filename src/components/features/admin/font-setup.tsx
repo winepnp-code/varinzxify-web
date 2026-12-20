@@ -30,6 +30,8 @@ export type FontSetupData = {
     tags: string[];
     sample_text: string | null;
     is_bundle: boolean;
+    featured: boolean;
+    bestseller: boolean;
     bundle_font_ids: string[];
     fonts: { id: string; name: string; status: string }[];
 };
@@ -65,6 +67,8 @@ export default function FontSetup({ productId, data }: { productId: string; data
         sample_text: data.sample_text ?? "",
         file_name: data.file_name ?? "",
         is_bundle: data.is_bundle,
+        featured: data.featured,
+        bestseller: data.bestseller,
     });
     const [bundle, setBundle] = useState<string[]>(data.bundle_font_ids);
     const [search, setSearch] = useState("");
@@ -144,6 +148,8 @@ export default function FontSetup({ productId, data }: { productId: string; data
                 sample_text: form.sample_text.trim() || null,
                 file_name: form.file_name.trim() || null,
                 is_bundle: form.is_bundle,
+                featured: form.featured,
+                bestseller: form.bestseller,
                 bundle_font_ids: form.is_bundle ? bundle : [],
             });
             if (toast.result(res, "บันทึกข้อมูลฟอนต์แล้ว")) router.refresh();
@@ -254,6 +260,33 @@ export default function FontSetup({ productId, data }: { productId: string; data
                         onChange={(e) => setForm({ ...form, sample_text: e.target.value })}
                     />
                 </Field>
+            </div>
+
+            {/* แถวพิเศษบนหน้าร้านฟอนต์ /fonts เท่านั้น (ไม่กระทบหน้าร้านค้าทั่วไป) → API font_details.featured / bestseller */}
+            <div className="space-y-2 rounded-xl border border-border p-4">
+                <p className="font-medium">โชว์บนหน้าร้านฟอนต์</p>
+                <label className="flex items-center gap-3 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={form.featured}
+                        onChange={(e) => setForm({ ...form, featured: e.target.checked })}
+                        className="size-4 accent-primary"
+                    />
+                    ⭐ ฟอนต์แนะนำ (แถว «ฟอนต์แนะนำ» บนสุดของหน้า /fonts)
+                </label>
+                <label className="flex items-center gap-3 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={form.bestseller}
+                        onChange={(e) => setForm({ ...form, bestseller: e.target.checked })}
+                        className="size-4 accent-primary"
+                    />
+                    🔥 ปักหมุดในแถว «ขายดี» (ไม่ติ๊ก = ระบบเรียงตามยอดขายจริงให้เอง)
+                </label>
+                <p className="text-xs text-muted-foreground">
+                    กดปุ่ม «บันทึกข้อมูลฟอนต์» ด้านล่างเพื่อใช้ค่าใหม่ · โปรจับคู่/ซื้อครบ N ฟอนต์ ตั้งที่เมนู «ร้านฟอนต์ · ใบอนุญาต» → แท็บ
+                    «โปรร้านฟอนต์»
+                </p>
             </div>
 
             {/* ชุดฟอนต์: ขายหลายฟอนต์ในราคาเดียว ลูกค้าได้ใบอนุญาตทุกฟอนต์ */}

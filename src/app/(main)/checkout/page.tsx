@@ -35,15 +35,18 @@ export default async function CheckoutPage() {
               )
             : null;
     const hasProviderItem = cart?.lines.some((line) => line.variant.delivery_mode === "provider");
+    // โปรร้านฟอนต์ (จับคู่/ซื้อครบ N ฟอนต์) ← API cart font_deal · ยอดจริงคิดอีกครั้งใน place_order
+    const fontDeal = cart?.font_deal ?? null;
+    const payable = (cart?.subtotal_satang ?? 0) - (fontDeal?.discount_satang ?? 0);
 
     const candidates: (Method | false | null | undefined)[] = [
         balance !== null && {
             value: "wallet" as const,
             label: "ยอดเงินในกระเป๋า",
             // ยอดไม่พอ = ไม่เลือกให้เป็นค่าเริ่มต้น + แสดงปุ่มเติมเงิน (ยังเลือกได้ เพราะส่วนลด VIP อาจทำให้พอ ← ระบบคิดยอดสุดท้าย)
-            short: balance < (cart?.subtotal_satang ?? 0),
+            short: balance < payable,
             hint:
-                balance >= (cart?.subtotal_satang ?? 0)
+                balance >= payable
                     ? `คงเหลือ ${formatTHB(balance)} · ตัดเงินทันที ไม่ต้องรอ`
                     : `คงเหลือ ${formatTHB(balance)} · ยอดไม่พอสำหรับรายการนี้`,
         },
@@ -92,7 +95,8 @@ export default async function CheckoutPage() {
                     quantity: l.quantity,
                     total: l.variant.sale_price_satang * l.quantity,
                 }))}
-                subtotal={cart?.subtotal_satang ?? 0}
+                subtotal={payable}
+                fontDeal={fontDeal}
             />
         </div>
     );

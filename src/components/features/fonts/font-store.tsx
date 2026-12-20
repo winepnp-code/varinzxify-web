@@ -12,15 +12,22 @@ import { cn } from "@/lib/utils";
 import type { FontHome } from "@api/modules/fonts";
 
 import { FontCard } from "./font-card";
+import { FontDeals } from "./font-deals";
 
 /**
  * หน้าร้านฟอนต์ /fonts (แบบร้านฟอนต์ไทย: วงกลมเครือ + ค้นหา + ชิปแท็ก + พิมพ์ทีเดียวเปลี่ยนทุกฟอนต์)
  * ข้อมูลทั้งหมดมาครั้งเดียวจาก API GET /fonts/home (varinzxify-api/src/modules/fonts/font.service.ts home)
  * แล้วกรอง/ค้นในเบราว์เซอร์ทันที · เครือ/แท็กที่เลือกเก็บใน URL (?family= &tag=) ให้แชร์ลิงก์ได้
+ * แถวพิเศษ (เฉพาะหน้านี้): โปรโมชั่น (font-deals.tsx) · ฟอนต์แนะนำ (แอดมินติ๊ก) · ขายดี (ปักหมุด + ยอดขายจริง)
  */
 const NEW = "__new";
 const HOT = "__hot";
 const BUNDLE = "__bundle";
+const RAIL_MAX = 10;
+
+/** ขายดี: ที่แอดมินปักหมุดก่อน แล้วเรียงตามยอดขายจริง */
+const byBestseller = (a: FontHome["fonts"][number], b: FontHome["fonts"][number]) =>
+    Number(b.bestseller) - Number(a.bestseller) || b.sold_count - a.sold_count;
 
 export function FontStore({
     data,
@@ -73,11 +80,18 @@ export function FontStore({
             return words.every((w) => hay.includes(w));
         });
         if (tag === NEW) list = [...list].sort((a, b) => b.created_at.localeCompare(a.created_at));
-        if (tag === HOT) list = [...list].sort((a, b) => b.sold_count - a.sold_count);
+        if (tag === HOT) list = [...list].sort(byBestseller);
         return list;
     }, [data.fonts, family, tag, q]);
 
     const familyName = data.families.find((f) => f.slug === family)?.name;
+    // แถวพิเศษแสดงเฉพาะตอนยังไม่กรอง/ค้น (หน้าแรกของร้านฟอนต์)
+    const browsing = !family && !tag && !q.trim();
+    const featured = data.fonts.filter((f) => f.featured).slice(0, RAIL_MAX);
+    const bestsellers = data.fonts
+        .filter((f) => f.bestseller || f.sold_count > 0)
+        .sort(byBestseller)
+        .slice(0, RAIL_MAX);
 
     return (
         <div className="container-page flex flex-col gap-8 pb-12 pt-8">
@@ -213,6 +227,12 @@ export function FontStore({
                 />
             </section>
 
+            {browsing && <FontDeals deals={data.deals} />}
+            {browsing && featured.length > 0 && <Rail title="⭐ ฟอนต์แนะนำ" fonts={featured} text={text} />}
+            {browsing && bestsellers.length > 0 && (
+                <Rail title="🔥 ขายดี" fonts={bestsellers} text={text} more={() => pickTag(HOT)} />
+            )}
+
             <section aria-live="polite" className="space-y-4">
                 <h2 className="flex items-center gap-3 text-2xl">
                     {familyName ? `ฟอนต์ในเครือ ${familyName}` : "ฟอนต์ทั้งหมด"}
@@ -234,5 +254,36 @@ export function FontStore({
                 )}
             </section>
         </div>
+    );
+}
+
+/** แถวการ์ดเลื่อนแนวนอน (แนะนำ / ขายดี) · more = ปุ่ม "ดูทั้งหมด" */
+function Rail({
+    title,
+    fonts,
+    text,
+    more,
+}: {
+    title: string;
+    fonts: FontHome["fonts"];
+    text: string;
+    more?: () => void;
+}) {
+    return (
+        <section className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+                <h2 className="text-2xl">{title}</h2>
+                {more && (
+                    <button type="button" onClick={more} className="text-sm font-semibold text-primary hover:underline">
+                        ดูทั้งหมด
+                    </button>
+                )}
+            </div>
+            <div className="-mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-3">
+                {fonts.map((f) => (
+                    <FontCard key={f.id} font={f} text={text} className="w-64 shrink-0 snap-start" />
+                ))}
+            </div>
+        </section>
     );
 }
