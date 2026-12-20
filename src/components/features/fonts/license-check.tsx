@@ -18,7 +18,7 @@ const thaiDate = (iso: string) =>
 export function LicenseCheck({ result }: { result: FontLicenseCheck | null }) {
     if (!result)
         return (
-            <div className="flex items-start gap-3 rounded-[1.75rem] border-[3px] border-destructive bg-card p-6">
+            <div className="flex items-start gap-3 rounded-2xl border border-destructive/40 bg-card p-5 sm:p-6">
                 <CircleX className="size-7 shrink-0 text-destructive" aria-hidden="true" />
                 <div>
                     <p className="text-lg font-bold">ไม่พบใบอนุญาตนี้</p>
@@ -27,14 +27,14 @@ export function LicenseCheck({ result }: { result: FontLicenseCheck | null }) {
             </div>
         );
     const view = {
-        active: { icon: BadgeCheck, tone: "border-success", color: "text-success", title: "ใบอนุญาตถูกต้อง ใช้งานได้" },
+        active: { icon: BadgeCheck, tone: "border-success/40", color: "text-success", title: "ใบอนุญาตถูกต้อง ใช้งานได้" },
         upgraded: {
             icon: CircleAlert,
-            tone: "border-warning",
+            tone: "border-warning/40",
             color: "text-warning",
             title: `อัปเกรดสิทธิ์แล้ว${result.upgraded_to ? ` → ใบใหม่ ${result.upgraded_to}` : ""}`,
         },
-        revoked: { icon: CircleX, tone: "border-destructive", color: "text-destructive", title: "ใบอนุญาตนี้ถูกเพิกถอนแล้ว" },
+        revoked: { icon: CircleX, tone: "border-destructive/40", color: "text-destructive", title: "ใบอนุญาตนี้ถูกเพิกถอนแล้ว" },
     }[result.status];
     const Icon = view.icon;
     const rows: [string, string][] = [
@@ -46,16 +46,16 @@ export function LicenseCheck({ result }: { result: FontLicenseCheck | null }) {
         ...(result.revoked_at ? ([["เพิกถอนเมื่อ", thaiDate(result.revoked_at)]] as [string, string][]) : []),
     ];
     return (
-        <div className={cn("space-y-4 rounded-[1.75rem] border-[3px] bg-card p-6", view.tone)}>
+        <div className={cn("space-y-4 rounded-2xl border bg-card p-5 sm:p-6", view.tone)}>
             <p className={cn("flex items-center gap-2 text-xl font-bold", view.color)}>
                 <Icon className="size-7" aria-hidden="true" />
                 {view.title}
             </p>
-            <dl className="divide-y-2 divide-dashed divide-border">
+            <dl className="divide-y divide-border">
                 {rows.map(([k, v]) => (
                     <div key={k} className="flex flex-wrap justify-between gap-2 py-3">
-                        <dt className="text-sm font-semibold text-muted-foreground">{k}</dt>
-                        <dd className="font-bold">{v}</dd>
+                        <dt className="text-sm text-muted-foreground">{k}</dt>
+                        <dd className="font-semibold">{v}</dd>
                     </div>
                 ))}
             </dl>

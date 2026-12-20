@@ -24,24 +24,26 @@ export function dealPrice(d: FontDeal) {
 export function FontDeals({ deals, compact = false }: { deals: FontDeal[]; compact?: boolean }) {
     if (!deals.length) return null;
     return (
-        <section aria-labelledby="font-deals" className="space-y-3">
-            <h2 id="font-deals" className={cn("flex items-center gap-2", compact ? "text-xl" : "text-2xl")}>
-                <Gift className="size-6 text-primary" aria-hidden="true" />
+        <section aria-labelledby="font-deals">
+            <h2 id="font-deals" className={cn("mb-4 flex items-center gap-2", compact ? "text-xl" : "text-2xl sm:text-[1.7rem]")}>
+                <Gift className="size-5 text-primary" aria-hidden="true" />
                 {compact ? "ฟอนต์นี้ร่วมโปร" : "โปรโมชั่นร้านฟอนต์"}
             </h2>
-            <div className="-mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-2">
+            {/* หน้าร้าน = เลื่อนแนวนอน · หน้าฟอนต์ (คอลัมน์แคบ) = เรียงลงมา */}
+            <div className={cn(compact ? "flex flex-col gap-3" : "-mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-2")}>
                 {deals.map((d, i) => (
                     <article
                         key={d.id}
                         className={cn(
-                            "flex w-64 shrink-0 snap-start flex-col gap-2 rounded-[1.75rem] border-[3px] border-foreground p-5",
+                            "flex shrink-0 snap-start flex-col gap-2 rounded-2xl border border-border p-5",
+                            compact ? "w-full" : "w-64",
                             pastel[i % pastel.length],
                         )}
                     >
-                        <p className="text-sm font-semibold">
+                        <p className="text-xs font-medium text-muted-foreground">
                             {d.qty === 2 ? "💞 จับคู่" : `🛍️ ซื้อครบ ${d.qty} ฟอนต์`} · {d.tier_name}
                         </p>
-                        <p className="text-2xl font-bold">{dealPrice(d)}</p>
+                        <p className="text-2xl font-bold text-primary">{dealPrice(d)}</p>
                         <p className="font-semibold">{d.title}</p>
                         {d.description && <p className="text-sm text-muted-foreground">{d.description}</p>}
                         <p className="mt-auto text-xs text-muted-foreground">

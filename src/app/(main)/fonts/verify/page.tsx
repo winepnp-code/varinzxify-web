@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 
 import { LicenseCheck } from "@/components/features/fonts/license-check";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/client";
 import { fontApi } from "@/lib/api/endpoints";
 
@@ -40,16 +41,16 @@ export default async function VerifyPage({ searchParams }: { searchParams: Promi
                 <label htmlFor="license-no" className="sr-only">
                     เลขที่ใบอนุญาต
                 </label>
-                <input
+                <Input
                     id="license-no"
                     name="no"
                     defaultValue={no}
                     required
                     placeholder="VZF-2027-000123"
                     pattern="[Vv][Zz][Ff]-\d{4}-\d{6,}"
-                    className="h-12 w-full rounded-2xl border-[3px] border-foreground bg-card px-4 font-mono uppercase outline-none focus:ring-2 focus:ring-primary"
+                    className="font-mono uppercase"
                 />
-                <Button type="submit" size="lg" variant="dark">
+                <Button type="submit" size="lg">
                     <Search aria-hidden="true" />
                     ตรวจสอบ
                 </Button>

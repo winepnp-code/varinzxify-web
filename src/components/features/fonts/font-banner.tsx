@@ -107,7 +107,7 @@ export function FontBannerCarousel({ banners }: { banners: FontBanner[] }) {
     if (count === 0) return null;
 
     const arrow =
-        "absolute top-1/2 z-10 hidden size-12 -translate-y-1/2 place-items-center rounded-full border-[3px] border-foreground bg-card shadow-sm transition hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:grid";
+        "absolute top-1/2 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full border border-border bg-card/90 shadow-md backdrop-blur transition hover:bg-card focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 sm:grid";
 
     return (
         <section
@@ -126,10 +126,10 @@ export function FontBannerCarousel({ banners }: { banners: FontBanner[] }) {
                 goTo(active + (e.key === "ArrowRight" ? 1 : -1));
             }}
         >
-            <div className="relative sm:px-8">
+            <div className="relative sm:px-6">
                 <div
                     ref={scroller}
-                    className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain pt-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                    className="flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
                     {banners.map((b, i) => (
                         <Slide key={b.id} banner={b} index={i} count={count} current={i === active} />
@@ -156,8 +156,8 @@ export function FontBannerCarousel({ banners }: { banners: FontBanner[] }) {
                             aria-current={i === active}
                             onClick={() => goTo(i)}
                             className={cn(
-                                "h-2.5 rounded-full border-2 border-foreground transition-all",
-                                i === active ? "w-7 bg-foreground" : "w-2.5 bg-card",
+                                "h-2 rounded-full transition-all",
+                                i === active ? "w-6 bg-primary" : "w-2 bg-border hover:bg-muted-foreground/50",
                             )}
                         />
                     ))}
@@ -188,12 +188,12 @@ function Slide({ banner: b, index, count, current }: { banner: FontBanner; index
         >
             <article
                 className={cn(
-                    "relative grid gap-5 rounded-[2rem] border-[3px] border-foreground p-5 sm:p-7 md:grid-cols-[1.15fr_1fr] md:items-center",
+                    "relative grid gap-5 overflow-hidden rounded-2xl border border-border p-4 sm:p-6 md:grid-cols-[1.15fr_1fr] md:items-center md:gap-8",
                     familyBg(b.color, index),
                 )}
             >
                 {badge && (
-                    <span className="absolute -left-2 -top-3 z-10 -rotate-6 rounded-xl border-[3px] border-foreground bg-primary px-3 py-1 text-sm font-bold text-primary-foreground shadow-sm sm:text-base">
+                    <span className="absolute left-6 top-6 z-10 rounded-full bg-primary px-3 py-1 text-sm font-semibold text-primary-foreground shadow-md sm:left-8 sm:top-8">
                         {badge}
                     </span>
                 )}
@@ -201,7 +201,7 @@ function Slide({ banner: b, index, count, current }: { banner: FontBanner; index
                     href={href}
                     tabIndex={-1}
                     aria-hidden="true"
-                    className="relative block aspect-[4/3] overflow-hidden rounded-[1.5rem] border-[3px] border-foreground bg-card"
+                    className="relative block aspect-[4/3] overflow-hidden rounded-xl bg-card/70"
                 >
                     {src ? (
                         <Image
@@ -223,9 +223,9 @@ function Slide({ banner: b, index, count, current }: { banner: FontBanner; index
                         </span>
                     )}
                 </Link>
-                <div className="flex flex-col items-center gap-3 text-center md:items-start md:text-left">
+                <div className="flex flex-col items-center gap-3 pb-1 text-center md:items-start md:text-left">
                     <h2
-                        className="text-4xl leading-tight sm:text-5xl"
+                        className="text-3xl leading-tight sm:text-4xl lg:text-5xl"
                         style={family ? { fontFamily: `"${family}"` } : undefined}
                     >
                         {b.title}
@@ -239,13 +239,13 @@ function Slide({ banner: b, index, count, current }: { banner: FontBanner; index
                                     {baht(b.original_satang)}
                                 </s>
                             )}
-                            <span className="text-4xl font-bold sm:text-5xl">
+                            <span className="text-3xl font-bold text-primary sm:text-4xl">
                                 <span className="sr-only">ราคาโปร </span>
                                 {baht(b.price_satang)}
                             </span>
                         </p>
                     )}
-                    <Link href={href} className={cn(buttonVariants({ variant: "dark", size: "lg" }), "rounded-full")}>
+                    <Link href={href} className={cn(buttonVariants({ size: "lg" }), "rounded-full")}>
                         {b.button_label ?? (b.font.is_bundle ? "ดูฟอนต์ในชุด" : "ดูฟอนต์")}
                     </Link>
                 </div>

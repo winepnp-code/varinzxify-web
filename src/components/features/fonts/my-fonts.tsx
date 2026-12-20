@@ -55,7 +55,7 @@ function LicenseCard({ license: l }: { license: MyFontLicense }) {
     const verifyUrl = `${publicEnv.NEXT_PUBLIC_SITE_URL}/fonts/verify/${l.verify_token}`;
 
     return (
-        <li ref={ref} className="space-y-4 rounded-[1.75rem] border-[3px] border-foreground bg-card p-5 sm:p-6">
+        <li ref={ref} className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                     <p
@@ -79,7 +79,7 @@ function LicenseCard({ license: l }: { license: MyFontLicense }) {
                         )}
                     </p>
                 </div>
-                <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", status.className)}>
+                <span className={cn("rounded-full px-3 py-1 text-xs font-medium", status.className)}>
                     {status.label}
                 </span>
             </div>
@@ -194,7 +194,7 @@ function HolderName({ license: l }: { license: MyFontLicense }) {
                     onChange={(e) => setName(e.target.value)}
                     maxLength={120}
                     placeholder="เช่น บริษัท ตัวอย่าง จำกัด"
-                    className="h-9 min-w-0 flex-1 rounded-full border-2 border-border bg-card px-4 text-sm outline-none focus:border-foreground"
+                    className="h-9 min-w-0 flex-1 rounded-full border border-input bg-card px-4 text-base outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 md:text-sm"
                 />
                 <Button size="sm" onClick={save} loading={pending}>
                     บันทึก

@@ -80,15 +80,15 @@ export function FontUpgrade({ license }: { license: MyFontLicense }) {
                             aria-checked={picked === o.variant_id}
                             onClick={() => setPicked(o.variant_id)}
                             className={cn(
-                                "w-full space-y-1 rounded-2xl border-[3px] p-4 text-start transition-colors",
-                                picked === o.variant_id ? "border-foreground bg-pastel-mint" : "border-border bg-card",
+                                "w-full space-y-1 rounded-2xl border bg-card p-4 text-start transition-[border-color,box-shadow] focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                                picked === o.variant_id ? "border-primary shadow-md ring-1 ring-primary" : "border-border hover:border-ring/60",
                             )}
                         >
                             <span className="flex items-center justify-between gap-3 font-semibold">
                                 <span>
                                     {o.tier.emoji} {o.tier.name}
                                 </span>
-                                <span className="shrink-0">+{formatTHB(o.upgrade_satang)}</span>
+                                <span className="shrink-0 text-primary">+{formatTHB(o.upgrade_satang)}</span>
                             </span>
                             {o.tier.usage && (
                                 <span className="block text-sm text-muted-foreground">{o.tier.usage}</span>

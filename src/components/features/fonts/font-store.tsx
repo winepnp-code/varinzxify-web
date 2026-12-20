@@ -1,12 +1,15 @@
 "use client";
 
-import { BadgeCheck, Search, ShieldCheck, Sparkles } from "lucide-react";
+import { BadgeCheck, ChevronRight, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Input, SearchInput } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/states";
-import { familyBg } from "@/lib/fonts";
+import { familyBg, familyInitials, familyLabel } from "@/lib/fonts";
 import { publicImageUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 import type { FontHome } from "@api/modules/fonts";
@@ -16,7 +19,8 @@ import { FontCard } from "./font-card";
 import { FontDeals } from "./font-deals";
 
 /**
- * หน้าร้านฟอนต์ /fonts (แบบร้านฟอนต์ไทย: วงกลมเครือ + ค้นหา + ชิปแท็ก + พิมพ์ทีเดียวเปลี่ยนทุกฟอนต์)
+ * หน้าร้านฟอนต์ /fonts (วงกลมเครือ + ค้นหา + ชิปแท็ก + พิมพ์ทีเดียวเปลี่ยนทุกฟอนต์)
+ * หน้าตาใช้ภาษาเดียวกับทั้งร้าน: การ์ดขอบบาง rounded-2xl, ชิปแบบหน้าสินค้า, ช่องค้นหา SearchInput, สีจาก token ธีม
  * ข้อมูลทั้งหมดมาครั้งเดียวจาก API GET /fonts/home (varinzxify-api/src/modules/fonts/font.service.ts home)
  * แล้วกรอง/ค้นในเบราว์เซอร์ทันที · เครือ/แท็กที่เลือกเก็บใน URL (?family= &tag=) ให้แชร์ลิงก์ได้
  * แถวพิเศษ (เฉพาะหน้านี้): แบนเนอร์โปรสไลด์ (font-banner.tsx) · โปรโมชั่น (font-deals.tsx) · ฟอนต์แนะนำ (แอดมินติ๊ก) · ขายดี (ปักหมุด + ยอดขายจริง)
@@ -95,27 +99,22 @@ export function FontStore({
         .slice(0, RAIL_MAX);
 
     return (
-        <div className="container-page flex flex-col gap-8 pb-12 pt-8">
-            <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="container-page flex flex-col gap-8 pb-12">
+            {/* หัวหน้าแบบเดียวกับช่องทางอื่น (games/page.tsx): ป้ายเล็กสี primary + หัวข้อ + คำอธิบาย */}
+            <header className="flex flex-wrap items-end justify-between gap-4 pt-6">
                 <div className="space-y-1">
                     <p className="text-sm font-medium text-primary">Font Store</p>
-                    <h1 className="text-3xl sm:text-4xl">ร้านฟอนต์ลายมือ</h1>
+                    <h1 className="text-3xl">ร้านฟอนต์</h1>
                     <p className="text-sm text-muted-foreground">
-                        ซื้อแล้วโหลดไฟล์ได้ทันที พร้อมใบรับรองสิทธิ์การใช้งาน (PDF) ตรวจสอบได้ทุกใบ
+                        ทดลองพิมพ์ได้ฟรี ซื้อแล้วโหลดไฟล์ได้ทันที พร้อมใบรับรองสิทธิ์ (PDF) ตรวจสอบได้ทุกใบ
                     </p>
                 </div>
-                <div className="flex flex-wrap gap-2 text-sm">
-                    <Link
-                        href="/fonts/license"
-                        className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground px-4 py-2 font-medium hover:bg-muted"
-                    >
+                <div className="flex flex-wrap gap-2">
+                    <Link href="/fonts/license" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5 rounded-full")}>
                         <ShieldCheck className="size-4" aria-hidden="true" />
                         ประเภทใบอนุญาต
                     </Link>
-                    <Link
-                        href="/fonts/verify"
-                        className="inline-flex items-center gap-1.5 rounded-full border-2 border-foreground px-4 py-2 font-medium hover:bg-muted"
-                    >
+                    <Link href="/fonts/verify" className={cn(buttonVariants({ variant: "outline", size: "sm" }), "gap-1.5 rounded-full")}>
                         <BadgeCheck className="size-4" aria-hidden="true" />
                         ตรวจสอบใบอนุญาต
                     </Link>
@@ -125,75 +124,45 @@ export function FontStore({
             {/* แบนเนอร์โปร (สไลด์) แสดงเฉพาะหน้าแรกของร้าน ← font-banner.tsx · ตั้งที่ /admin/r/font_banners */}
             {browsing && <FontBannerCarousel banners={data.banners} />}
 
-            {/* วงกลมเครือ (หมวดประเภทฟอนต์ ตั้งสีได้ที่ /admin/r/categories) */}
+            {/* เครือฟอนต์ (หมวดประเภทฟอนต์ ตั้งสี/รูปได้ที่ /admin/r/categories) */}
             {data.families.length > 0 && (
-                <section aria-labelledby="font-families" className="space-y-3">
-                    <h2 id="font-families" className="text-xl">
-                        เครือฟอนต์
-                    </h2>
-                    <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-2">
-                        {data.families.map((f, i) => (
-                            <button
-                                key={f.slug}
-                                type="button"
-                                onClick={() => pickFamily(f.slug)}
-                                aria-pressed={family === f.slug}
-                                className="flex w-24 shrink-0 flex-col items-center gap-2 text-center"
-                            >
-                                <span
-                                    className={cn(
-                                        "relative grid size-20 place-items-center overflow-hidden rounded-full border-[3px] border-foreground transition-transform hover:scale-105",
-                                        familyBg(f.color, i),
-                                        family === f.slug && "ring-4 ring-primary ring-offset-2 ring-offset-background",
-                                    )}
-                                >
-                                    {f.image_path ? (
-                                        <Image
-                                            src={publicImageUrl(f.image_path)!}
-                                            alt=""
-                                            fill
-                                            sizes="80px"
-                                            className="object-cover"
-                                        />
-                                    ) : (
-                                        <span className="text-2xl font-bold" aria-hidden="true">
-                                            {f.name.slice(0, 2)}
-                                        </span>
-                                    )}
-                                </span>
-                                <span className="line-clamp-1 text-sm font-semibold">♥ เครือ {f.name}</span>
-                            </button>
-                        ))}
-                        <button
-                            type="button"
-                            onClick={() => pickFamily("")}
-                            aria-pressed={!family}
-                            className="flex w-24 shrink-0 flex-col items-center gap-2"
-                        >
-                            <span
-                                className={cn(
-                                    "grid size-20 place-items-center rounded-full border-[3px] border-dashed border-foreground text-sm font-semibold",
-                                    !family && "ring-4 ring-primary ring-offset-2 ring-offset-background",
-                                )}
-                            >
-                                ดูทั้งหมด
+                <section aria-labelledby="font-families">
+                    <Heading id="font-families" title="เครือฟอนต์" />
+                    <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-2 pt-1">
+                        <FamilyButton label="ทั้งหมด" active={!family} onClick={() => pickFamily("")}>
+                            <span className="grid size-full place-items-center border-2 border-dashed border-border rounded-full text-xs text-muted-foreground">
+                                ทั้งหมด
                             </span>
-                        </button>
+                        </FamilyButton>
+                        {data.families.map((f, i) => (
+                            <FamilyButton
+                                key={f.slug}
+                                label={familyLabel(f.name)}
+                                active={family === f.slug}
+                                onClick={() => pickFamily(f.slug)}
+                                className={familyBg(f.color, i)}
+                            >
+                                {f.image_path ? (
+                                    <Image src={publicImageUrl(f.image_path)!} alt="" fill sizes="72px" className="object-cover" />
+                                ) : (
+                                    <span className="font-display text-xl font-semibold" aria-hidden="true">
+                                        {familyInitials(f.name)}
+                                    </span>
+                                )}
+                            </FamilyButton>
+                        ))}
                     </div>
                 </section>
             )}
 
+            {/* ค้นหา + แท็ก (ชิปแบบเดียวกับหน้าสินค้า products/product-filters.tsx) */}
             <section className="space-y-3">
-                <label className="flex items-center gap-3 rounded-3xl border-[3px] border-foreground bg-card px-5 py-3 focus-within:ring-2 focus-within:ring-primary">
-                    <Search className="size-5 text-muted-foreground" aria-hidden="true" />
-                    <span className="sr-only">ค้นหาฟอนต์</span>
-                    <input
-                        value={q}
-                        onChange={(e) => setQ(e.target.value)}
-                        placeholder="ค้นหาชื่อฟอนต์ / เครือ / แท็ก…"
-                        className="w-full bg-transparent py-1 text-base outline-none placeholder:text-muted-foreground"
-                    />
-                </label>
+                <SearchInput
+                    label="ค้นหาฟอนต์"
+                    value={q}
+                    onChange={(e) => setQ(e.target.value)}
+                    placeholder="ค้นหาชื่อฟอนต์ เครือ หรือแท็ก"
+                />
                 <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label="แท็กฟอนต์">
                     {chips.map((c) => (
                         <button
@@ -202,8 +171,8 @@ export function FontStore({
                             onClick={() => pickTag(c.key)}
                             aria-pressed={tag === c.key}
                             className={cn(
-                                "shrink-0 rounded-2xl border-[3px] border-foreground px-5 py-2 font-semibold transition-colors",
-                                tag === c.key ? "bg-foreground text-background" : "bg-card hover:bg-muted",
+                                "h-10 shrink-0 rounded-full px-4 text-sm transition-colors",
+                                tag === c.key ? "bg-foreground text-background" : "border border-border bg-card hover:bg-muted",
                             )}
                         >
                             {c.label}
@@ -213,39 +182,34 @@ export function FontStore({
             </section>
 
             {/* พิมพ์ทีเดียว เปลี่ยนทุกฟอนต์ */}
-            <section className="relative rounded-[2rem] border-[3px] border-foreground bg-pastel-mint p-5 pt-7">
-                <span className="absolute -top-4 left-6 inline-flex -rotate-3 items-center gap-1 rounded-xl border-2 border-foreground bg-pastel-peach px-3 py-1 text-sm font-bold">
-                    <Sparkles className="size-4" aria-hidden="true" />
-                    พิมพ์ทีเดียว เปลี่ยนทุกฟอนต์!
-                </span>
-                <label className="sr-only" htmlFor="font-try-all">
-                    ทดลองพิมพ์ข้อความ
+            <section className="rounded-2xl border border-border bg-card p-4 sm:p-5">
+                <label htmlFor="font-try-all" className="mb-2 flex items-center gap-1.5 text-sm font-medium">
+                    <Sparkles className="size-4 text-primary" aria-hidden="true" />
+                    พิมพ์ทีเดียว เปลี่ยนทุกฟอนต์
                 </label>
-                <input
+                <Input
                     id="font-try-all"
                     value={text}
                     onChange={(e) => setText(e.target.value)}
                     maxLength={60}
-                    placeholder="ทดลองพิมพ์…"
-                    className="w-full rounded-2xl border-[3px] border-foreground bg-card px-5 py-4 text-lg outline-none focus:ring-2 focus:ring-primary"
+                    placeholder="พิมพ์ข้อความที่อยากลอง เช่น ชื่อร้าน หรือชื่อเพจ"
+                    className="h-12 text-base"
                 />
             </section>
 
             {browsing && <FontDeals deals={data.deals} />}
-            {browsing && featured.length > 0 && <Rail title="⭐ ฟอนต์แนะนำ" fonts={featured} text={text} />}
+            {browsing && featured.length > 0 && <Rail title="ฟอนต์แนะนำ" fonts={featured} text={text} />}
             {browsing && bestsellers.length > 0 && (
-                <Rail title="🔥 ขายดี" fonts={bestsellers} text={text} more={() => pickTag(HOT)} />
+                <Rail title="ขายดี" fonts={bestsellers} text={text} more={() => pickTag(HOT)} />
             )}
 
-            <section aria-live="polite" className="space-y-4">
-                <h2 className="flex items-center gap-3 text-2xl">
-                    {familyName ? `ฟอนต์ในเครือ ${familyName}` : "ฟอนต์ทั้งหมด"}
-                    <span className="rounded-full bg-foreground px-3 py-0.5 text-sm font-semibold text-background">
-                        {fonts.length} ฟอนต์
-                    </span>
-                </h2>
+            <section aria-live="polite">
+                <Heading
+                    title={familyName ? `ฟอนต์ใน${familyLabel(familyName)}` : "ฟอนต์ทั้งหมด"}
+                    badge={`${fonts.length} ฟอนต์`}
+                />
                 {fonts.length ? (
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
                         {fonts.map((f) => (
                             <FontCard key={f.id} font={f} text={text} />
                         ))}
@@ -253,7 +217,7 @@ export function FontStore({
                 ) : (
                     <EmptyState
                         title={data.fonts.length ? "ไม่พบฟอนต์ที่ค้นหา" : "ยังไม่มีฟอนต์ในร้าน"}
-                        hint={data.fonts.length ? "ลองคำค้นอื่น หรือเลือก “ดูทั้งหมด”" : "กลับมาดูใหม่เร็วๆ นี้"}
+                        hint={data.fonts.length ? "ลองคำค้นอื่น หรือเลือกเครือ “ทั้งหมด”" : "กลับมาดูใหม่เร็ว ๆ นี้"}
                     />
                 )}
             </section>
@@ -261,7 +225,66 @@ export function FontStore({
     );
 }
 
-/** แถวการ์ดเลื่อนแนวนอน (แนะนำ / ขายดี) · more = ปุ่ม "ดูทั้งหมด" */
+/** หัวข้อส่วน (ขนาด/ระยะเดียวกับ home/section-heading.tsx) · more = ปุ่ม "ดูทั้งหมด" ในหน้าเดียวกัน */
+function Heading({ id, title, badge, more }: { id?: string; title: string; badge?: string; more?: () => void }) {
+    return (
+        <div className="mb-4 flex items-end justify-between gap-4">
+            <h2 id={id} className="flex items-center gap-2.5 text-2xl sm:text-[1.7rem]">
+                {title}
+                {badge && <Badge tone="neutral">{badge}</Badge>}
+            </h2>
+            {more && (
+                <button
+                    type="button"
+                    onClick={more}
+                    className="flex shrink-0 items-center gap-0.5 rounded-full px-3 py-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                    ดูทั้งหมด
+                    <ChevronRight className="size-4" aria-hidden="true" />
+                </button>
+            )}
+        </div>
+    );
+}
+
+/** ปุ่มเครือฟอนต์ (วงกลมสีพาสเทล/รูป + ชื่อ) · เลือกอยู่ = วงแหวนสี primary */
+function FamilyButton({
+    label,
+    active,
+    onClick,
+    className,
+    children,
+}: {
+    label: string;
+    active: boolean;
+    onClick: () => void;
+    className?: string;
+    children: React.ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            aria-pressed={active}
+            className="group flex w-20 shrink-0 flex-col items-center gap-1.5 text-center"
+        >
+            <span
+                className={cn(
+                    "relative grid size-[4.5rem] place-items-center overflow-hidden rounded-full transition-transform group-hover:-translate-y-0.5",
+                    active && "ring-2 ring-primary ring-offset-2 ring-offset-background",
+                    className,
+                )}
+            >
+                {children}
+            </span>
+            <span className={cn("line-clamp-1 text-sm", active ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                {label}
+            </span>
+        </button>
+    );
+}
+
+/** แถวการ์ดเลื่อนแนวนอน (แนะนำ / ขายดี) */
 function Rail({
     title,
     fonts,
@@ -274,15 +297,8 @@ function Rail({
     more?: () => void;
 }) {
     return (
-        <section className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-                <h2 className="text-2xl">{title}</h2>
-                {more && (
-                    <button type="button" onClick={more} className="text-sm font-semibold text-primary hover:underline">
-                        ดูทั้งหมด
-                    </button>
-                )}
-            </div>
+        <section>
+            <Heading title={title} more={more} />
             <div className="-mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-3">
                 {fonts.map((f) => (
                     <FontCard key={f.id} font={f} text={text} className="w-64 shrink-0 snap-start" />

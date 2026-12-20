@@ -65,6 +65,11 @@ export function joinApps(picked: string[], others: string, etc: boolean) {
     return [...list, ...(etc ? [APPS_ETC] : [])].join(", ");
 }
 
+/** ชื่อเครือสำหรับแสดง: ถ้าแอดมินตั้งชื่อหมวดขึ้นต้นด้วย "เครือ" อยู่แล้ว ไม่เติมซ้ำ ("เครือ เครือ Mintai" → "เครือ Mintai") */
+export const familyLabel = (name: string) => (name.trim().startsWith("เครือ") ? name.trim() : `เครือ ${name.trim()}`);
+/** ตัวย่อในวงกลมเครือ (ตัดคำว่า "เครือ" ออกก่อน) */
+export const familyInitials = (name: string) => [...name.replace(/^เครือ\s*/, "")].slice(0, 2).join("");
+
 /** ตารางตัวอย่างตัวอักษร (หน้าฟอนต์) */
 export const GLYPH_SETS: { label: string; chars: string[] }[] = [
     { label: "พยัญชนะไทย (ก–ฮ)", chars: [..."กขฃคฅฆงจฉชซฌญฎฏฐฑฒณดตถทธนบปผฝพฟภมยรฤลฦวศษสหฬอฮ"] },

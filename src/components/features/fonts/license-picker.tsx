@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
 import { addToCart } from "@/app/actions/shop";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
@@ -56,7 +57,7 @@ export function LicensePicker({
 
     if (!licenses.length)
         return (
-            <p className="rounded-2xl border-2 border-dashed border-border bg-card p-5 text-sm text-muted-foreground">
+            <p className="rounded-2xl border border-dashed border-border bg-card p-5 text-sm text-muted-foreground">
                 ฟอนต์นี้ยังไม่เปิดขายใบอนุญาต ·{" "}
                 <Link href="/contact" className="text-primary hover:underline">
                     สอบถามร้าน
@@ -66,7 +67,7 @@ export function LicensePicker({
 
     return (
         <div className="flex flex-col gap-4">
-            <fieldset className="flex flex-col gap-4">
+            <fieldset className="flex flex-col gap-3">
                 <legend className="sr-only">เลือกประเภทใบอนุญาต</legend>
                 {licenses.map((l) => {
                     const active = l.variant_id === selected;
@@ -75,10 +76,10 @@ export function LicensePicker({
                         <label
                             key={l.variant_id}
                             className={cn(
-                                "relative flex cursor-pointer items-center gap-4 rounded-[1.75rem] border-[3px] p-5 transition-colors sm:p-6",
+                                "relative flex cursor-pointer items-center gap-4 rounded-2xl border bg-card p-4 transition-[border-color,box-shadow] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50 sm:p-5",
                                 active
-                                    ? "border-destructive bg-pastel-pink"
-                                    : "border-border bg-card hover:border-foreground/40",
+                                    ? "border-primary shadow-md ring-1 ring-primary"
+                                    : "border-border hover:border-ring/60",
                             )}
                         >
                             <input
@@ -89,37 +90,39 @@ export function LicensePicker({
                                 onChange={() => setSelected(l.variant_id)}
                                 className="sr-only"
                             />
-                            {l.tier.recommended && (
-                                <span className="absolute -top-3.5 right-6 inline-flex items-center gap-1 rounded-full border-2 border-foreground bg-pastel-peach px-3 py-0.5 text-sm font-bold">
-                                    <Star className="size-3.5 fill-current text-warning" aria-hidden="true" />
-                                    แนะนำ
-                                </span>
-                            )}
                             <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                                <p className="text-lg font-bold">
-                                    {l.tier.name} {l.tier.emoji}
+                                <p className="flex flex-wrap items-center gap-2 font-sans text-base font-bold sm:text-lg">
+                                    <span>
+                                        {l.tier.name} {l.tier.emoji}
+                                    </span>
+                                    {l.tier.recommended && (
+                                        <Badge tone="peach">
+                                            <Star className="size-3 fill-current" aria-hidden="true" />
+                                            แนะนำ
+                                        </Badge>
+                                    )}
                                 </p>
                                 {l.tier.audience && <p className="text-sm text-muted-foreground">{l.tier.audience}</p>}
                                 {l.tier.usage && (
                                     <p className="text-sm">
-                                        <b>การใช้งาน:</b> {l.tier.usage}
+                                        <span className="font-medium">การใช้งาน:</span> {l.tier.usage}
                                     </p>
                                 )}
                                 {l.tier.conditions && (
                                     <p className="text-sm">
-                                        <b>เงื่อนไข:</b> {l.tier.conditions}
+                                        <span className="font-medium">เงื่อนไข:</span> {l.tier.conditions}
                                     </p>
                                 )}
-                                <p className="mt-2 flex items-baseline gap-3">
+                                <p className="mt-1.5 flex items-baseline gap-2.5">
                                     {sale && (
-                                        <span className="text-muted-foreground line-through">
+                                        <span className="text-sm text-muted-foreground line-through">
                                             {formatTHB(l.original_price_satang!)}
                                         </span>
                                     )}
                                     <span
                                         className={cn(
-                                            "text-2xl font-bold",
-                                            sale ? "text-destructive" : "text-foreground",
+                                            "text-xl font-bold",
+                                            active ? "text-primary" : "text-foreground",
                                         )}
                                     >
                                         {formatTHB(l.sale_price_satang)}
@@ -129,19 +132,18 @@ export function LicensePicker({
                             <span
                                 aria-hidden="true"
                                 className={cn(
-                                    "grid size-10 shrink-0 place-items-center rounded-full border-[3px]",
-                                    active
-                                        ? "border-destructive bg-destructive text-primary-foreground"
-                                        : "border-border",
+                                    "grid size-7 shrink-0 place-items-center rounded-full border-2 transition-colors",
+                                    active ? "border-primary bg-primary text-primary-foreground" : "border-border",
                                 )}
                             >
-                                {active && <Check className="size-5" strokeWidth={3} />}
+                                {active && <Check className="size-4" strokeWidth={3} />}
                             </span>
                         </label>
                     );
                 })}
             </fieldset>
-            <div className="sticky bottom-3 z-10 flex flex-wrap items-center gap-3 rounded-2xl border-[3px] border-foreground bg-card p-3 shadow-lg sm:static sm:shadow-none">
+            <div // bottom-24 = อยู่เหนือแถบเมนูล่างของมือถือ (แบบเดียวกับ products/package-picker.tsx)
+                className="sticky bottom-24 z-10 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur lg:static lg:bg-card lg:shadow-none">
                 <div className="min-w-0 flex-1 px-2">
                     <p className="truncate text-sm text-muted-foreground">{chosen?.tier.name}</p>
                     {chosen && <p className="text-xl font-bold">{formatTHB(chosen.sale_price_satang)}</p>}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { Badge } from "@/components/ui/badge";
 import { fontApi } from "@/lib/api/endpoints";
 import { demoMode } from "@/lib/data";
 import { requireChannel } from "@/lib/feature-guard";
@@ -27,37 +28,35 @@ export default async function FontLicensePage() {
                     เลือกประเภทให้ตรงกับการใช้งานจริง
                 </p>
             </header>
-            <ol className="flex flex-col gap-4">
+            <ol className="grid gap-3 md:grid-cols-2">
                 {tiers.map((t) => (
                     <li
                         key={t.code}
-                        className="space-y-1.5 rounded-[1.75rem] border-[3px] border-foreground bg-card p-6"
+                        className="space-y-1.5 rounded-2xl border border-border bg-card p-5"
                     >
-                        <p className="text-lg font-bold">
-                            {t.name} {t.emoji}
-                            {t.recommended && (
-                                <span className="ms-2 rounded-full bg-pastel-peach px-2.5 py-0.5 text-xs font-bold">
-                                    ⭐ แนะนำ
-                                </span>
-                            )}
+                        <p className="flex flex-wrap items-center gap-2 font-sans text-base font-bold sm:text-lg">
+                            <span>
+                                {t.name} {t.emoji}
+                            </span>
+                            {t.recommended && <Badge tone="peach">แนะนำ</Badge>}
                         </p>
                         {t.audience && <p className="text-sm text-muted-foreground">{t.audience}</p>}
                         {t.usage && (
                             <p className="text-sm">
-                                <b>การใช้งาน:</b> {t.usage}
+                                <span className="font-medium">การใช้งาน:</span> {t.usage}
                             </p>
                         )}
                         {t.conditions && (
                             <p className="text-sm">
-                                <b>เงื่อนไข:</b> {t.conditions}
+                                <span className="font-medium">เงื่อนไข:</span> {t.conditions}
                             </p>
                         )}
                         {t.devices && <p className="text-sm text-muted-foreground">ติดตั้งได้ไม่เกิน {t.devices} เครื่อง</p>}
                     </li>
                 ))}
             </ol>
-            <section className="space-y-2 rounded-[1.75rem] bg-muted/60 p-6 text-sm">
-                <h2 className="text-lg font-bold">ข้อห้ามทุกประเภทสิทธิ์</h2>
+            <section className="space-y-2 rounded-2xl bg-muted/60 p-5 text-sm">
+                <h2 className="text-lg">ข้อห้ามทุกประเภทสิทธิ์</h2>
                 <ul className="list-disc space-y-1 ps-5">
                     <li>ห้ามแจกจ่าย ขายต่อ หรือส่งต่อไฟล์ฟอนต์ (.ttf / .otf / .woff) ให้ผู้อื่น ทุกกรณี</li>
                     <li>ห้ามดัดแปลงหรือคัดลอกรูปตัวอักษรไปทำเป็นฟอนต์ใหม่</li>
