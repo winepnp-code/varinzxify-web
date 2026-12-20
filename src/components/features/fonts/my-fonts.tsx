@@ -1,0 +1,197 @@
+"use client";
+
+import { BadgeCheck, Download, FileBadge, Hourglass, PenLine } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useRef, useState, useTransition } from "react";
+
+import { setFontHolder } from "@/app/actions/shop";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
+import { confirm, toast } from "@/components/ui/overlay";
+import { publicEnv } from "@/lib/env";
+import { DEFAULT_SAMPLE } from "@/lib/fonts";
+import { cn } from "@/lib/utils";
+import type { MyFontLicense } from "@api/modules/fonts";
+
+import { useFontFace } from "./use-font-face";
+
+/**
+ * คลังฟอนต์ของฉัน (/account/fonts): 1 การ์ด = 1 ใบอนุญาต
+ *   โหลดไฟล์ / ใบรับรอง PDF → route app/(main)/account/fonts/[id]/(download|certificate) → API modules/fonts
+ *   ตั้งชื่อผู้ถือสิทธิ์ได้ครั้งเดียว (app/actions/shop.ts setFontHolder)
+ */
+const STATUS = {
+    active: { label: "ใช้งานได้", className: "bg-pastel-mint text-success" },
+    upgraded: { label: "อัปเกรดแล้ว", className: "bg-pastel-peach text-warning" },
+    revoked: { label: "ถูกเพิกถอน", className: "bg-destructive/10 text-destructive" },
+} as const;
+
+const thaiDate = (iso: string) =>
+    new Date(iso).toLocaleDateString("th-TH", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "Asia/Bangkok",
+    });
+
+export function MyFonts({ licenses }: { licenses: MyFontLicense[] }) {
+    return (
+        <ul className="flex flex-col gap-4">
+            {licenses.map((l) => (
+                <LicenseCard key={l.id} license={l} />
+            ))}
+        </ul>
+    );
+}
+
+function LicenseCard({ license: l }: { license: MyFontLicense }) {
+    const ref = useRef<HTMLLIElement>(null);
+    const family = useFontFace(l.font.preview_path, ref);
+    const status = STATUS[l.status];
+    const usable = l.status === "active";
+    const verifyUrl = `${publicEnv.NEXT_PUBLIC_SITE_URL}/fonts/verify/${l.verify_token}`;
+
+    return (
+        <li ref={ref} className="space-y-4 rounded-[1.75rem] border-[3px] border-foreground bg-card p-5 sm:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 space-y-1">
+                    <p
+                        className={cn("truncate text-3xl", !family && l.font.preview_path && "opacity-40")}
+                        style={family ? { fontFamily: `"${family}"` } : undefined}
+                    >
+                        {DEFAULT_SAMPLE}
+                    </p>
+                    <p className="font-semibold">
+                        {l.font.slug ? (
+                            <Link href={`/fonts/${l.font.slug}`} className="hover:underline">
+                                {l.font.name}
+                            </Link>
+                        ) : (
+                            l.font.name
+                        )}
+                        {l.bundle && (
+                            <span className="ms-2 text-sm font-normal text-muted-foreground">
+                                จากชุด {l.bundle.name}
+                            </span>
+                        )}
+                    </p>
+                </div>
+                <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", status.className)}>
+                    {status.label}
+                </span>
+            </div>
+
+            <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                <div className="flex justify-between gap-3 sm:block">
+                    <dt className="text-muted-foreground">เลขที่ใบอนุญาต</dt>
+                    <dd className="font-mono font-semibold">{l.license_no}</dd>
+                </div>
+                <div className="flex justify-between gap-3 sm:block">
+                    <dt className="text-muted-foreground">ประเภทสิทธิ์</dt>
+                    <dd className="font-semibold">{l.tier.name}</dd>
+                </div>
+                <div className="flex justify-between gap-3 sm:block">
+                    <dt className="text-muted-foreground">ออกให้เมื่อ</dt>
+                    <dd>{thaiDate(l.issued_at)}</dd>
+                </div>
+                <div className="flex justify-between gap-3 sm:block">
+                    <dt className="text-muted-foreground">โหลดไปแล้ว</dt>
+                    <dd>{l.download_count} ครั้ง</dd>
+                </div>
+            </dl>
+
+            {l.status === "revoked" && l.revoke_reason && (
+                <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">เหตุผล: {l.revoke_reason}</p>
+            )}
+
+            {usable && <HolderName license={l} />}
+
+            <div className="flex flex-wrap gap-2">
+                {usable && l.font.has_file ? (
+                    // ลิงก์ผ่าน route ของเว็บ → ได้ลิงก์ 5 นาทีใหม่ทุกครั้ง (ไม่ใช้ <Link> เพราะเป็นไฟล์ ไม่ใช่หน้า)
+                    <a
+                        href={`/account/fonts/${l.id}/download`}
+                        className={buttonVariants({ size: "sm", variant: "dark" })}
+                    >
+                        <Download aria-hidden="true" />
+                        โหลดไฟล์ฟอนต์
+                    </a>
+                ) : usable ? (
+                    <span className="inline-flex h-9 items-center gap-2 rounded-full bg-muted px-4 text-sm text-muted-foreground">
+                        <Hourglass className="size-4" aria-hidden="true" />
+                        ร้านกำลังเตรียมไฟล์ จะแจ้งเตือนเมื่อพร้อม
+                    </span>
+                ) : null}
+                {l.status !== "revoked" && (
+                    <a
+                        href={`/account/fonts/${l.id}/certificate`}
+                        className={buttonVariants({ size: "sm", variant: "outline" })}
+                    >
+                        <FileBadge aria-hidden="true" />
+                        ใบรับรองสิทธิ์ (PDF)
+                    </a>
+                )}
+                <Link
+                    href={`/fonts/verify/${l.verify_token}`}
+                    className={buttonVariants({ size: "sm", variant: "ghost" })}
+                    target="_blank"
+                >
+                    <BadgeCheck aria-hidden="true" />
+                    หน้าตรวจสอบ
+                </Link>
+                <CopyButton text={verifyUrl} label="คัดลอกลิงก์ตรวจสอบ" done="คัดลอกลิงก์ตรวจสอบแล้ว" />
+            </div>
+        </li>
+    );
+}
+
+/** ชื่อบนใบรับรอง: ยังไม่ตั้ง = ฟอร์ม (ตั้งได้ครั้งเดียว) · ตั้งแล้ว = แสดงอย่างเดียว */
+function HolderName({ license: l }: { license: MyFontLicense }) {
+    const router = useRouter();
+    const [name, setName] = useState("");
+    const [pending, start] = useTransition();
+    if (l.holder_locked)
+        return (
+            <p className="text-sm">
+                <span className="text-muted-foreground">ผู้ถือสิทธิ์บนใบรับรอง:</span> <b>{l.holder_name}</b>
+            </p>
+        );
+    async function save() {
+        const value = name.trim();
+        if (value.length < 2) return void toast.error("กรอกชื่อบุคคลหรือบริษัทอย่างน้อย 2 ตัวอักษร");
+        const ok = await confirm({
+            title: `ใช้ชื่อ “${value}” บนใบรับรอง?`,
+            description: "ตั้งได้ครั้งเดียว หลังบันทึกแล้วแก้เองไม่ได้ (ติดต่อร้านหากต้องการแก้) · ใบสิทธิ์บริษัทควรใช้ชื่อนิติบุคคล",
+            confirmText: "บันทึกชื่อ",
+        });
+        if (!ok) return;
+        start(async () => {
+            const res = await setFontHolder(l.id, value);
+            toast.result(res, "บันทึกชื่อผู้ถือสิทธิ์แล้ว");
+            if (res.ok) router.refresh();
+        });
+    }
+    return (
+        <div className="space-y-2 rounded-2xl bg-muted/60 p-4">
+            <label htmlFor={`holder-${l.id}`} className="flex items-center gap-2 text-sm font-semibold">
+                <PenLine className="size-4" aria-hidden="true" />
+                ชื่อผู้ถือสิทธิ์บนใบรับรอง (บุคคล/บริษัท)
+            </label>
+            <div className="flex flex-wrap gap-2">
+                <input
+                    id={`holder-${l.id}`}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    maxLength={120}
+                    placeholder="เช่น บริษัท ตัวอย่าง จำกัด"
+                    className="h-9 min-w-0 flex-1 rounded-full border-2 border-border bg-card px-4 text-sm outline-none focus:border-foreground"
+                />
+                <Button size="sm" onClick={save} loading={pending}>
+                    บันทึก
+                </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">ยังไม่ตั้ง = ใช้ชื่อในโปรไฟล์ของคุณ</p>
+        </div>
+    );
+}

@@ -9,6 +9,8 @@ export const ACCOUNT_SECTIONS = [
     { slug: "tax-invoices", label: "ใบกำกับภาษี" },
     // สินค้าที่ซื้อ (การ์ดรับสินค้า/คัดลอก + สถานะรอส่ง) + แพ็กเกจที่ใช้งานอยู่ → [section]/page.tsx case "packages"
     { slug: "packages", label: "สินค้าของฉัน" },
+    // หน้าแยก app/(main)/account/fonts (ไฟล์ฟอนต์ + ใบรับรองสิทธิ์) ซ่อนเมื่อปิดช่องทางฟอนต์ (account/layout.tsx)
+    { slug: "fonts", label: "คลังฟอนต์" },
     { slug: "favorites", label: "รายการโปรด" },
     { slug: "coupons", label: "คูปองของฉัน" },
     { slug: "stars", label: "ดาวสะสม" },

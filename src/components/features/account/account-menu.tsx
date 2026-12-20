@@ -6,6 +6,7 @@ import {
     Coins,
     CreditCard,
     FileText,
+    Type,
     Heart,
     LifeBuoy,
     LogIn,
@@ -40,6 +41,7 @@ const GROUPS = [
         items: {
             orders: ClipboardList,
             packages: Package,
+            fonts: Type,
             wallet: Wallet,
             payments: CreditCard,
             receipts: Receipt,

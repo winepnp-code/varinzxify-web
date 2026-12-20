@@ -85,6 +85,11 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                             <Link href={`/discord-gifts/orders/${order.id}`} className="w-fit text-sm text-primary hover:underline">
                                 เปิดคำสั่งซื้อ Discord Gift
                             </Link>
+                        ) : i.delivery_note === "font_license_issued" ? (
+                            // ใบอนุญาตฟอนต์ + ไฟล์อยู่ในคลังฟอนต์ (API modules/fonts)
+                            <Link href="/account/fonts" className="w-fit text-sm text-primary hover:underline">
+                                โหลดไฟล์ฟอนต์และใบรับรองสิทธิ์ที่คลังฟอนต์
+                            </Link>
                         ) : i.delivery_note === "font_email_sent" ? (
                             <p className="text-sm text-muted-foreground">ส่งฟอนต์ไปที่ {order.email} แล้ว</p>
                         ) : i.variant.product.kind === "font" && order.paid_at && !i.delivered_at ? (
