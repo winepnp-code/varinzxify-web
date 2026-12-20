@@ -41,15 +41,32 @@ export interface FontCard {
     from_price_satang: number | null;
     original_price_satang: number | null;
     sold_count: number;
+    /** แอดมินติ๊ก "แนะนำ" / ปักหมุด "ขายดี" (เฉพาะหน้า /fonts) */
+    featured: boolean;
+    bestseller: boolean;
     rating_avg: number;
     rating_count: number;
     created_at: string;
+}
+/** โปรร้านฟอนต์: ซื้อครบ qty ฟอนต์ (สิทธิ์ tier_code) → ราคารวมพิเศษ หรือ ลด % ← ตาราง font_deals */
+export interface FontDeal {
+    id: string;
+    title: string;
+    description: string | null;
+    qty: number;
+    tier_code: string;
+    tier_name: string;
+    deal_price_satang: number | null;
+    discount_percent: number | null;
+    ends_at: string | null;
 }
 export interface FontHome {
     families: FontFamily[];
     tags: string[];
     fonts: FontCard[];
     tiers: FontLicenseTier[];
+    /** โปรที่เปิดอยู่ตอนนี้ */
+    deals: FontDeal[];
 }
 /** หน้าฟอนต์ /fonts/[slug] (ไม่มี path ไฟล์ขาย) */
 export interface FontDetail {
@@ -80,6 +97,8 @@ export interface FontDetail {
     in_bundles: FontCard[];
     /** ฟอนต์อื่นในเครือเดียวกัน */
     family_fonts: FontCard[];
+    /** โปรที่ใช้กับฟอนต์นี้ได้ (ฟอนต์เดี่ยวที่มีแพ็กเกจสิทธิ์ตรงกับโปร) */
+    deals: FontDeal[];
 }
 export type FontLicenseStatus = 'active' | 'upgraded' | 'revoked';
 /** ใบอนุญาตในคลังฟอนต์ของลูกค้า */

@@ -13,6 +13,8 @@ export declare const fontAdmin: {
         tags: string[];
         sample_text: string | null;
         is_bundle: boolean;
+        featured: boolean;
+        bestseller: boolean;
         bundle_font_ids: string[];
         tiers: import(".").FontLicenseTier[];
         fonts: {
