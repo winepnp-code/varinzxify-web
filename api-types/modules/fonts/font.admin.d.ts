@@ -1,6 +1,19 @@
 import { type Actor } from '../../common/guards/actor.guard';
+import type { AdminFontList, AdminFontPrice } from './types/font.type';
 export declare const fontAdmin: {
-    /** ข้อมูลฟอนต์ของสินค้า + ประเภทสิทธิ์ (ให้ปุ่ม "สร้างแพ็กเกจตามประเภทสิทธิ์") + ฟอนต์ที่เลือกใส่ชุดได้ */
+    /** หน้าสต๊อกฟอนต์: ทุกฟอนต์/ชุด ทุกสถานะ + พร้อมขายไหม ขาดอะไร (ฟอนต์มีไม่กี่ร้อยตัว คำนวณในหน่วยความจำได้) */
+    list(actor: Actor | null, query: Record<string, string | undefined>): Promise<AdminFontList>;
+    /** สร้างฟอนต์ใหม่ (ข้อมูล + ราคา) → คืน id ให้หน้าเว็บพาไปอัปไฟล์ต่อ */
+    create(actor: Actor | null, body: unknown): Promise<{
+        id: string;
+        slug: string;
+    }>;
+    /** แก้ข้อมูล + ราคาตามสิทธิ์ของฟอนต์ */
+    update(actor: Actor | null, productId: string, body: unknown): Promise<{
+        id: string;
+        slug: string;
+    }>;
+    /** ข้อมูลฟอนต์ของสินค้า + ราคาตามสิทธิ์ + ฟอนต์ที่เลือกใส่ชุดได้ + ใบอนุญาตล่าสุด ← หน้า /admin/fonts/[id] */
     get(actor: Actor | null, productId: string): Promise<{
         preview_path: string | null;
         preview_thin_path: string | null;
@@ -21,6 +34,32 @@ export declare const fontAdmin: {
             id: string;
             name: string;
             status: string;
+        }[];
+        product: {
+            id: string;
+            slug: string;
+            name: string;
+            status: 'draft' | 'active' | 'out_of_stock' | 'archived';
+            category_id: string;
+            short_description: string | null;
+            description: string | null;
+            sold_count: number;
+            images: {
+                id: string;
+                storage_path: string;
+                alt: string | null;
+                sort: number;
+            }[];
+        };
+        prices: AdminFontPrice[];
+        licenses: {
+            id: string;
+            license_no: string;
+            status: string;
+            tier_code: string;
+            email: string;
+            issued_at: string;
+            download_count: number;
         }[];
     }>;
     save(actor: Actor | null, productId: string, body: unknown): Promise<{

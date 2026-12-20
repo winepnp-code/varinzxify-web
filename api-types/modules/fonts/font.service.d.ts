@@ -1,5 +1,5 @@
 import { type Actor } from '../../common/guards/actor.guard';
-import type { FontDetail, FontHome, FontLicenseCheck, FontLicenseTier, FontUpgradeOption, MyFontLicense } from './types/font.type';
+import type { FontDetail, FontHome, FontLicenseCheck, FontLicenseFiles, FontLicenseTier, FontUpgradeOption, MyFontLicense } from './types/font.type';
 /**
  * ร้านขายฟอนต์ + ใบอนุญาต → อ่าน README.md ในโฟลเดอร์นี้
  * สินค้า/ตะกร้า/ชำระเงิน ใช้ระบบเดิมทั้งหมด (products.kind = 'font') ที่นี่ทำเฉพาะ:
@@ -57,6 +57,11 @@ export declare const fontService: {
     detail(slug: string): Promise<FontDetail>;
     /** ออกใบอนุญาตหลังเงินเข้า (เรียกซ้ำได้) ← orders/order.fulfillment.ts afterOrderPaid · migration issue_font_licenses */
     issueForOrder(orderId: string): Promise<number>;
+    /**
+     * สร้างใบอนุญาต PDF ของออเดอร์ไว้ล่วงหน้า → ลูกค้ากดโหลดแล้วได้ไฟล์ทันที ทุกครั้งที่ซื้อ
+     * ทำแบบ best effort: พังก็ข้าม (ensurePdf จะสร้างให้ตอนลูกค้ากดโหลดอยู่ดี)
+     */
+    preparePdfs(orderId: string): Promise<void>;
     /** คลังฟอนต์ /account/fonts · เก็บตกออเดอร์ที่จ่ายแล้วแต่ยังไม่ได้ออกใบ (เช่น webhook ล้มกลางทาง) */
     mine(actor: Actor | null): Promise<MyFontLicense[]>;
     /**
@@ -76,9 +81,18 @@ export declare const fontService: {
     }>;
     /** ใบรับรอง PDF (สร้างครั้งแรกแล้วเก็บไว้ใน bucket ส่วนตัว) → ลิงก์ 5 นาที */
     certificate(actor: Actor | null, id: string): Promise<{
+        expires_in: number;
         url: string;
         filename: string;
-        expires_in: number;
+    }>;
+    /**
+     * ไฟล์ฟอนต์ + ใบอนุญาต PDF ในครั้งเดียว ← ปุ่ม "ดาวน์โหลดฟอนต์ + ใบอนุญาต" (components/features/fonts/my-fonts.tsx)
+     * เงื่อนไขเดียวกับ download() (เพิกถอน = 403 · อัปเกรดแล้ว = 422 · ยังไม่มีไฟล์ = 422) · นับดาวน์โหลด 1 ครั้ง
+     */
+    files(actor: Actor | null, id: string): Promise<FontLicenseFiles>;
+    pdfLink(row: LicenseRow): Promise<{
+        url: string;
+        filename: string;
     }>;
     ensurePdf(row: LicenseRow): Promise<string>;
     /** หน้าตรวจสอบสาธารณะ: ด้วยรหัสใน QR หรือเลขใบอนุญาต (ไม่ส่งอีเมล/เลขออเดอร์ออกไป) */
