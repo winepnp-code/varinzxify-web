@@ -30,6 +30,8 @@ export interface ResourceConfig {
         from: string;
         prefix: string;
     };
+    /** งานต่อหลังบันทึก/สลับสวิตช์ (crud.service.ts) เช่น ราคากลางฟอนต์ → อัปเดตแพ็กเกจทุกฟอนต์ */
+    afterSave?: () => Promise<unknown>;
 }
 export declare const RESOURCES: Record<string, ResourceConfig>;
 export declare function getResource(key: string): ResourceConfig | null;
