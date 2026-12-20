@@ -33,6 +33,8 @@ export default async function GameTopupPage({ params }: P) {
     await requireChannel("games");
     const { slug } = await params;
     const [game, actor] = await Promise.all([load(slug), getActor()]);
+    // บิลต้องจ่ายที่ /bills/[slug] (ฟอร์มเลขอ้างอิง + ยอดบิล) — ฟอร์มเติมเกมรองรับแค่ uid/phone/none
+    if (game.input === "bill") notFound();
     const balance = actor
         ? await accountApi
               .wallet()
