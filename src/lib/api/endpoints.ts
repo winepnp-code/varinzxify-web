@@ -399,6 +399,12 @@ export const fontApi = {
         api.patch<R<typeof fontService.setHolder>>(`/fonts/licenses/${seg(id)}/holder`, { holder_name }),
     download: (id: string) => api.get<R<typeof fontService.download>>(`/fonts/licenses/${seg(id)}/download`),
     certificate: (id: string) => api.get<R<typeof fontService.certificate>>(`/fonts/licenses/${seg(id)}/certificate`),
+    // ปุ่มเดียวได้ 2 ไฟล์: ฟอนต์ + ใบอนุญาต PDF
+    files: (id: string) => api.get<R<typeof fontService.files>>(`/fonts/licenses/${seg(id)}/files`),
+    // หน้าจัดการฟอนต์ /admin/fonts (สต๊อก + สร้าง/แก้ข้อมูลและราคา)
+    adminList: (query: Record<string, string | undefined>) => api.get<R<typeof fontAdmin.list>>("/admin/fonts", query as Query),
+    adminCreate: (body: unknown) => api.post<R<typeof fontAdmin.create>>("/admin/fonts", body),
+    adminUpdate: (productId: string, body: unknown) => api.put<R<typeof fontAdmin.update>>(`/admin/fonts/${seg(productId)}`, body),
     /* หลังบ้าน */
     adminGet: (productId: string) => api.get<R<typeof fontAdmin.get>>(`/admin/fonts/products/${seg(productId)}`),
     adminSave: (productId: string, body: unknown) =>

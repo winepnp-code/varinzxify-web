@@ -1,5 +1,5 @@
 "use client";
-import { ArrowDown, ArrowUp, ChevronDown, ClipboardList, FileQuestion, KeyRound, Plus, Save, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, ChevronDown, ClipboardList, FileQuestion, Plus, Save, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cloneElement, isValidElement, type ReactElement, type ReactNode, useId } from "react";
@@ -156,8 +156,6 @@ export default function ProductEditor({
     providers = [],
     images,
     actions,
-    fontTiers = [],
-    fontPanel,
 }: {
     categories: { value: string; label: string }[];
     initial: (Record<string, unknown> & { variants: Record<string, unknown>[] }) | null;
@@ -169,10 +167,6 @@ export default function ProductEditor({
     images: ReactNode;
     /** ปุ่มเสริมข้างปุ่มบันทึก (ดูหน้าร้าน · เก็บถาวร) */
     actions?: ReactNode;
-    /** ประเภทใบอนุญาตฟอนต์ (API /admin/fonts/products/:id → tiers) ใช้กับปุ่ม "สร้างแพ็กเกจตามประเภทสิทธิ์" */
-    fontTiers?: { code: string; name: string }[];
-    /** แผงไฟล์ฟอนต์ (components/features/admin/font-setup.tsx) */
-    fontPanel?: ReactNode;
 }) {
     const router = useRouter();
     const [pending, start] = useTransition();
@@ -201,19 +195,6 @@ export default function ProductEditor({
     function addVariant() {
         setVariants((vs) => [...vs, blank()]);
         setOpen(variants.length);
-    }
-
-    // ฟอนต์: เพิ่มแพ็กเกจ 1 ตัวต่อประเภทสิทธิ์ที่ยังไม่มี (รหัส = รหัสสิทธิ์, แอดมินส่งเอง ไม่จำกัดสต๊อก) แล้วกรอกราคาเอง
-    // ระบบออกใบอนุญาตจับคู่ด้วยรหัสนี้ (API modules/fonts/README.md)
-    const missingTiers = fontTiers.filter((t) => !variants.some((v) => v.code.trim() === t.code));
-    function addTierVariants() {
-        if (!missingTiers.length) return void toast.info("มีแพ็กเกจครบทุกประเภทสิทธิ์แล้ว");
-        setVariants((vs) => [
-            ...vs,
-            ...missingTiers.map((t) => fromRow({ code: t.code, name: t.name, delivery_mode: "manual", low_stock_threshold: 3 })),
-        ]);
-        setOpen(null);
-        toast.success(`เพิ่ม ${missingTiers.length} แพ็กเกจแล้ว`, { description: "กรอกราคาขายของแต่ละแพ็กเกจ แล้วกดบันทึก" });
     }
 
     async function removeVariant(i: number) {
@@ -342,8 +323,8 @@ export default function ProductEditor({
                                 onChange={(e) => setP({ ...p, name: e.target.value })}
                             />
                         </Field>
-                        <Field label={p.kind === "font" ? "รายละเอียดและสิทธิ์ใช้งานฟอนต์" : "รายละเอียดสินค้า / Description"}
-                            hint={p.kind === "font" ? "ระบุชนิดไฟล์ งานที่อนุญาต และข้อจำกัดของสิทธิ์ ใช้รูปภาพสินค้าแสดงตัวอย่างตัวอักษร" : "รายละเอียดสินค้าจะถูกแสดงบนหน้าร้าน"}>
+                        <Field label="รายละเอียดสินค้า / Description"
+                            hint="รายละเอียดสินค้าจะถูกแสดงบนหน้าร้าน">
                             <Textarea
                                 rows={6}
                                 value={p.description}
@@ -448,7 +429,6 @@ export default function ProductEditor({
                                     >
                                         <option value="app">แอป</option>
                                         <option value="game">เกม</option>
-                                        <option value="font">ฟอนต์</option>
                                         <option value="mobile">เติมเงินมือถือ</option>
                                         <option value="card">บัตรเงินสด/บัตรเกม</option>
                                         <option value="bill">จ่ายบิล</option>
@@ -474,8 +454,6 @@ export default function ProductEditor({
                         </details>
                     </Card>
                     <Card title="รูปภาพสินค้า">{images}</Card>
-                    {/* ไฟล์ฟอนต์ + ข้อมูลหน้าฟอนต์ + ชุด (font-setup.tsx) เฉพาะสินค้าประเภทฟอนต์ */}
-                    {p.kind === "font" && fontPanel}
                 </div>
 
                 {/* ---------- ขวา: ตัวเลือกสินค้า ---------- */}
@@ -484,11 +462,6 @@ export default function ProductEditor({
                         title="ตัวเลือกสินค้า"
                         action={
                             <div className="flex flex-wrap gap-2">
-                                {p.kind === "font" && fontTiers.length > 0 && (
-                                    <Button size="sm" variant="soft" onClick={addTierVariants}>
-                                        <KeyRound aria-hidden="true" /> สร้างแพ็กเกจตามประเภทสิทธิ์
-                                    </Button>
-                                )}
                                 <Button size="sm" onClick={addVariant}>
                                     <Plus aria-hidden="true" /> เพิ่มตัวเลือก
                                 </Button>

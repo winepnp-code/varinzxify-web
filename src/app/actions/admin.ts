@@ -591,7 +591,24 @@ export async function grantRoleForm(v: V) {
 
 /* ---------- ร้านฟอนต์ (API modules/fonts · หน้า components/features/admin/font-setup.tsx) ---------- */
 export async function fontSave(productId: string, input: unknown) {
-    return run(async () => done((await fontApi.adminSave(productId, input), `/admin/products/${productId}`)));
+    return run(async () => done((await fontApi.adminSave(productId, input), `/admin/fonts/${productId}`)));
+}
+/** สร้างฟอนต์ใหม่ (ข้อมูล + ราคาตามสิทธิ์) → API POST /admin/fonts → คืน { id, slug } ให้หน้าเว็บพาไปอัปไฟล์ต่อ */
+export async function fontCreate(input: unknown) {
+    return run(async () => {
+        const res = await fontApi.adminCreate(input);
+        revalidatePath("/admin/fonts");
+        return res;
+    });
+}
+/** แก้ข้อมูล + ราคาตามสิทธิ์ → API PUT /admin/fonts/:id */
+export async function fontUpdate(productId: string, input: unknown) {
+    return run(async () => {
+        const res = await fontApi.adminUpdate(productId, input);
+        revalidatePath("/admin/fonts");
+        revalidatePath(`/admin/fonts/${productId}`);
+        return res;
+    });
 }
 /** ขอลิงก์อัปโหลดตรงไป Storage (ไฟล์ไม่ผ่านเซิร์ฟเวอร์เว็บ) */
 type FontSlot = "preview" | "preview_thin" | "preview_bold" | "file"; // ← API fonts/font.admin.ts slotSchema
@@ -602,7 +619,7 @@ export async function fontUploadUrl(productId: string, slot: FontSlot, ext: stri
 export async function fontAttach(productId: string, slot: FontSlot, path: string, fileName?: string | null) {
     return run(async () => {
         const res = await fontApi.adminAttach(productId, { slot, path, file_name: fileName });
-        revalidatePath(`/admin/products/${productId}`);
+        revalidatePath(`/admin/fonts/${productId}`);
         return res;
     });
 }
@@ -610,7 +627,7 @@ export async function fontAttach(productId: string, slot: FontSlot, path: string
 export async function fontRemovePreview(productId: string, slot: Exclude<FontSlot, "file">) {
     return run(async () => {
         await fontApi.adminRemovePreview(productId, slot);
-        revalidatePath(`/admin/products/${productId}`);
+        revalidatePath(`/admin/fonts/${productId}`);
     });
 }
 export async function fontRevoke(licenseId: string, reason: string) {

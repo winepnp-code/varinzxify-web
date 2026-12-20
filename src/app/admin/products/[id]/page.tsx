@@ -1,6 +1,6 @@
 import { Camera } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { archiveProduct, productImageRemove } from "@/app/actions/admin";
 import { ActionButton } from "@/components/features/admin/controls";
@@ -11,8 +11,7 @@ import ProductEditor, {
     type TemplateOption,
 } from "@/components/features/admin/product-editor";
 import ProductImages from "@/components/features/admin/product-images";
-import FontSetup from "@/components/features/admin/font-setup";
-import { adminApi, fontApi, premiumApi } from "@/lib/api/endpoints";
+import { adminApi, premiumApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 import { publicImageUrl } from "@/lib/storage-url";
 
@@ -25,22 +24,17 @@ export const metadata = { title: "สินค้า" };
 export default async function AdminProductEdit({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
     await requireStaff("products.manage");
-    const [product, cats, templates, rules, providers, tierRows] = await Promise.all([
+    const [product, cats, templates, rules, providers] = await Promise.all([
         id === "new" ? Promise.resolve(null) : adminApi.product(id).catch(() => null),
         adminApi.resources("categories", { pageSize: 100 }),
         premiumApi.templates().catch(() => []),
         adminApi.resources("rule_sets", { pageSize: 100 }).catch(() => ({ items: [] })),
         // ตัวเชื่อมผู้ให้บริการ (แอปพรีเมียม ระยะ 3) ← API /admin/premium/providers
         premiumApi.providers().catch(() => [] as ProviderOption[]),
-        // ประเภทใบอนุญาตฟอนต์ (ปุ่มสร้างแพ็กเกจตามสิทธิ์) ← /admin/r/font_license_tiers
-        adminApi.resources("font_license_tiers", { pageSize: 50 }).catch(() => ({ items: [] })),
     ]);
     if (id !== "new" && !product) notFound();
-    // ข้อมูลไฟล์ฟอนต์ (เฉพาะสินค้าฟอนต์ที่บันทึกแล้ว) → API GET /admin/fonts/products/:id
-    const font = product && product.kind === "font" ? await fontApi.adminGet(id).catch(() => null) : null;
-    const fontTiers = tierRows.items
-        .filter((t) => t.active !== false)
-        .map((t) => ({ code: String(t.code), name: String(t.name) }));
+    // ฟอนต์จัดการที่หน้าแยก /admin/fonts/[id] (ข้อมูล + ราคาตามใบอนุญาต + ไฟล์ฟอนต์ ในหน้าเดียว)
+    if (product?.kind === "font") redirect(`/admin/fonts/${id}`);
     const categories = cats.items.map((c) => ({ value: String(c.id), label: String(c.name) }));
     const ruleOptions: RuleOption[] = rules.items.map((r) => ({
         id: String(r.id),
@@ -59,8 +53,6 @@ export default async function AdminProductEdit({ params }: { params: Promise<{ i
             templates={templates as TemplateOption[]}
             rules={ruleOptions}
             providers={providers}
-            fontTiers={fontTiers}
-            fontPanel={font && <FontSetup productId={id} data={font} />}
             actions={
                 product && (
                     <>

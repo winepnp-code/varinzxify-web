@@ -42,7 +42,7 @@ export default async function AdminProducts({ searchParams }: { searchParams: SP
         <>
             <AdminHeader
                 title="สินค้าและแพ็กเกจ"
-                subtitle="กดสวิตช์เพื่อเปิดขายหรือซ่อนสินค้าได้ทันที · ราคา แพ็กเกจ รูป แก้ในหน้าสินค้า"
+                subtitle="กดสวิตช์เพื่อเปิดขายหรือซ่อนสินค้าได้ทันที · ราคา แพ็กเกจ รูป แก้ในหน้าสินค้า · ฟอนต์จัดการแยกที่เมนู «ร้านฟอนต์ · ใบอนุญาต → ฟอนต์ทั้งหมด»"
                 actions={<NewButton href="/admin/products/new" label="เพิ่มสินค้า" />}
             />
             <SearchBar q={sp.q} placeholder="ชื่อสินค้าหรือ slug">

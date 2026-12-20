@@ -14,7 +14,7 @@ import { getBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 /**
- * แผง "ไฟล์ฟอนต์" ในหน้าแก้สินค้า (สินค้าประเภทฟอนต์) ← app/admin/products/[id]/page.tsx → product-editor.tsx (fontPanel)
+ * แผง "ไฟล์ฟอนต์" ในหน้าจัดการฟอนต์ ← app/admin/fonts/[id]/page.tsx → font-manager.tsx
  *   ไฟล์ตัวอย่าง (bucket สาธารณะ font-previews) ใช้ทดลองพิมพ์ · ไฟล์ขาย (bucket ส่วนตัว font-files) ลูกค้าโหลดจากคลังฟอนต์
  *   ข้อมูลหน้าฟอนต์ + ชุดฟอนต์ → API PUT /admin/fonts/products/:id (varinzxify-api/src/modules/fonts/font.admin.ts)
  */
@@ -169,10 +169,10 @@ export default function FontSetup({ productId, data }: { productId: string; data
     return (
         <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5">
             <header>
-                <h2 className="text-lg font-semibold">ไฟล์ฟอนต์ & ใบอนุญาต</h2>
+                <h2 className="text-lg font-semibold">3. ไฟล์ฟอนต์ & หน้าฟอนต์</h2>
                 <p className="text-sm text-muted-foreground">
-                    ลูกค้าจ่ายเงินแล้วได้ใบอนุญาต + โหลดไฟล์ขายเองที่คลังฟอนต์ · แพ็กเกจต้องใช้รหัสตรงกับประเภทสิทธิ์ (ปุ่ม
-                    «สร้างแพ็กเกจตามประเภทสิทธิ์» ด้านขวา) · ตั้งประเภทสิทธิ์ที่ /admin/r/font_license_tiers
+                    ลูกค้าจ่ายเงินแล้วได้ใบอนุญาต PDF + โหลดไฟล์ขายเองที่คลังฟอนต์ (ปุ่มเดียวได้ทั้ง 2 ไฟล์) · ไม่มีไฟล์ขาย =
+                    ใบออกแล้วแต่ลูกค้าต้องรอไฟล์
                 </p>
             </header>
 
