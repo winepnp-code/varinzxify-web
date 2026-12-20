@@ -1,10 +1,22 @@
-// รูปย่อแล้ว เก็บแบบ ZIP STORE พร้อมชื่อ UTF-8 โดยไม่บีบอัดรูปซ้ำ
-function crc32(bytes: Uint8Array) {
-    let crc = -1;
-    for (const byte of bytes) {
-        crc ^= byte;
-        for (let bit=0; bit<8; bit++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+// รวมไฟล์เป็น ZIP แบบ STORE (ไม่บีบอัดซ้ำ) พร้อมชื่อ UTF-8
+// ใช้ที่: คลังรูป (admin/media-library.tsx) · ปุ่มโหลดฟอนต์ + ใบอนุญาต (fonts/my-fonts.tsx)
+
+// ตาราง CRC32 สร้างครั้งเดียว → คำนวณทีละ byte (เร็วกว่าทีละ bit ราว 8 เท่า ไฟล์ฟอนต์ใหญ่ไม่ค้าง)
+let CRC_TABLE: Uint32Array | null = null;
+function crcTable() {
+    if (CRC_TABLE) return CRC_TABLE;
+    CRC_TABLE = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let bit = 0; bit < 8; bit++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+        CRC_TABLE[n] = c >>> 0;
     }
+    return CRC_TABLE;
+}
+function crc32(bytes: Uint8Array) {
+    const table = crcTable();
+    let crc = -1;
+    for (let i = 0; i < bytes.length; i++) crc = table[(crc ^ bytes[i]!) & 0xff]! ^ (crc >>> 8);
     return (~crc) >>> 0;
 }
 export function mediaZip(files: {name:string; data:ArrayBuffer}[]) {

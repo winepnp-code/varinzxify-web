@@ -11,6 +11,7 @@ import { CopyButton } from "@/components/ui/copy-button";
 import { confirm, toast } from "@/components/ui/overlay";
 import { publicEnv } from "@/lib/env";
 import { DEFAULT_SAMPLE } from "@/lib/fonts";
+import { mediaZip } from "@/lib/media-zip";
 import { cn } from "@/lib/utils";
 import type { MyFontLicense } from "@api/modules/fonts";
 
@@ -19,7 +20,7 @@ import { useFontFace } from "./use-font-face";
 
 /**
  * คลังฟอนต์ของฉัน (/account/fonts): 1 การ์ด = 1 ใบอนุญาต
- *   ปุ่มหลัก "ดาวน์โหลดฟอนต์ + ใบอนุญาต" ได้ 2 ไฟล์ในครั้งเดียว (DownloadBoth → API /fonts/licenses/:id/files)
+ *   ปุ่มหลัก "ดาวน์โหลดฟอนต์ + ใบอนุญาต (.zip)" = ไฟล์ฟอนต์ + PDF ใน zip เดียว (DownloadBoth → API /fonts/licenses/:id/files)
  *   ปุ่มรองโหลดทีละไฟล์ → route app/(main)/account/fonts/[id]/(download|certificate) → API modules/fonts
  *   ตั้งชื่อผู้ถือสิทธิ์ได้ครั้งเดียว (app/actions/shop.ts setFontHolder)
  *   อัปเกรดสิทธิ์จ่ายแค่ส่วนต่าง (font-upgrade.tsx)
@@ -160,30 +161,28 @@ function LicenseCard({ license: l }: { license: MyFontLicense }) {
     );
 }
 
-/**
- * ปุ่มเดียวได้ 2 ไฟล์: ขอลิงก์ 5 นาทีของไฟล์ฟอนต์ + ใบอนุญาต PDF (action fontFiles) แล้วบันทึกลงเครื่องทีละไฟล์
- * ดึงไฟล์เป็น blob แล้วบันทึกด้วยชื่อไฟล์จริง → หน้าเว็บไม่เปลี่ยน แม้เบราว์เซอร์จะเปิด PDF ในหน้าได้
- * ดึงไม่ได้ (เช่น เน็ตหลุด) = กดลิงก์ตรงแทน (ลิงก์ Supabase ตั้งเป็นไฟล์ดาวน์โหลดไว้แล้ว)
- */
-async function saveFile(file: { url: string; filename: string }) {
+/** กดลิงก์ให้เบราว์เซอร์โหลดไฟล์ (href = blob หรือลิงก์ Supabase ที่ตั้งเป็นไฟล์ดาวน์โหลดไว้แล้ว) */
+function clickDownload(href: string, filename?: string) {
     const a = document.createElement("a");
+    a.href = href;
     a.rel = "noopener";
-    let blobUrl: string | null = null;
-    try {
-        const res = await fetch(file.url);
-        if (!res.ok) throw new Error(String(res.status));
-        blobUrl = URL.createObjectURL(await res.blob());
-        a.href = blobUrl;
-        a.download = file.filename;
-    } catch {
-        a.href = file.url;
-    }
+    if (filename) a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
 }
 
+async function fetchBytes(url: string) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(String(res.status));
+    return res.arrayBuffer();
+}
+
+/**
+ * ปุ่มเดียวได้ไฟล์ฟอนต์ + ใบอนุญาต PDF รวมเป็น .zip ไฟล์เดียว (เบราว์เซอร์ไม่ถามเรื่องโหลดหลายไฟล์)
+ *   ขอลิงก์ 5 นาทีทั้ง 2 ไฟล์ (action fontFiles → API /fonts/licenses/:id/files) → ดึงมา → รวมด้วย lib/media-zip.ts → บันทึก
+ *   ดึงไม่ได้ (เช่น เน็ตหลุดกลางทาง) = กดลิงก์ตรงทีละไฟล์แทน
+ */
 function DownloadBoth({ license: l }: { license: MyFontLicense }) {
     const router = useRouter();
     const [pending, start] = useTransition();
@@ -191,20 +190,32 @@ function DownloadBoth({ license: l }: { license: MyFontLicense }) {
         start(async () => {
             const res = await fontFiles(l.id);
             if (!res.ok) return void toast.result(res, "");
-            await saveFile(res.data.font);
-            // เว้นจังหวะให้เบราว์เซอร์ยอมโหลดไฟล์ที่ 2
-            await new Promise((r) => setTimeout(r, 500));
-            await saveFile(res.data.certificate);
-            toast.success("กำลังโหลดไฟล์ฟอนต์ + ใบอนุญาต PDF", {
-                description: `${res.data.font.filename} · ${res.data.certificate.filename} — ถ้าไม่ได้ไฟล์ PDF กดปุ่ม “ใบอนุญาต (PDF)” แยกได้`,
-            });
+            const { font, certificate } = res.data;
+            const zipName = `${font.filename.replace(/\.[^.]+$/, "")}-${l.license_no}.zip`;
+            try {
+                const [fontBytes, pdfBytes] = await Promise.all([fetchBytes(font.url), fetchBytes(certificate.url)]);
+                const href = URL.createObjectURL(
+                    mediaZip([
+                        { name: font.filename, data: fontBytes },
+                        { name: certificate.filename, data: pdfBytes },
+                    ]),
+                );
+                clickDownload(href, zipName);
+                setTimeout(() => URL.revokeObjectURL(href), 60_000);
+                toast.success("ดาวน์โหลดฟอนต์ + ใบอนุญาตแล้ว", { description: `${zipName} (มี ${font.filename} และ ${certificate.filename})` });
+            } catch {
+                clickDownload(font.url);
+                await new Promise((r) => setTimeout(r, 500)); // เว้นจังหวะให้เบราว์เซอร์ยอมโหลดไฟล์ที่ 2
+                clickDownload(certificate.url);
+                toast.info("กำลังโหลดแยก 2 ไฟล์", { description: "ถ้าไม่ได้ไฟล์ PDF กดปุ่ม “ใบอนุญาต (PDF)” แยกได้" });
+            }
             router.refresh(); // อัปเดตจำนวนครั้งที่โหลด
         });
     }
     return (
         <Button size="sm" variant="dark" onClick={run} loading={pending}>
             <FileDown aria-hidden="true" />
-            ดาวน์โหลดฟอนต์ + ใบอนุญาต
+            ดาวน์โหลดฟอนต์ + ใบอนุญาต (.zip)
         </Button>
     );
 }
