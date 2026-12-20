@@ -2,7 +2,7 @@ import { ShieldCheck, Star, Zap } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import PackagePicker from "@/components/features/products/package-picker";
@@ -14,6 +14,7 @@ import { ProductLogo } from "@/components/ui/product-logo";
 import { ApiError } from "@/lib/api/client";
 import { accountApi, premiumApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
+import { channelOn } from "@/lib/channels";
 import { demoMode, getHomeShelves, getProduct, getSettings } from "@/lib/data";
 import type { ProductListItem } from "@api/modules/products";
 
@@ -68,6 +69,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function ProductPage({ params }: { params: Params }) {
     const [product, settings] = await Promise.all([getProduct((await params).slug), getSettings()]);
     if (!product) notFound();
+    // ฟอนต์มีหน้าของตัวเอง (ทดลองพิมพ์ + ใบอนุญาต) เมื่อเปิดช่องทางฟอนต์ → app/(main)/fonts/[slug]
+    if (product.kind === "font" && channelOn(settings, "fonts")) redirect(`/fonts/${product.slug}`);
     // แพ็กเกจแบบพรีเมียม (ซื้อทันทีด้วยยอดเงิน) + ยอดเงินของคนที่ล็อกอิน → API premium/*, /wallet
     const [premiumBase, actor] = demoMode
         ? [[], null]

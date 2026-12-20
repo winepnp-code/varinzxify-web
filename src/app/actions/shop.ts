@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { mailCodeApi, shopApi } from "@/lib/api/endpoints";
+import { fontApi, mailCodeApi, shopApi } from "@/lib/api/endpoints";
 import { ensureCartToken } from "@/lib/cart-owner";
 import { demoMode, getActivity } from "@/lib/data";
 
@@ -127,4 +127,16 @@ export async function fetchActivity(limit = 20) {
 /** ค้นรหัส/ลิงก์ยืนยันล่าสุดจากอีเมลของร้าน (หน้า /code) → API POST /mail-codes/lookup (จำกัด 6 ครั้ง/นาที) */
 export async function lookupMailCode(input: { service: string; email: string }) {
     return run(() => mailCodeApi.lookup(input));
+}
+
+/** ตั้งชื่อบุคคล/บริษัทบนใบรับรองฟอนต์ (ตั้งได้ครั้งเดียว) → API PATCH /fonts/licenses/:id/holder (modules/fonts) */
+export async function setFontHolder(licenseId: string, holderName: string) {
+    return (
+        demoGuard<undefined>() ??
+        run(async () => {
+            await fontApi.setHolder(licenseId, holderName);
+            revalidatePath("/account/fonts");
+            return undefined;
+        })
+    );
 }

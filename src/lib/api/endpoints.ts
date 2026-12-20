@@ -24,6 +24,7 @@ import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/gam
 import type { cartService } from "@api/modules/cart";
 import type { CategoryCreate, CategoryFlags, categoryService } from "@api/modules/categories";
 import type { couponService } from "@api/modules/coupons";
+import type { fontAdmin, fontService } from "@api/modules/fonts";
 import type { inventoryService } from "@api/modules/inventory";
 import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
 import type { gameTopupService, wepayConnection } from "@api/modules/game-topup";
@@ -377,6 +378,31 @@ export interface ResourceMeta {
     /** Rows are deactivated instead of deleted */
     softDelete: boolean;
 }
+
+/* ---------- ร้านฟอนต์ + ใบอนุญาต (varinzxify-api/src/modules/fonts) ---------- */
+export const fontApi = {
+    home: () => api.get<R<typeof fontService.home>>("/fonts/home"),
+    detail: (slug: string) => api.get<R<typeof fontService.detail>>(`/fonts/items/${seg(slug)}`),
+    verifyToken: (token: string) => api.get<R<typeof fontService.verify>>(`/fonts/verify/${seg(token)}`),
+    verifyNo: (no: string) => api.get<R<typeof fontService.verify>>("/fonts/verify", { no }),
+    licenses: () => api.get<R<typeof fontService.mine>>("/fonts/licenses"),
+    setHolder: (id: string, holder_name: string) =>
+        api.patch<R<typeof fontService.setHolder>>(`/fonts/licenses/${seg(id)}/holder`, { holder_name }),
+    download: (id: string) => api.get<R<typeof fontService.download>>(`/fonts/licenses/${seg(id)}/download`),
+    certificate: (id: string) => api.get<R<typeof fontService.certificate>>(`/fonts/licenses/${seg(id)}/certificate`),
+    /* หลังบ้าน */
+    adminGet: (productId: string) => api.get<R<typeof fontAdmin.get>>(`/admin/fonts/products/${seg(productId)}`),
+    adminSave: (productId: string, body: unknown) =>
+        api.put<R<typeof fontAdmin.save>>(`/admin/fonts/products/${seg(productId)}`, body),
+    adminUpload: (productId: string, body: { slot: "preview" | "file"; ext: string }) =>
+        api.post<R<typeof fontAdmin.uploadUrl>>(`/admin/fonts/products/${seg(productId)}/upload`, body),
+    adminAttach: (productId: string, body: { slot: "preview" | "file"; path: string; file_name?: string | null }) =>
+        api.post<R<typeof fontAdmin.attach>>(`/admin/fonts/products/${seg(productId)}/attach`, body),
+    adminLicenses: (query: { q?: string; page?: number }) =>
+        api.page<Item<typeof fontAdmin.licenses>>("/admin/fonts/licenses", query as Query),
+    adminRevoke: (id: string, reason: string) =>
+        api.post<R<typeof fontAdmin.revoke>>(`/admin/fonts/licenses/${seg(id)}/revoke`, { reason }),
+};
 
 export const discordGiftApi = {
     catalog: () => api.get<{ enabled: boolean; products: {
