@@ -158,6 +158,16 @@ export const ADMIN_MENU: MenuGroup[] = [
                     { href: "/admin/game-topup", label: "เชื่อม wePAY", permission: "orders.manage" },
                 ],
             },
+            // ร้านฟอนต์: ใบอนุญาตที่ออกแล้ว (app/admin/fonts/licenses) + ประเภทสิทธิ์กลาง (ราคาตั้งที่แพ็กเกจของสินค้า)
+            {
+                icon: "key-round",
+                label: "ร้านฟอนต์ · ใบอนุญาต",
+                channels: ["fonts"],
+                tabs: [
+                    { href: "/admin/fonts/licenses", label: "ใบอนุญาตที่ออก", permission: "orders.manage" },
+                    { href: "/admin/r/font_license_tiers", label: "ประเภทใบอนุญาต", permission: "products.manage" },
+                ],
+            },
             // รับรหัสยืนยันจากอีเมล: กล่องอีเมล + ประวัติค้น (app/admin/mail-codes) · หน้าร้าน /code
             { href: "/admin/mail-codes", icon: "mail", label: "รับรหัสยืนยัน (อีเมล)", permission: "orders.manage" },
         ],

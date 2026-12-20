@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { adminApi, gameTopupApi, mailCodeApi, taxApi, type WepayTab } from "@/lib/api/endpoints";
+import { adminApi, fontApi, gameTopupApi, mailCodeApi, taxApi, type WepayTab } from "@/lib/api/endpoints";
 
 import { run } from "./result";
 
@@ -587,4 +587,24 @@ export async function grantRoleForm(v: V) {
         await adminApi.grantRole(v.code ?? "", role, v.action !== "revoke");
         return done("/admin/staff");
     });
+}
+
+/* ---------- ร้านฟอนต์ (API modules/fonts · หน้า components/features/admin/font-setup.tsx) ---------- */
+export async function fontSave(productId: string, input: unknown) {
+    return run(async () => done((await fontApi.adminSave(productId, input), `/admin/products/${productId}`)));
+}
+/** ขอลิงก์อัปโหลดตรงไป Storage (ไฟล์ไม่ผ่านเซิร์ฟเวอร์เว็บ) */
+export async function fontUploadUrl(productId: string, slot: "preview" | "file", ext: string) {
+    return run(async () => fontApi.adminUpload(productId, { slot, ext }));
+}
+/** หลังอัปโหลดเสร็จ: API ตรวจเนื้อไฟล์ แล้วผูกกับสินค้า (ไฟล์ขาย = ปิดออเดอร์ที่รอไฟล์ให้ด้วย) */
+export async function fontAttach(productId: string, slot: "preview" | "file", path: string, fileName?: string | null) {
+    return run(async () => {
+        const res = await fontApi.adminAttach(productId, { slot, path, file_name: fileName });
+        revalidatePath(`/admin/products/${productId}`);
+        return res;
+    });
+}
+export async function fontRevoke(licenseId: string, reason: string) {
+    return run(async () => done((await fontApi.adminRevoke(licenseId, reason), "/admin/fonts/licenses")));
 }

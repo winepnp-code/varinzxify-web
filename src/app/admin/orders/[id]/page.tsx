@@ -63,6 +63,7 @@ const NOTE_LABEL: Record<string, string> = {
     made_to_order: "สั่งทำ · ส่งมอบเมื่อทำเสร็จ",
     awaiting_stock: "ของหมด · รอสต๊อก",
     font_email_sent: "ส่งฟอนต์ทางอีเมลแล้ว",
+    font_license_issued: "ออกใบอนุญาตฟอนต์แล้ว (ลูกค้าโหลดเองที่คลังฟอนต์)",
     discord_gift_pending: "กำลังจัดส่ง Discord Gift",
     discord_gift_sent: "ส่ง Discord Gift แล้ว",
     discord_gift_refunded: "คืนเงิน Discord Gift แล้ว",
