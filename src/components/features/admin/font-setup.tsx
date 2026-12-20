@@ -36,6 +36,7 @@ const PREVIEW_EXT = ["ttf", "otf", "woff", "woff2"];
 const FILE_EXT = [...PREVIEW_EXT, "zip"];
 const MAX = { preview: 10, file: 50 } as const; // MB ตรงกับ bucket (migrations/20270109000000_font_store.sql)
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(2)} MB`;
+const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
 export default function FontSetup({ productId, data }: { productId: string; data: FontSetupData }) {
     const router = useRouter();
@@ -76,11 +77,19 @@ export default function FontSetup({ productId, data }: { productId: string; data
                 slot === "file" ? form.file_name.trim() || file.name : null,
             );
             if (!att.ok) return void toast.error(att.message);
+            // API ย่อไฟล์ตัวอย่างให้อัตโนมัติ (modules/fonts/font-subset.ts) → บอกขนาดก่อน/หลัง
+            const shrink = att.data.preview;
+            const shrunk = shrink ? `ย่อไฟล์ตัวอย่างจาก ${kb(shrink.before)} เหลือ ${kb(shrink.after)}` : null;
             toast.success(slot === "preview" ? "อัปไฟล์ตัวอย่างแล้ว" : "อัปไฟล์ขายแล้ว", {
                 description:
-                    slot === "file" && att.data.released
-                        ? `ออกใบอนุญาตให้ออเดอร์ที่รอไฟล์ ${att.data.released} ใบ`
-                        : `${file.name} · ${mb(file.size)}`,
+                    [
+                        slot === "file" && att.data.released
+                            ? `ออกใบอนุญาตให้ออเดอร์ที่รอไฟล์ ${att.data.released} ใบ`
+                            : null,
+                        slot === "file" && shrunk ? `สร้างไฟล์ตัวอย่างให้อัตโนมัติ (${shrunk})` : shrunk,
+                    ]
+                        .filter(Boolean)
+                        .join(" · ") || `${file.name} · ${mb(file.size)}`,
             });
             router.refresh();
         } finally {
@@ -138,7 +147,8 @@ export default function FontSetup({ productId, data }: { productId: string; data
                 </div>
                 <p className="flex items-start gap-1.5 text-xs text-warning">
                     <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                    ไฟล์นี้เปิดสาธารณะ ใครก็โหลดได้ ควรเป็นไฟล์ตัวอย่าง (เช่น .woff2 หรือตัดอักษรบางส่วน) ไม่ใช่ไฟล์ขาย
+                    ระบบย่อให้อัตโนมัติ (เหลือเฉพาะอักษรไทย/อังกฤษ/ตัวเลข เป็น .woff2 เล็กลงราว 80%) · ไม่อัปเองก็ได้ ระบบสร้างจากไฟล์ขาย
+                    (.ttf/.otf) ให้ · ไฟล์นี้เปิดสาธารณะ ใครก็โหลดได้
                 </p>
                 {data.preview_path ? (
                     <p
