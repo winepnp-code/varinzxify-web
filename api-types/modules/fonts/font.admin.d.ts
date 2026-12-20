@@ -3,6 +3,8 @@ export declare const fontAdmin: {
     /** ข้อมูลฟอนต์ของสินค้า + ประเภทสิทธิ์ (ให้ปุ่ม "สร้างแพ็กเกจตามประเภทสิทธิ์") + ฟอนต์ที่เลือกใส่ชุดได้ */
     get(actor: Actor | null, productId: string): Promise<{
         preview_path: string | null;
+        preview_thin_path: string | null;
+        preview_bold_path: string | null;
         has_file: boolean;
         file_size: number | null;
         file_name: string | null;
@@ -35,6 +37,10 @@ export declare const fontAdmin: {
             before: number;
             after: number;
         } | null;
+    }>;
+    /** ลบไฟล์ตัวอย่างน้ำหนักหนึ่ง (เช่น ฟอนต์ไม่มีตัวหนา) → หน้าร้านซ่อนปุ่มนั้น */
+    removePreview(actor: Actor | null, productId: string, body: unknown): Promise<{
+        ok: boolean;
     }>;
     /** รายการใบอนุญาต (ค้นด้วยเลขใบ/อีเมล) ← /admin/fonts/licenses */
     licenses(actor: Actor | null, query: Record<string, string | undefined>): Promise<{
