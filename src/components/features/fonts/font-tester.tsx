@@ -1,7 +1,7 @@
 "use client";
 
-import { Sparkles } from "lucide-react";
-import { type CSSProperties, useId, useState } from "react";
+import { Minus, Plus, Sparkles } from "lucide-react";
+import { useId, useState } from "react";
 
 import { COMBINING, DEFAULT_SAMPLE, GLYPH_SETS } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
@@ -9,29 +9,40 @@ import { cn } from "@/lib/utils";
 import { useFontFace } from "./use-font-face";
 
 /**
- * กล่อง "ทดลองพิมพ์ฟรี!" บนหน้าฟอนต์ /fonts/[slug]: พิมพ์ข้อความ · ปรับขนาด · บาง/ปกติ/หนา
- * ใช้ไฟล์ตัวอย่างสาธารณะ (font-previews) เท่านั้น ← use-font-face.ts
- * น้ำหนัก: ร้านมีไฟล์ตัวอย่างไฟล์เดียว → จำลองด้วยเส้นขอบตัวอักษร (บาง = ขอบสีพื้น กินเนื้อตัวอักษร, หนา = ขอบสีตัวอักษร)
+ * กล่อง "ทดลองพิมพ์ฟรี!" บนหน้าฟอนต์ /fonts/[slug] ← app/(main)/fonts/[slug]/page.tsx
+ *   - ลูกค้าพิมพ์ด้วยแป้นพิมพ์ของมือถือ/คอมตัวเอง → เห็นข้อความเป็นฟอนต์นี้ทันที
+ *   - ปรับขนาดได้อิสระ (แถบเลื่อน + ปุ่ม −/+)
+ *   - บาง/ปกติ/หนา = ไฟล์ตัวอย่างจริงของแต่ละน้ำหนักที่แอดมินอัปไว้ (admin/font-setup.tsx) · ไม่มีไฟล์ = ไม่แสดงปุ่มนั้น
+ * ใช้ไฟล์ตัวอย่างสาธารณะ (font-previews, ย่อเป็น .woff2 แล้ว) เท่านั้น ← use-font-face.ts
  */
-const WEIGHTS = [
-    { key: "thin", label: "บาง" },
-    { key: "normal", label: "ปกติ" },
-    { key: "bold", label: "หนา" },
-] as const;
-type Weight = (typeof WEIGHTS)[number]["key"];
+type Weight = "thin" | "normal" | "bold";
+const WEIGHT_LABEL: Record<Weight, string> = { thin: "บาง", normal: "ปกติ", bold: "หนา" };
+const SIZE = { min: 12, max: 200, step: 4 } as const;
 
-export function weightStyle(weight: Weight): CSSProperties {
-    if (weight === "thin") return { WebkitTextStroke: "0.025em var(--card)", paintOrder: "stroke fill" };
-    if (weight === "bold") return { WebkitTextStroke: "0.035em currentColor" };
-    return {};
-}
-
-export function FontTester({ previewPath, sample }: { previewPath: string | null; sample: string | null }) {
-    const family = useFontFace(previewPath);
+export function FontTester({
+    previewPath,
+    weights,
+    sample,
+}: {
+    previewPath: string | null;
+    weights: { thin: string | null; bold: string | null };
+    sample: string | null;
+}) {
+    // ไฟล์แต่ละน้ำหนักเล็กมาก (.woff2 ~15 KB) → โหลดไว้เลย สลับปุ่มแล้วเปลี่ยนทันที
+    const families: Record<Weight, string | null> = {
+        thin: useFontFace(weights.thin),
+        normal: useFontFace(previewPath),
+        bold: useFontFace(weights.bold),
+    };
+    const paths: Record<Weight, string | null> = { thin: weights.thin, normal: previewPath, bold: weights.bold };
+    const available = (Object.keys(paths) as Weight[]).filter((w) => paths[w]);
     const [text, setText] = useState(sample || DEFAULT_SAMPLE);
     const [size, setSize] = useState(60);
     const [weight, setWeight] = useState<Weight>("normal");
     const id = useId();
+    const current = paths[weight] ? weight : (available[0] ?? "normal");
+    const family = families[current];
+    const clamp = (n: number) => Math.min(SIZE.max, Math.max(SIZE.min, n));
 
     return (
         <section className="relative rounded-[2rem] border-[3px] border-foreground bg-pastel-mint p-4 pt-8 sm:p-8">
@@ -40,62 +51,87 @@ export function FontTester({ previewPath, sample }: { previewPath: string | null
                 ทดลองพิมพ์ฟรี!
             </span>
             <div className="flex flex-col gap-4">
-                <label htmlFor={`${id}-text`} className="sr-only">
-                    ข้อความทดลอง
+                <label htmlFor={`${id}-text`} className="text-sm font-semibold">
+                    พิมพ์ข้อความที่อยากเห็น
                 </label>
-                <input
+                {/* text-lg (≥16px) กันมือถือ iPhone ซูมจอเองตอนแตะช่อง · ปิดแก้คำอัตโนมัติ ให้เห็นตามที่พิมพ์จริง */}
+                <textarea
                     id={`${id}-text`}
                     value={text}
                     onChange={(e) => setText(e.target.value)}
-                    maxLength={80}
-                    className="w-full rounded-2xl border-[3px] border-foreground bg-card px-5 py-4 text-lg outline-none focus:ring-2 focus:ring-primary"
+                    maxLength={200}
+                    rows={2}
+                    autoComplete="off"
+                    autoCorrect="off"
+                    autoCapitalize="off"
+                    spellCheck={false}
+                    placeholder="พิมพ์ชื่อร้าน ชื่อเพจ หรือข้อความอะไรก็ได้"
+                    className="w-full resize-none rounded-2xl border-[3px] border-foreground bg-card px-5 py-4 text-lg outline-none focus:ring-2 focus:ring-primary"
                 />
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-2 sm:gap-3">
                     <label htmlFor={`${id}-size`} className="shrink-0 text-sm text-muted-foreground">
-                        ขนาดตัวอักษร
+                        ขนาด
                     </label>
+                    <button
+                        type="button"
+                        onClick={() => setSize((n) => clamp(n - SIZE.step))}
+                        disabled={size <= SIZE.min}
+                        aria-label="ลดขนาดตัวอักษร"
+                        className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-foreground bg-card disabled:opacity-40"
+                    >
+                        <Minus className="size-4" aria-hidden="true" />
+                    </button>
                     <input
                         id={`${id}-size`}
                         type="range"
-                        min={20}
-                        max={140}
+                        min={SIZE.min}
+                        max={SIZE.max}
                         value={size}
                         onChange={(e) => setSize(Number(e.target.value))}
                         className="w-full accent-foreground"
                     />
+                    <button
+                        type="button"
+                        onClick={() => setSize((n) => clamp(n + SIZE.step))}
+                        disabled={size >= SIZE.max}
+                        aria-label="เพิ่มขนาดตัวอักษร"
+                        className="grid size-9 shrink-0 place-items-center rounded-full border-2 border-foreground bg-card disabled:opacity-40"
+                    >
+                        <Plus className="size-4" aria-hidden="true" />
+                    </button>
                     <span className="w-14 shrink-0 text-right font-bold tabular-nums">{size}px</span>
                 </div>
-                <div
-                    className="grid grid-cols-3 gap-1 rounded-2xl border-[3px] border-foreground bg-card p-1.5"
-                    role="group"
-                    aria-label="ความหนา"
-                >
-                    {WEIGHTS.map((w) => (
-                        <button
-                            key={w.key}
-                            type="button"
-                            onClick={() => setWeight(w.key)}
-                            aria-pressed={weight === w.key}
-                            className={cn(
-                                "rounded-xl py-2.5 font-semibold transition-colors",
-                                weight === w.key ? "bg-foreground text-background" : "hover:bg-muted",
-                            )}
-                        >
-                            {w.label}
-                        </button>
-                    ))}
-                </div>
+                {/* ปุ่มน้ำหนัก: แสดงเฉพาะเมื่อฟอนต์มีมากกว่า 1 น้ำหนัก */}
+                {available.length > 1 && (
+                    <div
+                        className="grid gap-1 rounded-2xl border-[3px] border-foreground bg-card p-1.5"
+                        style={{ gridTemplateColumns: `repeat(${available.length}, minmax(0, 1fr))` }}
+                        role="group"
+                        aria-label="ความหนา"
+                    >
+                        {available.map((w) => (
+                            <button
+                                key={w}
+                                type="button"
+                                onClick={() => setWeight(w)}
+                                aria-pressed={current === w}
+                                className={cn(
+                                    "rounded-xl py-2.5 font-semibold transition-colors",
+                                    current === w ? "bg-foreground text-background" : "hover:bg-muted",
+                                )}
+                            >
+                                {WEIGHT_LABEL[w]}
+                            </button>
+                        ))}
+                    </div>
+                )}
                 <div className="min-h-40 overflow-hidden rounded-2xl border-[3px] border-foreground bg-card px-6 py-6">
                     <p
                         className={cn(
-                            "break-words leading-snug transition-opacity",
-                            !family && previewPath && "opacity-40",
+                            "whitespace-pre-wrap break-words leading-snug transition-opacity",
+                            !family && paths[current] && "opacity-40",
                         )}
-                        style={{
-                            fontSize: size,
-                            fontFamily: family ? `"${family}"` : undefined,
-                            ...weightStyle(weight),
-                        }}
+                        style={{ fontSize: size, fontFamily: family ? `"${family}"` : undefined }}
                     >
                         {text || " "}
                     </p>

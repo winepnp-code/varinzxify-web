@@ -1,14 +1,14 @@
 "use client";
 
-import { CheckCircle2, FileUp, Lock, Save, TriangleAlert, Upload } from "lucide-react";
+import { CheckCircle2, FileUp, Lock, Save, Trash2, TriangleAlert, Upload } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 
-import { fontAttach, fontSave, fontUploadUrl } from "@/app/actions/admin";
+import { fontAttach, fontRemovePreview, fontSave, fontUploadUrl } from "@/app/actions/admin";
 import { useFontFace } from "@/components/features/fonts/use-font-face";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { toast } from "@/components/ui/overlay";
+import { confirm, toast } from "@/components/ui/overlay";
 import { DEFAULT_SAMPLE } from "@/lib/fonts";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -20,6 +20,8 @@ import { cn } from "@/lib/utils";
  */
 export type FontSetupData = {
     preview_path: string | null;
+    preview_thin_path: string | null;
+    preview_bold_path: string | null;
     has_file: boolean;
     file_size: number | null;
     file_name: string | null;
@@ -32,6 +34,20 @@ export type FontSetupData = {
     fonts: { id: string; name: string; status: string }[];
 };
 
+// ช่องไฟล์: ตัวอย่าง ปกติ/บาง/หนา (สาธารณะ) + ไฟล์ขาย (ส่วนตัว) ← API fonts/font.admin.ts slotSchema
+type Slot = "preview" | "preview_thin" | "preview_bold" | "file";
+type PreviewSlot = Exclude<Slot, "file">;
+const WEIGHT_ROWS: {
+    slot: PreviewSlot;
+    label: string;
+    key: "preview_path" | "preview_thin_path" | "preview_bold_path";
+    hint: string;
+}[] = [
+    { slot: "preview", label: "ปกติ (Regular)", key: "preview_path", hint: "ใช้กับการ์ดฟอนต์ ตารางตัวอักษร และปุ่ม «ปกติ»" },
+    { slot: "preview_thin", label: "บาง (Thin/Light)", key: "preview_thin_path", hint: "ไม่อัป = หน้าร้านไม่แสดงปุ่ม «บาง»" },
+    { slot: "preview_bold", label: "หนา (Bold)", key: "preview_bold_path", hint: "ไม่อัป = หน้าร้านไม่แสดงปุ่ม «หนา»" },
+];
+
 const PREVIEW_EXT = ["ttf", "otf", "woff", "woff2"];
 const FILE_EXT = [...PREVIEW_EXT, "zip"];
 const MAX = { preview: 10, file: 50 } as const; // MB ตรงกับ bucket (migrations/20270109000000_font_store.sql)
@@ -41,7 +57,7 @@ const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 export default function FontSetup({ productId, data }: { productId: string; data: FontSetupData }) {
     const router = useRouter();
     const [pending, start] = useTransition();
-    const [uploading, setUploading] = useState<"preview" | "file" | null>(null);
+    const [uploading, setUploading] = useState<Slot | null>(null);
     const [form, setForm] = useState({
         file_format: data.file_format,
         compatible_apps: data.compatible_apps,
@@ -52,22 +68,21 @@ export default function FontSetup({ productId, data }: { productId: string; data
     });
     const [bundle, setBundle] = useState<string[]>(data.bundle_font_ids);
     const [search, setSearch] = useState("");
-    const previewRef = useRef<HTMLParagraphElement>(null);
-    const family = useFontFace(data.preview_path, previewRef);
 
     // ตรวจนามสกุล/ขนาด → ขอลิงก์ → อัปตรงไป Storage → ให้ API ตรวจเนื้อไฟล์และผูกกับสินค้า
-    async function upload(slot: "preview" | "file", file: File) {
+    async function upload(slot: Slot, file: File) {
         const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
-        const allowed = slot === "preview" ? PREVIEW_EXT : FILE_EXT;
+        const allowed = slot === "file" ? FILE_EXT : PREVIEW_EXT;
         if (!allowed.includes(ext)) return void toast.error(`รองรับไฟล์ .${allowed.join(" .")}`);
-        if (file.size > MAX[slot] * 1024 * 1024) return void toast.error(`ไฟล์ใหญ่เกิน ${MAX[slot]} MB`);
+        const max = MAX[slot === "file" ? "file" : "preview"];
+        if (file.size > max * 1024 * 1024) return void toast.error(`ไฟล์ใหญ่เกิน ${max} MB`);
         setUploading(slot);
         try {
             const signed = await fontUploadUrl(productId, slot, ext);
             if (!signed.ok) return void toast.error(signed.message);
             const { path, token, content_type } = signed.data;
             const up = await getBrowserClient()
-                .storage.from(slot === "preview" ? "font-previews" : "font-files")
+                .storage.from(slot === "file" ? "font-files" : "font-previews")
                 .uploadToSignedUrl(path, token, file, { contentType: content_type });
             if (up.error) return void toast.error("อัปโหลดไม่สำเร็จ ลองใหม่อีกครั้ง");
             const att = await fontAttach(
@@ -80,7 +95,7 @@ export default function FontSetup({ productId, data }: { productId: string; data
             // API ย่อไฟล์ตัวอย่างให้อัตโนมัติ (modules/fonts/font-subset.ts) → บอกขนาดก่อน/หลัง
             const shrink = att.data.preview;
             const shrunk = shrink ? `ย่อไฟล์ตัวอย่างจาก ${kb(shrink.before)} เหลือ ${kb(shrink.after)}` : null;
-            toast.success(slot === "preview" ? "อัปไฟล์ตัวอย่างแล้ว" : "อัปไฟล์ขายแล้ว", {
+            toast.success(slot === "file" ? "อัปไฟล์ขายแล้ว" : "อัปไฟล์ตัวอย่างแล้ว", {
                 description:
                     [
                         slot === "file" && att.data.released
@@ -95,6 +110,22 @@ export default function FontSetup({ productId, data }: { productId: string; data
         } finally {
             setUploading(null);
         }
+    }
+
+    // ลบไฟล์ตัวอย่างน้ำหนักหนึ่ง → API POST /admin/fonts/products/:id/remove-preview (หน้าร้านซ่อนปุ่มนั้น)
+    async function removePreview(slot: PreviewSlot, label: string) {
+        if (
+            !(await confirm({
+                title: `ลบไฟล์ตัวอย่าง ${label}?`,
+                description: "ลูกค้าจะไม่เห็นตัวเลือกนี้ในกล่องทดลองพิมพ์",
+                danger: true,
+            }))
+        )
+            return;
+        start(async () => {
+            const res = await fontRemovePreview(productId, slot);
+            if (toast.result(res, "ลบไฟล์ตัวอย่างแล้ว")) router.refresh();
+        });
     }
 
     function save() {
@@ -134,33 +165,27 @@ export default function FontSetup({ productId, data }: { productId: string; data
                 </p>
             </header>
 
-            {/* ไฟล์ตัวอย่าง (สาธารณะ) */}
-            <div className="space-y-2 rounded-xl border border-border p-4">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="font-medium">ไฟล์ตัวอย่าง (ทดลองพิมพ์)</p>
-                    <FilePick
-                        accept={PREVIEW_EXT.map((e) => `.${e}`).join(",")}
-                        busy={uploading === "preview"}
-                        label={data.preview_path ? "เปลี่ยนไฟล์" : "อัปโหลด"}
-                        onFile={(f) => void upload("preview", f)}
-                    />
-                </div>
+            {/* ไฟล์ตัวอย่าง (สาธารณะ) แยกน้ำหนัก → กล่องทดลองพิมพ์หน้าฟอนต์แสดงปุ่ม บาง/ปกติ/หนา เท่าที่มีไฟล์ */}
+            <div className="space-y-3 rounded-xl border border-border p-4">
+                <p className="font-medium">ไฟล์ตัวอย่าง (ทดลองพิมพ์) · บาง / ปกติ / หนา</p>
                 <p className="flex items-start gap-1.5 text-xs text-warning">
                     <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                    ระบบย่อให้อัตโนมัติ (เหลือเฉพาะอักษรไทย/อังกฤษ/ตัวเลข เป็น .woff2 เล็กลงราว 80%) · ไม่อัปเองก็ได้ ระบบสร้างจากไฟล์ขาย
-                    (.ttf/.otf) ให้ · ไฟล์นี้เปิดสาธารณะ ใครก็โหลดได้
+                    ระบบย่อให้อัตโนมัติ (เหลือเฉพาะอักษรไทย/อังกฤษ/ตัวเลข เป็น .woff2 เล็กลงราว 80%) · ช่อง «ปกติ» ไม่อัปเองก็ได้
+                    ระบบสร้างจากไฟล์ขาย (.ttf/.otf) ให้ · ไฟล์ตัวอย่างเปิดสาธารณะ ใครก็โหลดได้
                 </p>
-                {data.preview_path ? (
-                    <p
-                        ref={previewRef}
-                        className={cn("truncate rounded-lg bg-muted px-4 py-3 text-3xl", !family && "opacity-40")}
-                        style={family ? { fontFamily: `"${family}"` } : undefined}
-                    >
-                        {form.sample_text || DEFAULT_SAMPLE}
-                    </p>
-                ) : (
-                    <p className="text-sm text-muted-foreground">ยังไม่มี · หน้าร้านจะแสดงข้อความด้วยฟอนต์ปกติแทน</p>
-                )}
+                {WEIGHT_ROWS.map((row) => (
+                    <PreviewRow
+                        key={row.slot}
+                        label={row.label}
+                        hint={row.hint}
+                        path={data[row.key]}
+                        sample={form.sample_text || DEFAULT_SAMPLE}
+                        busy={uploading === row.slot}
+                        removing={pending}
+                        onFile={(f) => void upload(row.slot, f)}
+                        onRemove={row.slot === "preview" ? undefined : () => void removePreview(row.slot, row.label)}
+                    />
+                ))}
             </div>
 
             {/* ไฟล์ขาย (ส่วนตัว) */}
@@ -322,5 +347,69 @@ function FilePick({
                 {label}
             </Button>
         </>
+    );
+}
+
+/** 1 แถวไฟล์ตัวอย่าง (1 น้ำหนัก): ข้อความตัวอย่างด้วยฟอนต์จริง + อัปโหลด/เปลี่ยน + ลบ */
+function PreviewRow({
+    label,
+    hint,
+    path,
+    sample,
+    busy,
+    removing,
+    onFile,
+    onRemove,
+}: {
+    label: string;
+    hint: string;
+    path: string | null;
+    sample: string;
+    busy: boolean;
+    removing: boolean;
+    onFile: (file: File) => void;
+    onRemove?: () => void;
+}) {
+    const ref = useRef<HTMLParagraphElement>(null);
+    const family = useFontFace(path, ref);
+    return (
+        <div className="space-y-2 rounded-lg bg-muted/50 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <p className="text-sm font-medium">{label}</p>
+                    <p className="text-xs text-muted-foreground">{hint}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                    {path && onRemove && (
+                        <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={onRemove}
+                            disabled={removing}
+                            aria-label={`ลบไฟล์ ${label}`}
+                        >
+                            <Trash2 aria-hidden="true" />
+                        </Button>
+                    )}
+                    <FilePick
+                        accept={PREVIEW_EXT.map((e) => `.${e}`).join(",")}
+                        busy={busy}
+                        label={path ? "เปลี่ยนไฟล์" : "อัปโหลด"}
+                        onFile={onFile}
+                    />
+                </div>
+            </div>
+            {path ? (
+                <p
+                    ref={ref}
+                    className={cn("truncate rounded-lg bg-card px-4 py-3 text-3xl", !family && "opacity-40")}
+                    style={family ? { fontFamily: `"${family}"` } : undefined}
+                >
+                    {sample}
+                </p>
+            ) : (
+                <p className="text-sm text-muted-foreground">ยังไม่มีไฟล์</p>
+            )}
+        </div>
     );
 }

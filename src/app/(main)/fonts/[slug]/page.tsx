@@ -88,7 +88,7 @@ export default async function FontPage({ params }: { params: Params }) {
             {font.is_bundle ? (
                 <BundleFonts fonts={font.bundle_fonts} />
             ) : (
-                <FontTester previewPath={font.preview_path} sample={font.sample_text} />
+                <FontTester previewPath={font.preview_path} weights={font.preview_weights} sample={font.sample_text} />
             )}
 
             {p.images.length > 0 && (

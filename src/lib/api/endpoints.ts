@@ -403,10 +403,16 @@ export const fontApi = {
     adminGet: (productId: string) => api.get<R<typeof fontAdmin.get>>(`/admin/fonts/products/${seg(productId)}`),
     adminSave: (productId: string, body: unknown) =>
         api.put<R<typeof fontAdmin.save>>(`/admin/fonts/products/${seg(productId)}`, body),
-    adminUpload: (productId: string, body: { slot: "preview" | "file"; ext: string }) =>
+    adminUpload: (productId: string, body: { slot: "preview" | "preview_thin" | "preview_bold" | "file"; ext: string }) =>
         api.post<R<typeof fontAdmin.uploadUrl>>(`/admin/fonts/products/${seg(productId)}/upload`, body),
-    adminAttach: (productId: string, body: { slot: "preview" | "file"; path: string; file_name?: string | null }) =>
+    adminAttach: (
+        productId: string,
+        body: { slot: "preview" | "preview_thin" | "preview_bold" | "file"; path: string; file_name?: string | null },
+    ) =>
         api.post<R<typeof fontAdmin.attach>>(`/admin/fonts/products/${seg(productId)}/attach`, body),
+    // ลบไฟล์ตัวอย่างน้ำหนักบาง/หนา (หน้าร้านซ่อนปุ่มนั้น)
+    adminRemovePreview: (productId: string, slot: "preview" | "preview_thin" | "preview_bold") =>
+        api.post<R<typeof fontAdmin.removePreview>>(`/admin/fonts/products/${seg(productId)}/remove-preview`, { slot }),
     adminLicenses: (query: { q?: string; page?: number }) =>
         api.page<Item<typeof fontAdmin.licenses>>("/admin/fonts/licenses", query as Query),
     adminRevoke: (id: string, reason: string) =>
