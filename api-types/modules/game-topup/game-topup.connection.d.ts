@@ -9,6 +9,7 @@ export declare const wepayConnectionInput: z.ZodObject<{
 /**
  * IP ขาออกของเซิร์ฟเวอร์ API ตอนนี้ (ค่าที่ wePAY เห็น) — ถามบริการสาธารณะ ส่งไปแค่คำขอเปล่า ไม่มีข้อมูลร้าน
  * ตั้งบริการอื่นได้ด้วย env SERVER_IP_ECHO_URL (ต้องตอบ JSON { ip })
+ * ตั้ง WEPAY_PROXY_URL → ถามผ่าน proxy เดียวกับที่เรียก wePAY = ได้ IP คงที่ที่ wePAY เห็นจริง (wepay.http.ts)
  */
 export declare function serverOutboundIp(): Promise<string | null>;
 export declare function clearServerIpCache(): void;
@@ -19,6 +20,7 @@ export declare const wepayConnection: {
         username: string | null;
         server_ip: string | null;
         current_ip: string | null;
+        via_proxy: boolean;
         ip_match: boolean | null;
         locked: boolean;
         locked_at: string | null;

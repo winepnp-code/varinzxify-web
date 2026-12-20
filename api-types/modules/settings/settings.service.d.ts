@@ -162,6 +162,40 @@ export declare const settingsService: {
         blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
     } | {
         enabled: boolean;
+        min_units: number;
+        discount_percent: number;
+        title: string;
+        subtitle: string;
+        badge: string;
+        max_items: number;
+    } | {
+        enabled: boolean;
+        chat_id: string;
+        on_order_paid: boolean;
+        on_low_stock: boolean;
+        on_claim: boolean;
+        on_delivery_failed: boolean;
+        on_paid_no_stock: boolean;
+        on_report: boolean;
+        on_tax_request: boolean;
+        on_topup: boolean;
+        on_system: boolean;
+        on_storage: boolean;
+        on_game_review: boolean;
+        on_wepay_balance: boolean;
+        on_nethinat_balance: boolean;
+        nethinat_low_balance_baht: number;
+        on_line_order_paid: boolean;
+        on_line_order_failed: boolean;
+        on_order_game: boolean;
+        on_order_font: boolean;
+        on_preorder: boolean;
+        on_order_issue: boolean;
+        on_staff_login: boolean;
+        on_site_change: boolean;
+        on_deploy: boolean;
+    } | {
+        enabled: boolean;
         allow_customer: boolean;
         manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
         floating?: {
@@ -193,32 +227,6 @@ export declare const settingsService: {
             to: string;
             label: string;
         }[];
-    } | {
-        enabled: boolean;
-        chat_id: string;
-        on_order_paid: boolean;
-        on_low_stock: boolean;
-        on_claim: boolean;
-        on_delivery_failed: boolean;
-        on_paid_no_stock: boolean;
-        on_report: boolean;
-        on_tax_request: boolean;
-        on_topup: boolean;
-        on_system: boolean;
-        on_storage: boolean;
-        on_game_review: boolean;
-        on_wepay_balance: boolean;
-        on_nethinat_balance: boolean;
-        nethinat_low_balance_baht: number;
-        on_line_order_paid: boolean;
-        on_line_order_failed: boolean;
-        on_order_game: boolean;
-        on_order_font: boolean;
-        on_preorder: boolean;
-        on_order_issue: boolean;
-        on_staff_login: boolean;
-        on_site_change: boolean;
-        on_deploy: boolean;
     } | {
         google: boolean;
         discord: boolean;
@@ -272,14 +280,6 @@ export declare const settingsService: {
                 title: string;
             }[];
         }[];
-    } | {
-        enabled: boolean;
-        min_units: number;
-        discount_percent: number;
-        title: string;
-        subtitle: string;
-        badge: string;
-        max_items: number;
     } | {
         home: "bills" | "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup";
         shop: boolean;

@@ -20,6 +20,8 @@ export type WepayConnectionView = {
     server_ip: string | null;
     current_ip: string | null;
     ip_match: boolean | null;
+    /** true = ตั้ง WEPAY_PROXY_URL แล้ว → การเรียก wePAY ทุกครั้งออกผ่าน proxy (current_ip = IP ของ proxy) */
+    via_proxy?: boolean;
     locked: boolean;
     locked_at: string | null;
     updated_at: string | null;
@@ -128,10 +130,22 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
                     <p className="font-mono text-lg">{c.server_ip ?? "-"}</p>
                 </div>
                 <div className="rounded-lg bg-muted/50 p-3">
-                    <p className="text-xs text-muted-foreground">IP ขาออกของเซิร์ฟเวอร์ API ตอนนี้</p>
+                    {/* IP ที่ wePAY เห็นจริง: มี proxy = IP คงที่ของ proxy · ไม่มี = IP ของ Vercel (สุ่มเปลี่ยน) */}
+                    <p className="text-xs text-muted-foreground">
+                        {c.via_proxy
+                            ? "IP ที่ wePAY เห็น (ออกผ่าน proxy · IP คงที่)"
+                            : "IP ขาออกของเซิร์ฟเวอร์ API ตอนนี้ (สุ่มเปลี่ยน)"}
+                    </p>
                     <p className="font-mono text-lg">{c.current_ip ?? "ตรวจไม่ได้"}</p>
                 </div>
             </div>
+            {c.via_proxy === false && (
+                <p className="flex items-start gap-2 rounded-lg bg-pastel-peach p-3 text-sm text-warning">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    ยังไม่ได้ตั้ง proxy IP คงที่ — IP ของเซิร์ฟเวอร์เปลี่ยนได้ทุกครั้ง ทำให้ wePAY ปฏิเสธ (รหัส 20005) · ตั้ง
+                    WEPAY_PROXY_URL ใน Vercel (โปรเจกต์ API) แล้วแจ้ง IP ของ proxy ให้ wePAY
+                </p>
+            )}
             {c.ip_match === false && (
                 <p
                     role="alert"
