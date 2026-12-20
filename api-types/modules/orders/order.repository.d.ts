@@ -20,6 +20,7 @@ export declare const orderRepository: {
                 ref3?: string;
             };
             renewal_of?: string;
+            font_upgrade_from?: string;
         }[];
         paymentMethod: string;
         couponCode?: string;

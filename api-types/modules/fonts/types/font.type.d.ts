@@ -101,6 +101,14 @@ export interface MyFontLicense {
         name: string;
     } | null;
     verify_token: string;
+    /** ใบนี้ถูกอัปเกรดแล้ว → เลขใบใหม่ */
+    upgraded_to_no: string | null;
+}
+/** ตัวเลือกอัปเกรดสิทธิ์ของใบหนึ่ง (GET /fonts/licenses/:id/upgrades) · ราคาส่วนต่างคิดในฐานข้อมูล */
+export interface FontUpgradeOption {
+    variant_id: string;
+    tier: FontLicenseTier;
+    upgrade_satang: number;
 }
 /** ผลหน้าตรวจสอบสาธารณะ (ไม่มีอีเมล/คำสั่งซื้อ) */
 export interface FontLicenseCheck {

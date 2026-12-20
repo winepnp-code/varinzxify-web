@@ -1,5 +1,5 @@
 import { type Actor } from '../../common/guards/actor.guard';
-import type { FontDetail, FontHome, FontLicenseCheck, FontLicenseTier, MyFontLicense } from './types/font.type';
+import type { FontDetail, FontHome, FontLicenseCheck, FontLicenseTier, FontUpgradeOption, MyFontLicense } from './types/font.type';
 /**
  * ร้านขายฟอนต์ + ใบอนุญาต → อ่าน README.md ในโฟลเดอร์นี้
  * สินค้า/ตะกร้า/ชำระเงิน ใช้ระบบเดิมทั้งหมด (products.kind = 'font') ที่นี่ทำเฉพาะ:
@@ -59,6 +59,11 @@ export declare const fontService: {
     issueForOrder(orderId: string): Promise<number>;
     /** คลังฟอนต์ /account/fonts · เก็บตกออเดอร์ที่จ่ายแล้วแต่ยังไม่ได้ออกใบ (เช่น webhook ล้มกลางทาง) */
     mine(actor: Actor | null): Promise<MyFontLicense[]>;
+    /**
+     * ประเภทสิทธิ์ที่อัปเกรดได้ของใบนี้ (สูงกว่าเดิม + ฟอนต์นี้มีแพ็กเกจขาย) พร้อมราคาส่วนต่าง
+     * ← คลังฟอนต์ปุ่ม อัปเกรดสิทธิ์ → ใส่ตะกร้า POST /cart { variant_id, upgrade_license_id }
+     */
+    upgradeOptions(actor: Actor | null, id: string): Promise<FontUpgradeOption[]>;
     /** ตั้งชื่อบุคคล/บริษัทบนใบรับรอง ได้ครั้งเดียว (กันโอนสิทธิ์ให้คนอื่นด้วยการแก้ชื่อ) */
     setHolder(actor: Actor | null, id: string, body: unknown): Promise<{
         ok: boolean;
