@@ -11,6 +11,7 @@ import { publicImageUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 import type { FontHome } from "@api/modules/fonts";
 
+import { FontBannerCarousel } from "./font-banner";
 import { FontCard } from "./font-card";
 import { FontDeals } from "./font-deals";
 
@@ -18,7 +19,7 @@ import { FontDeals } from "./font-deals";
  * หน้าร้านฟอนต์ /fonts (แบบร้านฟอนต์ไทย: วงกลมเครือ + ค้นหา + ชิปแท็ก + พิมพ์ทีเดียวเปลี่ยนทุกฟอนต์)
  * ข้อมูลทั้งหมดมาครั้งเดียวจาก API GET /fonts/home (varinzxify-api/src/modules/fonts/font.service.ts home)
  * แล้วกรอง/ค้นในเบราว์เซอร์ทันที · เครือ/แท็กที่เลือกเก็บใน URL (?family= &tag=) ให้แชร์ลิงก์ได้
- * แถวพิเศษ (เฉพาะหน้านี้): โปรโมชั่น (font-deals.tsx) · ฟอนต์แนะนำ (แอดมินติ๊ก) · ขายดี (ปักหมุด + ยอดขายจริง)
+ * แถวพิเศษ (เฉพาะหน้านี้): แบนเนอร์โปรสไลด์ (font-banner.tsx) · โปรโมชั่น (font-deals.tsx) · ฟอนต์แนะนำ (แอดมินติ๊ก) · ขายดี (ปักหมุด + ยอดขายจริง)
  */
 const NEW = "__new";
 const HOT = "__hot";
@@ -120,6 +121,9 @@ export function FontStore({
                     </Link>
                 </div>
             </header>
+
+            {/* แบนเนอร์โปร (สไลด์) แสดงเฉพาะหน้าแรกของร้าน ← font-banner.tsx · ตั้งที่ /admin/r/font_banners */}
+            {browsing && <FontBannerCarousel banners={data.banners} />}
 
             {/* วงกลมเครือ (หมวดประเภทฟอนต์ ตั้งสีได้ที่ /admin/r/categories) */}
             {data.families.length > 0 && (
