@@ -146,3 +146,8 @@ export async function setFontHolder(licenseId: string, holderName: string) {
 export async function fontUpgradeOptions(licenseId: string) {
     return demoGuard<Awaited<ReturnType<typeof fontApi.upgrades>>>() ?? run(() => fontApi.upgrades(licenseId));
 }
+
+/** ลิงก์ไฟล์ฟอนต์ + ใบอนุญาต PDF พร้อมกัน (ปุ่มเดียวโหลดทั้งคู่ ← my-fonts.tsx) → API GET /fonts/licenses/:id/files (modules/fonts) */
+export async function fontFiles(licenseId: string) {
+    return demoGuard<Awaited<ReturnType<typeof fontApi.files>>>() ?? run(() => fontApi.files(licenseId));
+}

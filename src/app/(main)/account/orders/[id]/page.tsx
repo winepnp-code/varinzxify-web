@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FileDown } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
@@ -9,9 +10,11 @@ import RevealDelivery from "@/components/features/account/reveal-delivery";
 import ReviewForm from "@/components/features/account/review-form";
 import AutoRefresh from "@/components/features/admin/auto-refresh";
 import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
 import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { demoMode } from "@/lib/data";
+import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
 export const metadata: Metadata = { title: "รายละเอียดคำสั่งซื้อ", robots: { index: false } };
@@ -86,9 +89,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                                 เปิดคำสั่งซื้อ Discord Gift
                             </Link>
                         ) : i.delivery_note === "font_license_issued" ? (
-                            // ใบอนุญาตฟอนต์ + ไฟล์อยู่ในคลังฟอนต์ (API modules/fonts)
-                            <Link href="/account/fonts" className="w-fit text-sm text-primary hover:underline">
-                                โหลดไฟล์ฟอนต์และใบรับรองสิทธิ์ที่คลังฟอนต์
+                            // ใบอนุญาตฟอนต์ + ไฟล์อยู่ในคลังฟอนต์ (API modules/fonts) → ปุ่มเดียวโหลดฟอนต์ + ใบอนุญาต PDF ที่นั่น
+                            <Link href="/account/fonts" className={cn(buttonVariants({ size: "sm", variant: "dark" }), "w-fit")}>
+                                <FileDown aria-hidden="true" />
+                                ดาวน์โหลดฟอนต์ + ใบอนุญาต PDF
                             </Link>
                         ) : i.delivery_note === "font_email_sent" ? (
                             <p className="text-sm text-muted-foreground">ส่งฟอนต์ไปที่ {order.email} แล้ว</p>

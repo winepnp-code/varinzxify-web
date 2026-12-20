@@ -1,11 +1,11 @@
 "use client";
 
-import { BadgeCheck, Download, FileBadge, Hourglass, PenLine } from "lucide-react";
+import { BadgeCheck, Download, FileBadge, FileDown, Hourglass, PenLine } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
-import { setFontHolder } from "@/app/actions/shop";
+import { fontFiles, setFontHolder } from "@/app/actions/shop";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { CopyButton } from "@/components/ui/copy-button";
 import { confirm, toast } from "@/components/ui/overlay";
@@ -19,7 +19,8 @@ import { useFontFace } from "./use-font-face";
 
 /**
  * คลังฟอนต์ของฉัน (/account/fonts): 1 การ์ด = 1 ใบอนุญาต
- *   โหลดไฟล์ / ใบรับรอง PDF → route app/(main)/account/fonts/[id]/(download|certificate) → API modules/fonts
+ *   ปุ่มหลัก "ดาวน์โหลดฟอนต์ + ใบอนุญาต" ได้ 2 ไฟล์ในครั้งเดียว (DownloadBoth → API /fonts/licenses/:id/files)
+ *   ปุ่มรองโหลดทีละไฟล์ → route app/(main)/account/fonts/[id]/(download|certificate) → API modules/fonts
  *   ตั้งชื่อผู้ถือสิทธิ์ได้ครั้งเดียว (app/actions/shop.ts setFontHolder)
  *   อัปเกรดสิทธิ์จ่ายแค่ส่วนต่าง (font-upgrade.tsx)
  */
@@ -55,7 +56,8 @@ function LicenseCard({ license: l }: { license: MyFontLicense }) {
     const verifyUrl = `${publicEnv.NEXT_PUBLIC_SITE_URL}/fonts/verify/${l.verify_token}`;
 
     return (
-        <li ref={ref} className="space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
+        // id = ให้หน้าออเดอร์ลิงก์มาที่ใบนี้ได้ตรงๆ (/account/fonts#license-<id>)
+        <li ref={ref} id={`license-${l.id}`} className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0 space-y-1">
                     <p
@@ -117,14 +119,17 @@ function LicenseCard({ license: l }: { license: MyFontLicense }) {
 
             <div className="flex flex-wrap gap-2">
                 {usable && l.font.has_file ? (
-                    // ลิงก์ผ่าน route ของเว็บ → ได้ลิงก์ 5 นาทีใหม่ทุกครั้ง (ไม่ใช้ <Link> เพราะเป็นไฟล์ ไม่ใช่หน้า)
-                    <a
-                        href={`/account/fonts/${l.id}/download`}
-                        className={buttonVariants({ size: "sm", variant: "dark" })}
-                    >
-                        <Download aria-hidden="true" />
-                        โหลดไฟล์ฟอนต์
-                    </a>
+                    <>
+                        <DownloadBoth license={l} />
+                        {/* โหลดทีละไฟล์: ผ่าน route ของเว็บ → ได้ลิงก์ 5 นาทีใหม่ทุกครั้ง (ไม่ใช้ <Link> เพราะเป็นไฟล์ ไม่ใช่หน้า) */}
+                        <a
+                            href={`/account/fonts/${l.id}/download`}
+                            className={buttonVariants({ size: "sm", variant: "outline" })}
+                        >
+                            <Download aria-hidden="true" />
+                            ไฟล์ฟอนต์
+                        </a>
+                    </>
                 ) : usable ? (
                     <span className="inline-flex h-9 items-center gap-2 rounded-full bg-muted px-4 text-sm text-muted-foreground">
                         <Hourglass className="size-4" aria-hidden="true" />
@@ -137,7 +142,7 @@ function LicenseCard({ license: l }: { license: MyFontLicense }) {
                         className={buttonVariants({ size: "sm", variant: "outline" })}
                     >
                         <FileBadge aria-hidden="true" />
-                        ใบรับรองสิทธิ์ (PDF)
+                        ใบอนุญาต (PDF)
                     </a>
                 )}
                 <Link
@@ -152,6 +157,55 @@ function LicenseCard({ license: l }: { license: MyFontLicense }) {
                 <CopyButton text={verifyUrl} label="คัดลอกลิงก์ตรวจสอบ" done="คัดลอกลิงก์ตรวจสอบแล้ว" />
             </div>
         </li>
+    );
+}
+
+/**
+ * ปุ่มเดียวได้ 2 ไฟล์: ขอลิงก์ 5 นาทีของไฟล์ฟอนต์ + ใบอนุญาต PDF (action fontFiles) แล้วบันทึกลงเครื่องทีละไฟล์
+ * ดึงไฟล์เป็น blob แล้วบันทึกด้วยชื่อไฟล์จริง → หน้าเว็บไม่เปลี่ยน แม้เบราว์เซอร์จะเปิด PDF ในหน้าได้
+ * ดึงไม่ได้ (เช่น เน็ตหลุด) = กดลิงก์ตรงแทน (ลิงก์ Supabase ตั้งเป็นไฟล์ดาวน์โหลดไว้แล้ว)
+ */
+async function saveFile(file: { url: string; filename: string }) {
+    const a = document.createElement("a");
+    a.rel = "noopener";
+    let blobUrl: string | null = null;
+    try {
+        const res = await fetch(file.url);
+        if (!res.ok) throw new Error(String(res.status));
+        blobUrl = URL.createObjectURL(await res.blob());
+        a.href = blobUrl;
+        a.download = file.filename;
+    } catch {
+        a.href = file.url;
+    }
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    if (blobUrl) setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000);
+}
+
+function DownloadBoth({ license: l }: { license: MyFontLicense }) {
+    const router = useRouter();
+    const [pending, start] = useTransition();
+    function run() {
+        start(async () => {
+            const res = await fontFiles(l.id);
+            if (!res.ok) return void toast.result(res, "");
+            await saveFile(res.data.font);
+            // เว้นจังหวะให้เบราว์เซอร์ยอมโหลดไฟล์ที่ 2
+            await new Promise((r) => setTimeout(r, 500));
+            await saveFile(res.data.certificate);
+            toast.success("กำลังโหลดไฟล์ฟอนต์ + ใบอนุญาต PDF", {
+                description: `${res.data.font.filename} · ${res.data.certificate.filename} — ถ้าไม่ได้ไฟล์ PDF กดปุ่ม “ใบอนุญาต (PDF)” แยกได้`,
+            });
+            router.refresh(); // อัปเดตจำนวนครั้งที่โหลด
+        });
+    }
+    return (
+        <Button size="sm" variant="dark" onClick={run} loading={pending}>
+            <FileDown aria-hidden="true" />
+            ดาวน์โหลดฟอนต์ + ใบอนุญาต
+        </Button>
     );
 }
 
