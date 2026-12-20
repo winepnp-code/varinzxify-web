@@ -14,12 +14,14 @@ import { DEFAULT_SAMPLE } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 import type { MyFontLicense } from "@api/modules/fonts";
 
+import { FontUpgrade } from "./font-upgrade";
 import { useFontFace } from "./use-font-face";
 
 /**
  * คลังฟอนต์ของฉัน (/account/fonts): 1 การ์ด = 1 ใบอนุญาต
  *   โหลดไฟล์ / ใบรับรอง PDF → route app/(main)/account/fonts/[id]/(download|certificate) → API modules/fonts
  *   ตั้งชื่อผู้ถือสิทธิ์ได้ครั้งเดียว (app/actions/shop.ts setFontHolder)
+ *   อัปเกรดสิทธิ์จ่ายแค่ส่วนต่าง (font-upgrade.tsx)
  */
 const STATUS = {
     active: { label: "ใช้งานได้", className: "bg-pastel-mint text-success" },
@@ -105,6 +107,12 @@ function LicenseCard({ license: l }: { license: MyFontLicense }) {
                 <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">เหตุผล: {l.revoke_reason}</p>
             )}
 
+            {l.status === "upgraded" && l.upgraded_to_no && (
+                <p className="rounded-xl bg-pastel-peach p-3 text-sm">
+                    อัปเกรดเป็นใบ <b className="font-mono">{l.upgraded_to_no}</b> แล้ว · ใช้ใบใหม่แทนใบนี้
+                </p>
+            )}
+
             {usable && <HolderName license={l} />}
 
             <div className="flex flex-wrap gap-2">
@@ -140,6 +148,7 @@ function LicenseCard({ license: l }: { license: MyFontLicense }) {
                     <BadgeCheck aria-hidden="true" />
                     หน้าตรวจสอบ
                 </Link>
+                {usable && <FontUpgrade license={l} />}
                 <CopyButton text={verifyUrl} label="คัดลอกลิงก์ตรวจสอบ" done="คัดลอกลิงก์ตรวจสอบแล้ว" />
             </div>
         </li>

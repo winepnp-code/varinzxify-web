@@ -63,7 +63,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
     const cartDrawer = {
         count: currentCart?.count ?? 0,
         subtotal: currentCart?.subtotal_satang ?? 0,
-        lines: (currentCart?.lines ?? []).map(({ id, quantity, player_uid, player_server, variant }) => {
+        lines: (currentCart?.lines ?? []).map(({ id, quantity, player_uid, player_server, variant, font_upgrade_from, upgrade_license_no }) => {
             const product = variant.product;
             const cover = product.images?.toSorted((a, b) => a.sort - b.sort)[0];
             return {
@@ -71,7 +71,8 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                 quantity,
                 player_uid,
                 player_server,
-                quantityLimit: variant.delivery_mode === "provider" ? 1 : 10,
+                upgrade_from: upgrade_license_no,
+                quantityLimit: variant.delivery_mode === "provider" || font_upgrade_from ? 1 : 10,
                 name: product.name,
                 slug: product.slug,
                 variant: variant.name,

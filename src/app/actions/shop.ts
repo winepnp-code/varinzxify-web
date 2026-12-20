@@ -24,6 +24,7 @@ export async function addToCart(input: {
     quantity?: number;
     player_uid?: string;
     player_server?: string;
+    upgrade_license_id?: string;
 }) {
     return (
         demoGuard<number>() ??
@@ -139,4 +140,9 @@ export async function setFontHolder(licenseId: string, holderName: string) {
             return undefined;
         })
     );
+}
+
+/** ตัวเลือกอัปเกรดสิทธิ์ของใบฟอนต์ + ราคาส่วนต่าง → API GET /fonts/licenses/:id/upgrades (modules/fonts) */
+export async function fontUpgradeOptions(licenseId: string) {
+    return demoGuard<Awaited<ReturnType<typeof fontApi.upgrades>>>() ?? run(() => fontApi.upgrades(licenseId));
 }

@@ -16,6 +16,8 @@ export interface Line {
     quantity: number;
     player_uid: string;
     player_server: string;
+    /** อัปเกรดสิทธิ์ฟอนต์: เลขใบเดิม (ราคาบรรทัดนี้ = ส่วนต่าง · cart.service ฝั่ง API) */
+    upgrade_from?: string | null;
     quantityLimit: number;
     name: string;
     slug: string;
@@ -77,6 +79,7 @@ export default function CartLines({ lines, compact = false }: { lines: Line[]; c
                                     {l.variant}
                                     {l.player_uid && ` · UID ${l.player_uid}`}
                                     {l.player_server && ` · เซิร์ฟเวอร์ ${l.player_server}`}
+                                    {l.upgrade_from && ` · อัปเกรดจากใบ ${l.upgrade_from}`}
                                 </p>
                                 {compact && (
                                     <p className="text-sm text-primary">

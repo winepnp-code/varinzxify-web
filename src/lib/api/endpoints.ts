@@ -90,7 +90,14 @@ export const storefrontApi = {
 /* ---------- cart / checkout / payments ---------- */
 export const shopApi = {
     cart: () => api.get<R<typeof cartService.get>>("/cart"),
-    addToCart: (input: { variant_id: string; quantity: number; player_uid?: string; player_server?: string }) =>
+    // upgrade_license_id = อัปเกรดสิทธิ์ฟอนต์ (ราคาส่วนต่างคิดฝั่ง API)
+    addToCart: (input: {
+        variant_id: string;
+        quantity: number;
+        player_uid?: string;
+        player_server?: string;
+        upgrade_license_id?: string;
+    }) =>
         api.post<R<typeof cartService.add>>("/cart", input),
     updateCart: (input: { item_id: string; quantity: number }) =>
         api.patch<R<typeof cartService.update>>("/cart", input),
@@ -386,6 +393,8 @@ export const fontApi = {
     verifyToken: (token: string) => api.get<R<typeof fontService.verify>>(`/fonts/verify/${seg(token)}`),
     verifyNo: (no: string) => api.get<R<typeof fontService.verify>>("/fonts/verify", { no }),
     licenses: () => api.get<R<typeof fontService.mine>>("/fonts/licenses"),
+    // ตัวเลือกอัปเกรดสิทธิ์ + ราคาส่วนต่าง (คลังฟอนต์ปุ่ม "อัปเกรดสิทธิ์")
+    upgrades: (id: string) => api.get<R<typeof fontService.upgradeOptions>>(`/fonts/licenses/${seg(id)}/upgrades`),
     setHolder: (id: string, holder_name: string) =>
         api.patch<R<typeof fontService.setHolder>>(`/fonts/licenses/${seg(id)}/holder`, { holder_name }),
     download: (id: string) => api.get<R<typeof fontService.download>>(`/fonts/licenses/${seg(id)}/download`),
