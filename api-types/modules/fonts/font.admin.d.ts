@@ -31,6 +31,10 @@ export declare const fontAdmin: {
     attach(actor: Actor | null, productId: string, body: unknown): Promise<{
         ok: boolean;
         released: number;
+        preview: {
+            before: number;
+            after: number;
+        } | null;
     }>;
     /** รายการใบอนุญาต (ค้นด้วยเลขใบ/อีเมล) ← /admin/fonts/licenses */
     licenses(actor: Actor | null, query: Record<string, string | undefined>): Promise<{
