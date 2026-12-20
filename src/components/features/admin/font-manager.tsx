@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils";
  * หน้าจัดการฟอนต์ (app/admin/fonts/new + [id]) ส่วนที่ 1–2: ข้อมูลฟอนต์ + ราคาตามประเภทใบอนุญาต
  *   บันทึก → API POST /admin/fonts (สร้าง) · PUT /admin/fonts/:id (แก้) ← varinzxify-api/src/modules/fonts/font.admin.ts
  *   ราคา 1 แถว = 1 แพ็กเกจของสินค้า (รหัส = รหัสสิทธิ์) · เอาติ๊กออก = ปิดขายสิทธิ์นั้น (ไม่ลบ ออเดอร์เก่ายังอ้างถึง)
+ *   ค่าเริ่มต้น = ใช้ "ราคากลาง" ของแต่ละประเภท (ตั้งครั้งเดียวที่ /admin/r/font_license_tiers ← API fonts/font.prices.ts)
+ *     แก้ราคากลางแล้วฟอนต์นี้เปลี่ยนตามเอง · เปิดสวิตช์ "ตั้งราคาเอง" (เช่น ชุดฟอนต์) = กรอกราคาของฟอนต์นี้เอง ไม่เปลี่ยนตาม
  *   ส่วนที่ 3 (ไฟล์ฟอนต์) อยู่ที่ font-setup.tsx · สร้างใหม่บันทึกแล้วพาไปหน้า [id] เพื่ออัปไฟล์ต่อ
  */
 export type FontManagerInitial = {
@@ -27,14 +29,24 @@ export type FontManagerInitial = {
     short_description: string | null;
     description: string | null;
     status: "draft" | "active" | "out_of_stock" | "archived";
+    custom_prices: boolean;
     prices: {
         tier_code: string;
         active: boolean;
         sale_price_satang: number | null;
         original_price_satang: number | null;
+        default_price_satang?: number | null;
+        default_original_satang?: number | null;
     }[];
 };
-export type FontTierOption = { code: string; name: string; emoji?: string | null; recommended?: boolean };
+export type FontTierOption = {
+    code: string;
+    name: string;
+    emoji?: string | null;
+    recommended?: boolean;
+    default_price_satang?: number | null;
+    default_original_satang?: number | null;
+};
 
 const STATUS = [
     { value: "draft", label: "ฉบับร่าง (ยังไม่ขาย)" },
@@ -45,6 +57,7 @@ const STATUS = [
 // บาท ↔ สตางค์ (API เก็บเป็นสตางค์)
 const toBaht = (satang: number | null | undefined) => (satang ? String(satang / 100) : "");
 const toSatang = (baht: string) => Math.round(Number(baht) * 100);
+const baht = (satang: number) => `฿${(satang / 100).toLocaleString("th-TH")}`;
 const SELECT = "h-11 w-full rounded-md border border-input bg-card px-3 text-base md:text-sm";
 const TEXTAREA =
     "min-h-28 w-full rounded-md border border-input bg-card px-3 py-2 text-base outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 md:text-sm";
@@ -93,17 +106,52 @@ export default function FontManager({
     const setPrice = (code: string, patch: Partial<PriceRow>) =>
         setPrices((all) => ({ ...all, [code]: { ...all[code]!, ...patch } }));
 
+    // ราคากลางของแต่ละประเภท (หน้าเพิ่มฟอนต์ส่งมากับ tiers · หน้าแก้ส่งมากับ prices จาก API)
+    const central = (code: string) => {
+        const t = tiers.find((x) => x.code === code);
+        const p = initial?.prices.find((x) => x.tier_code === code);
+        return {
+            price: t?.default_price_satang ?? p?.default_price_satang ?? null,
+            original: t?.default_original_satang ?? p?.default_original_satang ?? null,
+        };
+    };
+    const [custom, setCustom] = useState(initial?.custom_prices ?? false);
+    function toggleCustom(on: boolean) {
+        setCustom(on);
+        // เปิดตั้งราคาเองครั้งแรก: เติมราคากลางให้ในช่องที่ยังว่าง แก้ต่อได้เลย
+        if (on)
+            setPrices((all) =>
+                Object.fromEntries(
+                    Object.entries(all).map(([code, row]) => {
+                        const c = central(code);
+                        return [
+                            code,
+                            {
+                                ...row,
+                                price: row.price || toBaht(c.price),
+                                original: row.original || toBaht(c.original),
+                            },
+                        ];
+                    }),
+                ),
+            );
+    }
+
     function save() {
         if (!form.name.trim()) return void toast.error("กรอกชื่อฟอนต์");
         if (!form.category_id) return void toast.error("เลือกเครือฟอนต์ก่อน (เพิ่มได้ที่หมวดหมู่ ชนิดฟอนต์)");
-        const picked = tiers.filter((t) => prices[t.code]?.on);
-        for (const t of picked) {
+        // ใช้ราคากลาง: ขายได้เฉพาะประเภทที่ตั้งราคากลางแล้ว
+        const picked = tiers.filter((t) => prices[t.code]?.on && (custom || central(t.code).price));
+        if (custom) for (const t of picked) {
             const p = prices[t.code]!;
             if (!(Number(p.price) > 0)) return void toast.error(`กรอกราคาขายของ ${t.name}`);
             if (p.original && !(Number(p.original) > Number(p.price)))
                 return void toast.error(`ราคาเต็มของ ${t.name} ต้องมากกว่าราคาขาย`);
         }
-        if (!id && !picked.length) return void toast.error("ติ๊กขายอย่างน้อย 1 ประเภทใบอนุญาต");
+        if (!id && !picked.length)
+            return void toast.error(
+                custom ? "ติ๊กขายอย่างน้อย 1 ประเภทใบอนุญาต" : "ยังไม่มีราคากลาง → ตั้งที่ «ประเภทใบอนุญาต» ก่อน หรือเปิด «ตั้งราคาเอง»",
+            );
         const body = {
             name: form.name.trim(),
             slug: form.slug.trim() || null,
@@ -111,7 +159,10 @@ export default function FontManager({
             short_description: form.short_description.trim() || null,
             description: form.description.trim() || null,
             status: form.status,
-            prices: picked.map((t) => ({
+            custom_prices: custom,
+            // ใช้ราคากลาง: บอกแค่ประเภทที่ไม่ขาย (ที่เหลือ API ขายตามราคากลางให้เอง)
+            off_tiers: custom ? [] : tiers.filter((t) => !prices[t.code]?.on).map((t) => t.code),
+            prices: (custom ? picked : []).map((t) => ({
                 tier_code: t.code,
                 sale_price_satang: toSatang(prices[t.code]!.price),
                 original_price_satang: prices[t.code]!.original ? toSatang(prices[t.code]!.original) : null,
@@ -210,12 +261,30 @@ export default function FontManager({
                         2. ราคาตามประเภทใบอนุญาต
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                        ติ๊กสิทธิ์ที่ขาย แล้วกรอกราคา (บาท) · ราคาเต็มใส่เมื่อมีส่วนลด · เงื่อนไขของแต่ละสิทธิ์ตั้งที่{" "}
+                        {custom
+                            ? "ฟอนต์นี้ตั้งราคาเอง: ติ๊กสิทธิ์ที่ขาย แล้วกรอกราคา (บาท) · ราคาเต็มใส่เมื่อมีส่วนลด · แก้ราคากลางแล้วฟอนต์นี้จะไม่เปลี่ยนตาม"
+                            : "ใช้ราคากลางของร้าน ไม่ต้องกรอกทุกครั้ง · แก้ราคากลางแล้วฟอนต์นี้เปลี่ยนตามเอง · เอาติ๊กออก = ฟอนต์นี้ไม่ขายประเภทนั้น"}{" "}
+                        ราคากลางและเงื่อนไขตั้งที่{" "}
                         <Link href="/admin/r/font_license_tiers" className="text-primary hover:underline">
                             ประเภทใบอนุญาต
                         </Link>
                     </p>
                 </header>
+                <label className="flex items-center justify-between gap-3 rounded-xl bg-muted/60 p-3 text-sm">
+                    <span>
+                        <span className="block font-medium">ตั้งราคาเอง</span>
+                        <span className="text-xs text-muted-foreground">
+                            เปิดเมื่อฟอนต์นี้ราคาไม่เหมือนตัวอื่น เช่น ชุดฟอนต์ / ฟอนต์พิเศษ
+                        </span>
+                    </span>
+                    <input
+                        type="checkbox"
+                        role="switch"
+                        checked={custom}
+                        onChange={(e) => toggleCustom(e.target.checked)}
+                        className="size-5 shrink-0 accent-primary"
+                    />
+                </label>
                 {tiers.length === 0 ? (
                     <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">
                         ยังไม่มีประเภทใบอนุญาตที่เปิดใช้ — เพิ่มที่ «ประเภทใบอนุญาต» ก่อน
@@ -224,6 +293,52 @@ export default function FontManager({
                     <ul className="flex flex-col gap-2">
                         {tiers.map((t) => {
                             const p = prices[t.code]!;
+                            const c = central(t.code);
+                            // ใช้ราคากลาง: แสดงราคากลางอย่างเดียว (แก้ที่หน้า ประเภทใบอนุญาต)
+                            if (!custom)
+                                return (
+                                    <li
+                                        key={t.code}
+                                        className={cn(
+                                            "flex items-center justify-between gap-3 rounded-xl border p-3",
+                                            p.on && c.price ? "border-primary/40 bg-primary/5" : "border-border",
+                                        )}
+                                    >
+                                        <label className="flex min-w-0 items-center gap-3">
+                                            <input
+                                                type="checkbox"
+                                                checked={p.on && Boolean(c.price)}
+                                                disabled={!c.price}
+                                                onChange={(e) => setPrice(t.code, { on: e.target.checked })}
+                                                className="size-4 shrink-0 accent-primary"
+                                            />
+                                            <span className="min-w-0">
+                                                <span className="block truncate text-sm font-medium">
+                                                    {t.emoji ? `${t.emoji} ` : ""}
+                                                    {t.name}
+                                                </span>
+                                                <span className="text-xs text-muted-foreground">
+                                                    รหัส {t.code}
+                                                    {t.recommended ? " · แนะนำ" : ""}
+                                                </span>
+                                            </span>
+                                        </label>
+                                        <span className="shrink-0 text-right text-sm">
+                                            {c.price ? (
+                                                <>
+                                                    <b className="font-semibold">{baht(c.price)}</b>
+                                                    {c.original && (
+                                                        <s className="ml-1.5 text-xs text-muted-foreground">
+                                                            {baht(c.original)}
+                                                        </s>
+                                                    )}
+                                                </>
+                                            ) : (
+                                                <span className="text-xs text-warning">ยังไม่ตั้งราคากลาง</span>
+                                            )}
+                                        </span>
+                                    </li>
+                                );
                             return (
                                 <li
                                     key={t.code}

@@ -28,6 +28,9 @@ export default async function AdminFontNew() {
             name: String(t.name),
             emoji: t.emoji ? String(t.emoji) : null,
             recommended: t.recommended === true,
+            // ราคากลาง (ตั้งที่ ประเภทใบอนุญาต) → ฟอนต์ใหม่ใช้ราคานี้อัตโนมัติ
+            default_price_satang: t.default_price_satang ? Number(t.default_price_satang) : null,
+            default_original_satang: t.default_original_satang ? Number(t.default_original_satang) : null,
         }));
     return (
         <>

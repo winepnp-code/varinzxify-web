@@ -57,7 +57,7 @@ export default async function AdminFontEdit({ params }: { params: Promise<{ id: 
                 <FontManager
                     key={product.id}
                     id={product.id}
-                    initial={{ ...product, prices: data.prices }}
+                    initial={{ ...product, custom_prices: data.custom_prices, prices: data.prices }}
                     tiers={data.tiers}
                     families={families}
                 />
