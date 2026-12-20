@@ -10,6 +10,7 @@ import { useFontFace } from "@/components/features/fonts/use-font-face";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/overlay";
+import { publicEnv } from "@/lib/env";
 import { DEFAULT_SAMPLE } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
 
@@ -181,6 +182,7 @@ export default function FontManager({
                             placeholder="ว่าง = สร้างจากชื่อให้เอง"
                             onChange={(e) => setForm({ ...form, slug: e.target.value.toLowerCase() })}
                         />
+                        <SlugPreview name={form.name} slug={form.slug} />
                     </Field>
                     <Field label="คำอธิบายสั้น (การ์ดฟอนต์)" wide>
                         <Input
@@ -292,6 +294,41 @@ function Field({ label, wide, children }: { label: string; wide?: boolean; child
             <span className="font-medium">{label}</span>
             {children}
         </label>
+    );
+}
+
+// โดเมนหน้าร้าน (เช่น varinzxify.vizmi.xyz) ← NEXT_PUBLIC_SITE_URL
+const SITE_HOST = (() => {
+    try {
+        return new URL(publicEnv.NEXT_PUBLIC_SITE_URL).host;
+    } catch {
+        return "";
+    }
+})();
+
+/**
+ * ลิงก์เต็มของหน้าฟอนต์ เปลี่ยนตามทันทีที่พิมพ์ชื่อหรือ slug
+ * slug ว่าง = สร้างจากชื่อแบบเดียวกับ API (fonts/font.admin.ts uniqueSlug) · ชื่อไม่มีตัวอังกฤษ = font-สุ่ม
+ */
+function SlugPreview({ name, slug }: { name: string; slug: string }) {
+    const fromName = name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 60);
+    const typed = slug.trim();
+    const shown = typed || (fromName.length >= 2 ? fromName : "font-xxxxxx");
+    return (
+        <span className="flex flex-col gap-0.5 text-xs">
+            <span className="break-all text-muted-foreground">
+                ลิงก์หน้าฟอนต์: {SITE_HOST}/fonts/<b className="font-semibold text-foreground">{shown}</b>
+                {!typed && (fromName.length >= 2 ? " · สร้างจากชื่อให้อัตโนมัติ" : " · สุ่มให้ เพราะชื่อไม่มีตัวอังกฤษ")}
+            </span>
+            <span className="text-muted-foreground/80">
+                แนะนำ: ตั้งครั้งเดียวแล้วอย่าเปลี่ยนภายหลัง เพราะลิงก์เดิมที่เคยแชร์ไว้ (เช่น ในเพจหรือแบนเนอร์) จะเปิดไม่เจอ
+                แบนเนอร์โปรก็อ้างฟอนต์ด้วย slug นี้เหมือนกัน
+            </span>
+        </span>
     );
 }
 
