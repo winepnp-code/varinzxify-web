@@ -25,6 +25,11 @@ export interface ResourceConfig {
     softDeleteColumn?: string;
     /** คอลัมน์ที่เก็บ path รูป: ลบไฟล์เก่าออกจาก storage เมื่อเปลี่ยนรูปหรือลบแถว */
     files?: string[];
+    /** slug ว่าง = สร้างจากช่อง from ให้เอง (crud.service.ts save) · แก้แถวเดิมแล้วปล่อยว่าง = คง slug เดิม */
+    autoSlug?: {
+        from: string;
+        prefix: string;
+    };
 }
 export declare const RESOURCES: Record<string, ResourceConfig>;
 export declare function getResource(key: string): ResourceConfig | null;
