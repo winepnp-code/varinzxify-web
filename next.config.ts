@@ -18,7 +18,8 @@ const csp = [
     `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://cdn.omise.co https://www.youtube.com https://s.ytimg.com${turnstile}`,
     "style-src 'self' 'unsafe-inline'",
     `img-src 'self' data: blob: https://*.supabase.co https://*.omise.co https://lh3.googleusercontent.com https://i.ytimg.com https://drive.google.com https://*.googleusercontent.com https://stickershop.line-scdn.net https://shop.line-scdn.net https://profile.line-scdn.net https://melody-assets.line-scdn.net https://cdn.discordapp.com https://media.discordapp.net${localApi}`,
-    "font-src 'self'",
+    // ไฟล์ตัวอย่างฟอนต์ร้านฟอนต์ (bucket สาธารณะ font-previews ← components/features/fonts/use-font-face.ts โหลดด้วย FontFace)
+    `font-src 'self' https://*.supabase.co${localApi}`,
     // ไฟล์เสียงกล่องเพลง (แหล่ง file): แอดมินวางลิงก์ https ของที่ไหนก็ได้ (components/music/use-audio.ts)
     "media-src 'self' https:",
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.omise.co${localApi}`,
