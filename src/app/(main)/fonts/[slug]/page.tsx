@@ -53,6 +53,8 @@ export default async function FontPage({ params }: { params: Params }) {
     const [font, actor] = await Promise.all([load(slug), getActor().catch(() => null)]);
     if (!font) notFound();
     const p = font.product;
+    // "Photoshop, Word, ฯลฯ" → ชิปทีละแอป (lib/fonts.ts)
+    const apps = font.compatible_apps.split(",").map((a) => a.trim()).filter(Boolean);
 
     return (
         <div className="container-page flex flex-col gap-10 pb-14 pt-8">
@@ -127,13 +129,27 @@ export default async function FontPage({ params }: { params: Params }) {
                             </dt>
                             <dd className="text-right font-bold">{font.file_format}</dd>
                         </div>
-                        <div className="flex items-center justify-between gap-4 py-4">
-                            <dt className="flex shrink-0 items-center gap-2 text-sm font-semibold text-muted-foreground">
-                                <MonitorSmartphone className="size-4" aria-hidden="true" />
-                                ใช้งานได้กับ
-                            </dt>
-                            <dd className="text-right font-bold">{font.compatible_apps}</dd>
-                        </div>
+                        {/* แอปที่ใช้ได้: แอดมินติ๊กเลือกที่หลังบ้าน (admin/font-setup.tsx) → แสดงเป็นชิป · ไม่ได้เลือก = ซ่อนแถว */}
+                        {apps.length > 0 && (
+                            <div className="flex items-start justify-between gap-4 py-4">
+                                <dt className="flex shrink-0 items-center gap-2 pt-1 text-sm font-semibold text-muted-foreground">
+                                    <MonitorSmartphone className="size-4" aria-hidden="true" />
+                                    ใช้งานได้กับ
+                                </dt>
+                                <dd>
+                                    <ul className="flex flex-wrap justify-end gap-1.5">
+                                        {apps.map((app) => (
+                                            <li
+                                                key={app}
+                                                className="rounded-full border-2 border-foreground bg-muted px-2.5 py-0.5 text-sm font-bold"
+                                            >
+                                                {app}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </dd>
+                            </div>
+                        )}
                         {font.is_bundle && (
                             <div className="flex items-center justify-between gap-4 py-4">
                                 <dt className="text-sm font-semibold text-muted-foreground">จำนวนฟอนต์</dt>

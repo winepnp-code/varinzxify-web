@@ -9,7 +9,7 @@ import { useFontFace } from "@/components/features/fonts/use-font-face";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm, toast } from "@/components/ui/overlay";
-import { DEFAULT_SAMPLE } from "@/lib/fonts";
+import { APPS_ETC, DEFAULT_SAMPLE, FONT_APP_GROUPS, joinApps, splitApps } from "@/lib/fonts";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
@@ -62,7 +62,6 @@ export default function FontSetup({ productId, data }: { productId: string; data
     const [uploading, setUploading] = useState<Slot | null>(null);
     const [form, setForm] = useState({
         file_format: data.file_format,
-        compatible_apps: data.compatible_apps,
         tags: data.tags.join(", "),
         sample_text: data.sample_text ?? "",
         file_name: data.file_name ?? "",
@@ -70,6 +69,12 @@ export default function FontSetup({ productId, data }: { productId: string; data
         featured: data.featured,
         bestseller: data.bestseller,
     });
+    // "ใช้งานได้กับ": ติ๊กจากรายการ (lib/fonts.ts FONT_APP_GROUPS) + พิมพ์แอปอื่นเพิ่ม → รวมเป็นข้อความตอนบันทึก
+    const [apps, setApps] = useState(() => {
+        const a = splitApps(data.compatible_apps);
+        return { picked: a.picked, others: a.others.join(", "), etc: a.etc };
+    });
+    const appsText = joinApps(apps.picked, apps.others, apps.etc);
     const [bundle, setBundle] = useState<string[]>(data.bundle_font_ids);
     const [search, setSearch] = useState("");
 
@@ -136,7 +141,7 @@ export default function FontSetup({ productId, data }: { productId: string; data
         start(async () => {
             const res = await fontSave(productId, {
                 file_format: form.file_format.trim() || ".TTF",
-                compatible_apps: form.compatible_apps.trim(),
+                compatible_apps: appsText,
                 tags: [
                     ...new Set(
                         form.tags
@@ -242,13 +247,7 @@ export default function FontSetup({ productId, data }: { productId: string; data
                         onChange={(e) => setForm({ ...form, file_name: e.target.value })}
                     />
                 </Field>
-                <Field label="ใช้งานได้กับ" wide>
-                    <Input
-                        value={form.compatible_apps}
-                        maxLength={200}
-                        onChange={(e) => setForm({ ...form, compatible_apps: e.target.value })}
-                    />
-                </Field>
+                <AppPicker value={apps} text={appsText} onChange={setApps} />
                 <Field label="แท็ก (คั่นด้วย , เช่น น่ารัก, มินิมอล, ปกคลิป)" wide>
                     <Input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} />
                 </Field>
@@ -337,6 +336,81 @@ export default function FontSetup({ productId, data }: { productId: string; data
                 บันทึกข้อมูลฟอนต์
             </Button>
         </section>
+    );
+}
+
+type AppsValue = { picked: string[]; others: string; etc: boolean };
+
+/** ติ๊กเลือกแอปที่ใช้ฟอนต์ได้ (แสดงเป็นชิปบนหน้าฟอนต์ /fonts/[slug]) · API เก็บเป็นข้อความคั่นด้วย , (สูงสุด 600 ตัวอักษร) */
+function AppPicker({ value, text, onChange }: { value: AppsValue; text: string; onChange: (v: AppsValue) => void }) {
+    const toggle = (app: string, on: boolean) =>
+        onChange({ ...value, picked: on ? [...value.picked, app] : value.picked.filter((a) => a !== app) });
+    const groupOn = (apps: string[]) => apps.every((a) => value.picked.includes(a));
+    const toggleGroup = (apps: string[]) =>
+        onChange({
+            ...value,
+            picked: groupOn(apps)
+                ? value.picked.filter((a) => !apps.includes(a))
+                : [...new Set([...value.picked, ...apps])],
+        });
+    const tooLong = text.length > 600;
+    return (
+        <fieldset className="space-y-3 rounded-xl border border-border p-4 text-sm sm:col-span-2">
+            <legend className="px-1 font-medium">ใช้งานได้กับ (ติ๊กได้หลายแอป)</legend>
+            {FONT_APP_GROUPS.map((g) => (
+                <div key={g.label} className="space-y-1.5">
+                    <div className="flex items-center gap-2">
+                        <p className="font-medium text-muted-foreground">{g.label}</p>
+                        <button type="button" onClick={() => toggleGroup(g.apps)} className="text-xs text-primary underline">
+                            {groupOn(g.apps) ? "เอาออกทั้งกลุ่ม" : "เลือกทั้งกลุ่ม"}
+                        </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                        {g.apps.map((app) => {
+                            const on = value.picked.includes(app);
+                            return (
+                                <label
+                                    key={app}
+                                    className={cn(
+                                        "flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 transition-colors",
+                                        on ? "border-primary bg-primary/10 font-medium" : "border-border hover:bg-muted",
+                                    )}
+                                >
+                                    <input
+                                        type="checkbox"
+                                        checked={on}
+                                        onChange={(e) => toggle(app, e.target.checked)}
+                                        className="size-4 accent-primary"
+                                    />
+                                    {app}
+                                </label>
+                            );
+                        })}
+                    </div>
+                </div>
+            ))}
+            <label className="flex flex-col gap-1.5">
+                <span className="font-medium text-muted-foreground">แอปอื่น (พิมพ์เอง คั่นด้วย ,)</span>
+                <Input
+                    value={value.others}
+                    placeholder="เช่น Sketch, Krita"
+                    onChange={(e) => onChange({ ...value, others: e.target.value })}
+                />
+            </label>
+            <label className="flex items-center gap-2">
+                <input
+                    type="checkbox"
+                    checked={value.etc}
+                    onChange={(e) => onChange({ ...value, etc: e.target.checked })}
+                    className="size-4 accent-primary"
+                />
+                ต่อท้ายด้วย “{APPS_ETC}” (และแอปอื่นที่รองรับฟอนต์)
+            </label>
+            <p className={cn("text-xs", tooLong ? "text-destructive" : "text-muted-foreground")}>
+                แสดงหน้าฟอนต์: {text || "— ยังไม่ได้เลือก (หน้าฟอนต์จะซ่อนแถวนี้)"}
+                {tooLong && " · ยาวเกิน 600 ตัวอักษร เอาออกบางแอป"}
+            </p>
+        </fieldset>
     );
 }
 
