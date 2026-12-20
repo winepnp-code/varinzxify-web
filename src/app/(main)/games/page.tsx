@@ -37,7 +37,7 @@ export default async function GamesPage({
                 </p>
                 {!games.live && (
                     <p role="status" className="rounded-xl bg-pastel-peach px-4 py-2 text-sm text-warning">
-                        ระบบเติมเกมอัตโนมัติปิดปรับปรุงชั่วคราว ดูราคาได้ แต่ยังสั่งไม่ได้
+                        เปิดให้สั่งเร็ว ๆ นี้ · ดูเกมและราคาได้ก่อน ระบบเติมอัตโนมัติกำลังเชื่อมต่อผู้ให้บริการ
                     </p>
                 )}
             </header>

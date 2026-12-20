@@ -163,7 +163,7 @@ export function BillPayForm({
                     </p>
                 )}
                 {!item.live ? (
-                    <p className="rounded-xl bg-pastel-peach px-3 py-2 text-sm text-warning">ระบบอัตโนมัติปิดชั่วคราว</p>
+                    <p className="rounded-xl bg-pastel-peach px-3 py-2 text-sm text-warning">เปิดให้จ่ายบิลเร็ว ๆ นี้</p>
                 ) : !signedIn ? (
                     <Link href={`/login?next=/bills/${item.slug}`} className={cn(buttonVariants(), "w-full")}>
                         เข้าสู่ระบบเพื่อจ่ายบิล

@@ -42,7 +42,7 @@ export async function TopupListPage({ page, focusSearch }: { page: PageKey; focu
                 {def.subtitle && <p className="text-sm text-muted-foreground">{def.subtitle}</p>}
                 {!data.live && data.items.length > 0 && (
                     <p role="status" className="rounded-xl bg-pastel-peach px-4 py-2 text-sm text-warning">
-                        ระบบอัตโนมัติปิดปรับปรุงชั่วคราว ดูราคาได้ แต่ยังสั่งไม่ได้
+                        เปิดให้สั่งเร็ว ๆ นี้ · ดูรายการและราคาได้ก่อน ระบบอัตโนมัติกำลังเชื่อมต่อผู้ให้บริการ
                     </p>
                 )}
             </header>

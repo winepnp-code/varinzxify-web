@@ -1,5 +1,7 @@
 import Image from "next/image";
 
+import { appIconOf } from "./app-icons";
+
 const brands: Record<string, [string,string,string?]> = {
  "12CALL":["AIS","from-lime-300 to-emerald-700"], HAPPY:["dtac","from-sky-300 to-blue-700"],
  TRMV:["true","from-orange-400 to-red-700"], MY:["my by NT","from-amber-300 to-orange-600"],
@@ -15,7 +17,18 @@ export function TokenArt({name,large=false}:{name:string;large?:boolean}) {
  return <Image alt="" width={256} height={256} unoptimized src={`/topup/${key}.webp`} className={large?"w-[68%] transition-transform group-hover:scale-105":"mb-2 size-12"} />;
 }
 
+/** ไอคอนแอปจริงของเกม/บัตร: พื้นหลังเป็นไอคอนเดียวกันแบบเบลอ + ไอคอนมุมมนตรงกลาง (รายชื่อใน app-icons.ts) */
+function AppIconArt({src}:{src:string}){
+ return <div aria-hidden className="absolute inset-0 grid place-items-center overflow-hidden bg-muted">
+  <Image alt="" src={src} fill sizes="200px" className="scale-125 object-cover opacity-60 blur-xl"/>
+  <Image alt="" src={src} width={256} height={256} className="relative w-[62%] rounded-[22%] shadow-lg ring-1 ring-black/5 transition-transform group-hover:scale-105"/>
+ </div>;
+}
+
 export function ProviderArt({company="",name}:{company?:string;name:string}){
+ // มีไอคอนแอปของค่ายนี้ → ใช้ไอคอนจริง · ไม่มี → ภาพแบรนด์/โทเคนแบบเดิม
+ const icon=appIconOf(company);
+ if(icon) return <AppIconArt src={icon}/>;
  const brand=brands[company.split("-")[0]??""];
  const addon=company.endsWith("-AOP");
  return <div aria-hidden className={`absolute inset-0 flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br @container ${brand?.[1]??"from-pastel-pink to-pastel-lavender"}`}>

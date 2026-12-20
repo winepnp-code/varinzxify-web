@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { GameTopupForm } from "@/components/features/game-topup/game-topup-form";
+import { ProviderArt } from "@/components/features/game-topup/provider-art";
 import { ApiError } from "@/lib/api/client";
 import { accountApi, gameTopupApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
@@ -44,10 +45,16 @@ export default async function GameTopupPage({ params }: P) {
 
     return (
         <div className="container-page max-w-4xl pb-12">
-            <header className="space-y-1 py-6">
-                <p className="text-sm font-medium text-primary">เติมเกม</p>
-                <h1 className="text-3xl">{game.name}</h1>
-                {game.description && <p className="text-sm text-muted-foreground">{game.description}</p>}
+            {/* ไอคอนแอปของเกม (app-icons.ts) · ไม่มีไอคอน = ภาพแบบเดิม */}
+            <header className="flex items-center gap-4 py-6">
+                <div className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-2xl sm:w-24">
+                    <ProviderArt company={game.company_id} name={game.name} />
+                </div>
+                <div className="space-y-1">
+                    <p className="text-sm font-medium text-primary">เติมเกม</p>
+                    <h1 className="text-3xl">{game.name}</h1>
+                    {game.description && <p className="text-sm text-muted-foreground">{game.description}</p>}
+                </div>
             </header>
             <GameTopupForm
                 game={{

@@ -245,7 +245,7 @@ export function GameTopupForm({
                 )}
 
                 {!game.live ? (
-                    <p className="rounded-xl bg-pastel-peach px-3 py-2 text-sm text-warning">ระบบอัตโนมัติปิดชั่วคราว</p>
+                    <p className="rounded-xl bg-pastel-peach px-3 py-2 text-sm text-warning">เปิดให้สั่งเร็ว ๆ นี้</p>
                 ) : !signedIn ? (
                     <Link href={`/login?next=${basePath}/${game.slug}`} className={cn(buttonVariants(), "w-full")}>
                         เข้าสู่ระบบเพื่อสั่งซื้อ
