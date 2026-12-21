@@ -32,6 +32,11 @@ export interface ResourceConfig {
     };
     /** งานต่อหลังบันทึก/สลับสวิตช์ (crud.service.ts) เช่น ราคากลางฟอนต์ → อัปเดตแพ็กเกจทุกฟอนต์ */
     afterSave?: () => Promise<unknown>;
+    /** ล็อกแถวของตาราง เช่น เครือฟอนต์ = categories ที่ kind = 'font' เท่านั้น: ดู/แก้/ลบได้เฉพาะแถวนี้ · สร้างใหม่ใส่ค่าให้เอง (crud.service.ts) */
+    scope?: {
+        column: string;
+        value: string;
+    };
 }
 export declare const RESOURCES: Record<string, ResourceConfig>;
 export declare function getResource(key: string): ResourceConfig | null;
