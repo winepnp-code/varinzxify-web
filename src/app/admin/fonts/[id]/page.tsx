@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { productImageRemove } from "@/app/actions/admin";
+import { FontDeleteButton } from "@/components/features/admin/font-delete-button";
 import { FontEdit } from "@/components/features/admin/font-edit";
 import FontManager from "@/components/features/admin/font-manager";
 import FontSetup from "@/components/features/admin/font-setup";
@@ -43,13 +44,14 @@ export default async function AdminFontEdit({ params }: { params: Promise<{ id: 
                 title={product.name}
                 subtitle={`ขายแล้ว ${product.sold_count.toLocaleString("th-TH")} · ลูกค้าซื้อแล้วได้ไฟล์ฟอนต์ + ใบอนุญาต PDF ที่คลังฟอนต์`}
                 actions={
-                    <div className="flex flex-wrap gap-3 text-sm">
+                    <div className="flex flex-wrap items-center gap-3 text-sm">
                         <Link href="/admin/fonts" className="text-primary hover:underline">
                             ← ฟอนต์ทั้งหมด
                         </Link>
                         <Link href={`/fonts/${product.slug}`} target="_blank" className="text-primary hover:underline">
                             ดูหน้าร้าน ↗
                         </Link>
+                        {product.status !== "archived" && <FontDeleteButton id={product.id} name={product.name} returnToList />}
                     </div>
                 }
             />

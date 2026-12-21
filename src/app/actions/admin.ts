@@ -111,7 +111,12 @@ export async function saveProduct(input: unknown, id?: string) {
     return run(async () => adminApi.saveProduct(input, id));
 }
 export async function archiveProduct(id: string) {
-    return run(async () => done((await adminApi.archiveProduct(id), "/admin/products")));
+    return run(async () => {
+        await adminApi.archiveProduct(id);
+        revalidatePath("/admin/products");
+        revalidatePath("/admin/fonts");
+        revalidatePath("/", "layout");
+    });
 }
 export async function setProductStatus(id: string, status: "active" | "draft") {
     return run(async () => {

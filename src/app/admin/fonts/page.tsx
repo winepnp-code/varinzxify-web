@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import { toggleProduct } from "@/app/actions/admin";
+import { FontDeleteButton } from "@/components/features/admin/font-delete-button";
 import { FontSample } from "@/components/features/admin/font-manager";
 import { StatusToggle } from "@/components/features/admin/status-toggle";
 import { AdminHeader, DataTable, flat, NewButton, Pager, SearchBar, type SP, thb } from "@/components/features/admin/ui";
@@ -41,6 +43,13 @@ export default async function AdminFonts({ searchParams }: { searchParams: SP })
     const sp = flat(await searchParams);
     const filter = (FILTERS.find((f) => f.key === sp.filter)?.key ?? "all") as AdminFontFilter;
     const { items, summary, meta } = await fontApi.adminList({ q: sp.q, filter, page: sp.page });
+    // ลบแถวสุดท้ายของหน้า → ย้อนมาหน้าที่มีข้อมูลโดยคงคำค้นและตัวกรองไว้
+    if (meta.page > meta.totalPages) {
+        const params = new URLSearchParams({ page: String(meta.totalPages) });
+        if (sp.q) params.set("q", sp.q);
+        if (filter !== "all") params.set("filter", filter);
+        redirect(`/admin/fonts?${params}`);
+    }
     const href = (key: AdminFontFilter) =>
         `?${new URLSearchParams(Object.entries({ q: sp.q, filter: key === "all" ? undefined : key }).filter(([, v]) => v) as [string, string][])}`;
 
@@ -150,6 +159,7 @@ export default async function AdminFonts({ searchParams }: { searchParams: SP })
                     },
                     { label: "ขายแล้ว", cell: (r) => r.sold_count.toLocaleString("th-TH") },
                     { label: "ใบที่ออก", cell: (r) => r.licenses_issued.toLocaleString("th-TH") },
+                    { label: "จัดการ", cell: (r) => <FontDeleteButton id={r.id} name={r.name} /> },
                 ]}
             />
             <Pager meta={meta} params={{ q: sp.q, filter: filter === "all" ? undefined : filter }} />
