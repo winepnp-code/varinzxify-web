@@ -74,7 +74,7 @@ export default function FontManager({
     id?: string;
     initial?: FontManagerInitial;
     tiers: FontTierOption[];
-    /** เครือฟอนต์ = หมวดชนิดฟอนต์ (/admin/r/categories) */
+    /** เครือฟอนต์ = หมวดชนิดฟอนต์ (/admin/r/font_families) */
     families: { value: string; label: string }[];
 }) {
     const router = useRouter();
@@ -208,8 +208,8 @@ export default function FontManager({
                                 </option>
                             ))}
                         </select>
-                        <Link href="/admin/r/categories/new" className="text-xs text-primary hover:underline">
-                            + เพิ่มเครือใหม่ (หมวดหมู่ ชนิด «ฟอนต์»)
+                        <Link href="/admin/r/font_families/new" className="text-xs text-primary hover:underline">
+                            + เพิ่มเครือใหม่
                         </Link>
                     </Field>
                     <Field label="สถานะ">

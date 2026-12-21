@@ -124,7 +124,7 @@ export function FontStore({
             {/* แบนเนอร์โปร (สไลด์) แสดงเฉพาะหน้าแรกของร้าน ← font-banner.tsx · ตั้งที่ /admin/r/font_banners */}
             {browsing && <FontBannerCarousel banners={data.banners} />}
 
-            {/* เครือฟอนต์ (หมวดประเภทฟอนต์ ตั้งสี/รูปได้ที่ /admin/r/categories) */}
+            {/* เครือฟอนต์ (หมวดประเภทฟอนต์ ตั้งสี/รูปได้ที่ /admin/r/font_families) */}
             {data.families.length > 0 && (
                 <section aria-labelledby="font-families">
                     <Heading id="font-families" title="เครือฟอนต์" />

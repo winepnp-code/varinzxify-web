@@ -29,12 +29,11 @@ export default async function AdminFontEdit({ params }: { params: Promise<{ id: 
     await requireStaff("products.manage");
     const [data, cats] = await Promise.all([
         fontApi.adminGet(id).catch(() => null),
-        adminApi.resources("categories", { pageSize: 100 }),
+        adminApi.resources("font_families", { pageSize: 100 }),
     ]);
     if (!data) notFound();
     const { product } = data;
     const families = cats.items
-        .filter((c) => c.kind === "font")
         .map((c) => ({ value: String(c.id), label: String(c.name) }));
 
     return (

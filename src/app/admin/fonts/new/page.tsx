@@ -9,16 +9,15 @@ export const metadata = { title: "เพิ่มฟอนต์" };
 
 /**
  * เพิ่มฟอนต์ใหม่: ข้อมูล + ราคาตามใบอนุญาต → บันทึกแล้วพาไป /admin/fonts/[id] เพื่ออัปไฟล์ต่อ (font-manager.tsx)
- * เครือ ← หมวดชนิดฟอนต์ (/admin/r/categories) · ประเภทใบอนุญาต ← /admin/r/font_license_tiers
+ * เครือ ← /admin/r/font_families (หมวดชนิดฟอนต์) · ประเภทใบอนุญาต ← /admin/r/font_license_tiers
  */
 export default async function AdminFontNew() {
     await requireStaff("products.manage");
     const [cats, tierRows] = await Promise.all([
-        adminApi.resources("categories", { pageSize: 100 }),
+        adminApi.resources("font_families", { pageSize: 100 }),
         adminApi.resources("font_license_tiers", { pageSize: 50 }).catch(() => ({ items: [] })),
     ]);
     const families = cats.items
-        .filter((c) => c.kind === "font")
         .map((c) => ({ value: String(c.id), label: String(c.name) }));
     const tiers = tierRows.items
         .filter((t) => t.active !== false)
