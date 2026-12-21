@@ -1,3 +1,4 @@
+import { type Actor } from '../../common/guards/actor.guard';
 /**
  * ราคากลางต่อประเภทใบอนุญาต (ตั้งที่หลังบ้าน → ประเภทใบอนุญาตฟอนต์ ← admin/resources.ts font_license_tiers)
  * ← migration 20270115000000_font_tier_default_prices.sql
@@ -23,3 +24,21 @@ export declare function syncTierPrices(): Promise<{
     updated: number;
     created: number;
 }>;
+export type CentralPriceRow = {
+    code: string;
+    name: string;
+    emoji: string | null;
+    recommended: boolean;
+    default_price_satang: number | null;
+    default_original_satang: number | null;
+};
+export declare const centralPrices: {
+    /** ประเภทที่เปิดใช้ + ราคากลาง ← หน้าเว็บ app/admin/fonts/prices */
+    list(actor: Actor | null): Promise<CentralPriceRow[]>;
+    /** บันทึกราคากลางทุกประเภท แล้วอัปเดตทุกฟอนต์ที่ใช้ราคากลาง (syncTierPrices) */
+    save(actor: Actor | null, body: unknown): Promise<{
+        updated: number;
+        created: number;
+        items: CentralPriceRow[];
+    }>;
+};
