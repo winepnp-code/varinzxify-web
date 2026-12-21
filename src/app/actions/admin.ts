@@ -602,6 +602,15 @@ export async function fontCreate(input: unknown) {
         return res;
     });
 }
+/** บันทึกราคากลางทุกประเภท → API PUT /admin/fonts/central/prices (ฟอนต์ที่ใช้ราคากลางเปลี่ยนตามทันที) */
+export async function fontCentralPricesSave(input: unknown) {
+    return run(async () => {
+        const res = await fontApi.saveCentralPrices(input);
+        revalidatePath("/admin/fonts", "layout");
+        revalidatePath("/", "layout");
+        return res;
+    });
+}
 /** แก้ข้อมูล + ราคาตามสิทธิ์ → API PUT /admin/fonts/:id */
 export async function fontUpdate(productId: string, input: unknown) {
     return run(async () => {

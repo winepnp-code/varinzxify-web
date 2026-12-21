@@ -24,7 +24,7 @@ import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/gam
 import type { cartService } from "@api/modules/cart";
 import type { CategoryCreate, CategoryFlags, categoryService } from "@api/modules/categories";
 import type { couponService } from "@api/modules/coupons";
-import type { fontAdmin, fontService } from "@api/modules/fonts";
+import type { centralPrices, fontAdmin, fontService } from "@api/modules/fonts";
 import type { inventoryService } from "@api/modules/inventory";
 import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
 import type { gameTopupService, wepayConnection } from "@api/modules/game-topup";
@@ -403,6 +403,9 @@ export const fontApi = {
     files: (id: string) => api.get<R<typeof fontService.files>>(`/fonts/licenses/${seg(id)}/files`),
     // หน้าจัดการฟอนต์ /admin/fonts (สต๊อก + สร้าง/แก้ข้อมูลและราคา)
     adminList: (query: Record<string, string | undefined>) => api.get<R<typeof fontAdmin.list>>("/admin/fonts", query as Query),
+    /* ราคากลางต่อประเภทใบอนุญาต (หน้า /admin/fonts/prices) ← API fonts/font.prices.ts */
+    centralPrices: () => api.get<R<typeof centralPrices.list>>("/admin/fonts/central/prices"),
+    saveCentralPrices: (body: unknown) => api.put<R<typeof centralPrices.save>>("/admin/fonts/central/prices", body),
     adminCreate: (body: unknown) => api.post<R<typeof fontAdmin.create>>("/admin/fonts", body),
     adminUpdate: (productId: string, body: unknown) => api.put<R<typeof fontAdmin.update>>(`/admin/fonts/${seg(productId)}`, body),
     /* หลังบ้าน */

@@ -264,7 +264,11 @@ export default function FontManager({
                         {custom
                             ? "ฟอนต์นี้ตั้งราคาเอง: ติ๊กสิทธิ์ที่ขาย แล้วกรอกราคา (บาท) · ราคาเต็มใส่เมื่อมีส่วนลด · แก้ราคากลางแล้วฟอนต์นี้จะไม่เปลี่ยนตาม"
                             : "ใช้ราคากลางของร้าน ไม่ต้องกรอกทุกครั้ง · แก้ราคากลางแล้วฟอนต์นี้เปลี่ยนตามเอง · เอาติ๊กออก = ฟอนต์นี้ไม่ขายประเภทนั้น"}{" "}
-                        ราคากลางและเงื่อนไขตั้งที่{" "}
+                        แก้ราคากลางที่หน้า{" "}
+                        <Link href="/admin/fonts/prices" className="text-primary hover:underline">
+                            ราคากลาง
+                        </Link>{" "}
+                        · เงื่อนไขของแต่ละประเภทตั้งที่{" "}
                         <Link href="/admin/r/font_license_tiers" className="text-primary hover:underline">
                             ประเภทใบอนุญาต
                         </Link>
@@ -334,7 +338,9 @@ export default function FontManager({
                                                     )}
                                                 </>
                                             ) : (
-                                                <span className="text-xs text-warning">ยังไม่ตั้งราคากลาง</span>
+                                                <Link href="/admin/fonts/prices" className="text-xs text-warning hover:underline">
+                                                    ยังไม่ตั้งราคากลาง · ตั้งเลย →
+                                                </Link>
                                             )}
                                         </span>
                                     </li>

@@ -168,6 +168,8 @@ export const ADMIN_MENU: MenuGroup[] = [
                     // เครือ = หมวดชนิดฟอนต์ (ตาราง categories) ฟอร์มเฉพาะช่องของฟอนต์ ← API admin/resources.ts font_families
                     { href: "/admin/r/font_families", label: "เครือฟอนต์", permission: "products.manage" },
                     { href: "/admin/fonts/licenses", label: "ใบอนุญาตที่ออก", permission: "orders.manage" },
+                    // ราคากลางทุกประเภทในหน้าเดียว ← app/admin/fonts/prices
+                    { href: "/admin/fonts/prices", label: "ราคากลาง", permission: "products.manage" },
                     { href: "/admin/r/font_license_tiers", label: "ประเภทใบอนุญาต", permission: "products.manage" },
                     { href: "/admin/r/font_deals", label: "โปรร้านฟอนต์", permission: "products.manage" },
                     { href: "/admin/r/font_banners", label: "แบนเนอร์โปรร้านฟอนต์", permission: "content.manage" },
