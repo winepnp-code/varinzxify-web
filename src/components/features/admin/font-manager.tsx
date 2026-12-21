@@ -13,6 +13,7 @@ import { toast } from "@/components/ui/overlay";
 import { publicEnv } from "@/lib/env";
 import { DEFAULT_SAMPLE } from "@/lib/fonts";
 import { cn } from "@/lib/utils";
+import { useFontSection } from "./font-edit";
 
 /**
  * หน้าจัดการฟอนต์ (app/admin/fonts/new + [id]) ส่วนที่ 1–2: ข้อมูลฟอนต์ + ราคาตามประเภทใบอนุญาต
@@ -20,7 +21,7 @@ import { cn } from "@/lib/utils";
  *   ราคา 1 แถว = 1 แพ็กเกจของสินค้า (รหัส = รหัสสิทธิ์) · เอาติ๊กออก = ปิดขายสิทธิ์นั้น (ไม่ลบ ออเดอร์เก่ายังอ้างถึง)
  *   ค่าเริ่มต้น = ใช้ "ราคากลาง" ของแต่ละประเภท (ตั้งครั้งเดียวที่ /admin/r/font_license_tiers ← API fonts/font.prices.ts)
  *     แก้ราคากลางแล้วฟอนต์นี้เปลี่ยนตามเอง · เปิดสวิตช์ "ตั้งราคาเอง" (เช่น ชุดฟอนต์) = กรอกราคาของฟอนต์นี้เอง ไม่เปลี่ยนตาม
- *   ส่วนที่ 3 (ไฟล์ฟอนต์) อยู่ที่ font-setup.tsx · สร้างใหม่บันทึกแล้วพาไปหน้า [id] เพื่ออัปไฟล์ต่อ
+ *   ส่วนที่ 3 (ไฟล์ฟอนต์) อยู่ที่ font-setup.tsx · เปิดหลังสร้างเฉพาะเมื่อเลือกอัปไฟล์ต่อ
  */
 export type FontManagerInitial = {
     name: string;
@@ -78,6 +79,7 @@ export default function FontManager({
     families: { value: string; label: string }[];
 }) {
     const router = useRouter();
+    const { markChanged, finish } = useFontSection("prices");
     const [pending, start] = useTransition();
     const [form, setForm] = useState({
         name: initial?.name ?? "",
@@ -137,7 +139,7 @@ export default function FontManager({
             );
     }
 
-    function save() {
+    function save(uploadNext = false) {
         if (!form.name.trim()) return void toast.error("กรอกชื่อฟอนต์");
         if (!form.category_id) return void toast.error("เลือกเครือฟอนต์ก่อน (เพิ่มได้ที่หมวดหมู่ ชนิดฟอนต์)");
         // ใช้ราคากลาง: ขายได้เฉพาะประเภทที่ตั้งราคากลางแล้ว
@@ -171,18 +173,18 @@ export default function FontManager({
         start(async () => {
             if (id) {
                 const res = await fontUpdate(id, body);
-                if (toast.result(res, "บันทึกข้อมูลและราคาแล้ว")) router.refresh();
+                if (toast.result(res, "บันทึกข้อมูลและราคาแล้ว")) finish();
                 return;
             }
             const res = await fontCreate(body);
             if (!res.ok) return void toast.error(res.message);
-            toast.success("สร้างฟอนต์แล้ว", { description: "ขั้นต่อไป: อัปไฟล์ขาย + ไฟล์ตัวอย่างด้านล่าง" });
-            router.push(`/admin/fonts/${res.data.id}#font-files`);
+            toast.success("สร้างฟอนต์แล้ว");
+            router.replace(uploadNext ? `/admin/fonts/${res.data.id}#font-files` : "/admin/fonts");
         });
     }
 
     return (
-        <div className="flex flex-col gap-5">
+        <div className="flex flex-col gap-5" onChange={markChanged}>
             {/* 1. ข้อมูลฟอนต์ */}
             <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
                 <h2 className="text-lg font-semibold">1. ข้อมูลฟอนต์</h2>
@@ -398,10 +400,15 @@ export default function FontManager({
                         })}
                     </ul>
                 )}
-                <div className="flex justify-end">
-                    <Button onClick={save} loading={pending}>
+                <div className="flex flex-wrap justify-end gap-2">
+                    {!id && (
+                        <Button variant="outline" onClick={() => save(true)} disabled={pending}>
+                            สร้างฟอนต์ แล้วไปอัปไฟล์
+                        </Button>
+                    )}
+                    <Button onClick={() => save()} loading={pending}>
                         <Save aria-hidden="true" />
-                        {id ? "บันทึกข้อมูลและราคา" : "สร้างฟอนต์ แล้วไปอัปไฟล์"}
+                        {id ? "บันทึกข้อมูลและราคา" : "บันทึกฟอนต์"}
                     </Button>
                 </div>
             </section>

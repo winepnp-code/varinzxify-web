@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { productImageRemove } from "@/app/actions/admin";
+import { FontEdit } from "@/components/features/admin/font-edit";
 import FontManager from "@/components/features/admin/font-manager";
 import FontSetup from "@/components/features/admin/font-setup";
 import ProductImages from "@/components/features/admin/product-images";
@@ -37,7 +38,7 @@ export default async function AdminFontEdit({ params }: { params: Promise<{ id: 
         .map((c) => ({ value: String(c.id), label: String(c.name) }));
 
     return (
-        <>
+        <FontEdit key={product.id}>
             <AdminHeader
                 title={product.name}
                 subtitle={`ขายแล้ว ${product.sold_count.toLocaleString("th-TH")} · ลูกค้าซื้อแล้วได้ไฟล์ฟอนต์ + ใบอนุญาต PDF ที่คลังฟอนต์`}
@@ -54,7 +55,6 @@ export default async function AdminFontEdit({ params }: { params: Promise<{ id: 
             />
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
                 <FontManager
-                    key={product.id}
                     id={product.id}
                     initial={{ ...product, custom_prices: data.custom_prices, prices: data.prices }}
                     tiers={data.tiers}
@@ -113,10 +113,10 @@ export default async function AdminFontEdit({ params }: { params: Promise<{ id: 
                     </section>
                 </div>
             </div>
-            {/* 3. ไฟล์ฟอนต์ (สร้างฟอนต์ใหม่แล้วพามาที่นี่ #font-files) */}
+            {/* 3. ไฟล์ฟอนต์ (เมื่อเลือกอัปไฟล์ต่อจากหน้าสร้าง จะมาที่ #font-files) */}
             <div id="font-files" className="mt-5 scroll-mt-24">
                 <FontSetup productId={product.id} data={data} />
             </div>
-        </>
+        </FontEdit>
     );
 }

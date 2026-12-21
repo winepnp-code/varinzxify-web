@@ -12,6 +12,7 @@ import { confirm, toast } from "@/components/ui/overlay";
 import { APPS_ETC, DEFAULT_SAMPLE, FONT_APP_GROUPS, joinApps, splitApps } from "@/lib/fonts";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { useFontSection } from "./font-edit";
 
 /**
  * แผง "ไฟล์ฟอนต์" ในหน้าจัดการฟอนต์ ← app/admin/fonts/[id]/page.tsx → font-manager.tsx
@@ -58,6 +59,7 @@ const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
 export default function FontSetup({ productId, data }: { productId: string; data: FontSetupData }) {
     const router = useRouter();
+    const { markChanged, finish } = useFontSection("details");
     const [pending, start] = useTransition();
     const [uploading, setUploading] = useState<Slot | null>(null);
     const [form, setForm] = useState({
@@ -157,7 +159,7 @@ export default function FontSetup({ productId, data }: { productId: string; data
                 bestseller: form.bestseller,
                 bundle_font_ids: form.is_bundle ? bundle : [],
             });
-            if (toast.result(res, "บันทึกข้อมูลฟอนต์แล้ว")) router.refresh();
+            if (toast.result(res, "บันทึกข้อมูลฟอนต์แล้ว")) finish();
         });
     }
 
@@ -231,7 +233,7 @@ export default function FontSetup({ productId, data }: { productId: string; data
                 </div>
             )}
 
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2" onChange={markChanged}>
                 <Field label="รูปแบบไฟล์ (แสดงหน้าฟอนต์)">
                     <Input
                         value={form.file_format}
@@ -247,7 +249,14 @@ export default function FontSetup({ productId, data }: { productId: string; data
                         onChange={(e) => setForm({ ...form, file_name: e.target.value })}
                     />
                 </Field>
-                <AppPicker value={apps} text={appsText} onChange={setApps} />
+                <AppPicker
+                    value={apps}
+                    text={appsText}
+                    onChange={(value) => {
+                        markChanged();
+                        setApps(value);
+                    }}
+                />
                 <Field label="แท็ก (คั่นด้วย , เช่น น่ารัก, มินิมอล, ปกคลิป)" wide>
                     <Input value={form.tags} onChange={(e) => setForm({ ...form, tags: e.target.value })} />
                 </Field>
@@ -262,7 +271,7 @@ export default function FontSetup({ productId, data }: { productId: string; data
             </div>
 
             {/* แถวพิเศษบนหน้าร้านฟอนต์ /fonts เท่านั้น (ไม่กระทบหน้าร้านค้าทั่วไป) → API font_details.featured / bestseller */}
-            <div className="space-y-2 rounded-xl border border-border p-4">
+            <div className="space-y-2 rounded-xl border border-border p-4" onChange={markChanged}>
                 <p className="font-medium">โชว์บนหน้าร้านฟอนต์</p>
                 <label className="flex items-center gap-3 text-sm">
                     <input
@@ -290,7 +299,7 @@ export default function FontSetup({ productId, data }: { productId: string; data
 
             {/* ชุดฟอนต์: ขายหลายฟอนต์ในราคาเดียว ลูกค้าได้ใบอนุญาตทุกฟอนต์ */}
             <div className="space-y-3 rounded-xl border border-border p-4">
-                <label className="flex items-center gap-3 font-medium">
+                <label className="flex items-center gap-3 font-medium" onChange={markChanged}>
                     <input
                         type="checkbox"
                         checked={form.is_bundle}
@@ -305,7 +314,7 @@ export default function FontSetup({ productId, data }: { productId: string; data
                         <p className="text-xs text-muted-foreground">
                             เลือกแล้ว {bundle.length} ฟอนต์ · ฟอนต์ในชุดต้องมีไฟล์ขายของตัวเอง
                         </p>
-                        <ul className="max-h-64 space-y-1 overflow-y-auto">
+                        <ul className="max-h-64 space-y-1 overflow-y-auto" onChange={markChanged}>
                             {fonts.map((f) => (
                                 <li key={f.id}>
                                     <label className="flex items-center gap-3 rounded-lg px-2 py-1.5 text-sm hover:bg-muted">
@@ -331,7 +340,7 @@ export default function FontSetup({ productId, data }: { productId: string; data
                 )}
             </div>
 
-            <Button onClick={save} loading={pending} className="self-end">
+            <Button onClick={save} loading={pending} disabled={!!uploading} className="self-end">
                 {pending ? null : <Save aria-hidden="true" />}
                 บันทึกข้อมูลฟอนต์
             </Button>

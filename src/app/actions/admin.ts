@@ -592,9 +592,13 @@ export async function grantRoleForm(v: V) {
 
 /* ---------- ร้านฟอนต์ (API modules/fonts · หน้า components/features/admin/font-setup.tsx) ---------- */
 export async function fontSave(productId: string, input: unknown) {
-    return run(async () => done((await fontApi.adminSave(productId, input), `/admin/fonts/${productId}`)));
+    return run(async () => {
+        await fontApi.adminSave(productId, input);
+        revalidatePath("/admin/fonts");
+        revalidatePath(`/admin/fonts/${productId}`);
+    });
 }
-/** สร้างฟอนต์ใหม่ (ข้อมูล + ราคาตามสิทธิ์) → API POST /admin/fonts → คืน { id, slug } ให้หน้าเว็บพาไปอัปไฟล์ต่อ */
+/** สร้างฟอนต์ใหม่ → คืน { id, slug } สำหรับกรณีที่เลือกอัปไฟล์ต่อ */
 export async function fontCreate(input: unknown) {
     return run(async () => {
         const res = await fontApi.adminCreate(input);

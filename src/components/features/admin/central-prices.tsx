@@ -59,7 +59,7 @@ export default function CentralPrices({ rows }: { rows: CentralPriceRow[] }) {
             toast.success("บันทึกราคากลางแล้ว", {
                 description: changed ? `อัปเดตราคาฟอนต์ให้แล้ว ${changed} รายการ` : "ฟอนต์ทั้งหมดใช้ราคานี้อยู่แล้ว",
             });
-            router.refresh();
+            router.replace("/admin/fonts");
         });
     }
 

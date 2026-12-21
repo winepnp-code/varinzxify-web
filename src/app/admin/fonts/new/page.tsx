@@ -8,7 +8,7 @@ import { requireStaff } from "@/lib/auth";
 export const metadata = { title: "เพิ่มฟอนต์" };
 
 /**
- * เพิ่มฟอนต์ใหม่: ข้อมูล + ราคาตามใบอนุญาต → บันทึกแล้วพาไป /admin/fonts/[id] เพื่ออัปไฟล์ต่อ (font-manager.tsx)
+ * เพิ่มฟอนต์ใหม่ → บันทึกแล้วกลับหน้าฟอนต์ทั้งหมด หรือเลือกอัปไฟล์ต่อ (font-manager.tsx)
  * เครือ ← /admin/r/font_families (หมวดชนิดฟอนต์) · ประเภทใบอนุญาต ← /admin/r/font_license_tiers
  */
 export default async function AdminFontNew() {
@@ -35,7 +35,7 @@ export default async function AdminFontNew() {
         <>
             <AdminHeader
                 title="เพิ่มฟอนต์"
-                subtitle="ขั้นที่ 1–2: ข้อมูล + ราคา · กดสร้างแล้วอัปไฟล์ขายและไฟล์ตัวอย่างต่อในหน้าถัดไป"
+                subtitle="บันทึกเพื่อกลับไปหน้าฟอนต์ทั้งหมด หรือเลือกอัปไฟล์ต่อได้ทันที"
                 actions={
                     <Link href="/admin/fonts" className="text-sm text-primary hover:underline">
                         ← ฟอนต์ทั้งหมด
