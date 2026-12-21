@@ -1,6 +1,8 @@
 import Link from "next/link";
 
+import { toggleProduct } from "@/app/actions/admin";
 import { FontSample } from "@/components/features/admin/font-manager";
+import { StatusToggle } from "@/components/features/admin/status-toggle";
 import { AdminHeader, DataTable, flat, NewButton, Pager, SearchBar, type SP, thb } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { fontApi } from "@/lib/api/endpoints";
@@ -26,6 +28,8 @@ const MISSING: Record<AdminFontMissing, string> = {
     bundle_fonts: "ชุดยังไม่มีฟอนต์",
     preview: "ไม่มีไฟล์ตัวอย่าง",
 };
+// ของที่ยังขาดจนขายไม่ได้ (ไม่นับ "ยังไม่เปิดขาย" ที่ดูจากสวิตช์ และไฟล์ตัวอย่างที่แค่เตือน)
+const blockers = (r: AdminFontRow) => r.missing.filter((m) => m !== "preview" && m !== "draft");
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 /**
@@ -88,19 +92,34 @@ export default async function AdminFonts({ searchParams }: { searchParams: SP })
                     {
                         label: "สถานะ",
                         cell: (r) => (
-                            <span className="flex flex-wrap gap-1 max-md:justify-end">
-                                {r.ready ? (
-                                    <Badge tone="mint">พร้อมขาย</Badge>
+                            <span className="flex flex-col items-start gap-1.5 max-md:items-end">
+                                {/* สวิตช์เปิด/ปิดขาย: เปิด = active, ปิด = ฉบับร่าง ← API PATCH /admin/products/:id/status (ระบบสินค้าเดิม) */}
+                                {r.status === "archived" ? (
+                                    <Badge tone="neutral">เก็บถาวร</Badge>
                                 ) : (
-                                    r.missing
-                                        .filter((m) => m !== "preview")
-                                        .map((m) => (
+                                    <StatusToggle
+                                        size="sm"
+                                        checked={r.status === "active" || r.status === "out_of_stock"}
+                                        onToggle={toggleProduct.bind(null, r.id)}
+                                        onLabel="เปิดขาย"
+                                        offLabel="ปิดขาย"
+                                    />
+                                )}
+                                <span className="flex flex-wrap gap-1 max-md:justify-end">
+                                    {/* "ยังไม่เปิดขาย" ดูจากสวิตช์แล้ว ป้ายบอกแค่ของที่ยังขาด */}
+                                    {blockers(r).length === 0 ? (
+                                        <Badge tone={r.ready ? "mint" : "neutral"}>
+                                            {r.ready ? "พร้อมขาย" : "ข้อมูลครบ เปิดขายได้"}
+                                        </Badge>
+                                    ) : (
+                                        blockers(r).map((m) => (
                                             <Badge key={m} tone="peach">
                                                 {MISSING[m]}
                                             </Badge>
                                         ))
-                                )}
-                                {r.missing.includes("preview") && <Badge tone="neutral">{MISSING.preview}</Badge>}
+                                    )}
+                                    {r.missing.includes("preview") && <Badge tone="neutral">{MISSING.preview}</Badge>}
+                                </span>
                             </span>
                         ),
                     },

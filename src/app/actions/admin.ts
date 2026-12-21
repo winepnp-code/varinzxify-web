@@ -117,6 +117,7 @@ export async function setProductStatus(id: string, status: "active" | "draft") {
     return run(async () => {
         const r = await adminApi.setProductStatus(id, status);
         revalidatePath("/admin/products");
+        revalidatePath("/admin/fonts"); // สวิตช์เปิด/ปิดขายในหน้าสต๊อกฟอนต์ใช้ตัวเดียวกัน
         revalidatePath("/", "layout");
         return r;
     });
