@@ -1,21 +1,36 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useRef, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useRef, useState, type ReactNode, type RefObject } from "react";
 
 import { toast } from "@/components/ui/overlay";
 
 type Section = "prices" | "details";
-const PendingEdits = createContext<RefObject<Set<Section>> | null>(null);
+type Bundle = { enabled: boolean; ids: string[] };
+const FontEditContext = createContext<{
+    edits: RefObject<Set<Section>>;
+    bundle: Bundle;
+    setBundle: (bundle: Bundle) => void;
+} | null>(null);
 
 /** หน้าแก้ฟอนต์มีสองปุ่มบันทึกแยกกัน อย่าออกจากหน้าหากยังมีข้อมูลอีกส่วนที่ไม่ได้บันทึก */
-export function FontEdit({ children }: { children: ReactNode }) {
+export function FontEdit({ children, initialBundle }: { children: ReactNode; initialBundle: Bundle }) {
     const edits = useRef(new Set<Section>());
-    return <PendingEdits.Provider value={edits}>{children}</PendingEdits.Provider>;
+    const [bundle, setBundle] = useState(initialBundle);
+    return <FontEditContext.Provider value={{ edits, bundle, setBundle }}>{children}</FontEditContext.Provider>;
+}
+
+export function useFontBundle() {
+    const edit = useContext(FontEditContext);
+    if (!edit) throw new Error("FontSetup requires FontEdit");
+    return edit;
 }
 
 export function useFontSection(section: Section) {
-    const edits = useContext(PendingEdits);
+    const edit = useContext(FontEditContext);
+    const edits = edit?.edits;
+    // ทั้งสองส่วนใช้รายการเดียวกัน ป้องกันการบันทึกขณะยังไม่ได้เลือกฟอนต์
+    const bundleMissing = Boolean(edit?.bundle.enabled && !edit.bundle.ids.length);
     const router = useRouter();
     function markChanged() {
         edits?.current.add(section);
@@ -28,5 +43,5 @@ export function useFontSection(section: Section) {
         }
         router.replace("/admin/fonts");
     }
-    return { markChanged, finish };
+    return { markChanged, finish, bundleMissing };
 }

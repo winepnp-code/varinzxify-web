@@ -39,7 +39,7 @@ export default async function AdminFontEdit({ params }: { params: Promise<{ id: 
         .map((c) => ({ value: String(c.id), label: String(c.name) }));
 
     return (
-        <FontEdit key={product.id}>
+        <FontEdit key={product.id} initialBundle={{ enabled: data.is_bundle, ids: data.bundle_font_ids }}>
             <AdminHeader
                 title={product.name}
                 subtitle={`ขายแล้ว ${product.sold_count.toLocaleString("th-TH")} · ลูกค้าซื้อแล้วได้ไฟล์ฟอนต์ + ใบอนุญาต PDF ที่คลังฟอนต์`}

@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, FileUp, Lock, Save, Trash2, TriangleAlert, Upload } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useRef, useState, useTransition } from "react";
 
@@ -12,7 +13,7 @@ import { confirm, toast } from "@/components/ui/overlay";
 import { APPS_ETC, DEFAULT_SAMPLE, FONT_APP_GROUPS, joinApps, splitApps } from "@/lib/fonts";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { useFontSection } from "./font-edit";
+import { useFontBundle, useFontSection } from "./font-edit";
 
 /**
  * แผง "ไฟล์ฟอนต์" ในหน้าจัดการฟอนต์ ← app/admin/fonts/[id]/page.tsx → font-manager.tsx
@@ -30,11 +31,9 @@ export type FontSetupData = {
     compatible_apps: string;
     tags: string[];
     sample_text: string | null;
-    is_bundle: boolean;
     featured: boolean;
     bestseller: boolean;
-    bundle_font_ids: string[];
-    fonts: { id: string; name: string; status: string }[];
+    fonts: { id: string; name: string; status: string; has_file: boolean }[];
 };
 
 // ช่องไฟล์: ตัวอย่าง ปกติ/บาง/หนา (สาธารณะ) + ไฟล์ขาย (ส่วนตัว) ← API fonts/font.admin.ts slotSchema
@@ -54,12 +53,14 @@ const WEIGHT_ROWS: {
 const PREVIEW_EXT = ["ttf", "otf", "woff", "woff2"];
 const FILE_EXT = [...PREVIEW_EXT, "zip"];
 const MAX = { preview: 10, file: 50 } as const; // MB ตรงกับ bucket (migrations/20270109000000_font_store.sql)
+const MAX_BUNDLE_FONTS = 100; // ตรงกับ detailsInput.bundle_font_ids ใน font.admin.ts
 const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(2)} MB`;
 const kb = (bytes: number) => `${(bytes / 1024).toFixed(1)} KB`;
 
 export default function FontSetup({ productId, data }: { productId: string; data: FontSetupData }) {
     const router = useRouter();
-    const { markChanged, finish } = useFontSection("details");
+    const { markChanged, finish, bundleMissing } = useFontSection("details");
+    const { bundle, setBundle } = useFontBundle();
     const [pending, start] = useTransition();
     const [uploading, setUploading] = useState<Slot | null>(null);
     const [form, setForm] = useState({
@@ -67,7 +68,6 @@ export default function FontSetup({ productId, data }: { productId: string; data
         tags: data.tags.join(", "),
         sample_text: data.sample_text ?? "",
         file_name: data.file_name ?? "",
-        is_bundle: data.is_bundle,
         featured: data.featured,
         bestseller: data.bestseller,
     });
@@ -77,7 +77,6 @@ export default function FontSetup({ productId, data }: { productId: string; data
         return { picked: a.picked, others: a.others.join(", "), etc: a.etc };
     });
     const appsText = joinApps(apps.picked, apps.others, apps.etc);
-    const [bundle, setBundle] = useState<string[]>(data.bundle_font_ids);
     const [search, setSearch] = useState("");
 
     // ตรวจนามสกุล/ขนาด → ขอลิงก์ → อัปตรงไป Storage → ให้ API ตรวจเนื้อไฟล์และผูกกับสินค้า
@@ -140,6 +139,7 @@ export default function FontSetup({ productId, data }: { productId: string; data
     }
 
     function save() {
+        if (bundleMissing) return;
         start(async () => {
             const res = await fontSave(productId, {
                 file_format: form.file_format.trim() || ".TTF",
@@ -154,10 +154,10 @@ export default function FontSetup({ productId, data }: { productId: string; data
                 ].slice(0, 20),
                 sample_text: form.sample_text.trim() || null,
                 file_name: form.file_name.trim() || null,
-                is_bundle: form.is_bundle,
+                is_bundle: bundle.enabled,
                 featured: form.featured,
                 bestseller: form.bestseller,
-                bundle_font_ids: form.is_bundle ? bundle : [],
+                bundle_font_ids: bundle.enabled ? bundle.ids : [],
             });
             if (toast.result(res, "บันทึกข้อมูลฟอนต์แล้ว")) finish();
         });
@@ -165,8 +165,9 @@ export default function FontSetup({ productId, data }: { productId: string; data
 
     const fonts = useMemo(() => {
         const q = search.trim().toLowerCase();
-        return data.fonts.filter((f) => !q || f.name.toLowerCase().includes(q) || bundle.includes(f.id));
-    }, [data.fonts, search, bundle]);
+        return data.fonts.filter((f) => !q || f.name.toLowerCase().includes(q));
+    }, [data.fonts, search]);
+    const missingFiles = data.fonts.filter((f) => bundle.ids.includes(f.id) && !f.has_file);
 
     return (
         <section className="flex flex-col gap-5 rounded-2xl border border-border bg-card p-5">
@@ -202,8 +203,8 @@ export default function FontSetup({ productId, data }: { productId: string; data
             </div>
 
             {/* ไฟล์ขาย (ส่วนตัว) */}
-            {!form.is_bundle && (
-                <div className="space-y-2 rounded-xl border border-border p-4">
+            {!bundle.enabled && (
+                <div id="font-sale-file" className="scroll-mt-24 space-y-2 rounded-xl border border-border p-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="flex items-center gap-1.5 font-medium">
                             <Lock className="size-4" aria-hidden="true" />
@@ -224,7 +225,7 @@ export default function FontSetup({ productId, data }: { productId: string; data
                         </p>
                     ) : (
                         <p className="text-sm text-warning">
-                            ยังไม่มีไฟล์ · ลูกค้าที่ซื้อแล้วจะได้ใบอนุญาตแต่ต้องรอไฟล์ (อัปแล้วระบบปิดออเดอร์ที่รอให้เอง)
+                            ยังไม่มีไฟล์ขาย อัปโหลดไฟล์ต้นฉบับที่นี่เพื่อให้ลูกค้าดาวน์โหลดหลังซื้อ ไฟล์ตัวอย่างด้านบนใช้ทดลองพิมพ์เท่านั้น
                         </p>
                     )}
                     <p className="text-xs text-muted-foreground">
@@ -298,22 +299,51 @@ export default function FontSetup({ productId, data }: { productId: string; data
             </div>
 
             {/* ชุดฟอนต์: ขายหลายฟอนต์ในราคาเดียว ลูกค้าได้ใบอนุญาตทุกฟอนต์ */}
-            <div className="space-y-3 rounded-xl border border-border p-4">
+            <div id="font-bundle" className="scroll-mt-24 space-y-3 rounded-xl border border-border p-4">
                 <label className="flex items-center gap-3 font-medium" onChange={markChanged}>
                     <input
                         type="checkbox"
-                        checked={form.is_bundle}
-                        onChange={(e) => setForm({ ...form, is_bundle: e.target.checked })}
+                        checked={bundle.enabled}
+                        aria-describedby={bundle.enabled ? "font-bundle-hint" : undefined}
+                        disabled={pending}
+                        onChange={(e) => setBundle({ ...bundle, enabled: e.target.checked })}
                         className="size-4 accent-primary"
                     />
                     สินค้านี้เป็น «ชุดฟอนต์» (ซื้อแล้วได้ใบอนุญาตทุกฟอนต์ในชุด)
                 </label>
-                {form.is_bundle && (
+                {bundle.enabled && (
                     <>
-                        <Input placeholder="ค้นหาฟอนต์…" value={search} onChange={(e) => setSearch(e.target.value)} />
-                        <p className="text-xs text-muted-foreground">
-                            เลือกแล้ว {bundle.length} ฟอนต์ · ฟอนต์ในชุดต้องมีไฟล์ขายของตัวเอง
+                        <p id="font-bundle-hint" role="status" className={cn("text-sm", bundleMissing ? "text-destructive" : "text-muted-foreground")}>
+                            {bundleMissing
+                                ? data.fonts.length
+                                    ? "กรุณาเลือกฟอนต์เดี่ยวในร้านอย่างน้อย 1 ตัว หรือเอาติ๊กชุดฟอนต์ออกหากขายตัวเดียว"
+                                    : "ยังไม่มีฟอนต์เดี่ยวอื่นในร้าน เพิ่มฟอนต์เดี่ยวก่อน หรือเอาติ๊กชุดฟอนต์ออกหากขายตัวเดียว"
+                                : `เลือกแล้ว ${bundle.ids.length} ฟอนต์ · เลือกได้สูงสุด ${MAX_BUNDLE_FONTS} ตัว`}
                         </p>
+                        {missingFiles.length > 0 && (
+                            <div className="space-y-1 rounded-xl bg-warning/10 p-3 text-sm">
+                                <p className="font-medium">ยังขาดไฟล์ขาย {missingFiles.length} ตัว</p>
+                                <p className="text-muted-foreground">บันทึกชุดไว้ก่อนได้ ลูกค้าต้องรอจนกว่าจะอัปโหลดไฟล์ครบ</p>
+                                <ul className="max-h-36 overflow-y-auto">
+                                    {missingFiles.map((f) => (
+                                        <li key={f.id}>
+                                            <Link
+                                                className="inline-block break-words py-1.5 font-medium text-primary underline underline-offset-4"
+                                                href={`/admin/fonts/${f.id}#font-sale-file`}
+                                                target="_blank"
+                                                rel="noopener"
+                                            >
+                                                อัปโหลดไฟล์ของ {f.name} <span className="sr-only">(เปิดแท็บใหม่)</span>↗
+                                            </Link>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        )}
+                        {data.fonts.length > 0 && (
+                            <Input type="search" aria-label="ค้นหาฟอนต์ในร้าน" placeholder="ค้นหาฟอนต์…" value={search} onChange={(e) => setSearch(e.target.value)} />
+                        )}
+                        {data.fonts.length > 0 && !fonts.length && <p className="text-sm text-muted-foreground">ไม่พบฟอนต์ที่ค้นหา</p>}
                         <ul className="max-h-64 space-y-1 overflow-y-auto" onChange={markChanged}>
                             {fonts.map((f) => (
                                 <li key={f.id}>
@@ -321,14 +351,17 @@ export default function FontSetup({ productId, data }: { productId: string; data
                                         <input
                                             type="checkbox"
                                             className="size-4 accent-primary"
-                                            checked={bundle.includes(f.id)}
+                                            checked={bundle.ids.includes(f.id)}
+                                            disabled={pending || (bundle.ids.length >= MAX_BUNDLE_FONTS && !bundle.ids.includes(f.id))}
                                             onChange={(e) =>
-                                                setBundle((b) =>
-                                                    e.target.checked ? [...b, f.id] : b.filter((x) => x !== f.id),
-                                                )
+                                                setBundle({
+                                                    ...bundle,
+                                                    ids: e.target.checked ? [...bundle.ids, f.id] : bundle.ids.filter((x) => x !== f.id),
+                                                })
                                             }
                                         />
-                                        <span className="flex-1">{f.name}</span>
+                                        <span className="min-w-0 flex-1 break-words">{f.name}</span>
+                                        {f.has_file === false && <span className="text-xs text-warning">ไม่มีไฟล์ขาย</span>}
                                         {f.status !== "active" && (
                                             <span className="text-xs text-muted-foreground">({f.status})</span>
                                         )}
@@ -340,7 +373,13 @@ export default function FontSetup({ productId, data }: { productId: string; data
                 )}
             </div>
 
-            <Button onClick={save} loading={pending} disabled={!!uploading} className="self-end">
+            <Button
+                onClick={save}
+                loading={pending}
+                disabled={!!uploading || bundleMissing}
+                aria-describedby={bundleMissing ? "font-bundle-hint" : undefined}
+                className="self-end"
+            >
                 {pending ? null : <Save aria-hidden="true" />}
                 บันทึกข้อมูลฟอนต์
             </Button>

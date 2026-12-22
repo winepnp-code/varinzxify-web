@@ -35,6 +35,7 @@ export declare const fontAdmin: {
             id: string;
             name: string;
             status: string;
+            has_file: boolean;
         }[];
         product: {
             id: string;

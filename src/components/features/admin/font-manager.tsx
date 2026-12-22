@@ -79,7 +79,7 @@ export default function FontManager({
     families: { value: string; label: string }[];
 }) {
     const router = useRouter();
-    const { markChanged, finish } = useFontSection("prices");
+    const { markChanged, finish, bundleMissing } = useFontSection("prices");
     const [pending, start] = useTransition();
     const [form, setForm] = useState({
         name: initial?.name ?? "",
@@ -140,6 +140,7 @@ export default function FontManager({
     }
 
     function save(uploadNext = false) {
+        if (bundleMissing) return;
         if (!form.name.trim()) return void toast.error("กรอกชื่อฟอนต์");
         if (!form.category_id) return void toast.error("เลือกเครือฟอนต์ก่อน (เพิ่มได้ที่หมวดหมู่ ชนิดฟอนต์)");
         // ใช้ราคากลาง: ขายได้เฉพาะประเภทที่ตั้งราคากลางแล้ว
@@ -400,13 +401,18 @@ export default function FontManager({
                         })}
                     </ul>
                 )}
-                <div className="flex flex-wrap justify-end gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    {bundleMissing && (
+                        <a href="#font-bundle" className="text-sm text-destructive underline underline-offset-4">
+                            เลือกฟอนต์ในชุดอย่างน้อย 1 ตัวก่อนบันทึก
+                        </a>
+                    )}
                     {!id && (
                         <Button variant="outline" onClick={() => save(true)} disabled={pending}>
                             สร้างฟอนต์ แล้วไปอัปไฟล์
                         </Button>
                     )}
-                    <Button onClick={() => save()} loading={pending}>
+                    <Button onClick={() => save()} loading={pending} disabled={bundleMissing}>
                         <Save aria-hidden="true" />
                         {id ? "บันทึกข้อมูลและราคา" : "บันทึกฟอนต์"}
                     </Button>

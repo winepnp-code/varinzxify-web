@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { toggleProduct } from "@/app/actions/admin";
 import { FontDeleteButton } from "@/components/features/admin/font-delete-button";
 import { FontSample } from "@/components/features/admin/font-manager";
+import { FontStatusHelp } from "@/components/features/admin/font-status-help";
 import { StatusToggle } from "@/components/features/admin/status-toggle";
 import { AdminHeader, DataTable, flat, NewButton, Pager, SearchBar, type SP, thb } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
@@ -121,11 +122,15 @@ export default async function AdminFonts({ searchParams }: { searchParams: SP })
                                             {r.ready ? "พร้อมขาย" : "ข้อมูลครบ เปิดขายได้"}
                                         </Badge>
                                     ) : (
-                                        blockers(r).map((m) => (
-                                            <Badge key={m} tone="peach">
-                                                {MISSING[m]}
-                                            </Badge>
-                                        ))
+                                        blockers(r).map((m) =>
+                                            m === "bundle_fonts" || m === "file" ? (
+                                                <FontStatusHelp key={m} id={r.id} label={MISSING[m]} missing={m} isBundle={r.is_bundle} />
+                                            ) : (
+                                                <Badge key={m} tone="peach">
+                                                    {MISSING[m]}
+                                                </Badge>
+                                            ),
+                                        )
                                     )}
                                     {r.missing.includes("preview") && <Badge tone="neutral">{MISSING.preview}</Badge>}
                                 </span>
