@@ -142,8 +142,13 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
             {c.via_proxy === false && (
                 <p className="flex items-start gap-2 rounded-lg bg-pastel-peach p-3 text-sm text-warning">
                     <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                    ยังไม่ได้ตั้ง proxy IP คงที่ — IP ของเซิร์ฟเวอร์เปลี่ยนได้ทุกครั้ง ทำให้ wePAY ปฏิเสธ (รหัส 20005) · ตั้ง
-                    WEPAY_PROXY_URL ใน Vercel (โปรเจกต์ API) แล้วแจ้ง IP ของ proxy ให้ wePAY
+                    หาก IP เซิร์ฟเวอร์เปลี่ยน wePAY อาจปฏิเสธรายการ (รหัส 20005) ตั้งค่า HTTPS Proxy ในโปรเจกต์ API แล้วแจ้ง IP คงที่ให้ wePAY
+                </p>
+            )}
+            {c.via_proxy && !c.current_ip && (
+                <p role="alert" className="flex items-start gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive">
+                    <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+                    ตรวจ IP ผ่านพร็อกซีไม่ได้ ให้ผู้ดูแลตรวจการเชื่อมต่อ HTTPS และใบรับรองของ VPS ก่อนเปิดขาย
                 </p>
             )}
             {c.ip_match === false && (

@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, CircleX, RefreshCw } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleX, RefreshCw, Server } from "lucide-react";
 import Link from "next/link";
 
 import { ADMIN_CARD, AdminHeader, dt } from "@/components/features/admin/ui";
@@ -62,6 +62,7 @@ export default async function AdminSystem() {
             </section>
         );
     const head = LEVEL[s.status];
+    const proxy = s.wepay_proxy;
     const HeadIcon = head.icon;
     const apiOrigin = process.env.NEXT_PUBLIC_API_URL || process.env.API_URL;
     const readyUrl = apiOrigin ? `${apiOrigin.replace(/\/+$/, "")}/api/v1/health/ready` : "/v1/health/ready";
@@ -136,7 +137,40 @@ export default async function AdminSystem() {
                         </p>
                     </section>
                 </div>
-                <Checks title="ความพร้อมก่อนเปิดขาย" items={s.config} />
+                <div className="flex flex-col gap-4">
+                    <section className={cn(ADMIN_CARD, "space-y-3 p-4 text-sm")} aria-labelledby="wepay-proxy-title">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h2 id="wepay-proxy-title" className="flex items-center gap-2 text-base font-medium">
+                                <Server className="size-4 text-muted-foreground" aria-hidden="true" />
+                                VPS สำหรับ wePAY
+                            </h2>
+                            <span className={cn("rounded-full px-2.5 py-1 text-xs", proxy ? LEVEL[proxy.level].tone : "bg-muted text-muted-foreground")}>
+                                {!proxy ? "ยังไม่เปิดใช้" : !proxy.current_ip ? "เชื่อมต่อไม่ได้" : proxy.level === "ok" ? "ออนไลน์" : "ออนไลน์ · ตรวจสอบ IP"}
+                            </span>
+                        </div>
+                        {proxy ? (
+                            <>
+                                <p className="text-muted-foreground">{proxy.detail}</p>
+                                <dl className="grid gap-2 sm:grid-cols-2">
+                                    {[
+                                        ["IP ขาออก", proxy.current_ip ?? "ตรวจไม่ได้"],
+                                        ["IP ที่ลงทะเบียน", proxy.server_ip ?? "ไม่มีข้อมูล"],
+                                        ["เวลาตอบกลับ", proxy.current_ip ? `${proxy.ms.toLocaleString("th-TH")} มิลลิวินาที` : "—"],
+                                        ["ตรวจล่าสุด", dt(proxy.checked_at)],
+                                    ].map(([label, value]) => (
+                                        <div key={label} className="min-w-0 rounded-xl bg-muted/60 p-3">
+                                            <dt className="text-xs text-muted-foreground">{label}</dt>
+                                            <dd className="mt-1 break-words font-medium tabular-nums">{value}</dd>
+                                        </div>
+                                    ))}
+                                </dl>
+                            </>
+                        ) : (
+                            <p className="text-muted-foreground">ตั้งค่า HTTPS Proxy ฝั่ง API เพื่อเริ่มตรวจ IP ขาออกของ wePAY</p>
+                        )}
+                    </section>
+                    <Checks title="ความพร้อมก่อนเปิดขาย" items={s.config} />
+                </div>
             </div>
 
             <section className={cn(ADMIN_CARD, "space-y-3 p-4 text-sm")}>
@@ -147,7 +181,7 @@ export default async function AdminSystem() {
                         <Link href="/account/notifications" className="text-primary hover:underline">
                             การแจ้งเตือนในบัญชี
                         </Link>{" "}
-                        เมื่อมีปัญหา แจ้งซ้ำทุกชั่วโมงหากยังค้าง และแจ้งเมื่อกลับมาปกติ
+                        เมื่อมีปัญหา แจ้งซ้ำทุกชั่วโมงหากยังค้าง และแจ้งเมื่อกลับมาปกติ หากเปิดแจ้งเตือนระบบใน Telegram จะส่งเข้าห้องร้านด้วย
                     </li>
                     <li>
                         <b className="text-foreground">กรณี API หรือฐานข้อมูลหยุดตอบ</b>{" "}

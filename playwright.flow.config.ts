@@ -81,6 +81,7 @@ export default defineConfig({
                 LINE_RECIPIENT_VERIFY_URL: "",
                 LINE_RECIPIENT_VERIFY_TOKEN: "",
                 WEPAY_API_URL: "http://127.0.0.1:1",
+                WEPAY_PROXY_URL: "",
                 DISCORD_GIFT_ENABLED: "false",
                 DISCORD_GIFT_API_KEY: "",
                 DISCORD_GIFT_WEBHOOK_SECRET: "",

@@ -19,6 +19,10 @@ export type CredentialRow = {
 };
 /** ตั้งค่าผ่าน env อยู่ไหม (ถ้าใช่ หลังบ้านแก้ไม่ได้) */
 export declare const wepayFromEnv: () => boolean;
+/** ห้ามส่งค่าตั้งผิดชนิดที่อาจมีข้อมูลลับกลับไปในช่อง IP */
+export declare function registeredIpValue(ip: string | null | undefined): string | null;
+/** ตัวตรวจ VPS อ่านเฉพาะ IP จากแหล่งเดียวกับการ์ด wePAY โดยไม่โหลดรหัสผ่าน */
+export declare function registeredWepayIp(): Promise<string | null>;
 /** เรียกหลังบันทึก/ปลดล็อก (และในเทสต์) */
 export declare function clearWepayCredentialsCache(): void;
 export declare function credentialRow(): Promise<CredentialRow | null>;
