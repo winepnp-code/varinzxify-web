@@ -45,6 +45,18 @@ export declare function decideAlert(prev: MonitorState | null, checks: Check[], 
     state: MonitorState;
 };
 export declare function probeStorefront(url: URL, previous: StorefrontSample | null | undefined): Promise<StorefrontSample>;
+/** ตรวจเฉพาะหลังบ้านและ cron ไม่ผูกความพร้อมของเว็บทั้งร้านกับบริการตรวจ IP */
+export declare function checkWepayProxy(): Promise<{
+    current_ip: string | null;
+    ms: number;
+    checked_at: string;
+    key: string;
+    label: string;
+    level: CheckLevel;
+    detail: string;
+    server_ip: string | null;
+    ip_match: boolean | null;
+} | null>;
 /** รายการที่ใช้ทั้งหน้าสาธารณะ งาน cron และหลังบ้าน */
 export declare const runtimeChecks: () => Promise<[Check, Check]>;
 /** GET /health/ready — ไม่มีรายละเอียดภายใน มีแค่ชื่อรายการกับ ok/warn/fail · ฐานข้อมูลล่ม = 503 */
@@ -52,6 +64,17 @@ export declare function readiness(): Promise<Response>;
 /** GET /admin/system/status */
 export declare function systemStatus(actor: Actor | null): Promise<{
     status: CheckLevel;
+    wepay_proxy: {
+        current_ip: string | null;
+        ms: number;
+        checked_at: string;
+        key: string;
+        label: string;
+        level: CheckLevel;
+        detail: string;
+        server_ip: string | null;
+        ip_match: boolean | null;
+    } | null;
     checked_at: string;
     runtime: Check[];
     config: Check[];

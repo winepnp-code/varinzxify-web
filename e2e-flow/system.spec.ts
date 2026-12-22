@@ -17,6 +17,9 @@ test("ตรวจความพร้อม API + แอดมินเห็�
     await expect(page.getByRole("heading", { name: "สถานะระบบ", level: 1 })).toBeVisible();
     await expect(page.getByText("ฐานข้อมูล", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "ความเร็วหน้าร้านและการกู้คืน" })).toBeVisible();
+    const proxy = page.getByRole("region", { name: "VPS สำหรับ wePAY" });
+    await expect(proxy).toContainText("ยังไม่เปิดใช้");
+    await expect(proxy).not.toContainText("WEPAY_PROXY_URL");
     await expect(page.getByRole("link", { name: "การแจ้งเตือนในบัญชี" })).toHaveAttribute("href", "/account/notifications");
     // ฐานข้อมูลจำลอง (PGlite) = ยังไม่พร้อมเปิดขาย → ต้องเตือน
     await expect(page.getByText(/ยังใช้ฐานข้อมูลจำลองในเครื่อง/)).toBeVisible();
