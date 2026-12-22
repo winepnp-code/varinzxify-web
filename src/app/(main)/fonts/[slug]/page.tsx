@@ -10,6 +10,7 @@ import { FontCard } from "@/components/features/fonts/font-card";
 import { FontDeals } from "@/components/features/fonts/font-deals";
 import { FontTester, GlyphGrid } from "@/components/features/fonts/font-tester";
 import { LicensePicker } from "@/components/features/fonts/license-picker";
+import PackagePicker from "@/components/features/products/package-picker";
 import { imageUrl } from "@/components/features/products/product-card";
 import { ProductReviews } from "@/components/features/products/product-help";
 import { ApiError } from "@/lib/api/client";
@@ -37,7 +38,9 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     const p = font.product;
     return {
         title: `${p.name} · ฟอนต์`,
-        description: p.short_description ?? `ทดลองพิมพ์ฟอนต์ ${p.name} ฟรี ซื้อแล้วโหลดได้ทันทีพร้อมใบรับรองสิทธิ์`,
+        description: p.short_description ?? (font.email_variant_ids?.length
+            ? `ทดลองพิมพ์ฟอนต์ ${p.name} ฟรี รับไฟล์ทางอีเมลภายใน 24 ชั่วโมงหลังชำระเงิน`
+            : `ทดลองพิมพ์ฟอนต์ ${p.name} ฟรี ซื้อแล้วโหลดได้ทันทีพร้อมใบรับรองสิทธิ์`),
         alternates: { canonical: `/fonts/${p.slug}` },
         openGraph: { images: p.images[0] ? [imageUrl(p.images[0].storage_path)] : undefined },
     };
@@ -48,11 +51,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
  * ซื้อผ่านตะกร้าเดิม (license-picker.tsx) · ช่องทางฟอนต์ปิด = 404
  */
 export default async function FontPage({ params }: { params: Params }) {
-    await requireChannel("fonts");
+    const settings = await requireChannel("fonts");
     const { slug } = await params;
     const [font, actor] = await Promise.all([load(slug), getActor().catch(() => null)]);
     if (!font) notFound();
     const p = font.product;
+    const emailVariants = p.variants.filter((v) => font.email_variant_ids?.includes(v.id));
     // "Photoshop, Word, ฯลฯ" → ชิปทีละแอป (lib/fonts.ts)
     const apps = font.compatible_apps.split(",").map((a) => a.trim()).filter(Boolean);
 
@@ -112,9 +116,24 @@ export default async function FontPage({ params }: { params: Params }) {
                 <aside aria-labelledby="font-licenses" className="lg:col-start-2 lg:row-span-2 lg:row-start-2">
                     <div className="flex flex-col gap-4 lg:sticky lg:top-24">
                         <h2 id="font-licenses" className="text-xl">
-                            เลือกประเภทใบอนุญาต
+                            {emailVariants.length ? "รับฟอนต์ทางอีเมล" : "เลือกประเภทใบอนุญาต"}
                         </h2>
-                        <LicensePicker licenses={font.licenses} slug={p.slug} signedIn={Boolean(actor)} />
+                        {emailVariants.length ? (
+                            <>
+                                <p className="text-sm text-muted-foreground">
+                                    ร้านจะส่งไฟล์ไปที่อีเมลที่ระบุในหน้าชำระเงินภายใน 24 ชั่วโมงหลังชำระเงิน
+                                </p>
+                                <PackagePicker
+                                    variants={emailVariants}
+                                    productSlug={p.slug}
+                                    requiresUid={p.requires_uid}
+                                    showStock={settings.product_display.show_stock}
+                                    loggedIn={Boolean(actor)}
+                                />
+                            </>
+                        ) : (
+                            <LicensePicker licenses={font.licenses} slug={p.slug} signedIn={Boolean(actor)} />
+                        )}
                         {/* โปรจับคู่/ซื้อครบ N ฟอนต์ ที่ฟอนต์นี้ร่วมได้ (เฉพาะหน้าร้านฟอนต์) */}
                         <FontDeals deals={font.deals} compact />
                     </div>

@@ -122,6 +122,8 @@ export interface FontDetail {
         sale_price_satang: number;
         original_price_satang: number | null;
     }[];
+    /** แพ็กเกจส่งอีเมลของฟอนต์แบบเดิม เมื่อไม่มีใบอนุญาตให้เลือก */
+    email_variant_ids: string[];
     /** ฟอนต์ในชุด (หน้าชุดฟอนต์) */
     bundle_fonts: FontCard[];
     /** ชุดที่มีฟอนต์นี้ */
