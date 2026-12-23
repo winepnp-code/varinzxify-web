@@ -331,7 +331,10 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
         market ? getProducts({ sort: "newest", pageSize: perRow * 2 }).then(({ items }) => items) : [],
     ]);
 
-    const deals = tabs.includes("specialOffers") ? shelves.specialOffers.filter(allowed) : [];
+    // ดีลพิเศษ = สินค้าลดราคาทุกอย่างในร้าน (ทุกช่องทางที่เปิดขาย) ไม่ขึ้นกับว่าหน้าแรกเปิดบล็อกเกม/ฟอนต์ไหม
+    //   ช่องทางที่ปิดยังไม่แสดง (กดเข้าไปจะ 404) ← lib/channels.ts openChannels
+    const sellable = new Set(openChannels(settings).map(({ key, kind }) => (key === "shop" ? "app" : kind)));
+    const deals = tabs.includes("specialOffers") ? shelves.specialOffers.filter(p => sellable.has(p.kind)) : [];
     const endsAt = "flashSaleEndsAt" in shelves ? shelves.flashSaleEndsAt : null;
     // อิงลำดับชั้นที่ร้านเปิดก่อน เติมช่องว่างด้วยสินค้ายอดนิยมโดยไม่ซ้ำกัน
     const items = [...picks.flat().filter(allowed), ...catalogs.flatMap(group => group.items)];
