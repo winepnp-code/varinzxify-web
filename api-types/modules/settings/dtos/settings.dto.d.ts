@@ -59,6 +59,7 @@ export declare const settingSchemas: {
             standard: "standard";
         }>>;
         items: z.ZodOptional<z.ZodNumber>;
+        deals: z.ZodOptional<z.ZodNumber>;
         signup_image_path: z.ZodOptional<z.ZodNullable<z.ZodString>>;
         signup_title: z.ZodOptional<z.ZodString>;
         signup_text: z.ZodOptional<z.ZodString>;

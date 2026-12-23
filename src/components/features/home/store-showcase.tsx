@@ -299,6 +299,13 @@ const blocks: Partial<Record<ProductListItem["kind"], ResolvedHomeDesign["blocks
     app: "apps", game: "games", font: "fonts",
 };
 
+/** เที่ยงคืนถัดไปตามเวลาไทย (UTC+7 ไม่มีเวลาออมแสง) → ดีล "วันนี้" ที่ไม่มีวันจบ นับถอยหลังถึงสิ้นวัน */
+function endOfTodayBangkok(now: number) {
+    const day = 86_400_000;
+    const offset = 7 * 3_600_000;
+    return new Date((Math.floor((now + offset) / day) + 1) * day - offset).toISOString();
+}
+
 export default async function StoreShowcase({ settings, design, showHero, showPromo, tabs, palette }: {
     settings: Settings;
     design: ResolvedHomeDesign;
@@ -345,15 +352,16 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
 
     // เวลาจบดีลของแต่ละใบ: โปรโมชันที่สินค้านั้นอยู่ (api homeShelves dealEndsAt) → ไม่มีก็ใช้เวลาจบ Flash Sale
     const dealEnd = (id: string) => ("dealEndsAt" in shelves ? shelves.dealEndsAt[id] : undefined) ?? endsAt;
-    // ตัวเลขนับถอยหลังบนหัวข้อดีล: Flash Sale ของร้าน → ไม่มีก็ใช้ดีลที่จะจบเร็วที่สุด (ที่ยังไม่หมดเวลา) · ไม่มีเลย = ไม่แสดง
+    // ตัวเลขนับถอยหลังบนหัวข้อดีล: Flash Sale ของร้าน → ไม่มีก็ใช้ดีลที่จะจบเร็วที่สุด (ที่ยังไม่หมดเวลา) · ไม่มีเลย = นับถึงเที่ยงคืน (ดีล "วันนี้")
     const now = Date.now();
     const headEnd = endsAt ?? deals
         .map(p => dealEnd(p.id))
         .filter((t): t is string => !!t && Date.parse(t) > now)
-        .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null;
+        .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? endOfTodayBangkok(now);
 
     function row(items: ProductListItem[], deal = false) {
-        const limit = deal ? (market ? 10 : 5) : perRow;
+        // จำนวนการ์ดดีลแอดมินตั้งที่ หลังบ้าน → หน้าแรก (home_design.deals ← lib/home-design.ts)
+        const limit = deal ? design.deals : perRow;
         return (
             <ul className={styles.row} data-deals={deal} data-card={design.card}>
                 {soldOutLast(items).slice(0, limit).map(product => (

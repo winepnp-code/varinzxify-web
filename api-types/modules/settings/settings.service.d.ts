@@ -147,6 +147,7 @@ export declare const settingsService: {
         font?: "kanit" | "prompt" | "store" | undefined;
         card?: "compact" | "cover" | "purchase" | "standard" | undefined;
         items?: number | undefined;
+        deals?: number | undefined;
         signup_image_path?: string | null | undefined;
         signup_title?: string | undefined;
         signup_text?: string | undefined;

@@ -161,6 +161,21 @@ export default function HomeDesignEditor({
                                     <option value="purchase">ช่วงราคาและปุ่มซื้อสินค้า</option>
                                 </select>
                             </label>
+                            {/* จำนวนการ์ด "ดีลพิเศษวันนี้" → home_design.deals → home/store-showcase.tsx */}
+                            <label className="grid gap-1.5 text-sm">
+                                ดีลพิเศษวันนี้
+                                <select
+                                    className={selectClass}
+                                    value={resolved.deals}
+                                    onChange={(event) => update({ deals: Number(event.target.value) })}
+                                >
+                                    {[3, 4, 5, 6, 8, 10, 12, 15, 20].map((n) => (
+                                        <option key={n} value={n}>
+                                            {n} ช่อง
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
                         </div>
                         <Button
                             type="button"

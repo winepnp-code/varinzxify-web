@@ -118,6 +118,8 @@ export function resolveHomeDesign(design: CustomDesign, storeTheme: ThemeValue):
         blocks: design.blocks ?? preset.blocks,
         // ค่าของแถบสมัครสมาชิกและจำนวนสินค้า (ใช้ใน store-market.tsx) · ไม่ตั้ง = ค่าเริ่มต้นด้านล่าง
         items: design.items ?? 12,
+        // จำนวนการ์ดดีลพิเศษวันนี้ (ตั้งที่ home-design-editor.tsx) · ไม่ตั้ง = ร้านแน่น 10 ใบ (2 แถว) / อื่นๆ 5 ใบ
+        deals: design.deals ?? (design.template === "market" ? 10 : 5),
         signup_image_path: design.signup_image_path === undefined ? DEFAULT_SIGNUP_IMAGE : design.signup_image_path,
         signup_title: design.signup_title || "สมัครสมาชิก",
         signup_text: design.signup_text || "รับสิทธิพิเศษ โค้ดส่วนลด และโปรโมชันก่อนใคร",
