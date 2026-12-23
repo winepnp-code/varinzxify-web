@@ -1,36 +1,19 @@
 "use client";
 
-import { Timer } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { useCountdown } from "@/components/features/products/deal-timer";
-import { cn } from "@/lib/utils";
-
 /**
- * นับถอยหลังโปรร้านฟอนต์แบบ Flash Sale ← font-banner.tsx (แบนเนอร์) + font-deals.tsx (การ์ดโปร)
- *   ตัวนับใช้ร่วมกับดีลหน้าแรก ← products/deal-timer.tsx useCountdown
- *   เกิน 1 วัน แสดง "2 วัน 04:10:05" · หมดเวลา = ไม่แสดง (ตัวโปรหายไปเองด้วย useStillRunning)
+ * เวลาโปรร้านฟอนต์แบบ Flash Sale ← font-banner.tsx (แบนเนอร์) + font-deals.tsx (หัวข้อ HOT "ดีลพิเศษ")
+ *   ตัวเลขนับถอยหลังใช้ DealClock ตัวเดียวกับหน้าแรก (home/shelf-tabs.tsx) วางต่อท้ายหัวข้อ
  */
-export function PromoClock({ endsAt, className }: { endsAt: string; className?: string }) {
-    const { left, parts: [hours, minutes, seconds] } = useCountdown(endsAt);
-    if (!(left > 0)) return null;
-    const days = Math.floor(left / 86400);
-    const h = String(Number(hours) % 24).padStart(2, "0");
+
+/** เวลาจบที่เร็วที่สุดของรายการ (ไม่มีวันจบเลย = null) → ส่งให้ DealClock นับถอยหลัง */
+export function soonestEnd(items: { ends_at: string | null }[]): string | null {
     return (
-        <span
-            role="timer"
-            className={cn(
-                "inline-flex items-center gap-1.5 rounded-full bg-card/80 px-3 py-1 text-sm font-medium tabular-nums shadow-sm",
-                className,
-            )}
-        >
-            <Timer className="size-4 text-primary" aria-hidden="true" />
-            <span>หมดเขตใน</span>
-            {days > 0 && <b className="text-primary">{days} วัน</b>}
-            <b className="text-primary">
-                {h}:{minutes}:{seconds}
-            </b>
-        </span>
+        items
+            .map((it) => it.ends_at)
+            .filter((t): t is string => !!t)
+            .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? null
     );
 }
 

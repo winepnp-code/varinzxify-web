@@ -13,7 +13,7 @@ import { publicImageUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 import type { FontBanner } from "@api/modules/fonts";
 
-import { PromoClock, useStillRunning } from "./promo-clock";
+import { useStillRunning } from "./promo-clock";
 import { useFontFace } from "./use-font-face";
 
 /**
@@ -21,7 +21,7 @@ import { useFontFace } from "./use-font-face";
  * ข้อมูล ← API fonts/home `banners` (ตาราง font_banners · แอดมินตั้งที่ /admin/r/font_banners)
  *   ราคา / ราคาเต็ม / "ประหยัด X.-" คำนวณที่ API จากแพ็กเกจจริง (font.service.ts activeBanners)
  * เลื่อนด้วยนิ้ว (scroll-snap) · ลูกศร · จุด · ปุ่มลูกศรบนคีย์บอร์ด
- * โปรที่มีวันจบ: นับถอยหลังแบบ Flash Sale ใต้ราคา + สไลด์หายไปเองเมื่อหมดเวลา ← promo-clock.tsx
+ * โปรที่มีวันจบ: สไลด์หายไปเองเมื่อหมดเวลา ← promo-clock.tsx (ตัวนับถอยหลังอยู่หลังหัวข้อ "ดีลพิเศษ" ← font-deals.tsx)
  * เล่นอัตโนมัติ: หยุดเมื่อเอาเมาส์ชี้/โฟกัส · แท็บถูกซ่อน · ตั้ง "ลดการเคลื่อนไหว" (แบบเดียวกับ home/hero-carousel.tsx)
  */
 
@@ -251,7 +251,6 @@ function Slide({ banner: b, index, count, current }: { banner: FontBanner; index
                             </span>
                         </p>
                     )}
-                    {b.ends_at && <PromoClock endsAt={b.ends_at} />}
                     <Link href={href} className={cn(buttonVariants({ size: "lg" }), "rounded-full")}>
                         {b.button_label ?? (b.font.is_bundle ? "ดูฟอนต์ในชุด" : "ดูฟอนต์")}
                     </Link>

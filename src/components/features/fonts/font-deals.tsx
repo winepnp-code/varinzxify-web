@@ -1,17 +1,17 @@
 "use client";
 
-import { Gift } from "lucide-react";
-
+import { DealClock } from "@/components/features/home/shelf-tabs";
+import { HotBadge } from "@/components/ui/hot-badge";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 import type { FontDeal } from "@api/modules/fonts";
 
-import { PromoClock, useStillRunning } from "./promo-clock";
+import { soonestEnd, useStillRunning } from "./promo-clock";
 
 /**
  * โปรร้านฟอนต์ (จับคู่ / ซื้อครบ N ฟอนต์ ราคาพิเศษ) ← API fonts/home + fonts/items/:slug (ตาราง font_deals)
  *   ใช้ที่หน้า /fonts (font-store.tsx) และหน้าฟอนต์ /fonts/[slug] เท่านั้น
- *   โปรที่มีวันจบ แสดงนับถอยหลัง (promo-clock.tsx) และหายไปเองเมื่อหมดเวลา
+ *   หัวข้อ HOT "ดีลพิเศษ" + นับถอยหลังต่อท้าย (โปรที่จบเร็วสุด) · การ์ดหมดเวลาหายเอง (promo-clock.tsx)
  *   ส่วนลดคิดอัตโนมัติในตะกร้า/ตอนสั่งซื้อ (ฐานข้อมูล font_deal_discount) ลูกค้าไม่ต้องกรอกโค้ด
  */
 const pastel = ["bg-pastel-pink", "bg-pastel-lavender", "bg-pastel-mint", "bg-pastel-peach", "bg-pastel-sky"];
@@ -29,13 +29,19 @@ export function dealPrice(d: FontDeal) {
 export function FontDeals({ deals: all, compact = false }: { deals: FontDeal[]; compact?: boolean }) {
     // ตัดโปรที่หมดเวลาระหว่างเปิดหน้าค้างไว้ออก
     const deals = useStillRunning(all);
+    const endsAt = soonestEnd(deals);
     if (!deals.length) return null;
     return (
         <section aria-labelledby="font-deals">
-            <h2 id="font-deals" className={cn("mb-4 flex items-center gap-2", compact ? "text-xl" : "text-2xl sm:text-[1.7rem]")}>
-                <Gift className="size-5 text-primary" aria-hidden="true" />
-                {compact ? "ฟอนต์นี้ร่วมโปร" : "โปรโมชั่นร้านฟอนต์"}
-            </h2>
+            {/* หัวข้อแบบเดียวกับ "ดีลพิเศษวันนี้" หน้าแรก: ไอคอน HOT + ข้อความ + นับถอยหลังต่อท้าย (home/store-showcase.tsx) */}
+            <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+                <h2 id="font-deals" className={cn("flex items-center gap-2", compact ? "text-xl" : "text-2xl sm:text-[1.7rem]")}>
+                    <HotBadge decorative className="-my-1 h-[1.45em] w-[2.9em] shrink-0" />
+                    {compact ? "ฟอนต์นี้ร่วมโปร" : "ดีลพิเศษ"}
+                </h2>
+                {/* นับถึงโปรที่จะจบเร็วที่สุด · จบแล้วการ์ดหาย ตัวนับไปต่อที่โปรถัดไป ← home/shelf-tabs.tsx DealClock */}
+                {endsAt && <DealClock endsAt={endsAt} />}
+            </div>
             {/* หน้าร้าน = เลื่อนแนวนอน · หน้าฟอนต์ (คอลัมน์แคบ) = เรียงลงมา */}
             <div className={cn(compact ? "flex flex-col gap-3" : "-mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-2")}>
                 {deals.map((d, i) => (
@@ -51,7 +57,6 @@ export function FontDeals({ deals: all, compact = false }: { deals: FontDeal[]; 
                             {d.qty === 2 ? "💞 จับคู่" : `🛍️ ซื้อครบ ${d.qty} ฟอนต์`} · {d.tier_name}
                         </p>
                         <p className="text-2xl font-bold text-primary">{dealPrice(d)}</p>
-                        {d.ends_at && <PromoClock endsAt={d.ends_at} className="self-start" />}
                         <p className="font-semibold">{d.title}</p>
                         {d.description && <p className="text-sm text-muted-foreground">{d.description}</p>}
                         <p className="mt-auto text-xs text-muted-foreground">
