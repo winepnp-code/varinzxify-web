@@ -698,3 +698,26 @@
     color: var(--secondary-foreground);
 }
 .layout[data-variant="market"] .heading h2 svg { fill: var(--soft-pink-line); }
+
+/* ===== กรอบ "ดีลพิเศษวันนี้" (store-showcase.tsx) ให้เด่นต่างจากแถวสินค้าอื่น =====
+   สีรองของเทมเพลต (--deal ← designed-home.tsx = home_design.accent) ไม่มีใช้สีหลัก
+   ขอบไล่สี + พื้นอ่อน + เงา · ใช้ token ธีม (card/primary) จึงเปลี่ยนตามธีมและโหมดมืด */
+.dealsBox {
+    position: relative;
+    padding: clamp(0.85rem, 1.6vw, 1.35rem);
+    border-radius: clamp(1rem, 1.8vw, 1.5rem);
+    border: 2px solid transparent;
+    background:
+        linear-gradient(160deg,
+            color-mix(in srgb, var(--deal, var(--primary)) 9%, var(--card)),
+            color-mix(in srgb, var(--primary) 6%, var(--card))) padding-box,
+        linear-gradient(120deg,
+            var(--deal, var(--primary)),
+            color-mix(in srgb, var(--deal, var(--primary)) 35%, var(--primary)),
+            var(--primary)) border-box;
+    box-shadow: 0 14px 32px -22px color-mix(in srgb, var(--deal, var(--primary)) 80%, transparent);
+}
+.dealsBox > .heading { margin-bottom: clamp(0.6rem, 1vw, 0.95rem); }
+@media (max-width: 40rem) {
+    .dealsBox { padding: 0.7rem 0.6rem; border-radius: 1rem; }
+}

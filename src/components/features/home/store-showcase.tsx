@@ -387,7 +387,8 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
                 {showHero && <StoreHero settings={settings} short={market} />}
                 {market && <CategoryChips settings={settings} />}
                 {!!deals.length && (
-                    <section aria-labelledby="deals-heading">
+                    // กรอบดีลให้ต่างจากแถวสินค้าอื่น (สีรอง --deal ของเทมเพลต) ← store-showcase.module.css .dealsBox
+                    <section aria-labelledby="deals-heading" className={styles.dealsBox}>
                         <div className={styles.heading}>
                             {/* ไอคอน HOT ลูกไฟหน้าหัวข้อ (ui/hot-badge.tsx แบบเดียวกับป้ายบนการ์ด) */}
                             <h2 id="deals-heading"><HotBadge decorative className={styles.dealHot} />ดีลพิเศษวันนี้</h2>
