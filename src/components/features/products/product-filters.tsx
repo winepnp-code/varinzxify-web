@@ -30,6 +30,11 @@ export default function ProductFilters({
     const [pending, start] = useTransition();
     const input = useRef<HTMLInputElement>(null);
 
+    // ลูกค้าอาจพิมพ์ตอน HTML มาแล้วแต่ React ยังไม่ได้รับ onChange ให้ค้นด้วยค่าจริงในช่องเมื่อเริ่มทำงาน
+    useEffect(() => {
+        if (input.current) setQ(input.current.value);
+    }, []);
+
     useEffect(() => {
         if (params.get("focus") === "search") input.current?.focus();
     }, [params]);

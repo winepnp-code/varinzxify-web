@@ -26,6 +26,25 @@ test.describe("หน้าร้าน (demo mode)", () => {
         await expect(page.getByRole("link", { name: /Netflix/ }).first()).toBeVisible();
     });
 
+    test("ค้นหาคำที่พิมพ์ก่อนสคริปต์หน้าร้านโหลดเสร็จได้", async ({ page }) => {
+        // หน่วง JavaScript จนพิมพ์ใน HTML เสร็จ เพื่อให้เจอปัญหานี้แม้เครื่องที่ทดสอบโหลดเร็ว
+        let resume!: () => void;
+        const ready = new Promise<void>((resolve) => { resume = resolve; });
+        await page.route(/\/_next\/static\/.*\.js(?:\?.*)?$/, async (route) => {
+            await ready;
+            await route.continue();
+        });
+        try {
+            await page.goto("/products", { waitUntil: "commit" });
+            await page.getByRole("searchbox", { name: "ค้นหาสินค้า" }).fill("netflix");
+        } finally {
+            resume();
+        }
+        await expect(page).toHaveURL(/q=netflix/);
+        await expect(page.locator('main a[href="/products/netflix"]').first()).toBeVisible();
+        await expect(page.locator('main a[href="/products/canva-pro"]')).toHaveCount(0);
+    });
+
     test("หน้าสินค้าเลือกแพ็กเกจได้ และแจ้งโหมดตัวอย่างเมื่อสั่งซื้อ", async ({ page }) => {
         await page.goto("/products/netflix");
         await expect(page.getByRole("heading", { level: 1, name: "Netflix" })).toBeVisible();
