@@ -700,12 +700,12 @@
 .layout[data-variant="market"] .heading h2 svg { fill: var(--soft-pink-line); }
 
 /* ===== กรอบ "ดีลพิเศษวันนี้" (store-showcase.tsx) ให้เด่นต่างจากแถวสินค้าอื่น =====
-   แบบแถบหัวสีเต็ม (เจ้าของเลือก): หัวข้อ HOT + ตัวนับ + ดูทั้งหมด อยู่บนแถบไล่สี ตัวหนังสือสีอ่อน
+   แบบแถบหัวสีเต็ม (เจ้าของเลือก): หัวข้อ HOT + ตัวนับ + ดูทั้งหมด อยู่บนแถบไล่สีโทนพาสเทล (เจ้าของขอให้ดรอปสีลง 2026-12-24) ตัวหนังสือสีปกติของธีม
    สีรองของเทมเพลต (--deal ← designed-home.tsx = home_design.accent) → สีหลัก · ใช้ token ธีมจึงเปลี่ยนตามธีม/โหมดมืด
    ตัวเลือก .layout ... นำหน้าเพื่อชนะกฎหัวข้อของร้านแน่น (.layout[data-variant="market"] .heading) */
 .dealsBox {
     --pad: clamp(0.85rem, 1.6vw, 1.35rem);
-    --band: linear-gradient(110deg, var(--deal, var(--primary)), color-mix(in srgb, var(--deal, var(--primary)) 45%, var(--primary)) 55%, var(--primary));
+    --band: linear-gradient(110deg, color-mix(in srgb, var(--deal, var(--primary)) 26%, var(--card)), color-mix(in srgb, var(--deal, var(--primary)) 14%, color-mix(in srgb, var(--primary) 16%, var(--card))) 55%, color-mix(in srgb, var(--primary) 20%, var(--card)));
     position: relative;
     overflow: hidden;
     padding: 0 var(--pad) var(--pad);
@@ -720,18 +720,19 @@
     padding: clamp(0.6rem, 1vw, 0.8rem) var(--pad);
     /* แสงเงาวาวมุมขวาบน + แถบไล่สี */
     background:
-        radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--primary-foreground) 22%, transparent), transparent 45%),
+        radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--card) 55%, transparent), transparent 45%),
         var(--band);
-    color: var(--primary-foreground);
+    color: var(--foreground);
+    border-bottom: 1px solid color-mix(in srgb, var(--deal, var(--primary)) 22%, var(--card));
 }
-.layout .dealsBox > .heading h2 { color: inherit; text-shadow: 0 1px 2px color-mix(in srgb, black 18%, transparent); }
-.layout .dealsBox > .heading a { color: inherit; }
+.layout .dealsBox > .heading h2 { color: inherit; text-shadow: none; }
+.layout .dealsBox > .heading a { color: var(--hot); }
 .layout .dealsBox > .heading a:hover { text-decoration: underline; text-underline-offset: 4px; }
 /* ตัวนับบนแถบ: เม็ดพื้นการ์ด ตัวเลขยังเป็นกล่องสีหลักแบบเดิม (DealClock ← shelf-tabs.tsx) */
 .layout .dealsBox .clock {
     background: color-mix(in srgb, var(--card) 94%, transparent);
     color: var(--foreground);
-    box-shadow: 0 4px 12px -4px color-mix(in srgb, black 25%, transparent);
+    box-shadow: 0 3px 10px -5px color-mix(in srgb, var(--deal, var(--primary)) 45%, transparent);
 }
 @media (max-width: 40rem) {
     .dealsBox { --pad: 0.65rem; border-radius: 1rem; }
