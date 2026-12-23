@@ -64,9 +64,13 @@ export default async function CartPage() {
                             <b>{formatTHB(cart.subtotal_satang - (cart.font_deal?.discount_satang ?? 0))}</b>
                         </div>
                         <p className="text-sm text-muted-foreground">ส่วนลดสมาชิก VIP และคูปองคำนวณในขั้นตอนชำระเงิน</p>
-                        <Link href="/checkout" className={buttonVariants({ size: "lg" })}>
-                            ดำเนินการสั่งซื้อ
-                        </Link>
+                        {cart.lines.some(({ variant }) => !variant.active || variant.product.status !== "active") ? (
+                            <p className="text-sm text-destructive">กรุณาลบรายการที่ปิดขายก่อนชำระเงิน</p>
+                        ) : (
+                            <Link href="/checkout" className={buttonVariants({ size: "lg" })}>
+                                ดำเนินการสั่งซื้อ
+                            </Link>
+                        )}
                     </div>
                 </div>
             )}

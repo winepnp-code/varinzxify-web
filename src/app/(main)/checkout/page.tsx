@@ -16,7 +16,9 @@ export const metadata: Metadata = { title: "สั่งซื้อสินค
 export default async function CheckoutPage() {
     const [owner, actor, settings] = await Promise.all([hasCart(), getActor(), getSettings()]);
     const cart = demoMode || !owner ? null : await shopApi.cart();
-    if (!demoMode && !cart?.lines.length) redirect("/cart");
+    // ถ้าร้านปิดแพ็กเกจหรือสิทธิ์ฟอนต์หลังใส่ตะกร้า ให้ลูกค้าลบรายการก่อนยืนยันยอด
+    if (!demoMode && (!cart?.lines.length || cart.lines.some(({ variant }) => !variant.active || variant.product.status !== "active")))
+        redirect("/cart");
     if (settings.maintenance?.orders_paused || settings.maintenance?.enabled)
         return (
             <div className="container-page max-w-xl pb-10">

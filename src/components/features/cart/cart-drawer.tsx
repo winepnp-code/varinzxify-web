@@ -31,6 +31,7 @@ export default function CartDrawer({ cart, mobile = false, raised = false }: {
     const [open, setOpen] = useState(false);
     const [clearing, startClear] = useTransition();
     const hasLines = cart.lines.length > 0;
+    const hasUnavailable = cart.lines.some((line) => line.unavailable);
 
     return (
         <Sheet
@@ -87,10 +88,10 @@ export default function CartDrawer({ cart, mobile = false, raised = false }: {
                         <>
                             <SheetClose asChild>
                                 <Link
-                                    href="/checkout"
+                                    href={hasUnavailable ? "/cart" : "/checkout"}
                                     className="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary px-3 font-semibold text-primary-foreground shadow-sm hover:bg-primary/90"
                                 >
-                                    <Banknote className="size-5" aria-hidden="true" /> ชำระเงิน
+                                    <Banknote className="size-5" aria-hidden="true" /> {hasUnavailable ? "แก้ไขตะกร้า" : "ชำระเงิน"}
                                 </Link>
                             </SheetClose>
                             <p className="text-xs text-muted-foreground">ใช้คูปองและรับส่วนลดสมาชิกที่หน้าชำระเงิน</p>

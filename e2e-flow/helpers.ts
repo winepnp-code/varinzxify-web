@@ -39,7 +39,7 @@ export async function signUp(request: APIRequestContext, email: string, password
 export async function api<T>(
     request: APIRequestContext,
     token: string,
-    method: "GET" | "POST" | "PUT",
+    method: "GET" | "POST" | "PUT" | "PATCH",
     path: string,
     data?: unknown,
 ): Promise<T> {
