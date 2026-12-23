@@ -45,8 +45,16 @@ test("แบนเนอร์ใหญ่ใช้ข้อมูลร้า�
         const deals = home.getByRole("region", { name: "ดีลพิเศษวันนี้" });
         await expect(deals.getByRole("listitem")).toHaveCount(5);
         // นาฬิกาหัวข้อ (shelf-tabs.tsx) ตัวเดียว · นับถอยหลังบนการ์ดถูกเอาออกแล้ว (e15a791)
-        await expect(deals.getByRole("timer")).toHaveCount(1);
-        await expect(deals.getByRole("timer")).toBeVisible();
+        // สินค้าในเทสต์นี้ลดราคาเฉยๆ ไม่มีวันจบ → ตัวนับต้องขึ้น (นับถึงเที่ยงคืน) ห้ามหาย (เจ้าของสั่ง 2026-12-24)
+        //   กันแบบเร็วอีกชั้นใน npm run typecheck ← scripts/check-deal-clock.mjs
+        const timer = deals.getByRole("timer");
+        await expect(timer).toHaveCount(1);
+        await expect(timer).toBeVisible();
+        await expect(timer).toContainText("สิ้นสุดใน");
+        await expect(timer).toHaveText(/\d{2}\s*:\s*\d{2}\s*:\s*\d{2}/);
+        // เดินจริง (ไม่ค้างที่ค่าเดิม)
+        const first = await timer.textContent();
+        await expect(timer).not.toHaveText(first!, { timeout: 3_000 });
         const all = home.getByRole("tabpanel", { name: "ทั้งหมด" });
         await expect(all.getByRole("listitem")).toHaveCount(6);
         for (const group of [deals, all]) {

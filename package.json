@@ -11,7 +11,7 @@
     "build": "next build",
     "start": "next start",
     "format": "prettier --write \"src/**/*.{ts,tsx}\"",
-    "typecheck": "node scripts/check-boundaries.mjs && node scripts/check-guides.mjs && next typegen && tsc --noEmit",
+    "typecheck": "node scripts/check-boundaries.mjs && node scripts/check-guides.mjs && node scripts/check-deal-clock.mjs && next typegen && tsc --noEmit",
     "check:guides": "node scripts/check-guides.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "e2e": "playwright test",
