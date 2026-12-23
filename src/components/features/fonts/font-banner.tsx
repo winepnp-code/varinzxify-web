@@ -13,6 +13,7 @@ import { publicImageUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 import type { FontBanner } from "@api/modules/fonts";
 
+import { PromoClock, useStillRunning } from "./promo-clock";
 import { useFontFace } from "./use-font-face";
 
 /**
@@ -20,6 +21,7 @@ import { useFontFace } from "./use-font-face";
  * ข้อมูล ← API fonts/home `banners` (ตาราง font_banners · แอดมินตั้งที่ /admin/r/font_banners)
  *   ราคา / ราคาเต็ม / "ประหยัด X.-" คำนวณที่ API จากแพ็กเกจจริง (font.service.ts activeBanners)
  * เลื่อนด้วยนิ้ว (scroll-snap) · ลูกศร · จุด · ปุ่มลูกศรบนคีย์บอร์ด
+ * โปรที่มีวันจบ: นับถอยหลังแบบ Flash Sale ใต้ราคา + สไลด์หายไปเองเมื่อหมดเวลา ← promo-clock.tsx
  * เล่นอัตโนมัติ: หยุดเมื่อเอาเมาส์ชี้/โฟกัส · แท็บถูกซ่อน · ตั้ง "ลดการเคลื่อนไหว" (แบบเดียวกับ home/hero-carousel.tsx)
  */
 
@@ -57,16 +59,20 @@ function autoSubtitle(b: FontBanner) {
         .join(" · ");
 }
 
-export function FontBannerCarousel({ banners }: { banners: FontBanner[] }) {
+export function FontBannerCarousel({ banners: all }: { banners: FontBanner[] }) {
+    // ตัดสไลด์ที่หมดเวลาระหว่างเปิดหน้าค้างไว้ออก
+    const banners = useStillRunning(all);
     const ui = useUi();
     const reduce = useSyncExternalStore(subscribeReduce, () => window.matchMedia(REDUCE).matches, () => false);
     const tabHidden = useSyncExternalStore(subscribeVisibility, () => document.hidden, () => false);
     const still = reduce || ui.motion === "off";
     const scroller = useRef<HTMLDivElement>(null);
-    const [active, setActive] = useState(0);
+    const [shown, setActive] = useState(0);
     const [hovering, setHovering] = useState(false);
     const [focused, setFocused] = useState(false);
     const count = banners.length;
+    // สไลด์สุดท้ายหมดเวลาหายไป → ไม่ให้เลขสไลด์เกินจำนวนที่เหลือ
+    const active = Math.min(shown, Math.max(0, count - 1));
     const many = count > 1;
 
     // เลื่อนไปสไลด์ที่ i (วนรอบ: ถัดจากอันสุดท้าย = อันแรก)
@@ -245,6 +251,7 @@ function Slide({ banner: b, index, count, current }: { banner: FontBanner; index
                             </span>
                         </p>
                     )}
+                    {b.ends_at && <PromoClock endsAt={b.ends_at} />}
                     <Link href={href} className={cn(buttonVariants({ size: "lg" }), "rounded-full")}>
                         {b.button_label ?? (b.font.is_bundle ? "ดูฟอนต์ในชุด" : "ดูฟอนต์")}
                     </Link>

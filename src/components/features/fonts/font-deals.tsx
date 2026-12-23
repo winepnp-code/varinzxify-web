@@ -1,12 +1,17 @@
+"use client";
+
 import { Gift } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 import type { FontDeal } from "@api/modules/fonts";
 
+import { PromoClock, useStillRunning } from "./promo-clock";
+
 /**
  * โปรร้านฟอนต์ (จับคู่ / ซื้อครบ N ฟอนต์ ราคาพิเศษ) ← API fonts/home + fonts/items/:slug (ตาราง font_deals)
  *   ใช้ที่หน้า /fonts (font-store.tsx) และหน้าฟอนต์ /fonts/[slug] เท่านั้น
+ *   โปรที่มีวันจบ แสดงนับถอยหลัง (promo-clock.tsx) และหายไปเองเมื่อหมดเวลา
  *   ส่วนลดคิดอัตโนมัติในตะกร้า/ตอนสั่งซื้อ (ฐานข้อมูล font_deal_discount) ลูกค้าไม่ต้องกรอกโค้ด
  */
 const pastel = ["bg-pastel-pink", "bg-pastel-lavender", "bg-pastel-mint", "bg-pastel-peach", "bg-pastel-sky"];
@@ -21,7 +26,9 @@ export function dealPrice(d: FontDeal) {
         : `ลด ${d.discount_percent}%`;
 }
 
-export function FontDeals({ deals, compact = false }: { deals: FontDeal[]; compact?: boolean }) {
+export function FontDeals({ deals: all, compact = false }: { deals: FontDeal[]; compact?: boolean }) {
+    // ตัดโปรที่หมดเวลาระหว่างเปิดหน้าค้างไว้ออก
+    const deals = useStillRunning(all);
     if (!deals.length) return null;
     return (
         <section aria-labelledby="font-deals">
@@ -44,6 +51,7 @@ export function FontDeals({ deals, compact = false }: { deals: FontDeal[]; compa
                             {d.qty === 2 ? "💞 จับคู่" : `🛍️ ซื้อครบ ${d.qty} ฟอนต์`} · {d.tier_name}
                         </p>
                         <p className="text-2xl font-bold text-primary">{dealPrice(d)}</p>
+                        {d.ends_at && <PromoClock endsAt={d.ends_at} className="self-start" />}
                         <p className="font-semibold">{d.title}</p>
                         {d.description && <p className="text-sm text-muted-foreground">{d.description}</p>}
                         <p className="mt-auto text-xs text-muted-foreground">
