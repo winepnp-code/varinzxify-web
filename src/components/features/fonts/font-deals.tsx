@@ -11,7 +11,7 @@ import { soonestEnd, useStillRunning } from "./promo-clock";
 /**
  * โปรร้านฟอนต์ (จับคู่ / ซื้อครบ N ฟอนต์ ราคาพิเศษ) ← API fonts/home + fonts/items/:slug (ตาราง font_deals)
  *   ใช้ที่หน้า /fonts (font-store.tsx) และหน้าฟอนต์ /fonts/[slug] เท่านั้น
- *   หัวข้อ HOT "ดีลพิเศษ" + นับถอยหลังต่อท้าย (โปรที่จบเร็วสุด) · การ์ดหมดเวลาหายเอง (promo-clock.tsx)
+ *   หัวข้อ HOT "ดีลพิเศษ" + นับถอยหลังต่อท้าย (Flash Sale ของร้าน → ไม่มีใช้โปรที่จบเร็วสุด) · การ์ดหมดเวลาหายเอง (promo-clock.tsx)
  *   ส่วนลดคิดอัตโนมัติในตะกร้า/ตอนสั่งซื้อ (ฐานข้อมูล font_deal_discount) ลูกค้าไม่ต้องกรอกโค้ด
  */
 const pastel = ["bg-pastel-pink", "bg-pastel-lavender", "bg-pastel-mint", "bg-pastel-peach", "bg-pastel-sky"];
@@ -26,10 +26,16 @@ export function dealPrice(d: FontDeal) {
         : `ลด ${d.discount_percent}%`;
 }
 
-export function FontDeals({ deals: all, compact = false }: { deals: FontDeal[]; compact?: boolean }) {
+export function FontDeals({ deals: all, flashSaleEndsAt = null, compact = false }: {
+    deals: FontDeal[];
+    /** เวลาจบ Flash Sale ที่แอดมินตั้ง ← API fonts/home, fonts/items/:slug `flash_sale_ends_at` */
+    flashSaleEndsAt?: string | null;
+    compact?: boolean;
+}) {
     // ตัดโปรที่หมดเวลาระหว่างเปิดหน้าค้างไว้ออก
     const deals = useStillRunning(all);
-    const endsAt = soonestEnd(deals);
+    // นับถอยหลังตาม Flash Sale ของร้านก่อน (แบบเดียวกับหน้าแรก) → ไม่มีค่อยใช้โปรฟอนต์ที่จบเร็วสุด
+    const endsAt = flashSaleEndsAt ?? soonestEnd(deals);
     if (!deals.length) return null;
     return (
         <section aria-labelledby="font-deals">
@@ -39,7 +45,7 @@ export function FontDeals({ deals: all, compact = false }: { deals: FontDeal[]; 
                     <HotBadge decorative className="-my-1 h-[1.45em] w-[2.9em] shrink-0" />
                     {compact ? "ฟอนต์นี้ร่วมโปร" : "ดีลพิเศษ"}
                 </h2>
-                {/* นับถึงโปรที่จะจบเร็วที่สุด · จบแล้วการ์ดหาย ตัวนับไปต่อที่โปรถัดไป ← home/shelf-tabs.tsx DealClock */}
+                {/* นับถึงเวลาจบ Flash Sale ที่ตั้งไว้ (ไม่มี = โปรฟอนต์ที่จบเร็วสุด) ← home/shelf-tabs.tsx DealClock */}
                 {endsAt && <DealClock endsAt={endsAt} />}
             </div>
             {/* หน้าร้าน = เลื่อนแนวนอน · หน้าฟอนต์ (คอลัมน์แคบ) = เรียงลงมา */}

@@ -206,7 +206,7 @@ export function FontStore({
                 />
             </section>
 
-            {browsing && <FontDeals deals={data.deals} />}
+            {browsing && <FontDeals deals={data.deals} flashSaleEndsAt={data.flash_sale_ends_at} />}
             {browsing && featured.length > 0 && <Rail title="ฟอนต์แนะนำ" fonts={featured} text={text} />}
             {browsing && bestsellers.length > 0 && (
                 <Rail title="ขายดี" fonts={bestsellers} text={text} more={() => pickTag(HOT)} />

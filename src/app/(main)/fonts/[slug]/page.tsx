@@ -135,7 +135,7 @@ export default async function FontPage({ params }: { params: Params }) {
                             <LicensePicker licenses={font.licenses} slug={p.slug} signedIn={Boolean(actor)} />
                         )}
                         {/* โปรจับคู่/ซื้อครบ N ฟอนต์ ที่ฟอนต์นี้ร่วมได้ (เฉพาะหน้าร้านฟอนต์) */}
-                        <FontDeals deals={font.deals} compact />
+                        <FontDeals deals={font.deals} flashSaleEndsAt={font.flash_sale_ends_at} compact />
                     </div>
                 </aside>
 
