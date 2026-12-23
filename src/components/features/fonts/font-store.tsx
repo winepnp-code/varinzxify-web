@@ -3,7 +3,7 @@
 import { BadgeCheck, ChevronRight, ShieldCheck, Sparkles } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -37,14 +37,21 @@ const byBestseller = (a: FontHome["fonts"][number], b: FontHome["fonts"][number]
 export function FontStore({
     data,
     initial,
+    focusSearch,
 }: {
     data: FontHome;
     initial: { family?: string; tag?: string; q?: string };
+    focusSearch: boolean;
 }) {
     const [family, setFamily] = useState(initial.family ?? "");
     const [tag, setTag] = useState(initial.tag ?? "");
     const [q, setQ] = useState(initial.q ?? "");
     const [text, setText] = useState("");
+    // ปุ่มค้นหาใน store-search.tsx เข้าจากหน้าอื่นด้วย ?focus=search หรือโฟกัสผ่าน id เมื่ออยู่หน้านี้แล้ว
+    const searchInput = useRef<HTMLInputElement>(null);
+    useEffect(() => {
+        if (focusSearch) searchInput.current?.focus();
+    }, [focusSearch]);
 
     // เก็บตัวกรองไว้ใน URL โดยไม่โหลดหน้าใหม่
     function sync(next: { family?: string; tag?: string }) {
@@ -159,6 +166,8 @@ export function FontStore({
             <section className="space-y-3">
                 <SearchInput
                     label="ค้นหาฟอนต์"
+                    id="catalog-search"
+                    ref={searchInput}
                     value={q}
                     onChange={(e) => setQ(e.target.value)}
                     placeholder="ค้นหาชื่อฟอนต์ เครือ หรือแท็ก"

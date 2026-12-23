@@ -113,6 +113,14 @@ test("search and mobile shortcuts follow the active sales channels", async ({ pa
             await search.click();
             await expect(page).toHaveURL(new RegExp(`${path}\\?focus=search$`));
             await expect(page.locator("#catalog-search")).toBeFocused();
+            if (key === "fonts") {
+                // แตะค้นหาซ้ำในหน้าร้านฟอนต์ ต้องกลับมาพิมพ์ต่อได้โดยไม่ล้างคำที่กรอก
+                const input = page.getByRole("searchbox", { name: "ค้นหาฟอนต์" });
+                await input.fill("ตัวอย่าง");
+                await search.click();
+                await expect(input).toBeFocused();
+                await expect(input).toHaveValue("ตัวอย่าง");
+            }
         }
 
         await api(request, token, "PUT", channelPath, { ...allOff, home: "topup", topup: true });

@@ -25,5 +25,11 @@ export default async function FontsPage({
     const one = (k: string) => (typeof sp[k] === "string" ? (sp[k] as string) : undefined);
     // โหมดตัวอย่าง (ไม่มี API) → ร้านว่าง
     const data = demoMode ? { families: [], tags: [], fonts: [], tiers: [], deals: [], banners: [] } : await fontApi.home();
-    return <FontStore data={data} initial={{ family: one("family"), tag: one("tag"), q: one("q") }} />;
+    return (
+        <FontStore
+            data={data}
+            initial={{ family: one("family"), tag: one("tag"), q: one("q") }}
+            focusSearch={one("focus") === "search"}
+        />
+    );
 }
