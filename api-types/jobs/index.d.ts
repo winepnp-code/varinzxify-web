@@ -1,5 +1,4 @@
 import { rentalCycle } from '../modules/rental/billing';
-import { syncDiscordGiftCatalog, workDiscordGifts } from '../modules/discord-gifts/discord-gifts';
 import { runGameDelivery } from '../modules/orders/game-delivery';
 import { runCreditWorker } from '../modules/wallet/credit-worker';
 /**
@@ -10,8 +9,8 @@ import { runCreditWorker } from '../modules/wallet/credit-worker';
  */
 export declare const jobs: {
     readonly 'rental-cycle': typeof rentalCycle;
-    readonly 'discord-gift-catalog': typeof syncDiscordGiftCatalog;
-    readonly 'discord-gift-delivery': typeof workDiscordGifts;
+    readonly 'discord-gift-catalog': () => Promise<number>;
+    readonly 'discord-gift-delivery': () => Promise<number>;
     readonly 'wallet-credit': typeof runCreditWorker;
     readonly 'deliver-game': typeof runGameDelivery;
     readonly 'line-sticker-rates': () => Promise<{

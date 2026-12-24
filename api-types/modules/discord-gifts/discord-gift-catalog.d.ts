@@ -1,0 +1,38 @@
+/**
+ * แคตตาล็อกของตกแต่ง Discord: ดึงจากผู้ให้บริการเก็บลง discord_gift_catalog แล้วหน้าร้านอ่านจาก view discord_gift_shop
+ *   ดึงใหม่โดย: cron discord-gift-catalog (jobs/index.ts) · หลังมีคนเปิดหน้าร้าน (app/api/v1/discord-gifts/route.ts) · ก่อนซื้อ
+ */
+export declare const DISCORD_KINDS: readonly ['bundle', 'decoration', 'effect', 'nameplate', 'frame'];
+export type DiscordKind = (typeof DISCORD_KINDS)[number];
+/** ดึงสินค้าทั้งหมด → อัปเดตเฉพาะข้อมูลจากผู้ให้บริการ (ราคา/สวิตช์ที่ร้านตั้งไม่ถูกแตะ) */
+export declare function syncDiscordGiftCatalog(): Promise<number>;
+/** เวลาที่ตรวจราคาล่าสุด (null = ยังไม่เคยดึง) */
+export declare function lastCatalogCheck(): Promise<string | null>;
+/** งานหลังตอบหน้าร้าน: แคตตาล็อกเก่ากว่า 10 นาทีดึงใหม่ + เช็กสถานะบอท (cron ของ GitHub มาช้าได้) ไม่เกินนาทีละครั้ง */
+export declare function refreshDiscordGiftShop(): Promise<void>;
+/** คำค้น → ตัวกรอง or=() ของ PostgREST: เหลือเฉพาะตัวอักษร/ตัวเลข คั่นด้วย % ("หูแมว (สีม่วง)" ที่คัดลอกมาจึงยังเจอ) */
+export declare function searchFilter(q: string): string | null;
+export type DiscordProduct = {
+    sku: string;
+    kind: DiscordKind;
+    name: string;
+    name_en: string | null;
+    category: string | null;
+    image_url: string | null;
+    reference_satang: number | null;
+    price_satang: number;
+};
+/** GET /discord-gifts — สินค้าที่ซื้อได้จริงเท่านั้น (มีราคาขายไม่ต่ำกว่าทุน) */
+export declare function listDiscordGifts(input: unknown): Promise<{
+    enabled: boolean;
+    products: DiscordProduct[];
+    categories: {
+        id: string;
+        name: string;
+        items: number;
+    }[];
+    page: number;
+    total: number;
+    total_pages: number;
+    delivery_online: boolean | null;
+}>;
