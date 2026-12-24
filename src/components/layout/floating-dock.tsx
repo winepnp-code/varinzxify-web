@@ -129,16 +129,18 @@ export default function FloatingDock({
 
     return (
         <>
-            {leftItems.length > 0 && (!hidden || toggleSide === "left") && (
+            {/* ซ่อนอยู่ = ซ่อนแค่หน้าตา ปุ่มยังอยู่ในหน้า (กล่องเพลงไม่ถูกถอด → เพลงเล่นต่อ ← music/instrument-dock.tsx) */}
+            {leftItems.length > 0 && (
                 <div
                     role="group"
                     aria-label="ปุ่มลอยซ้าย"
                     className={cn(
                         column, // จอแคบกว่า 360px ชิดขอบเข้าไปอีก (0.5rem) ให้ 2 ฝั่งห่างกัน
                         "left-[max(0.5rem,env(safe-area-inset-left))] items-start min-[360px]:left-[max(1rem,env(safe-area-inset-left))]",
+                        hidden && toggleSide !== "left" && "hidden",
                     )}
                 >
-                    {!hidden && leftItems}
+                    <div className={hidden ? "hidden" : "contents [&>*]:shrink-0"}>{leftItems}</div>
                     {toggleSide === "left" && toggle}
                 </div>
             )}
@@ -151,7 +153,7 @@ export default function FloatingDock({
                         "right-[max(0.5rem,env(safe-area-inset-right))] items-end min-[360px]:right-[max(1rem,env(safe-area-inset-right))]",
                     )}
                 >
-                    {!hidden && rightItems}
+                    <div className={hidden ? "hidden" : "contents [&>*]:shrink-0"}>{rightItems}</div>
                     {toggle}
                 </div>
             )}
