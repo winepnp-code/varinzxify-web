@@ -433,7 +433,7 @@ export const fontApi = {
 
 /** ร้านของตกแต่ง Discord → varinzxify-api/src/modules/discord-gifts (README.md) */
 export const discordGiftApi = {
-    catalog: (query: { kind?: string; category?: string; q?: string; sort?: string; page?: string }) =>
+    catalog: (query: { kind?: string; category?: string; q?: string; sort?: string; page?: string; skus?: string }) =>
         api.get<R<typeof listDiscordGifts>>("/discord-gifts", query),
     buy: (input: { sku: string; expected_satang: number; request_id: string }) =>
         api.post<R<typeof discordGifts.buy>>("/discord-gifts/orders", input),

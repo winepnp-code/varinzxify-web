@@ -56,55 +56,99 @@ export function DiscordThumb({ kind, image }: { kind: DiscordKind; image: string
     return <Art src={image} onError={onError} className="size-full object-contain p-2" />;
 }
 
+export const SAMPLE_MESSAGE = "ชุดใหม่ของฉันเป็นไงบ้าง";
+
 export type Outfit = Partial<Record<DiscordKind, DiscordProduct>>;
 
-/** ตัวอย่างการ์ดโปรไฟล์ + แถวรายชื่อ พร้อมของที่กำลังลองสวม (แสดงในเครื่องลูกค้าเท่านั้น) */
-export function DiscordProfilePreview({ outfit, avatar, name }: { outfit: Outfit; avatar: string | null; name: string }) {
-    const decoration = outfit.decoration?.image_url;
-    const nameplate = outfit.nameplate?.image_url;
-    const video = nameplate ? nameplateVideo(nameplate) : null;
-    const displayName = name.trim() || "ชื่อของคุณ";
-    const wornAvatar = (size: string) => (
-        <span className={cn("relative block shrink-0", size)}>
-            <Avatar image={avatar} className="size-full" />
+/** หน้าตาที่กำลังลอง: ของที่ใส่ + รูป/ชื่อ/ข้อความของลูกค้า (อยู่ในเครื่องลูกค้าเท่านั้น) */
+export type Look = { outfit: Outfit; avatar: string | null; banner: string | null; name: string; message: string };
+
+const nameOf = (look: Look) => look.name.trim() || "ชื่อของคุณ";
+
+/** รูปโปรไฟล์พร้อมกรอบที่กำลังลอง */
+function WornAvatar({ look, className }: { look: Look; className: string }) {
+    const decoration = look.outfit.decoration?.image_url;
+    return (
+        <span className={cn("relative block shrink-0", className)}>
+            <Avatar image={look.avatar} className="size-full" />
             {decoration && <Art key={decoration} src={animatedDecoration(decoration)} still={decoration}
                 className="absolute -inset-[10%] size-[120%] max-w-none" />}
         </span>
     );
+}
+
+/** การ์ดโปรไฟล์: แบนเนอร์ รูป+กรอบ เอฟเฟกต์ และกรอบนอก */
+export function DiscordProfileCard({ look }: { look: Look }) {
+    const { bundle, effect, frame } = look.outfit;
     return (
         <div className="space-y-3">
-            {outfit.bundle?.image_url && (
+            {bundle?.image_url && (
                 <div className="grid aspect-[2/1] place-items-center rounded-2xl border border-border bg-muted">
-                    <Art key={outfit.bundle.sku} src={outfit.bundle.image_url} className="size-full object-contain p-2" />
+                    <Art key={bundle.sku} src={bundle.image_url} className="size-full object-contain p-2" />
                 </div>
             )}
             <div className="relative mx-auto w-full max-w-72 px-2 py-1">
                 <div className="relative min-h-96 overflow-hidden rounded-2xl border border-border bg-card">
-                    <div className="h-24 bg-gradient-to-r from-primary/70 to-accent" />
+                    <div className="h-28 bg-gradient-to-r from-primary/70 to-accent">
+                        {look.banner && (
+                            // eslint-disable-next-line @next/next/no-img-element -- รูปที่ลูกค้าเลือกจากเครื่อง (blob:) ไม่ได้อัปโหลด
+                            <img src={look.banner} alt="" className="size-full object-cover" />
+                        )}
+                    </div>
                     {/* รูปและชื่ออยู่เหนือเอฟเฟกต์ เพื่อให้ยังเห็นว่ากรอบเข้ากับรูปไหม */}
                     <div className="relative z-10 -mt-10 space-y-3 px-4 pb-4">
-                        <span className="block w-fit rounded-full border-4 border-card">{wornAvatar("size-20")}</span>
-                        <div>
-                            <p className="truncate text-lg font-semibold">{displayName}</p>
-                            <p className="text-xs text-muted-foreground">ตัวอย่างโปรไฟล์</p>
+                        <span className="relative block w-fit rounded-full border-4 border-card">
+                            <WornAvatar look={look} className="size-20" />
+                            <span className="absolute right-0 bottom-0 size-5 rounded-full border-4 border-card bg-success" aria-hidden="true" />
+                        </span>
+                        <div className={cn("w-fit max-w-full", effect && "rounded-xl bg-card/80 px-3 py-1")}>
+                            <p className="truncate text-lg font-semibold">{nameOf(look)}</p>
+                            <p className="text-xs text-muted-foreground">ออนไลน์</p>
                         </div>
                         <div className="space-y-2 rounded-xl bg-muted p-3" aria-hidden="true">
                             <span className="block h-2 w-3/4 rounded-full bg-muted-foreground/25" />
                             <span className="block h-2 w-1/2 rounded-full bg-muted-foreground/25" />
                         </div>
                     </div>
-                    {outfit.effect?.image_url && <Art key={outfit.effect.sku} src={outfit.effect.image_url}
+                    {effect?.image_url && <Art key={effect.sku} src={effect.image_url}
                         className="pointer-events-none absolute inset-0 size-full object-cover object-top" />}
                 </div>
-                {outfit.frame?.image_url && <Art key={outfit.frame.sku} src={outfit.frame.image_url}
+                {frame?.image_url && <Art key={frame.sku} src={frame.image_url}
                     className="pointer-events-none absolute inset-0 size-full object-fill" />}
             </div>
-            <div className="relative mx-auto flex h-14 w-full max-w-72 items-center gap-3 overflow-hidden rounded-xl border border-border bg-card px-3">
-                {nameplate && <Art key={nameplate} src={nameplate} className="absolute inset-0 size-full object-cover object-right" />}
-                {video && <video key={video} src={video} autoPlay muted loop playsInline aria-hidden="true"
-                    className="absolute inset-0 size-full object-cover object-right motion-reduce:hidden" />}
-                <span className="relative">{wornAvatar("size-9")}</span>
-                <span className="relative truncate text-sm font-medium">{displayName}</span>
+        </div>
+    );
+}
+
+/** แถวในรายชื่อสมาชิก: ที่ที่ป้ายชื่อแสดงจริงบน Discord */
+export function DiscordMemberRow({ look }: { look: Look }) {
+    const nameplate = look.outfit.nameplate?.image_url;
+    const video = nameplate ? nameplateVideo(nameplate) : null;
+    return (
+        <div className="relative flex h-14 w-full items-center gap-3 overflow-hidden rounded-xl border border-border bg-card px-3">
+            {nameplate && <Art key={nameplate} src={nameplate} className="absolute inset-0 size-full object-cover object-right" />}
+            {video && <video key={video} src={video} autoPlay muted loop playsInline aria-hidden="true"
+                className="absolute inset-0 size-full object-cover object-right motion-reduce:hidden" />}
+            <span className="relative"><WornAvatar look={look} className="size-9" /></span>
+            <span className="relative min-w-0">
+                <span className="block truncate text-sm font-medium">{nameOf(look)}</span>
+                <span className="block truncate text-xs text-muted-foreground">ในช่องสำหรับพูด</span>
+            </span>
+        </div>
+    );
+}
+
+/** ข้อความในห้องแชท: เห็นกรอบโปรไฟล์ตอนคุยจริง */
+export function DiscordChatRow({ look }: { look: Look }) {
+    return (
+        <div className="flex gap-3 rounded-xl border border-border bg-card p-3">
+            <WornAvatar look={look} className="size-10" />
+            <div className="min-w-0 flex-1">
+                <p className="flex items-baseline gap-2">
+                    <span className="truncate text-sm font-semibold">{nameOf(look)}</span>
+                    <span className="shrink-0 text-xs text-muted-foreground">วันนี้ เวลา 20:15</span>
+                </p>
+                <p className="break-words text-sm">{look.message.trim() || SAMPLE_MESSAGE}</p>
             </div>
         </div>
     );

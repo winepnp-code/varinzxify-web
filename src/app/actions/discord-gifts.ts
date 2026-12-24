@@ -14,6 +14,11 @@ export async function buyDiscordGift(sku: string, price: number, requestId: stri
     return run(() => discordGiftApi.buy({ sku, expected_satang: price, request_id: requestId }));
 }
 
+/** ห้องลองสวม: ค้นของในหมวด หรือโหลดราคาล่าสุดของชิ้นที่ใส่อยู่ (skus) */
+export async function findDiscordGifts(query: { kind?: string; q?: string; page?: string; skus?: string }) {
+    return run(() => discordGiftApi.catalog(query));
+}
+
 export async function syncDiscordGifts() {
     return run(async () => {
         const result = await discordGiftApi.sync();

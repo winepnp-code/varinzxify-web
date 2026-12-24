@@ -1,75 +1,68 @@
 "use client";
 
-import { ImageUp, Shirt, X } from "lucide-react";
+import { Shirt } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Sheet } from "@/components/ui/overlay";
-import { cn } from "@/lib/utils";
+import { findDiscordGifts } from "@/app/actions/discord-gifts";
+import { Button } from "@/components/ui/button";
 import { formatTHB } from "@/lib/validators";
 
-import { DiscordProfilePreview, DiscordThumb, type Outfit } from "./discord-art";
+import { DiscordMemberRow, DiscordProfileCard, DiscordThumb, type Look, type Outfit } from "./discord-art";
 import { DiscordGiftBuy } from "./discord-gift-buy";
+import { DiscordSetSummary } from "./discord-set-summary";
+import { DiscordStudio } from "./discord-studio";
 import { type DiscordKind, type DiscordProduct, KIND_LABELS } from "./kinds";
+import { useDiscordSet } from "./use-discord-set";
+
+const EMPTY: Look = { outfit: {}, avatar: null, banner: null, name: "", message: "" };
+const wear = (items: DiscordProduct[]): Outfit => Object.fromEntries(items.map((item) => [item.kind, item]));
+
+/** คืนหน่วยความจำของรูปเดิมเมื่อเปลี่ยนรูป/ออกจากหน้า */
+function useRevoke(url: string | null) {
+    useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+}
 
 /**
- * รายการสินค้า + ห้องลองสวม · กดการ์ด = ใส่ของชิ้นนั้น (หมวดละ 1 ชิ้น จับคู่ข้ามหมวด/ข้ามหน้าได้)
- *   จอใหญ่: ห้องลองสวมอยู่ด้านขวา · มือถือ: เปิดเป็นแผงจากขอบล่าง
+ * รายการสินค้า + ชุดที่กำลังลอง · กดการ์ด = ใส่ของชิ้นนั้น (หมวดละ 1 ชิ้น จับคู่ข้ามหมวด/ข้ามหน้าได้)
+ *   จอใหญ่: เห็นตัวอย่างด้านขวา · มือถือ: เปิดห้องลองสวม (discord-studio.tsx) ทันที
+ *   shared = ชุดจากลิงก์แชร์ ?try= (มี = เปิดห้องลองสวมให้เลย)
  */
-export function DiscordGiftShop({ products, balance, loginHref }: { products: DiscordProduct[]; balance: number | null; loginHref: string }) {
-    const [outfit, setOutfit] = useState<Outfit>({});
-    const [avatar, setAvatar] = useState<string | null>(null);
-    const [name, setName] = useState("");
-    const [open, setOpen] = useState(false);
-    const worn = Object.values(outfit);
+export function DiscordGiftShop({ products, shared, balance, loginHref }: {
+    products: DiscordProduct[]; shared: DiscordProduct[]; balance: number | null; loginHref: string;
+}) {
+    const [look, setLook] = useState<Look>({ ...EMPTY, outfit: wear(shared) });
+    const [open, setOpen] = useState(shared.length > 0);
+    const { outfit } = look;
+    useRevoke(look.avatar);
+    useRevoke(look.banner);
 
-    // คืนหน่วยความจำของรูปเดิมเมื่อเปลี่ยนรูป/ออกจากหน้า
-    useEffect(() => () => { if (avatar) URL.revokeObjectURL(avatar); }, [avatar]);
+    // ราคาเปลี่ยนระหว่างเลือก → โหลดราคาล่าสุดของชิ้นที่ใส่อยู่ (ชิ้นที่เลิกขายจะหลุดออก)
+    const set = useDiscordSet(async () => {
+        const skus = Object.values(outfit).map((item) => item.sku).join(",");
+        const result = await findDiscordGifts({ skus });
+        if (result.ok) setLook((current) => ({ ...current, outfit: wear(result.data.products) }));
+    });
 
-    const remove = (kind: DiscordKind) => setOutfit(({ [kind]: _removed, ...rest }) => rest);
+    const change = (kind: DiscordKind, item: DiscordProduct | null) => {
+        const old = outfit[kind];
+        if (old && old.sku !== item?.sku) set.forget(old.sku);
+        setLook((current) => {
+            const { [kind]: _old, ...rest } = current.outfit;
+            return { ...current, outfit: item ? { ...rest, [kind]: item } : rest };
+        });
+    };
     const tryOn = (product: DiscordProduct) => {
-        setOutfit((current) => ({ ...current, [product.kind]: product }));
+        change(product.kind, product);
         if (!window.matchMedia("(min-width: 1024px)").matches) setOpen(true);
     };
-
-    const studio = (
-        <div className="space-y-4">
-            <DiscordProfilePreview outfit={outfit} avatar={avatar} name={name} />
-            <div className="flex gap-2">
-                <Input value={name} onChange={(event) => setName(event.target.value)} maxLength={32} aria-label="ชื่อที่แสดงในตัวอย่าง" placeholder="ชื่อของคุณ" className="h-10" />
-                <label className={cn(buttonVariants({ variant: "outline", size: "sm" }), "h-10 cursor-pointer focus-within:ring-[3px] focus-within:ring-ring/60")}>
-                    <ImageUp aria-hidden="true" />ใส่รูป
-                    <input type="file" accept="image/*" className="sr-only" aria-label="เลือกรูปโปรไฟล์เพื่อลองสวม" onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        if (file) setAvatar(URL.createObjectURL(file));
-                        event.target.value = "";
-                    }} />
-                </label>
-            </div>
-            <p className="text-xs text-muted-foreground">รูปที่ใส่ใช้แสดงตัวอย่างในเครื่องคุณเท่านั้น ตัวอย่างเป็นภาพจำลอง ของจริงบน Discord อาจต่างเล็กน้อย</p>
-            {worn.length ? (
-                <ul aria-label="ของที่กำลังลอง" className="divide-y divide-border">
-                    {worn.map((item) => (
-                        <li key={item.sku} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                            <span className="min-w-0 flex-1">
-                                <span className="block text-xs text-muted-foreground">{KIND_LABELS[item.kind]}</span>
-                                <span className="block break-words text-sm font-medium">{item.name}</span>
-                                <span className="block text-sm font-semibold tabular-nums text-primary">{formatTHB(item.price_satang)}</span>
-                            </span>
-                            <DiscordGiftBuy key={item.sku} sku={item.sku} name={item.name} price={item.price_satang} balance={balance} loginHref={loginHref} />
-                            <Button type="button" variant="ghost" size="icon" className="size-9" aria-label={`ถอด ${item.name}`} onClick={() => remove(item.kind)}>
-                                <X aria-hidden="true" />
-                            </Button>
-                        </li>
-                    ))}
-                </ul>
-            ) : <p className="text-sm text-muted-foreground">กดสินค้าที่ชอบเพื่อลองสวม ใส่คู่กันได้ทุกหมวด</p>}
-        </div>
+    const summary = <DiscordSetSummary outfit={outfit} set={set} balance={balance} onRemove={(item) => change(item.kind, null)} />;
+    const openButton = (
+        <Button type="button" variant="soft" className="w-full" onClick={() => setOpen(true)}><Shirt aria-hidden="true" />เปิดห้องลองสวม</Button>
     );
 
     return (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+            <div className="lg:hidden">{openButton}</div>
             <ul aria-label="รายการของตกแต่ง Discord" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
                 {products.map((product) => (
                     <li key={product.sku} className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-card p-3 has-[button[aria-pressed=true]]:border-primary">
@@ -97,11 +90,14 @@ export function DiscordGiftShop({ products, balance, loginHref }: { products: Di
                     </li>
                 ))}
             </ul>
-            <aside aria-label="ห้องลองสวม" className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-2xl border border-border bg-card p-4 lg:block">
-                <h2 className="mb-3 flex items-center gap-2 text-lg"><Shirt className="size-5 text-primary" aria-hidden="true" />ห้องลองสวม</h2>
-                {studio}
+            <aside aria-label="ตัวอย่างชุดที่ลอง" className="sticky top-24 hidden max-h-[calc(100dvh-7rem)] space-y-4 overflow-y-auto rounded-2xl border border-border bg-card p-4 lg:block">
+                {openButton}
+                <DiscordProfileCard look={look} />
+                <DiscordMemberRow look={look} />
+                {summary}
             </aside>
-            <Sheet side="bottom" open={open} onOpenChange={setOpen} title="ห้องลองสวม">{studio}</Sheet>
+            <DiscordStudio open={open} onOpenChange={setOpen} look={look} onLook={(part) => setLook((current) => ({ ...current, ...part }))}
+                onWear={change} onReset={() => { setLook(EMPTY); set.forget(); }} summary={summary} />
         </div>
     );
 }

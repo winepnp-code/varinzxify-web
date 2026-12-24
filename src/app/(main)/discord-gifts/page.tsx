@@ -21,12 +21,16 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 /** ร้านของตกแต่ง Discord → API GET /discord-gifts (varinzxify-api/src/modules/discord-gifts) · เปิด/ปิดที่ /admin/discord-gifts */
 export default async function DiscordGiftPage({ searchParams }: { searchParams: SearchParams }) {
     const params = await searchParams;
-    const text = (key: string) => (typeof params[key] === "string" ? params[key].trim().slice(0, 100) : "") || undefined;
+    const text = (key: string) => (typeof params[key] === "string" ? params[key].trim().slice(0, 130) : "") || undefined;
     const requestedKind = text("kind");
     const kind = isKind(requestedKind) ? requestedKind : undefined;
     const query = { kind, category: text("category"), q: text("q"), sort: text("sort"), page: text("page") };
-    const [catalog, balance] = await Promise.all([
+    // ลิงก์แชร์ชุดจากห้องลองสวม: ?try=sku,sku (ไม่เกิน 5 ชิ้น)
+    const tryText = text("try") ?? "";
+    const trySkus = /^\d{1,24}(,\d{1,24}){0,4}$/.test(tryText) ? [...new Set(tryText.split(","))] : [];
+    const [catalog, shared, balance] = await Promise.all([
         discordGiftApi.catalog(query),
+        trySkus.length ? discordGiftApi.catalog({ skus: trySkus.join(",") }).then((result) => result.products) : [],
         getActor().then(async (actor) => (actor ? (await accountApi.profile()).balance_satang : null)),
     ]);
     if (!catalog.enabled) notFound();
@@ -64,7 +68,10 @@ export default async function DiscordGiftPage({ searchParams }: { searchParams: 
             {catalog.products.length ? (
                 <>
                     <p className="text-sm text-muted-foreground">{catalog.total.toLocaleString("th-TH")} รายการ</p>
-                    <DiscordGiftShop products={catalog.products} balance={balance} loginHref={`/login?next=${encodeURIComponent(href({}))}`} />
+                    {shared.length < trySkus.length && (
+                        <p role="status" className="rounded-xl border border-border bg-card p-3 text-sm">ของในลิงก์นี้ {trySkus.length - shared.length} ชิ้นไม่มีขายแล้ว</p>
+                    )}
+                    <DiscordGiftShop products={catalog.products} shared={shared} balance={balance} loginHref={`/login?next=${encodeURIComponent(href({}))}`} />
                 </>
             ) : (
                 <div className="space-y-3 rounded-2xl border border-border bg-card p-6 text-sm">
