@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { startPlaybackSession } from "./audio-session";
 import type { MelodyDef } from "./melodies";
 import { storedVolume, writePref, VOLUME_KEY } from "./music-prefs";
 
@@ -125,23 +126,30 @@ export function useAudio({
             const Ctx =
                 window.AudioContext ??
                 (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+            // iPhone: ให้ดังแม้เปิดสวิตช์ปิดเสียงข้างเครื่อง (audio-session.ts) · ต้องทำก่อนสร้าง AudioContext
+            const endSession = startPlaybackSession();
             const ctx = new Ctx();
             const resumed = ctx.resume().catch(() => {});
             // รอเบราว์เซอร์เปิดเสียงสั้นๆ → ยังไม่เปิด (ไม่ได้มาจากการแตะ) = ปิดทิ้ง ไม่ขึ้นสถานะ "กำลังเล่น" หลอกๆ
             await Promise.race([resumed, new Promise((r) => window.setTimeout(r, 400))]);
             if (ctx.state !== "running") {
                 void ctx.close();
+                endSession();
                 return false;
             }
             stopDemo();
             const { startMelody } = await import("./melody-player");
             stopDemo();
-            stopDemoRef.current = startMelody({
+            const stopMelody = startMelody({
                 ctx,
                 melody: tune,
                 volume: () => volumeRef.current,
                 onNote: () => latest.current.onNote?.(),
             });
+            stopDemoRef.current = () => {
+                stopMelody();
+                endSession();
+            };
             setStatus("playing");
             return true;
         }
