@@ -89,9 +89,21 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
 
     const save = () =>
         start(async () => {
-            const r = await saveSetting("music", state);
-            toast.result(r, "บันทึกแล้ว — หน้าร้านใช้ค่าใหม่ทันที");
-            if (r.ok) router.refresh();
+            // ส่งไม่ถึงเซิร์ฟเวอร์ (เน็ตหลุด / หน้านี้เปิดค้างจากเว็บเวอร์ชันเก่า) → บอกให้รีเฟรช ไม่เงียบหาย
+            const r = await saveSetting("music", state).catch(() => null);
+            if (!r) {
+                toast.error("บันทึกไม่สำเร็จ — ส่งค่าไม่ถึงระบบ", {
+                    description: "ปิดหน้านี้แล้วเปิดใหม่ (เว็บอาจเพิ่งอัปเดต) แล้วลองบันทึกอีกครั้ง",
+                });
+                return;
+            }
+            // ช่องที่ไม่ผ่าน (API settings.dto.ts) → บอกชื่อช่อง แอดมินจะได้รู้ว่าต้องแก้ตรงไหน
+            if (!r.ok && r.fieldErrors) {
+                const fields = Object.keys(r.fieldErrors).join(", ");
+                toast.error(r.message || "บันทึกไม่สำเร็จ", { description: fields ? `ช่องที่ต้องแก้: ${fields}` : undefined });
+                return;
+            }
+            if (toast.result(r, "บันทึกแล้ว — หน้าร้านใช้ค่าใหม่ทันที")) router.refresh();
         });
 
     return (
