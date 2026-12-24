@@ -23,6 +23,9 @@ import type { worklistService } from "@api/modules/admin/worklist.service";
 import type { gameDeliveryQueue, runGameDelivery } from "@api/modules/orders/game-delivery";
 import type { cartService } from "@api/modules/cart";
 import type { CategoryCreate, CategoryFlags, categoryService } from "@api/modules/categories";
+import type { discordGiftAdmin } from "@api/modules/discord-gifts/discord-gift-admin";
+import type { listDiscordGifts } from "@api/modules/discord-gifts/discord-gift-catalog";
+import type { discordGifts } from "@api/modules/discord-gifts/discord-gifts";
 import type { couponService } from "@api/modules/coupons";
 import type { centralPrices, fontAdmin, fontService } from "@api/modules/fonts";
 import type { inventoryService } from "@api/modules/inventory";
@@ -428,24 +431,23 @@ export const fontApi = {
         api.post<R<typeof fontAdmin.revoke>>(`/admin/fonts/licenses/${seg(id)}/revoke`, { reason }),
 };
 
+/** ร้านของตกแต่ง Discord → varinzxify-api/src/modules/discord-gifts (README.md) */
 export const discordGiftApi = {
-    catalog: () => api.get<{ enabled: boolean; products: {
-        sku: string; name: string; image_url: string | null; reference_satang: number | null; sale_satang: number;
-    }[] }>("/discord-gifts"),
-    buy: (input: { sku: string; price_satang: number; request_id: string }) =>
-        api.post<{ order_id: string }>("/discord-gifts/orders", input),
-    order: (id: string) => api.get<{
-        order_no: string; status: "queued" | "processing" | "review" | "succeeded" | "refunded"; gift_url: string | null;
-    }>(`/discord-gifts/orders/${seg(id)}`),
-    admin: (q: string) => api.get<{
-        enabled: boolean; configured: boolean; balance: { balance: number; workerOnline: boolean } | null;
-        catalog: { sku: string; name: string; reference_satang: number | null; cost_satang: number; sale_satang: number | null;
-            suggested_satang: number | null; active: boolean; checked_at: string }[];
-        queue: { order_id: string; sku: string; status: string; reason: string | null; attempts: number }[];
-    }>("/admin/discord-gifts", { q }),
+    catalog: (query: { kind?: string; category?: string; q?: string; sort?: string; page?: string }) =>
+        api.get<R<typeof listDiscordGifts>>("/discord-gifts", query),
+    buy: (input: { sku: string; expected_satang: number; request_id: string }) =>
+        api.post<R<typeof discordGifts.buy>>("/discord-gifts/orders", input),
+    order: (id: string) => api.get<R<typeof discordGifts.order>>(`/discord-gifts/orders/${seg(id)}`),
+    admin: (query: { q?: string; kind?: string; page?: string }) =>
+        api.get<R<typeof discordGiftAdmin.overview>>("/admin/discord-gifts", query),
     sync: () => api.post<{ updated: number }>("/admin/discord-gifts/sync"),
-    save: (input: { sku: string; sale_satang: number; active: boolean }) => api.put<{ ok: boolean }>("/admin/discord-gifts/products", input),
+    saveConnection: (input: { api_key?: string; webhook_secret?: string; enabled?: boolean }) =>
+        api.put<R<typeof discordGiftAdmin.saveConnection>>("/admin/discord-gifts/connection", input),
+    saveTiers: (input: unknown) => api.put<{ ok: boolean }>("/admin/discord-gifts/tiers", input),
+    saveProduct: (input: { sku: string; mode: string; sale_satang?: number }) =>
+        api.put<{ ok: boolean }>("/admin/discord-gifts/products", input),
     recheck: (id: string) => api.post<{ updated: boolean }>(`/admin/discord-gifts/orders/${seg(id)}/recheck`),
+    refund: (id: string) => api.post<{ refunded: boolean }>(`/admin/discord-gifts/orders/${seg(id)}/refund`),
 };
 
 export const lineStickerApi = {

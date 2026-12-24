@@ -60,7 +60,7 @@ export const NAV_LINK_OPTIONS: NavLink[] = NAV_LINKS.map((l) => l.link);
 // ค่าเริ่มต้นเมื่อแอดมินยังไม่เคยตั้ง
 export const DEFAULT_HEADER = ["home", "products", "topup", "games", "fonts", "line-stickers", "promotions"];
 export const DEFAULT_CHIPS = [
-    "apps", "topup", "games", "fonts", "mobile", "cards", "line-stickers",
+    "apps", "topup", "games", "fonts", "mobile", "cards", "line-stickers", "discord-gifts",
     "popular", "newest", "promotions", "coupons", "categories",
 ];
 
