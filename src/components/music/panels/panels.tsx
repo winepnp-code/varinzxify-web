@@ -70,7 +70,7 @@ function MinimalPanel(p: PanelProps) {
                 {on ? <Pause className="size-4" aria-hidden="true" /> : <Play className="size-4" aria-hidden="true" />}
                 {on ? "พักเพลง" : p.status === "error" ? "ลองเล่นอีกครั้ง" : "เล่นเพลง"}
             </Button>
-            <VolumeRow volume={p.volume} onVolume={p.onVolume} className="mt-3" />
+            <VolumeRow volume={p.volume} onVolume={p.onVolume} locked={p.volumeLocked} className="mt-3" />
             <HideButton onHide={p.onHide} />
         </>
     );
@@ -94,7 +94,7 @@ function PolaroidPanel(p: PanelProps) {
                     <RoundPlay status={p.status} onToggle={p.onToggle} />
                 </div>
             </div>
-            <VolumeRow volume={p.volume} onVolume={p.onVolume} className="mt-3 px-1" />
+            <VolumeRow volume={p.volume} onVolume={p.onVolume} locked={p.volumeLocked} className="mt-3 px-1" />
             <HideButton onHide={p.onHide} />
         </>
     );
@@ -139,7 +139,7 @@ function PocketPanel(p: PanelProps) {
                 {p.media && <SkipButton dir={1} media={p.media} onSeek={p.onSeek} />}
             </div>
             <StatusText status={p.status} className="mt-1 text-center" />
-            <VolumeRow volume={p.volume} onVolume={p.onVolume} className="mt-2" />
+            <VolumeRow volume={p.volume} onVolume={p.onVolume} locked={p.volumeLocked} className="mt-2" />
             <HideButton onHide={p.onHide} />
         </div>
     );
@@ -168,7 +168,7 @@ function SleevePanel(p: PanelProps) {
             <ProgressRow media={p.media} status={p.status} onSeek={p.onSeek} className="mt-3" />
             <div className="mt-2 flex items-center gap-3">
                 <RoundPlay status={p.status} onToggle={p.onToggle} />
-                <VolumeRow volume={p.volume} onVolume={p.onVolume} className="flex-1" />
+                <VolumeRow volume={p.volume} onVolume={p.onVolume} locked={p.volumeLocked} className="flex-1" />
             </div>
             <HideButton onHide={p.onHide} />
         </>
@@ -209,7 +209,7 @@ function WavePanel(p: PanelProps) {
                     />
                 ))}
             </div>
-            <VolumeRow volume={p.volume} onVolume={p.onVolume} className="mt-2" />
+            <VolumeRow volume={p.volume} onVolume={p.onVolume} locked={p.volumeLocked} className="mt-2" />
             <HideButton onHide={p.onHide} />
         </>
     );

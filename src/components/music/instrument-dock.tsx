@@ -21,6 +21,7 @@ import {
     writePref,
 } from "./music-prefs";
 import { useAudio } from "./use-audio";
+import { volumeLocked } from "./volume-lock";
 
 // การแตะที่เบราว์เซอร์ยอมให้เปิดเสียง (iPhone นับ touchend/click ไม่นับ pointerdown)
 const GESTURES = ["touchend", "click", "keydown"] as const;
@@ -166,6 +167,7 @@ export default function InstrumentDock({
                         look={musicColors(config)}
                         onToggle={toggle}
                         onVolume={audio.changeVolume}
+                        volumeLocked={!audio.isMelody && volumeLocked()}
                         onSeek={audio.seek}
                         onHide={() => {
                             audio.pause();

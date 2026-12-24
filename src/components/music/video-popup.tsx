@@ -6,6 +6,8 @@ import type { RefObject } from "react";
 import { Popover, Tip } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 
+import { VOLUME_LOCKED_TEXT, volumeLocked } from "./volume-lock";
+
 /**
  * กล่องวิดีโอ YouTube เล็ก (~200px) เด้งขึ้นเหนือปุ่มเพลงตอนเล่น (ข้อกำหนด YouTube: ห้ามซ่อน player ตอนเล่น)
  * ใช้โดย music-dock.tsx · iframe ถูกสร้างใน hostRef ครั้งเดียว (use-youtube.ts) แล้วอยู่ตลอด
@@ -82,18 +84,23 @@ export function VideoPopup({
                         </button>
                     }
                 >
-                    <label className="flex items-center gap-3 text-sm">
-                        <span className="shrink-0">เสียง</span>
-                        <input
-                            type="range"
-                            min={0}
-                            max={100}
-                            value={volume}
-                            onChange={(e) => onVolume(Number(e.target.value))}
-                            className="w-full accent-primary"
-                        />
-                        <span className="w-8 text-right tabular-nums text-muted-foreground">{volume}</span>
-                    </label>
+                    {/* iPhone ล็อกเสียง YouTube ไว้ที่ปุ่มข้างเครื่อง (volume-lock.ts) → บอกวิธีแทนแถบที่กดแล้วไม่มีผล */}
+                    {volumeLocked() ? (
+                        <p className="text-sm text-muted-foreground">{VOLUME_LOCKED_TEXT}</p>
+                    ) : (
+                        <label className="flex items-center gap-3 text-sm">
+                            <span className="shrink-0">เสียง</span>
+                            <input
+                                type="range"
+                                min={0}
+                                max={100}
+                                value={volume}
+                                onChange={(e) => onVolume(Number(e.target.value))}
+                                className="w-full accent-primary"
+                            />
+                            <span className="w-8 text-right tabular-nums text-muted-foreground">{volume}</span>
+                        </label>
+                    )}
                 </Popover>
                 {closable && (
                     <Tip content="ปิดและหยุดเพลง">

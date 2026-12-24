@@ -7,6 +7,7 @@ import { PopoverClose } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 
 import type { AudioStatus } from "../use-audio";
+import { VOLUME_LOCKED_TEXT } from "../volume-lock";
 
 /**
  * ชิ้นส่วนที่แผงเพลงทุกแบบใช้ร่วมกัน (panels/*.tsx) ← เลือกแบบใน panels/registry.ts
@@ -22,6 +23,8 @@ export interface PanelProps {
     onToggle: () => void;
     onVolume: (v: number) => void;
     onSeek: (sec: number) => void;
+    /** true = เครื่องล็อกเสียงไว้ที่ปุ่มข้างเครื่อง (iPhone + ไฟล์เสียง) → แสดงคำแนะนำแทนแถบเสียง ← volume-lock.ts */
+    volumeLocked?: boolean;
     /** ไม่ส่ง = ไม่มีปุ่มซ่อน (พรีวิวหลังบ้าน) */
     onHide?: () => void;
 }
@@ -105,12 +108,21 @@ export function RoundPlay({
 export function VolumeRow({
     volume,
     onVolume,
+    locked,
     className,
 }: {
     volume: number;
     onVolume: (v: number) => void;
+    locked?: boolean;
     className?: string;
 }) {
+    if (locked)
+        return (
+            <p className={cn("flex items-center gap-2 text-xs text-muted-foreground", className)}>
+                <Volume2 className="size-4 shrink-0" aria-hidden="true" />
+                {VOLUME_LOCKED_TEXT}
+            </p>
+        );
     const Icon = volume === 0 ? VolumeX : volume < 50 ? Volume1 : Volume2;
     return (
         <label className={cn("flex items-center gap-2 text-xs text-muted-foreground", className)}>
