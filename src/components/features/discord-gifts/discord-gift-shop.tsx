@@ -85,6 +85,9 @@ export function DiscordGiftShop({ products, balance, loginHref }: { products: Di
                         <div className="mt-auto space-y-2">
                             <p className="flex flex-wrap items-baseline gap-x-2">
                                 <strong className="text-lg tabular-nums text-primary">{formatTHB(product.price_satang)}</strong>
+                                {product.normal_satang !== null && product.normal_satang > product.price_satang && (
+                                    <span className="text-xs text-muted-foreground">ปลีก {formatTHB(product.normal_satang)}</span>
+                                )}
                                 {product.reference_satang !== null && product.reference_satang > product.price_satang && (
                                     <span className="text-xs text-muted-foreground">Discord <s>{formatTHB(product.reference_satang)}</s></span>
                                 )}

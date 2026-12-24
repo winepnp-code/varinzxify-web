@@ -66,7 +66,7 @@ export default async function AdminDiscordGiftPage({ searchParams }: { searchPar
 
         <section aria-labelledby="discord-tiers" className={card}>
             <h2 id="discord-tiers" className="text-lg font-semibold">ราคาขายตามระดับ</h2>
-            {data.tiers.length ? <DiscordTierEditor key={data.tiers.map((t) => `${t.reference_satang}:${t.sale_satang}:${t.active}`).join()} tiers={data.tiers} />
+            {data.tiers.length ? <DiscordTierEditor key={data.tiers.map((t) => `${t.reference_satang}:${t.sale_satang}:${t.reseller_satang}:${t.active}`).join()} tiers={data.tiers} />
                 : <p className="text-sm text-muted-foreground">กดซิงก์สินค้าก่อน แล้วระดับราคาจะขึ้นที่นี่</p>}
         </section>
 
@@ -100,7 +100,7 @@ export default async function AdminDiscordGiftPage({ searchParams }: { searchPar
                 {data.catalog.map((item) => <li key={item.sku} className="space-y-2 rounded-xl border border-border p-3">
                     <h3 className="font-semibold">{item.name}</h3>
                     <p className="text-xs text-muted-foreground">{KIND_LABELS[item.kind]}{item.category && ` · ${item.category}`} · {item.sku}</p>
-                    <p className="text-sm">ทุน {thb(item.cost_satang)} · {item.price_satang !== null ? <strong>ขาย {thb(item.price_satang)}</strong> : item.listed ? "ยังไม่ขาย" : "ผู้ให้บริการเลิกขาย"}</p>
+                    <p className="text-sm">ทุน {thb(item.cost_satang)} · {item.price_satang !== null ? <strong>ปลีก {thb(item.price_satang)}{item.reseller_satang !== null && ` · ส่ง ${thb(item.reseller_satang)}`}</strong> : item.listed ? "ยังไม่ขาย" : "ผู้ให้บริการเลิกขาย"}</p>
                     <ActionForm key={`${item.active}:${item.hidden}:${item.sale_satang}`} action={saveDiscordProduct.bind(null, item.sku)} submit="บันทึก" reset={false} inline fields={[
                         { name: "mode", label: "การขาย", type: "select", defaultValue: item.hidden ? "hidden" : item.active ? "own" : "tier", options: [
                             { value: "tier", label: "ใช้ราคาตามระดับ" }, { value: "own", label: "ราคาเฉพาะชิ้นนี้" }, { value: "hidden", label: "ไม่ขายชิ้นนี้" }] },

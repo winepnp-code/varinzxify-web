@@ -1,3 +1,4 @@
+import { type Actor } from '../../common/guards/actor.guard';
 /**
  * แคตตาล็อกของตกแต่ง Discord: ดึงจากผู้ให้บริการเก็บลง discord_gift_catalog แล้วหน้าร้านอ่านจาก view discord_gift_shop
  *   ดึงใหม่โดย: cron discord-gift-catalog (jobs/index.ts) · หลังมีคนเปิดหน้าร้าน (app/api/v1/discord-gifts/route.ts) · ก่อนซื้อ
@@ -22,10 +23,13 @@ export type DiscordProduct = {
     image_url: string | null;
     reference_satang: number | null;
     price_satang: number;
+    /** ราคาปลีก ส่งให้ตัวแทนไว้เทียบกับราคาส่งที่ตัวเองจ่าย (ลูกค้าทั่วไป = null) */
+    normal_satang: number | null;
 };
-/** GET /discord-gifts — สินค้าที่ซื้อได้จริงเท่านั้น (มีราคาขายไม่ต่ำกว่าทุน) */
-export declare function listDiscordGifts(input: unknown): Promise<{
+/** GET /discord-gifts — สินค้าที่ซื้อได้จริงเท่านั้น · ตัวแทน (role reseller) เห็นราคาส่ง คนอื่นเห็นราคาปลีกอย่างเดียว */
+export declare function listDiscordGifts(actor: Actor | null, input: unknown): Promise<{
     enabled: boolean;
+    reseller: boolean;
     products: DiscordProduct[];
     categories: {
         id: string;

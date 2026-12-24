@@ -316,7 +316,7 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
                                     <div className="min-w-0">
                                         <p className="text-sm font-medium">ตัวแทน (ราคาตัวแทน)</p>
                                         <p className="text-xs text-muted-foreground">
-                                            {reseller ? "เป็นตัวแทนอยู่ · ใช้ราคาตัวแทนของแอปพรีเมียม" : "ยังไม่เป็นตัวแทน"}
+                                            {reseller ? "เป็นตัวแทนอยู่ · ใช้ราคาตัวแทนของแอปพรีเมียมและของตกแต่ง Discord" : "ยังไม่เป็นตัวแทน"}
                                         </p>
                                     </div>
                                     <ActionButton

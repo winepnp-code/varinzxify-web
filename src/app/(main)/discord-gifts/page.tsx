@@ -44,6 +44,7 @@ export default async function DiscordGiftPage({ searchParams }: { searchParams: 
                 <div className="flex flex-wrap items-center justify-between gap-3">
                     <h1 className="flex items-center gap-3 text-3xl sm:text-4xl"><DiscordIcon className="size-8 text-primary" aria-hidden="true" />ของตกแต่ง Discord</h1>
                     <div className="flex flex-wrap items-center gap-2">
+                        {catalog.reseller && <Badge tone="mint">ราคาตัวแทน</Badge>}
                         {catalog.delivery_online !== null && (
                             <Badge tone={catalog.delivery_online ? "mint" : "peach"}>{catalog.delivery_online ? "ส่งอัตโนมัติพร้อม" : "ระบบส่งพักชั่วคราว"}</Badge>
                         )}

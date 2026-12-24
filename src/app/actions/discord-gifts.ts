@@ -42,7 +42,7 @@ export async function setDiscordShopOpen(enabled: boolean) {
 }
 
 export async function saveDiscordTiers(
-    tiers: { scope: string; reference_satang: number; sale_satang: number | null; active: boolean }[],
+    tiers: { scope: string; reference_satang: number; sale_satang: number | null; reseller_satang: number | null; active: boolean }[],
 ) {
     return run(async () => {
         await discordGiftApi.saveTiers({ tiers });
