@@ -16,7 +16,7 @@ export default async function MembershipPage() {
     const methods = (["promptpay", "truemoney", "bank_transfer"] as const).filter((m) => settings.payment_info[m]);
     return (
         <div className="container-page pb-10">
-            <PageTitle title="สมาชิก VIP" subtitle="ส่วนลดอัตโนมัติทุกออเดอร์ ดาวคูณพิเศษ และสิทธิ์เฉพาะสมาชิก" />
+            <PageTitle title="สมาชิก VIP" subtitle="ส่วนลดอัตโนมัติทุกออเดอร์ (ยกเว้นเติมเงินมือถือ) ดาวคูณพิเศษ และสิทธิ์เฉพาะสมาชิก" />
             <ul className="grid gap-4 md:grid-cols-3">
                 {plans.map((p) => {
                     const vip = p.price_satang > 0;
