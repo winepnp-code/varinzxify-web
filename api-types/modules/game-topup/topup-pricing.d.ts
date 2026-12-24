@@ -24,6 +24,8 @@ export declare const pricingRule: z.ZodObject<{
         none: "none";
     }>>;
     cap_at_face: z.ZodDefault<z.ZodBoolean>;
+    agent_markup_percent: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    agent_markup_baht: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
 }, z.core.$strip>;
 export type PricingRule = z.infer<typeof pricingRule>;
 /** กฎสำรองถ้าฐานข้อมูลยังไม่มีแถว (ตรงกับ seed ใน migration 20261219000100) */
@@ -36,6 +38,11 @@ export declare function salePrice(faceBaht: number, discountPercent: number, rul
     cost_satang: number;
     profit_satang: number;
 };
+/**
+ * ราคาตัวแทน (สตางค์) = ทุนจริง + กำไรตัวแทน · ไม่เกินราคาปลีก ไม่ต่ำกว่าทุน · null = ไม่ได้ตั้ง
+ * → เก็บใน product_variants.reseller_price_satang แล้ว place_order ใช้ตัดเงินตัวแทน (topup_agent_price)
+ */
+export declare function agentPrice(saleSatang: number, cost: number, rule: PricingRule): number | null;
 type RuleRow = PricingRule & {
     type: WepayType;
     company_id: string;
@@ -48,6 +55,8 @@ export declare function pricingRules(): Promise<{
     company_id: string;
     markup_percent: number;
     markup_baht: number;
+    agent_markup_percent: number | null;
+    agent_markup_baht: number | null;
 }[]>;
 /** กฎของค่ายนี้ (รายค่ายชนะค่าเริ่มต้นของประเภท) */
 export declare function ruleFor(rules: RuleRow[], type: WepayType, company: string): PricingRule;

@@ -43,6 +43,8 @@ export declare const topupPricingInput: z.ZodUnion<readonly [z.ZodObject<{
         none: "none";
     }>>;
     cap_at_face: z.ZodDefault<z.ZodBoolean>;
+    agent_markup_percent: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
+    agent_markup_baht: z.ZodOptional<z.ZodNullable<z.ZodNumber>>;
     type: z.ZodEnum<{
         billpay: "billpay";
         cashcard: "cashcard";

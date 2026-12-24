@@ -13,7 +13,7 @@ import { type BillMeta } from './wepay.client';
 export declare function typeOfKind(kind: string | undefined): WepayType;
 export declare const gameTopupService: {
     /** GET /game-topup/games?type=game|mobile|card — ค่ายที่เปิดขาย + ราคาเริ่มต้น (ไม่ส่ง = เกม) */
-    games(kind?: string): Promise<{
+    games(kind?: string, actor?: Actor | null): Promise<{
         live: boolean;
         type: "billpay" | "cashcard" | "gtopup" | "mtopup";
         items: {
@@ -30,7 +30,7 @@ export declare const gameTopupService: {
         }[];
     }>;
     /** GET /game-topup/games/:slug — แพ็กเกจ + เซิร์ฟเวอร์ + คำแนะนำการกรอก UID */
-    game(slug: string): Promise<{
+    game(slug: string, actor?: Actor | null): Promise<{
         live: boolean;
         type: "billpay" | "cashcard" | "gtopup" | "mtopup";
         input: "bill" | "none" | "phone" | "uid";
@@ -143,6 +143,8 @@ export declare const gameTopupService: {
             company_id: string;
             markup_percent: number;
             markup_baht: number;
+            agent_markup_percent: number | null;
+            agent_markup_baht: number | null;
         }[];
         rates: import("./topup-pricing").RateRow[];
         defaults: {
@@ -153,6 +155,8 @@ export declare const gameTopupService: {
                 markup_baht: number;
                 round: "baht" | "five" | "none";
                 cap_at_face: boolean;
+                agent_markup_percent?: number | null | undefined;
+                agent_markup_baht?: number | null | undefined;
             };
             example_100: {
                 sale_satang: number;

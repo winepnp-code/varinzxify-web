@@ -477,6 +477,8 @@ export async function saveTopupPricing(
               markup_baht: number;
               round: "none" | "baht" | "five";
               cap_at_face: boolean;
+              agent_markup_percent?: number | null;
+              agent_markup_baht?: number | null;
           }
         | { type: WepayTab; company_id: string; reset: true },
 ) {

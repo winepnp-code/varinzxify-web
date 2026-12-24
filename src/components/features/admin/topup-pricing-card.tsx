@@ -13,7 +13,9 @@ import { formatTHB } from "@/lib/validators";
 
 type Mode = "cost_plus" | "face_plus";
 type Round = "none" | "baht" | "five";
-export type Rule = { mode: Mode; markup_percent: number; markup_baht: number; round: Round; cap_at_face: boolean };
+export type Rule = { mode: Mode; markup_percent: number; markup_baht: number; round: Round; cap_at_face: boolean;
+    /** กำไรจากตัวแทน (บวกจากทุน) · ว่างทั้งคู่ = ไม่มีราคาตัวแทน */
+    agent_markup_percent?: number | null; agent_markup_baht?: number | null };
 type RuleRow = Rule & { type: WepayTab; company_id: string };
 type RateRow = { type: WepayTab; company_id: string; discount_percent: number; source: string; synced_at: string };
 type LogRow = {
@@ -41,7 +43,11 @@ function preview(faceBaht: number, discount: number, r: Rule) {
     if (r.round === "five") price = Math.ceil(price / 500) * 500;
     if (r.cap_at_face) price = Math.min(price, face);
     price = Math.max(price, cost, 1);
-    return { sale: price, cost, profit: price - cost };
+    // ราคาตัวแทน — สูตรเดียวกับ agentPrice() ฝั่ง API
+    const hasAgent = r.agent_markup_percent != null || r.agent_markup_baht != null;
+    const agentRaw = Math.ceil(cost + (cost * (r.agent_markup_percent ?? 0)) / 100 + (r.agent_markup_baht ?? 0) * 100);
+    const agent = hasAgent ? Math.max(Math.min(agentRaw, price), cost, 1) : null;
+    return { sale: price, cost, profit: price - cost, agent };
 }
 
 const MODE_TEXT: Record<Mode, string> = {
@@ -95,12 +101,17 @@ export default function TopupPricingCard({
                 markup_baht: r.markup_baht,
                 round: r.round,
                 cap_at_face: r.cap_at_face,
+                agent_markup_percent: r.agent_markup_percent,
+                agent_markup_baht: r.agent_markup_baht,
             });
     }
 
     async function save() {
         if (!(rule.markup_percent >= 0 && rule.markup_percent <= 300)) return toast.error("% ต้องอยู่ระหว่าง 0–300");
         if (!(rule.markup_baht >= 0 && rule.markup_baht <= 10000)) return toast.error("บาทต้องอยู่ระหว่าง 0–10,000");
+        const { agent_markup_percent: ap, agent_markup_baht: ab } = rule;
+        if (ap != null && !(ap >= 0 && ap <= 300)) return toast.error("กำไรตัวแทน % ต้องอยู่ระหว่าง 0–300");
+        if (ab != null && !(ab >= 0 && ab <= 10000)) return toast.error("กำไรตัวแทนบาทต้องอยู่ระหว่าง 0–10,000");
         const ok = await confirm({
             title: company === "*" ? "ใช้กฎนี้กับทั้งประเภท?" : `ใช้กฎนี้กับ ${company}?`,
             description: "ราคาขายของทุกแพ็กเกจที่นำเข้าแล้วจะคำนวณใหม่ทันที",
@@ -240,8 +251,44 @@ export default function TopupPricingCard({
                         checked={rule.cap_at_face}
                         onChange={(e) => set("cap_at_face", e.target.checked)}
                     />
-                    ไม่ขายเกินราคาหน้าบัตร (แนะนำสำหรับเติมเงินมือถือ/บัตร)
+                    ไม่ขายเกินราคาหน้าบัตร (ถ้าจะบวกราคาปลีกเพิ่มจากหน้าบัตร ให้เอาติ๊กออก)
                 </label>
+                {/* ราคาตัวแทน: ใช้กับลูกค้าที่ตั้งเป็นตัวแทน (/admin/customers) · จ่ายบิลไม่มีราคาตัวแทน */}
+                {type !== "billpay" && (
+                    <fieldset className="grid gap-3 sm:col-span-3 sm:grid-cols-2">
+                        <legend className="mb-1.5 text-sm font-medium">
+                            กำไรจากตัวแทน (บวกจากทุนจริง · เว้นว่างทั้งคู่ = ตัวแทนจ่ายราคาปลีก)
+                        </legend>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="pr-agent-pct">กำไรตัวแทน %</Label>
+                            <Input
+                                id="pr-agent-pct"
+                                type="number"
+                                min={0}
+                                max={300}
+                                step="0.1"
+                                value={rule.agent_markup_percent ?? ""}
+                                onChange={(e) =>
+                                    set("agent_markup_percent", e.target.value === "" ? null : Number(e.target.value))
+                                }
+                            />
+                        </div>
+                        <div className="space-y-1.5">
+                            <Label htmlFor="pr-agent-baht">กำไรตัวแทน บาท/รายการ</Label>
+                            <Input
+                                id="pr-agent-baht"
+                                type="number"
+                                min={0}
+                                max={10000}
+                                step="0.5"
+                                value={rule.agent_markup_baht ?? ""}
+                                onChange={(e) =>
+                                    set("agent_markup_baht", e.target.value === "" ? null : Number(e.target.value))
+                                }
+                            />
+                        </div>
+                    </fieldset>
+                )}
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-muted p-3 text-sm">
@@ -249,6 +296,13 @@ export default function TopupPricingCard({
                     ตัวอย่าง ยอด 100 บาท (ส่วนลด {discount || 3}%{discount ? "" : " สมมติ"}): ขาย{" "}
                     <b>{formatTHB(ex.sale)}</b> · ทุน {formatTHB(ex.cost)} ·{" "}
                     <span className="text-success">กำไร {formatTHB(ex.profit)}</span>
+                    {type !== "billpay" && (
+                        <>
+                            {" "}
+                            · ตัวแทนจ่าย <b>{formatTHB(ex.agent ?? ex.sale)}</b>
+                            {ex.agent === null ? " (ยังไม่ตั้ง ใช้ราคาปลีก)" : ""}
+                        </>
+                    )}
                 </p>
                 <Button size="sm" loading={pending} onClick={save}>
                     บันทึกกฎกำไร
