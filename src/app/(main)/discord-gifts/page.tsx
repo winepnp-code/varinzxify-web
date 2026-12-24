@@ -50,7 +50,7 @@ export default async function DiscordGiftPage({ searchParams }: { searchParams: 
                     <div className="flex flex-wrap items-center gap-2">
                         {catalog.reseller && <Badge tone="mint">ราคาตัวแทน</Badge>}
                         {catalog.delivery_online !== null && (
-                            <Badge tone={catalog.delivery_online ? "mint" : "peach"}>{catalog.delivery_online ? "ส่งอัตโนมัติพร้อม" : "ระบบส่งพักชั่วคราว"}</Badge>
+                            <Badge tone={catalog.delivery_online ? "mint" : "peach"}>{catalog.delivery_online ? "พร้อมส่งของอัตโนมัติ" : "หยุดส่งของชั่วคราว"}</Badge>
                         )}
                     </div>
                 </div>
