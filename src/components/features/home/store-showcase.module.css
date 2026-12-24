@@ -644,6 +644,20 @@
 @media (max-width: 40rem) {
     .layout[data-variant="market"] .row,
     .layout[data-variant="market"] .row[data-deals="true"] { --columns: 3; --gap: 0.4rem; }
+    /* ดีลพิเศษบนมือถือ (3 คอลัมน์): จำนวนการ์ดเหลือเศษจนแถวสุดท้ายมีช่องว่าง → จัดให้เต็มทุกแถว
+       ใช้ตาราง 6 ช่อง การ์ดปกติกว้าง 2 ช่อง · เหลือ 2 ใบ (เช่น 5 = 2+3) → 2 ใบแรกกว้าง 3 ช่อง เป็นการ์ดเด่นแถวบน
+       เหลือ 1 ใบ (เช่น 4 = 3+1) → ใบสุดท้ายอยู่กลางแถว · จำนวนการ์ดตั้งที่ home_design.deals (store-showcase.tsx) */
+    .layout[data-variant="market"] .row[data-deals="true"]:not([data-card="compact"]) {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+    .layout[data-variant="market"] .row[data-deals="true"]:not([data-card="compact"]) > li { grid-column: span 2; }
+    .layout[data-variant="market"] .row[data-deals="true"]:not([data-card="compact"]) > li:first-child:nth-last-child(3n + 2),
+    .layout[data-variant="market"] .row[data-deals="true"]:not([data-card="compact"]) > li:first-child:nth-last-child(3n + 2) + li {
+        grid-column: span 3;
+    }
+    .layout[data-variant="market"] .row[data-deals="true"]:not([data-card="compact"]) > li:last-child:nth-child(3n + 1):not(:first-child) {
+        grid-column: 3 / span 2;
+    }
     .layout[data-variant="market"] .tile h3 { font-size: 0.74rem; }
     .layout[data-variant="market"] .detail { font-size: 0.68rem; }
     .layout[data-variant="market"] .price { font-size: 0.86rem; }
