@@ -4,9 +4,9 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 
 import type { MusicTrackLike } from "@/lib/validators/music";
 
-import { VOLUME_KEY } from "./music-prefs";
+import { PAUSED_KEY, VOLUME_KEY } from "./music-prefs";
 
-export { VOLUME_KEY };
+export { PAUSED_KEY, VOLUME_KEY };
 
 /**
  * ตัวเล่นเพลง YouTube ของกล่องเพลง (ใช้โดย components/music/music-dock.tsx)
@@ -44,7 +44,6 @@ declare global {
 
 const ENDED = 0;
 const PLAYING = 1;
-export const PAUSED_KEY = "vzx-music-paused"; // "1" = ลูกค้ากดหยุดเอง
 // เหตุการณ์ที่นับเป็น "ลูกค้าแตะหน้าเว็บ" (click/keydown = เบราว์เซอร์อนุญาตให้มีเสียงแน่นอน)
 const GESTURES = ["pointerdown", "touchend", "click", "keydown"] as const;
 

@@ -10,6 +10,11 @@ import { useSyncExternalStore } from "react";
 export const HIDDEN_KEY = "vzx-music-hidden";
 /** ระดับเสียงที่ลูกค้าปรับ (ใช้ทั้งแบบเครื่องดนตรีและแบบ YouTube) */
 export const VOLUME_KEY = "vzx-music-volume";
+/** "1" = ลูกค้ากดหยุดเพลงเอง → รอบหน้าไม่เล่นเอง (ใช้ทั้ง use-youtube.ts และ instrument-dock.tsx) */
+export const PAUSED_KEY = "vzx-music-paused";
+
+/** ลูกค้าเคยกดหยุดเพลงไว้ไหม */
+export const musicPausedByCustomer = () => read(PAUSED_KEY) === "1";
 const EVENT = "vzx-music-prefs";
 
 function read(key: string) {

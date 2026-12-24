@@ -116,16 +116,23 @@ export function useAudio({
         return a;
     };
 
-    const play = async () => {
+    /** เล่นเพลง · คืน true = มีเสียงจริง / false = เบราว์เซอร์ยังไม่ยอม (เช่น iPhone ก่อนลูกค้าแตะจอ) ← instrument-dock.tsx ใช้ตอนเล่นเอง */
+    const play = async (): Promise<boolean> => {
         if (!src) {
             const tune = latest.current.melody;
-            if (!tune) return;
+            if (!tune) return false;
             // สร้างเสียงทันทีตอนกด (Safari ต้องอยู่ในจังหวะที่ลูกค้าแตะ) แล้วค่อยโหลดตัวเล่น
             const Ctx =
                 window.AudioContext ??
                 (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
             const ctx = new Ctx();
-            void ctx.resume();
+            const resumed = ctx.resume().catch(() => {});
+            // รอเบราว์เซอร์เปิดเสียงสั้นๆ → ยังไม่เปิด (ไม่ได้มาจากการแตะ) = ปิดทิ้ง ไม่ขึ้นสถานะ "กำลังเล่น" หลอกๆ
+            await Promise.race([resumed, new Promise((r) => window.setTimeout(r, 400))]);
+            if (ctx.state !== "running") {
+                void ctx.close();
+                return false;
+            }
             stopDemo();
             const { startMelody } = await import("./melody-player");
             stopDemo();
@@ -136,7 +143,7 @@ export function useAudio({
                 onNote: () => latest.current.onNote?.(),
             });
             setStatus("playing");
-            return;
+            return true;
         }
         const a = element();
         if (a.src !== src) a.src = src;
@@ -145,9 +152,14 @@ export function useAudio({
         setStatus("loading");
         try {
             await a.play();
+            return true;
         } catch (e) {
+            const name = (e as Error).name;
+            // NotAllowedError = เบราว์เซอร์ห้ามเล่นเพราะลูกค้ายังไม่แตะจอ → กลับไปรอ ไม่ใช่ลิงก์เสีย
+            if (name === "NotAllowedError") setStatus("idle");
             // AbortError = ถูกสั่งพักระหว่างโหลด ไม่ใช่ลิงก์เสีย
-            if ((e as Error).name !== "AbortError") setStatus("error");
+            else if (name !== "AbortError") setStatus("error");
+            return false;
         }
     };
 

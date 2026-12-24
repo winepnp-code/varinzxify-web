@@ -9,12 +9,15 @@ import { parseAudioLink } from "@/lib/validators/music";
 import { bumpArt } from "./art/instrument-art";
 import { InstrumentWidget } from "./instrument-widget";
 import { resolveMelody } from "./melodies";
-import { setMusicHidden, useMusicHidden } from "./music-prefs";
+import { musicPausedByCustomer, PAUSED_KEY, setMusicHidden, useMusicHidden, writePref } from "./music-prefs";
 import { useAudio } from "./use-audio";
+
+// การแตะที่เบราว์เซอร์ยอมให้เปิดเสียง (iPhone นับ touchend/click ไม่นับ pointerdown)
+const GESTURES = ["touchend", "click", "keydown"] as const;
 
 /**
  * กล่องเพลงแบบเครื่องดนตรี บนหน้าร้าน ← music-dock.tsx เลือกให้เมื่อ config.source เป็น "file" หรือ "melody"
- * - ลูกค้ากดเล่นเอง (ไม่เล่นอัตโนมัติ) · file = ไฟล์เสียงจากลิงก์ (ไม่มีวิดีโอ) · melody = เมโลดี้ในตัว (melodies.ts)
+ * - เล่นเองตาม config.autoplay (มือถือ = เริ่มตอนแตะจอครั้งแรก) หรือลูกค้ากดปุ่ม · file = ไฟล์เสียงจากลิงก์ (ไม่มีวิดีโอ) · melody = เมโลดี้ในตัว (melodies.ts)
  * - เมโลดี้ในตัว: ภาพเครื่องดนตรีเด้งตามโน้ต (bumpArt)
  * - ตัวเล่นตัวเดียว (use-audio.ts) อยู่ใน (main)/layout.tsx → เปลี่ยนหน้าแล้วเพลงเล่นต่อ
  * - onPage = false (หน้าที่แอดมินไม่ได้เลือก) → ซ่อนปุ่มและพักเพลง
@@ -52,6 +55,51 @@ export default function InstrumentDock({
         // pause() ไม่เปลี่ยนตัวตนที่มีผล ผูกกับ visible อย่างเดียว
     }, [visible]);
 
+    // เล่นเอง (หลังบ้าน "เล่นเองเมื่อเปิดเว็บ" = config.autoplay) · ลูกค้าเคยกดหยุด = ไม่เล่นเอง
+    // ลองเล่นทันที → เบราว์เซอร์ไม่ยอม (iPhone/มือถือห้ามมีเสียงก่อนแตะจอ) = รอแตะหน้าเว็บครั้งแรกแล้วเล่น
+    const autoTried = useRef(false);
+    const playRef = useRef(audio.play);
+    playRef.current = audio.play;
+    useEffect(() => {
+        if (!visible || autoTried.current || config.autoplay === false || musicPausedByCustomer()) return;
+        autoTried.current = true;
+        let done = false;
+        let started = false;
+        const stop = () => {
+            done = true;
+            GESTURES.forEach((name) => document.removeEventListener(name, onGesture, true));
+        };
+        const finish = (ok: boolean) => {
+            if (!ok) return false;
+            started = true;
+            stop();
+            return true;
+        };
+        function onGesture(e: Event) {
+            // แตะที่กล่องเพลงเอง → ให้ปุ่มในกล่องจัดการ (กันเล่นแล้วถูกปุ่มหยุดทันที)
+            if (done || rootRef.current?.contains(e.target as Node)) return stop();
+            // เรียก play ตรงในจังหวะแตะ (Safari นับเฉพาะ touchend/click/keydown) · ได้เสียงแล้วค่อยเลิกรอ
+            void playRef.current().then(finish);
+        }
+        void playRef.current().then((ok) => {
+            if (finish(ok) || done) return;
+            GESTURES.forEach((name) => document.addEventListener(name, onGesture, { capture: true, passive: true }));
+        });
+        return () => {
+            stop();
+            // ยังไม่ได้เล่น (เช่น React โหมด dev รัน effect ซ้ำ / ซ่อนกล่องก่อน) → ให้ลองใหม่รอบหน้าได้
+            if (!started) autoTried.current = false;
+        };
+        // ทำครั้งเดียวต่อการเปิดเว็บ (autoTried) เมื่อกล่องขึ้นบนหน้าที่เปิดเพลง
+    }, [visible]);
+
+    /** ปุ่มเล่น/หยุด: จำไว้ว่าลูกค้าหยุดเอง → รอบหน้าไม่เล่นเอง */
+    const toggle = () => {
+        const stopping = audio.status === "playing" || audio.status === "loading";
+        writePref(PAUSED_KEY, stopping ? "1" : null);
+        audio.toggle();
+    };
+
     if ((!src && !melodyMode) || !visible) return null;
 
     return (
@@ -75,7 +123,7 @@ export default function InstrumentDock({
                 side={config.position === "bottom-right" ? "right" : "left"}
                 still={still}
                 look={musicColors(config)}
-                onToggle={audio.toggle}
+                onToggle={toggle}
                 onVolume={audio.changeVolume}
                 onSeek={audio.seek}
                 onHide={() => {

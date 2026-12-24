@@ -311,6 +311,15 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
                             ลูกค้าปรับเองได้ และเว็บจำค่าไว้ในเครื่องลูกค้า
                         </span>
                     </label>
+                    {/* เล่นเองของแบบเครื่องดนตรี (YouTube มีสวิตช์ของตัวเองใน music-youtube-fields.tsx) → instrument-dock.tsx */}
+                    {fileMode && (
+                        <Switch
+                            label="เล่นเองเมื่อเปิดเว็บ"
+                            hint="มือถือ/iPhone ห้ามมีเสียงก่อนลูกค้าแตะจอ → เพลงจะเริ่มตอนลูกค้าแตะหน้าเว็บครั้งแรก · ลูกค้ากดหยุดแล้ว เว็บจำไว้ไม่เล่นเองอีก"
+                            checked={state.autoplay}
+                            onChange={(v) => set("autoplay", v)}
+                        />
+                    )}
                     {/* เมโลดี้ในตัวเล่นวนเสมอ → ไม่ต้องมีสวิตช์ */}
                     {state.source !== "melody" && (
                         <Switch
