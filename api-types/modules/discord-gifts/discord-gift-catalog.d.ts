@@ -4,7 +4,8 @@
  */
 export declare const DISCORD_KINDS: readonly ['bundle', 'decoration', 'effect', 'nameplate', 'frame'];
 export type DiscordKind = (typeof DISCORD_KINDS)[number];
-/** ดึงสินค้าทั้งหมด → อัปเดตเฉพาะข้อมูลจากผู้ให้บริการ (ราคา/สวิตช์ที่ร้านตั้งไม่ถูกแตะ) */
+/** ดึงสินค้าทั้งหมด → อัปเดตเฉพาะข้อมูลจากผู้ให้บริการ (ราคา/สวิตช์ที่ร้านตั้งไม่ถูกแตะ)
+ *  ราคาปลีกอัตโนมัติคิดจากทุนที่อัปเดตที่นี่ทันที → discord_gift_auto_price() ในฐานข้อมูล */
 export declare function syncDiscordGiftCatalog(): Promise<number>;
 /** เวลาที่ตรวจราคาล่าสุด (null = ยังไม่เคยดึง) */
 export declare function lastCatalogCheck(): Promise<string | null>;

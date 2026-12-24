@@ -7,6 +7,7 @@ type Tier = {
     cost_satang: number;
     retail_satang: number | null;
     items: number;
+    auto_satang: number;
     sale_satang: number | null;
     active: boolean;
 };
@@ -46,7 +47,7 @@ export declare const discordGiftAdmin: {
     saveConnection(actor: Actor | null, input: unknown): Promise<{
         enabled: boolean;
     }>;
-    /** ราคาขายตามระดับราคา Discord — เปิดขายต่ำกว่าทุนไม่ได้ */
+    /** ราคาขายตามระดับราคา Discord — sale_satang ว่าง = ราคาอัตโนมัติตามทุน · ตั้งเองต่ำกว่าทุนไม่ได้ */
     saveTiers(actor: Actor | null, input: unknown): Promise<{
         ok: boolean;
     }>;

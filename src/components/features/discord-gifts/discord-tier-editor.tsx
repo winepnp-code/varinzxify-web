@@ -25,10 +25,8 @@ export function DiscordTierEditor({ tiers }: { tiers: Tier[] }) {
         Object.fromEntries(tiers.map((tier) => [keyOf(tier), { price: baht(tier.sale_satang), active: tier.active }])));
     const change = (key: string, value: Partial<Draft>) => setDraft((all) => ({ ...all, [key]: { ...all[key]!, ...value } }));
 
-    /** เติมราคาปลีกที่ผู้ให้บริการแนะนำ (ยังไม่บันทึก) · ราคาแนะนำที่เท่าทุน = ไม่มีกำไร ไม่เปิดขายให้ */
-    const suggest = () => setDraft(Object.fromEntries(tiers.map((tier) => [keyOf(tier), {
-        price: baht(tier.retail_satang ?? tier.cost_satang), active: (tier.retail_satang ?? 0) > tier.cost_satang,
-    }])));
+    /** ล้างราคาที่ตั้งเองทุกระดับ (ยังไม่บันทึก) → ใช้ราคาอัตโนมัติจาก discord_gift_auto_price() · ไม่แตะสวิตช์เปิดขาย */
+    const useAuto = () => setDraft((all) => Object.fromEntries(Object.entries(all).map(([key, row]) => [key, { ...row, price: "" }])));
 
     const save = (event: FormEvent) => {
         event.preventDefault();
@@ -50,8 +48,8 @@ export function DiscordTierEditor({ tiers }: { tiers: Tier[] }) {
                         {tiers.filter((tier) => tier.scope === scope).map((tier) => {
                             const key = keyOf(tier);
                             const row = draft[key]!;
-                            const price = toSatang(row.price);
-                            const profit = price === null ? null : price - tier.cost_satang;
+                            const own = toSatang(row.price);
+                            const profit = (own ?? tier.auto_satang) - tier.cost_satang;
                             const label = `${scope === "single" ? "ชิ้นเดี่ยว" : "บันเดิล"} ${tier.reference_satang / 100} บาท`;
                             return (
                                 <li key={key} className="grid grid-cols-2 items-center gap-2 py-2 text-sm sm:grid-cols-[1.4fr_8rem_1fr_auto]">
@@ -59,10 +57,11 @@ export function DiscordTierEditor({ tiers }: { tiers: Tier[] }) {
                                         <span className="block font-medium">ราคา Discord {formatTHB(tier.reference_satang)}</span>
                                         <span className="text-xs text-muted-foreground">ทุน {formatTHB(tier.cost_satang)} · {tier.items.toLocaleString("th-TH")} ชิ้น</span>
                                     </span>
-                                    <Input type="number" min={tier.cost_satang / 100} max={1_000_000} step="0.01" required={row.active} value={row.price}
+                                    <Input type="number" min={tier.cost_satang / 100} max={1_000_000} step="0.01" value={row.price}
+                                        placeholder={baht(tier.auto_satang)}
                                         aria-label={`ราคาขาย ${label}`} className="h-10" onChange={(event) => change(key, { price: event.target.value })} />
-                                    <span className={profit !== null && profit <= 0 ? "text-warning" : "text-muted-foreground"}>
-                                        {profit === null ? "ยังไม่ตั้งราคา" : profit < 0 ? "ต่ำกว่าทุน" : profit === 0 ? "ไม่มีกำไร" : `กำไร ${formatTHB(profit)}`}
+                                    <span className={profit <= 0 ? "text-warning" : "text-muted-foreground"}>
+                                        {own === null ? "อัตโนมัติ" : "ตั้งเอง"} · {profit < 0 ? "ต่ำกว่าทุน" : profit === 0 ? "ไม่มีกำไร" : `กำไร ${formatTHB(profit)}`}
                                     </span>
                                     <label className="flex items-center gap-2">
                                         <input type="checkbox" className="size-4" checked={row.active} aria-label={`เปิดขาย ${label}`}
@@ -76,9 +75,9 @@ export function DiscordTierEditor({ tiers }: { tiers: Tier[] }) {
             ))}
             <div className="flex flex-wrap gap-2">
                 <Button type="submit" loading={pending}>บันทึกราคาทั้งหมด</Button>
-                <Button type="button" variant="outline" disabled={pending} onClick={suggest}>เติมราคาแนะนำ</Button>
+                <Button type="button" variant="outline" disabled={pending} onClick={useAuto}>ใช้ราคาอัตโนมัติทั้งหมด</Button>
             </div>
-            <p className="text-xs text-muted-foreground">ราคาแนะนำคือราคาปลีกจาก Nethinat ระดับที่ราคาแนะนำเท่าทุนจะไม่ถูกเปิดขายให้ ตั้งราคาเองแล้วติ๊กเปิดได้</p>
+            <p className="text-xs text-muted-foreground">เว้นว่าง = ราคาอัตโนมัติ (ตัวเลขจางในช่อง) เปลี่ยนตามราคาส่งของ Nethinat เอง: ใช้ราคาแนะนำถ้ากำไรถึง 39 บาท ไม่ถึงคิดทุนบวก 15% อย่างน้อย 39 บาท ลงท้ายด้วย 9 · ราคาที่ตั้งเองจะไม่ถูกเปลี่ยน</p>
         </form>
     );
 }
