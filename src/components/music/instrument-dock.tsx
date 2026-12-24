@@ -1,6 +1,7 @@
 "use client";
 
 import type { MusicSettings } from "@api/modules/settings/types/settings.type";
+import { ChevronDown, Music2 } from "lucide-react";
 import { useEffect, useRef } from "react";
 
 import { toast } from "@/components/ui/overlay";
@@ -10,7 +11,15 @@ import { parseAudioLink } from "@/lib/validators/music";
 import { bumpArt } from "./art/instrument-art";
 import { InstrumentWidget } from "./instrument-widget";
 import { resolveMelody } from "./melodies";
-import { musicPausedByCustomer, PAUSED_KEY, setMusicHidden, useMusicHidden, writePref } from "./music-prefs";
+import {
+    musicPausedByCustomer,
+    PAUSED_KEY,
+    setMusicFolded,
+    setMusicHidden,
+    useMusicFolded,
+    useMusicHidden,
+    writePref,
+} from "./music-prefs";
 import { useAudio } from "./use-audio";
 
 // การแตะที่เบราว์เซอร์ยอมให้เปิดเสียง (iPhone นับ touchend/click ไม่นับ pointerdown)
@@ -22,6 +31,7 @@ const GESTURES = ["touchend", "click", "keydown"] as const;
  * - เมโลดี้ในตัว: ภาพเครื่องดนตรีเด้งตามโน้ต (bumpArt)
  * - ตัวเล่นตัวเดียว (use-audio.ts) อยู่ใน (main)/layout.tsx → เปลี่ยนหน้าแล้วเพลงเล่นต่อ
  * - onPage = false (หน้าที่แอดมินไม่ได้เลือก) → ซ่อนปุ่มและพักเพลง
+ * - ลูกค้า "พับเก็บ" (ปุ่ม ˅ มุมกล่อง) → เหลือปุ่มโน้ตเล็กๆ เพลงเล่นต่อจนกว่าจะกดหยุดเอง · กดปุ่มโน้ต = กางกลับ (จำไว้ในเครื่อง)
  * - ลูกค้า "ซ่อนปุ่มเพลง" → หยุดเพลง จำไว้ในเครื่อง เปิดกลับได้จากปุ่มในเมนูหน้าร้าน (music-restore.tsx)
  */
 export default function InstrumentDock({
@@ -38,6 +48,7 @@ export default function InstrumentDock({
     className: string;
 }) {
     const hidden = useMusicHidden();
+    const folded = useMusicFolded();
     const rootRef = useRef<HTMLDivElement>(null);
     const melodyMode = config.source === "melody";
     const src = !melodyMode && config.audio_url ? parseAudioLink(config.audio_url) : null;
@@ -117,36 +128,64 @@ export default function InstrumentDock({
     };
 
     if ((!src && !melodyMode) || !visible) return null;
+    const side = config.position === "bottom-right" ? "right" : "left";
+    const playing = audio.status === "playing";
 
     return (
         <div
             ref={rootRef}
             role="region"
             aria-label="กล่องเพลงประจำร้าน"
-            data-playing={audio.status === "playing"}
+            data-playing={playing}
             data-still={still}
             style={musicColors(config)}
             className={className}
         >
-            <InstrumentWidget
-                instrument={config.instrument}
-                title={config.audio_title || "เพลงประจำร้าน"}
-                panel={config.panel}
-                status={audio.status}
-                volume={audio.volume}
-                media={audio.isMelody ? null : audio.media}
-                notes={config.floating_notes !== false}
-                side={config.position === "bottom-right" ? "right" : "left"}
-                still={still}
-                look={musicColors(config)}
-                onToggle={toggle}
-                onVolume={audio.changeVolume}
-                onSeek={audio.seek}
-                onHide={() => {
-                    audio.pause();
-                    setMusicHidden(true);
-                }}
-            />
+            {folded ? (
+                // พับเก็บ: ปุ่มโน้ตเล็กๆ (เพลงยังเล่นอยู่ = โน้ตเด้งตาม music.css .vz-instr-mini)
+                <button
+                    type="button"
+                    onClick={() => setMusicFolded(false)}
+                    aria-label={playing ? "กางกล่องเพลง (กำลังเล่นเพลง)" : "กางกล่องเพลง"}
+                    className="vz-instr-btn vz-instr-mini grid size-10 place-items-center text-[var(--vz-tint,var(--primary))] transition active:scale-95"
+                >
+                    <Music2 className="size-[18px]" aria-hidden="true" />
+                </button>
+            ) : (
+                <>
+                    <InstrumentWidget
+                        instrument={config.instrument}
+                        title={config.audio_title || "เพลงประจำร้าน"}
+                        panel={config.panel}
+                        status={audio.status}
+                        volume={audio.volume}
+                        media={audio.isMelody ? null : audio.media}
+                        notes={config.floating_notes !== false}
+                        side={side}
+                        still={still}
+                        look={musicColors(config)}
+                        onToggle={toggle}
+                        onVolume={audio.changeVolume}
+                        onSeek={audio.seek}
+                        onHide={() => {
+                            audio.pause();
+                            setMusicHidden(true);
+                        }}
+                    />
+                    {/* พับเก็บ: ป้ายเล็กมุมบนด้านในจอ (อีกมุมเป็นปุ่มรูปตาของ floating-dock.tsx) */}
+                    <button
+                        type="button"
+                        onClick={() => setMusicFolded(true)}
+                        aria-label="พับเก็บกล่องเพลง (เพลงเล่นต่อ)"
+                        className={
+                            "absolute -top-2 z-10 grid size-6 place-items-center rounded-full border border-border bg-card/95 text-muted-foreground shadow-md backdrop-blur transition hover:text-foreground " +
+                            (side === "right" ? "-left-1" : "-right-1")
+                        }
+                    >
+                        <ChevronDown className="size-3.5" aria-hidden="true" />
+                    </button>
+                </>
+            )}
         </div>
     );
 }

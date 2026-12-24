@@ -78,6 +78,13 @@
         box-shadow: 0 8px 22px -10px color-mix(in oklab, var(--vz-tint) 55%, transparent);
         backdrop-filter: blur(8px);
     }
+    /* กล่องเพลงพับเก็บ (instrument-dock.tsx): ปุ่มโน้ตเล็ก · เล่นอยู่ = โน้ตโยกให้รู้ว่าเพลงยังเล่น */
+    .vz-instr-mini {
+        border-radius: 9999px;
+    }
+    .vz-music[data-playing="true"] .vz-instr-mini svg {
+        animation: vz-instr-sway 1.6s ease-in-out infinite;
+    }
     .vz-instr-btn:hover .vz-art,
     .vz-instr-btn[data-state="open"] .vz-art {
         translate: 0 -2px;

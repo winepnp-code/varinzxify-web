@@ -13,6 +13,9 @@ export const VOLUME_KEY = "vzx-music-volume";
 /** "1" = ลูกค้ากดหยุดเพลงเอง → รอบหน้าไม่เล่นเอง (ใช้ทั้ง use-youtube.ts และ instrument-dock.tsx) */
 export const PAUSED_KEY = "vzx-music-paused";
 
+/** "1" = ลูกค้าพับกล่องเพลงเก็บ (เพลงยังเล่นต่อ เหลือปุ่มโน้ตเล็กๆ) ← instrument-dock.tsx */
+export const FOLDED_KEY = "vzx-music-folded";
+
 /** ลูกค้าเคยกดหยุดเพลงไว้ไหม */
 export const musicPausedByCustomer = () => read(PAUSED_KEY) === "1";
 const EVENT = "vzx-music-prefs";
@@ -51,6 +54,16 @@ export const useMusicHidden = () =>
         () => read(HIDDEN_KEY) === "1",
         () => false,
     );
+
+/** ลูกค้าพับกล่องเพลงไว้ไหม (ฝั่งเซิร์ฟเวอร์ = ไม่พับ) */
+export const useMusicFolded = () =>
+    useSyncExternalStore(
+        subscribe,
+        () => read(FOLDED_KEY) === "1",
+        () => false,
+    );
+
+export const setMusicFolded = (folded: boolean) => writePref(FOLDED_KEY, folded ? "1" : null);
 
 export const setMusicHidden = (hidden: boolean) => writePref(HIDDEN_KEY, hidden ? "1" : null);
 
