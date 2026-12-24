@@ -137,7 +137,9 @@ export function startMelody({
 
     // จองโน้ตที่จะเล่นใน 1.5 วิข้างหน้า
     const tick = () => {
-        master.gain.setTargetAtTime((volume() / 100) * 0.32, ctx.currentTime, 0.05);
+        // ความดัง: ใช้รากที่สองของระดับเสียง → ระดับต่ำ (ค่าเริ่มต้น 25%) ยังได้ยินชัดบนลำโพงมือถือ
+        // (เดิมคูณตรง 25% = 0.08 เบาจนลำโพง iPhone แทบไม่มีเสียง) · 100% = 0.45 ยังไม่แตก
+        master.gain.setTargetAtTime(Math.sqrt(volume() / 100) * 0.45, ctx.currentTime, 0.05);
         const until = ctx.currentTime + 1.5;
         for (const tr of tracks) {
             if (tr.notes.length === 0) continue;

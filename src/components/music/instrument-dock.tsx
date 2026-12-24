@@ -3,6 +3,7 @@
 import type { MusicSettings } from "@api/modules/settings/types/settings.type";
 import { useEffect, useRef } from "react";
 
+import { toast } from "@/components/ui/overlay";
 import { musicColors } from "@/lib/music-look";
 import { parseAudioLink } from "@/lib/validators/music";
 
@@ -65,9 +66,12 @@ export default function InstrumentDock({
         autoTried.current = true;
         let done = false;
         let started = false;
+        let askId: number | null = null;
         const stop = () => {
             done = true;
             GESTURES.forEach((name) => document.removeEventListener(name, onGesture, true));
+            if (askId !== null) toast.dismiss(askId);
+            askId = null;
         };
         const finish = (ok: boolean) => {
             if (!ok) return false;
@@ -84,6 +88,18 @@ export default function InstrumentDock({
         void playRef.current().then((ok) => {
             if (finish(ok) || done) return;
             GESTURES.forEach((name) => document.addEventListener(name, onGesture, { capture: true, passive: true }));
+            // ขออนุญาตเปิดเสียง (iPhone ต้องให้ลูกค้ากดเอง) → ปุ่มใน toast (components/ui/overlay) = การกดจริง เปิดเสียงได้แน่นอน
+            askId = toast("เปิดเพลงประจำร้านไหม?", {
+                description: "เครื่องของคุณต้องให้กดอนุญาตก่อนถึงจะมีเสียง",
+                duration: 20000,
+                action: {
+                    label: "🎵 เปิดเพลง",
+                    onClick: () => {
+                        askId = null; // toast ปิดตัวเองหลังกด
+                        void playRef.current().then(finish);
+                    },
+                },
+            });
         });
         return () => {
             stop();
