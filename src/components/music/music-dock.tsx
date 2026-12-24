@@ -56,17 +56,27 @@ const useTabHidden = () =>
 function whenPageIdle(cb: () => void) {
     let timer = 0;
     let idle = 0;
+    let fired = false;
+    const run = () => {
+        if (fired) return;
+        fired = true;
+        cb();
+    };
     const later = () => {
         timer = window.setTimeout(() => {
             idle = window.requestIdleCallback
-                ? window.requestIdleCallback(cb, { timeout: 800 })
-                : window.setTimeout(cb, 300);
+                ? window.requestIdleCallback(run, { timeout: 800 })
+                : window.setTimeout(run, 300);
         }, 700);
     };
     if (document.readyState === "complete") later();
     else window.addEventListener("load", later, { once: true });
+    // กันไว้: iPhone/เน็ตช้า บางครั้ง event "load" มาช้ามาก/ไม่มา (รูป/สคริปต์ภายนอกค้าง) → ปุ่มเพลงไม่ขึ้นเลย
+    // เลยตั้งเวลาสูงสุด 4 วิ ถึงเวลาแล้วแสดงปุ่มเลย
+    const cap = window.setTimeout(run, 4000);
     return () => {
         window.removeEventListener("load", later);
+        window.clearTimeout(cap);
         window.clearTimeout(timer);
         if (window.cancelIdleCallback) window.cancelIdleCallback(idle);
         window.clearTimeout(idle);
