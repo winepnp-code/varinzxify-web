@@ -98,7 +98,6 @@ export const ADMIN_MENU: MenuGroup[] = [
         group: "สินค้า",
         icon: "package",
         items: [
-            { href: "/admin/discord-gifts", icon: "gift", label: "Discord Gift", permission: "settings.manage" },
             {
                 icon: "package",
                 label: "สินค้าและแพ็กเกจ",
@@ -143,6 +142,7 @@ export const ADMIN_MENU: MenuGroup[] = [
         icon: "gamepad-2",
         items: [
             { href: "/admin/line-stickers", label: "สติกเกอร์ LINE", icon: "gift", permission: "settings.manage" },
+            { href: "/admin/discord-gifts", icon: "gift", label: "Discord Gift", permission: "settings.manage" },
             // เติมเกมผ่าน wePAY: คิวงาน (app/admin/game-delivery) + เชื่อมต่อ/ยอดเงิน/นำเข้าเกม (app/admin/game-topup)
             {
                 icon: "gamepad-2",

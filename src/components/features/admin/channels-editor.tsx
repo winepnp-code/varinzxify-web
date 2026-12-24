@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
 import { CHANNELS, homeChannel, openChannels, type ChannelKey } from "@/lib/channels";
 import type { getSettings } from "@/lib/data";
-import { DEFAULT_CHIPS, DEFAULT_HEADER, NAV_LINK_OPTIONS, navLinks } from "@/lib/nav-links";
+import { chipsToSave, DEFAULT_HEADER, homeChips, NAV_LINK_OPTIONS, navLinks } from "@/lib/nav-links";
 import { AdminPreview } from "./admin-preview";
 import { NavLinksPicker } from "./nav-links-picker";
 import { cn } from "@/lib/utils";
@@ -38,12 +38,12 @@ export default function ChannelsEditor({ value, walletOn, features }: { value: V
     const [state, setState] = useState(initial);
     // แท็บหัวเว็บ / ปุ่มลัดหน้าแรก (ไม่เคยตั้ง = ค่าเริ่มต้นใน lib/nav-links.ts)
     const [header, setHeader] = useState(value.header_tabs ?? DEFAULT_HEADER);
-    const [chips, setChips] = useState(value.home_chips ?? DEFAULT_CHIPS);
+    const [chips, setChips] = useState(homeChips(value.home_chips));
     const [pending, start] = useTransition();
     const dirty =
         JSON.stringify(state) !== JSON.stringify(initial()) ||
         JSON.stringify(header) !== JSON.stringify(value.header_tabs ?? DEFAULT_HEADER) ||
-        JSON.stringify(chips) !== JSON.stringify(value.home_chips ?? DEFAULT_CHIPS);
+        JSON.stringify(chips) !== JSON.stringify(homeChips(value.home_chips));
     const noneOn = CHANNELS.every((c) => !state[c.key]);
     const home = state[state.home] ? state.home : "shop";
     const preview = { channels: { ...state, home }, features: { ...features, wallet: walletOn } } as Parameters<
@@ -187,7 +187,7 @@ export default function ChannelsEditor({ value, walletOn, features }: { value: V
                     onClick={() =>
                         start(async () => {
                             // หน้าแรกที่เลือกถูกปิดไปแล้ว → บันทึกเป็นร้านค้าแทน
-                            const r = await saveSetting("channels", { ...state, home, header_tabs: header, home_chips: chips });
+                            const r = await saveSetting("channels", { ...state, home, header_tabs: header, home_chips: chipsToSave(chips) });
                             toast.result(r, "บันทึกแล้ว — เมนูและหน้าแรกเปลี่ยนทันที");
                             if (r.ok) router.refresh();
                         })

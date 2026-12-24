@@ -64,10 +64,18 @@ export const DEFAULT_CHIPS = [
     "popular", "newest", "promotions", "coupons", "categories",
 ];
 
+// ชุดเริ่มต้นเดิมก่อนมีร้าน Discord: หลังบ้านเคยบันทึกชุดนี้ทั้งที่แอดมินไม่ได้แก้ → ใช้ชุดเริ่มต้นปัจจุบันแทน
+const isOldChips = (ids: string[]) => ids.join() === DEFAULT_CHIPS.filter((id) => id !== "discord-gifts").join();
+
+/** ปุ่มลัดหน้าแรกจากค่าที่บันทึกไว้ (ไม่เคยตั้ง/ยังเป็นชุดเริ่มต้นเดิม = DEFAULT_CHIPS) */
+export const homeChips = (saved?: string[]) => (!saved || isOldChips(saved) ? DEFAULT_CHIPS : saved);
+
+/** ก่อนบันทึก (channels-editor.tsx): แอดมินเอา Discord ออกเองจนเหมือนชุดเดิม → เติม id "custom" (ไม่แสดง) ให้รู้ว่าตั้งใจเอาออก */
+export const chipsToSave = (chips: string[]) => (isOldChips(chips) ? [...chips, "custom"] : chips);
+
 /** ลิงก์ที่ใช้จริงตามลำดับที่เลือก (ข้ามที่ร้านปิดอยู่ / แอดมินปิดหน้า ← lib/features.ts routeOff) */
 export function navLinks(settings: Settings, where: "header" | "chips"): NavLink[] {
-    const saved = where === "header" ? settings.channels?.header_tabs : settings.channels?.home_chips;
-    const ids = saved ?? (where === "header" ? DEFAULT_HEADER : DEFAULT_CHIPS);
+    const ids = where === "header" ? (settings.channels?.header_tabs ?? DEFAULT_HEADER) : homeChips(settings.channels?.home_chips);
     return ids
         .map((id) => NAV_LINKS.find((l) => l.link.id === id))
         .filter((l): l is (typeof NAV_LINKS)[number] => Boolean(l) && l!.on(settings))
