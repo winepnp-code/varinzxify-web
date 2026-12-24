@@ -97,8 +97,9 @@ export default function FloatingDock({
         "pointer-events-none fixed z-40 flex flex-col justify-end gap-3 [&>*]:pointer-events-auto [&>*]:shrink-0",
         bottom,
     );
-    // ชิดขอบจอ (ปุ่มติดต่อ/วิดีโอเพลงกางเข้าด้านในจอ ไม่ดันปุ่มอื่น) · ปุ่มซ่อน/แสดง อยู่ล่างสุดของฝั่งขวา
-    // ขยับเข้าให้อยู่กึ่งกลางใต้ปุ่มติดต่อ (กว้าง 48px มือถือ / 56px จอคอม) (ถ้าฝั่งขวาว่าง ไปฝั่งซ้าย)
+    // ชิดขอบจอ (ปุ่มติดต่อ/วิดีโอเพลงกางเข้าด้านในจอ ไม่ดันปุ่มอื่น)
+    // ปุ่มซ่อน/แสดง = ป้ายเล็กติดมุมบนด้านนอกของปุ่มลอยบนสุด (ไม่วางใต้ปุ่มจนทับเนื้อหาหน้าเว็บ/ดูเป็นส่วนของการ์ด)
+    //   อยู่ฝั่งขวาถ้ามีปุ่ม ไม่งั้นฝั่งซ้าย · ซ่อนอยู่ = เหลือปุ่มนี้ปุ่มเดียวที่ตำแหน่งเดิม
     const toggleSide = rightItems.length > 0 ? "right" : "left";
     const toggle = canHide && (
         <Tip content={hidden ? "แสดงปุ่มลอย" : "ซ่อนปุ่มลอย"}>
@@ -108,9 +109,13 @@ export default function FloatingDock({
                 aria-label={hidden ? "แสดงปุ่มลอย" : "ซ่อนปุ่มลอย"}
                 aria-pressed={hidden}
                 className={cn(
-                    toggleSide === "right" ? "mr-2 lg:mr-3" : "ml-2 lg:ml-3",
-                    "grid size-8 place-items-center rounded-full border border-border bg-card/90 text-muted-foreground shadow-md backdrop-blur transition hover:text-foreground",
-                    hidden && "opacity-80",
+                    "grid place-items-center rounded-full border border-border bg-card/95 text-muted-foreground shadow-md backdrop-blur transition hover:text-foreground",
+                    hidden
+                        ? "size-9" // ซ่อนอยู่: ปุ่มเดียวที่เหลือ ให้กดง่าย
+                        : cn(
+                              "absolute -top-2 z-10 size-6 [&_svg]:size-3.5",
+                              toggleSide === "right" ? "-right-1" : "-left-1",
+                          ),
                 )}
             >
                 {hidden ? (

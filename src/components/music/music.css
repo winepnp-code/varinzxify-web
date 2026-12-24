@@ -69,13 +69,14 @@
     .vz-music {
         --vz-tint: var(--primary);
     }
+    /* ปุ่มเครื่องดนตรีลอยทับเนื้อหาหน้าเว็บ → มีพื้นการ์ดโปร่ง + เงา ให้แยกจากไอคอน/การ์ดด้านหลังชัดๆ (สีตามธีม) */
     .vz-instr-btn {
         appearance: none;
-        background: none;
-        border: 0;
-        border-radius: 0;
-        box-shadow: none;
-        backdrop-filter: none;
+        background: color-mix(in oklab, var(--card) 88%, transparent);
+        border: 1px solid color-mix(in oklab, var(--vz-tint) 22%, var(--border));
+        border-radius: 1.25rem;
+        box-shadow: 0 8px 22px -10px color-mix(in oklab, var(--vz-tint) 55%, transparent);
+        backdrop-filter: blur(8px);
     }
     .vz-instr-btn:hover .vz-art,
     .vz-instr-btn[data-state="open"] .vz-art {
