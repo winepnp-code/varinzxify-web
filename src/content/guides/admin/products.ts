@@ -79,6 +79,12 @@ export const PRODUCTS_GUIDES: Guide[] = [
             },
             {
                 type: "step",
+                text: "กด «จัดลำดับ» เลือกหมวดหรือสินค้าแนะนำหน้าแรก ลากเรียงแล้วกดบันทึก · สินค้าหมดจะอยู่ท้ายเสมอ",
+                href: "/admin/products/apps",
+                target: "products.sort",
+            },
+            {
+                type: "step",
                 text: "กด «แสดงคอลัมน์» เลือกข้อมูลที่อยากเห็นในตาราง ระบบจำไว้ในเครื่องนี้",
                 href: "/admin/products/apps",
                 target: "products.columns",

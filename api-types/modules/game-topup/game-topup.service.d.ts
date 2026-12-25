@@ -20,6 +20,7 @@ export declare const gameTopupService: {
             company_id: string;
             slug: string;
             name: string;
+            sort: number;
             image: {
                 storage_path: string;
                 alt: string | null;

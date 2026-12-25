@@ -6,6 +6,7 @@ import { toggleProduct } from "@/app/actions/admin";
 import ProductColumnPicker from "@/components/features/admin/product-column-picker";
 import { COLUMNS_COOKIE, type ProductColumn, readColumns } from "@/components/features/admin/product-columns";
 import ProductRowActions from "@/components/features/admin/product-row-actions";
+import ProductSortSheet from "@/components/features/admin/product-sort-sheet";
 import { StatusToggle } from "@/components/features/admin/status-toggle";
 import {
     AdminHeader,
@@ -113,6 +114,7 @@ export default async function ProductList({ view, searchParams }: { view: Produc
                 actions={
                     <>
                         <ProductColumnPicker visible={visible} />
+                        <ProductSortSheet categories={categories} initial={sp.category} />
                         {view !== "wepay" ? (
                             <NewButton href="/admin/products/new" label="เพิ่มสินค้า" />
                         ) : staff.permissions.has("orders.manage") ? (

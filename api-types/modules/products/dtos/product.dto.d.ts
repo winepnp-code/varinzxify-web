@@ -11,6 +11,7 @@ export declare const productListQuery: z.ZodObject<{
         mobile: "mobile";
     }>>;
     sort: z.ZodDefault<z.ZodEnum<{
+        manual: "manual";
         newest: "newest";
         popular: "popular";
         price_asc: "price_asc";
@@ -160,3 +161,8 @@ export declare const productUpsert: z.ZodObject<{
     }, z.core.$strip>>;
 }, z.core.$strip>;
 export type ProductUpsert = z.infer<typeof productUpsert>;
+/** กลุ่มที่จัดลำดับ: หมวดหนึ่ง หรือสินค้าแนะนำหน้าแรก (category_id = null) */
+export declare const productReorder: z.ZodObject<{
+    category_id: z.ZodNullable<z.ZodUUID>;
+    ids: z.ZodArray<z.ZodUUID>;
+}, z.core.$strip>;

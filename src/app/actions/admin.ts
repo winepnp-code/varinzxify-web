@@ -110,6 +110,17 @@ export async function deleteResource(key: string, id: string) {
 export async function saveProduct(input: unknown, id?: string) {
     return run(async () => adminApi.saveProduct(input, id));
 }
+/** จัดลำดับสินค้า (admin/product-sort-sheet.tsx) · categoryId = null → สินค้าแนะนำหน้าแรก */
+export async function loadProductOrder(categoryId: string | null) {
+    return run(() => adminApi.productOrder(categoryId));
+}
+export async function reorderProducts(ids: string[], categoryId: string | null) {
+    return run(async () => {
+        await adminApi.reorderProducts(ids, categoryId);
+        revalidatePath("/admin/products");
+        revalidatePath("/", "layout");
+    });
+}
 export async function archiveProduct(id: string) {
     return run(async () => {
         await adminApi.archiveProduct(id);

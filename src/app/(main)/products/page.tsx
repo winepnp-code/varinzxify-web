@@ -20,7 +20,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: SP 
     const params = {
         q: one("q"),
         category: one("category"),
-        sort: one("sort") ?? "popular",
+        // เข้าหมวด/สินค้าแนะนำ = ลำดับที่ร้านจัดไว้ (/admin/products) · หน้ารวม = ยอดนิยม · ตรงกับ product-filters.tsx
+        sort: one("sort") ?? (one("category") || one("featured") ? "manual" : "popular"),
         featured: one("featured"),
         kind,
         page: one("page") ?? "1",

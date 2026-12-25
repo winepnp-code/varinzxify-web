@@ -13,6 +13,8 @@ import { formatTHB } from "@/lib/validators";
 import {brandName, ProviderArt} from "./provider-art";
 type Game = {
     company_id?: string;
+    /** ลำดับที่แอดมินจัด (products.sort) */
+    sort?: number;
     slug: string;
     name: string;
     image: { storage_path: string; alt: string | null } | null;
@@ -33,10 +35,10 @@ const isAddon = (g: Game) => Boolean(g.company_id?.endsWith("-AOP"));
 
 type Zone = { title?: string; hint?: string; icon: LucideIcon; unit: string; games: Game[] };
 
-/** หน้า /mobile แยก 2 โซน (เติมเงิน / แพ็กเกจ) เรียงค่ายเหมือนกันทั้งสองโซน · หน้าอื่นเป็นโซนเดียวไม่มีหัวข้อ */
+/** หน้า /mobile แยก 2 โซน (เติมเงิน / แพ็กเกจ) เรียงตามที่ร้านจัด (/admin/products) ถ้ายังไม่จัด = เรียงค่ายเหมือนกันทั้งสองโซน · หน้าอื่นเป็นโซนเดียวไม่มีหัวข้อ */
 function zonesOf(games: Game[], kind: keyof typeof KIND): Zone[] {
     if (kind !== "mobile") return [{ icon: KIND[kind].icon, unit: "แพ็กเกจ", games }];
-    const sorted = [...games].sort((a, b) => (a.company_id ?? "").localeCompare(b.company_id ?? ""));
+    const sorted = [...games].sort((a, b) => (a.sort ?? 0) - (b.sort ?? 0) || (a.company_id ?? "").localeCompare(b.company_id ?? ""));
     return [
         { title: "เติมเงินมือถือ", hint: "เติมยอดเงินเข้าเบอร์", icon: Smartphone, unit: "ยอด", games: sorted.filter((g) => !isAddon(g)) },
         { title: "แพ็กเกจ", hint: "แพ็กเสริมเน็ตและโทร", icon: Wifi, unit: "แพ็กเกจ", games: sorted.filter(isAddon) },

@@ -17,5 +17,14 @@ export declare const productRepository: {
     byIds(ids: string[]): Promise<ProductListItem[]>;
     getBySlug(slug: string): Promise<ProductDetail | null>;
     upsert(input: ProductUpsert, id?: string, syncPrices?: ReadonlyMap<string, number>): Promise<string>;
+    /** สินค้าในกลุ่มที่จะจัดลำดับ เรียงแบบเดียวกับที่หน้าร้านแสดง (categoryId = null → สินค้าแนะนำ) */
+    orderList(categoryId: string | null): Promise<{
+        id: string;
+        name: string;
+        status: string;
+        image_path: string | null;
+    }[]>;
+    /** บันทึกลำดับทั้งกลุ่ม: หมวด → products.sort · สินค้าแนะนำ → store_settings (featured_order) */
+    reorder(ids: string[], categoryId: string | null, userId: string): Promise<void>;
     archive(id: string): Promise<void>;
 };

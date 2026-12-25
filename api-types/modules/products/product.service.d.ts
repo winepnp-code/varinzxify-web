@@ -24,5 +24,15 @@ export declare const productService: {
     upsert(actor: Actor | null, input: unknown, id?: string, syncPrices?: ReadonlyMap<string, number>): Promise<{
         id: string;
     }>;
+    /** รายการสำหรับหน้าต่างจัดลำดับ · ไม่ส่งหมวด = สินค้าแนะนำหน้าแรก */
+    orderList(actor: Actor | null, category?: string): Promise<{
+        id: string;
+        name: string;
+        status: string;
+        image_path: string | null;
+    }[]>;
+    reorder(actor: Actor | null, input: unknown): Promise<{
+        ok: boolean;
+    }>;
     archive(actor: Actor | null, id: string): Promise<void>;
 };

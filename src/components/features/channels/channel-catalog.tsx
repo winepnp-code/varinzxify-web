@@ -23,7 +23,8 @@ export async function ChannelCatalog({ channel, searchParams }: { channel: Chann
     const params = {
         q: one("q"),
         category: one("category"),
-        sort: one("sort") ?? "popular",
+        // เข้าหมวด = ลำดับที่ร้านจัดไว้ (/admin/products) · หน้ารวม = ยอดนิยม · ตรงกับ product-filters.tsx
+        sort: one("sort") ?? (one("category") ? "manual" : "popular"),
         page: one("page") ?? "1",
         kind: def.kind,
     };

@@ -7,6 +7,7 @@ import { SearchInput } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
 const SORTS = [
+    { value: "manual", label: "ร้านแนะนำ" },
     { value: "popular", label: "ยอดนิยม" },
     { value: "newest", label: "มาใหม่" },
     { value: "price_asc", label: "ราคาต่ำ–สูง" },
@@ -83,7 +84,7 @@ export default function ProductFilters({
                 <label className="ms-auto flex items-center gap-2 text-sm text-muted-foreground">
                     เรียงตาม
                     <select
-                        value={params.get("sort") ?? "popular"}
+                        value={params.get("sort") ?? (current || params.get("featured") ? "manual" : "popular")}
                         onChange={(e) => push({ sort: e.target.value })}
                         className="h-11 rounded-full border border-input bg-card px-4 text-foreground"
                     >

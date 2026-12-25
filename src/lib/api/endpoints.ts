@@ -594,6 +594,11 @@ export const adminApi = {
         id
             ? api.patch<R<typeof productService.upsert>>(`/admin/products/${seg(id)}`, input)
             : api.post<R<typeof productService.upsert>>("/admin/products", input),
+    /** จัดลำดับสินค้า: categoryId = null → สินค้าแนะนำหน้าแรก */
+    productOrder: (categoryId: string | null) =>
+        api.get<R<typeof productService.orderList>>("/admin/products/order", { category: categoryId ?? undefined }),
+    reorderProducts: (ids: string[], categoryId: string | null) =>
+        api.post<R<typeof productService.reorder>>("/admin/products/reorder", { ids, category_id: categoryId }),
     archiveProduct: (id: string) => api.delete(`/admin/products/${seg(id)}`),
     productImageUpload: (productId: string, contentType: string) =>
         api.post<R<typeof opsService.productImageUpload>>(`/admin/products/${seg(productId)}/images/upload`, {
