@@ -3,22 +3,39 @@ import { type Actor } from '../../common/guards/actor.guard';
  * งานหลังบ้านเฉพาะทาง (นอกเหนือ CRUD ทั่วไป) — ทุกฟังก์ชันตรวจสิทธิ์ก่อน
  */
 export declare const opsService: {
+    /**
+     * รายการสินค้าหลังบ้าน (ไม่รวมฟอนต์ ซึ่งจัดการที่ /admin/fonts)
+     *   group=app   → หน้า /admin/products/apps  (แอปพรีเมียม = products.kind 'app')
+     *   group=wepay → หน้า /admin/products/wepay (มีตัวเลือกที่ผูกรหัส wepay.*) กรองย่อยด้วย kind
+     *   ไม่ใส่ group → หน้า /admin/products (ทั้งหมด)
+     * ตัวกรองอื่น: status · category (id หมวด) · stock=in|out · q
+     */
     productsList(actor: Actor | null, params: Record<string, unknown>): Promise<{
         items: {
+            id: string;
+            slug: string;
+            name: string;
+            kind: string;
+            status: string;
+            is_featured: boolean;
+            sold_count: number;
+            rating_avg: number | null;
+            updated_at: string;
             category: {
-                name: any;
-            }[];
-            id: any;
-            is_featured: any;
-            name: any;
-            rating_avg: any;
-            slug: any;
-            sold_count: any;
-            sort: any;
-            status: any;
+                name: string;
+            } | null;
+            image_path: string | null;
             variants: {
-                id: any;
+                id: string;
+                name: string;
+                sale_price_satang: number;
+                active: boolean;
+                sort: number;
+                delivery_mode: string;
+                form_template_id: string | null;
+                available: number | null;
             }[];
+            in_stock: boolean;
         }[];
         meta: {
             page: number;
