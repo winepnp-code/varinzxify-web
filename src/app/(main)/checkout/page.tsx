@@ -40,6 +40,10 @@ export default async function CheckoutPage() {
     // โปรร้านฟอนต์ (จับคู่/ซื้อครบ N ฟอนต์) ← API cart font_deal · ยอดจริงคิดอีกครั้งใน place_order
     const fontDeal = cart?.font_deal ?? null;
     const payable = (cart?.subtotal_satang ?? 0) - (fontDeal?.discount_satang ?? 0);
+    // คูปองไม่ลดสินค้า wePAY → ส่งเฉพาะยอดส่วนอื่นไปคิด (ต้องตรงกับ place_order: 20270121000000_coupon_skip_wepay.sql)
+    const providerTotal = (cart?.lines ?? [])
+        .filter((l) => l.variant.delivery_mode === "provider")
+        .reduce((sum, l) => sum + l.variant.sale_price_satang * l.quantity, 0);
 
     const candidates: (Method | false | null | undefined)[] = [
         balance !== null && {
@@ -98,6 +102,7 @@ export default async function CheckoutPage() {
                     total: l.variant.sale_price_satang * l.quantity,
                 }))}
                 subtotal={payable}
+                couponBase={Math.max(0, payable - providerTotal)}
                 fontDeal={fontDeal}
             />
         </div>

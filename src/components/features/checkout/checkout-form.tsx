@@ -32,6 +32,7 @@ export default function CheckoutForm({
     couponsEnabled,
     lines,
     subtotal,
+    couponBase,
     fontDeal = null,
 }: {
     defaultEmail: string;
@@ -41,6 +42,8 @@ export default function CheckoutForm({
     lines: { id: string; name: string; quantity: number; total: number }[];
     /** ยอดหลังหักโปรร้านฟอนต์แล้ว */
     subtotal: number;
+    /** ยอดส่วนที่คูปองลดได้ (ไม่รวมสินค้า wePAY) */
+    couponBase: number;
     /** โปรร้านฟอนต์ที่ใช้ (แสดงเป็นบรรทัดส่วนลด) */
     fontDeal?: { discount_satang: number; applied: { title: string; times: number }[] } | null;
 }) {
@@ -74,7 +77,7 @@ export default function CheckoutForm({
         const code = getValues("coupon_code")?.trim();
         if (!code) return;
         setCouponMsg(null);
-        const res = await previewCoupon({ code, subtotal_satang: subtotal });
+        const res = await previewCoupon({ code, subtotal_satang: couponBase });
         if (res.ok && res.data.valid) setCoupon({ code, discount: res.data.discount_satang });
         else {
             setCoupon(null);
@@ -146,7 +149,7 @@ export default function CheckoutForm({
                     )}
                 </fieldset>
 
-                {couponsEnabled && (
+                {couponsEnabled && couponBase > 0 && (
                     <section className="flex flex-col gap-2" data-guide="checkout.coupon">
                         <Label htmlFor="coupon">คูปองส่วนลด</Label>
                         <div className="flex gap-2">
@@ -166,6 +169,11 @@ export default function CheckoutForm({
                             </p>
                         )}
                         <FieldError>{couponMsg}</FieldError>
+                        {couponBase < subtotal && (
+                            <p className="text-xs text-muted-foreground">
+                                คูปองไม่ลดเติมเกม เติมเงินมือถือ บัตร และจ่ายบิล
+                            </p>
+                        )}
                     </section>
                 )}
             </div>
