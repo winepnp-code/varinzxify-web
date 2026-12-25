@@ -5,7 +5,6 @@ import type { ReactNode } from "react";
 import {
     adjustStarsForm,
     banCustomerForm,
-    setCustomerReseller,
     customerPasswordForm,
     removeCustomerAvatar,
     unbanCustomer,
@@ -17,6 +16,8 @@ import BalanceEditor from "@/components/features/admin/balance-editor";
 import { ActionButton, ActionForm } from "@/components/features/admin/controls";
 import { DashCard } from "@/components/features/admin/dashboard/cards";
 import { RecentOrders } from "@/components/features/admin/dashboard/charts";
+import { MemberDeleteButton, MemberRoleForm } from "@/components/features/admin/member-manage";
+import { mainRole, memberAccess } from "@/components/features/admin/member-role";
 import { dt, thb } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { adminApi } from "@/lib/api/endpoints";
@@ -58,8 +59,10 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
     const manage = actor.permissions.has("customers.manage");
     const manageWallet = manage || actor.permissions.has("wallet.manage");
     const self = actor.userId === id;
-    const editable = manage && !self; // แอดมินแก้บัญชีตัวเองจากหน้านี้ไม่ได้ (กันพลาด)
-    const balanceEditable = manageWallet && !self;
+    const deleted = Boolean(p.email?.endsWith("@deleted.invalid")); // บัญชีที่ลบแล้ว เปิดดูได้อย่างเดียว
+    const access = memberAccess(actor, { id, roles: c.roles });
+    const editable = manage && !self && !deleted; // แอดมินแก้บัญชีตัวเองจากหน้านี้ไม่ได้ (กันพลาด)
+    const balanceEditable = manageWallet && !self && !deleted;
     const reseller = c.roles.includes("reseller");
     const recentTx = wallet?.items.slice(0, 5) ?? [];
 
@@ -310,23 +313,17 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
                                     />
                                 </ManageRow>
                             )}
-                            {editable && (
-                                // ตัวแทน: ซื้อแอปพรีเมียมด้วยราคาตัวแทน + โควตาที่ตั้งในแพ็กเกจ (ไม่ได้สิทธิ์หลังบ้าน)
-                                <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                                    <div className="min-w-0">
-                                        <p className="text-sm font-medium">ตัวแทน (ราคาตัวแทน)</p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {reseller ? "เป็นตัวแทนอยู่ · ใช้ราคาตัวแทนของแอปพรีเมียมและของตกแต่ง Discord" : "ยังไม่เป็นตัวแทน"}
-                                        </p>
-                                    </div>
-                                    <ActionButton
-                                        action={setCustomerReseller.bind(null, id, !reseller)}
-                                        label={reseller ? "ยกเลิกตัวแทน" : "ตั้งเป็นตัวแทน"}
-                                        confirm={reseller ? "ยกเลิกสถานะตัวแทน?" : "ตั้งบัญชีนี้เป็นตัวแทน?"}
-                                        variant="soft"
-                                        done="บันทึกแล้ว"
+                            {access.role && !deleted && (
+                                // ตำแหน่ง: ลูกค้า/ตัวแทน/เลขา/แอดมิน (ตัวเดียวกับแผงจัดการในหน้ารายชื่อ)
+                                <ManageRow title="ตำแหน่ง" hint={`ตอนนี้ ${mainRole(c.roles).label}`}>
+                                    <MemberRoleForm
+                                        key={mainRole(c.roles).value}
+                                        customerId={id}
+                                        name={p.display_name ?? p.customer_code}
+                                        roles={c.roles}
+                                        canStaff={access.staff}
                                     />
-                                </div>
+                                </ManageRow>
                             )}
                             {editable && p.avatar_path && (
                                 <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
@@ -376,6 +373,25 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
                                         />
                                     </ManageRow>
                                 ))}
+                            {access.remove && !deleted && (
+                                <div className="flex flex-wrap items-center justify-between gap-2 py-2.5">
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-medium text-destructive">ลบสมาชิก</p>
+                                        <p className="text-xs text-muted-foreground">
+                                            ลบข้อมูลส่วนตัวถาวร · คำสั่งซื้อและประวัติเงินยังอยู่
+                                        </p>
+                                    </div>
+                                    <MemberDeleteButton
+                                        backToList
+                                        member={{
+                                            id,
+                                            name: p.display_name ?? p.customer_code,
+                                            customer_code: p.customer_code,
+                                            balance_satang: p.balance_satang,
+                                        }}
+                                    />
+                                </div>
+                            )}
                         </div>
                     </DashCard>
                 )}

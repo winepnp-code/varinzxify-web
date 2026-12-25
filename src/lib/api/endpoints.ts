@@ -532,9 +532,12 @@ export const adminApi = {
     // ลบสลิป/ประวัติเก่า: ดูยอดที่จะลบ + ลบตอนนี้ → varinzxify-api/src/modules/admin/retention.service.ts
     retention: () => api.get<R<typeof retentionService.status>>("/admin/retention"),
     retentionRun: () => api.post<R<typeof retentionService.run>>("/admin/retention/run", {}),
-    /** ตั้ง/ยกเลิกตัวแทน → ราคาตัวแทน + โควตาแอปพรีเมียม (API users/member.service.ts setReseller) */
-    setReseller: (id: string, reseller: boolean) =>
-        api.post<R<typeof memberService.setReseller>>(`/admin/customers/${seg(id)}/reseller`, { reseller }),
+    /** ตั้งตำแหน่ง / ลบสมาชิก (API users/member.service.ts) · ยอดเติมเงินรวม (API wallet.service.ts topupSummary) */
+    setCustomerRole: (id: string, role: string) =>
+        api.put<R<typeof memberService.setRole>>(`/admin/customers/${seg(id)}/role`, { role }),
+    deleteCustomer: (id: string) => api.delete(`/admin/customers/${seg(id)}`),
+    customerTopups: (id: string) =>
+        api.get<R<typeof walletService.topupSummary>>(`/admin/customers/${seg(id)}/topups`),
     /** ปรับยอดเงินลูกค้า: kind adjust = เพิ่ม/หักเงิน · refund = คืนเครดิต · note ไม่บังคับ (API wallet.service adjust) */
     adjustBalance: (id: string, deltaSatang: number, note?: string, kind: "adjust" | "refund" = "adjust") =>
         api.post<R<typeof walletService.adjust>>(`/admin/customers/${seg(id)}/balance`, {

@@ -325,9 +325,38 @@ export async function banCustomerForm(id: string, v: V) {
 export async function unbanCustomer(id: string) {
     return run(async () => done((await adminApi.unbanCustomer(id), customerPath(id))));
 }
-/** ตั้ง/ยกเลิกตัวแทน (ราคาตัวแทน + โควตาแอปพรีเมียม) → API POST /admin/customers/:id/reseller */
-export async function setCustomerReseller(id: string, reseller: boolean) {
-    return run(async () => done((await adminApi.setReseller(id, reseller), customerPath(id))));
+/** ตั้งตำแหน่งสมาชิก (ลูกค้า/ตัวแทน/เลขา/แอดมิน) → API PUT /admin/customers/:id/role */
+export async function setCustomerRole(id: string, role: "customer" | "reseller" | "secretary" | "admin") {
+    return run(async () => {
+        await adminApi.setCustomerRole(id, role);
+        revalidatePath(customerPath(id));
+        revalidatePath("/admin/customers");
+        revalidatePath("/admin/staff");
+    });
+}
+/** ลบสมาชิก (ข้อมูลส่วนตัวหาย เข้าสู่ระบบไม่ได้ · ออเดอร์/ประวัติเงินยังอยู่) → API DELETE /admin/customers/:id */
+export async function deleteCustomer(id: string) {
+    return run(async () => {
+        await adminApi.deleteCustomer(id);
+        revalidatePath("/admin/customers");
+        revalidatePath("/admin");
+    });
+}
+/** ข้อมูลในแผงจัดการสมาชิก (member-manage.tsx) · ยอดเติมเงินโหลดไม่ได้ = null ส่วนอื่นยังใช้งานได้ */
+export async function memberSummary(id: string) {
+    return run(async () => {
+        const [c, topups] = await Promise.all([
+            adminApi.customer(id),
+            adminApi.customerTopups(id).catch(() => null),
+        ]);
+        return {
+            balance_satang: Number(c.profile.balance_satang),
+            roles: c.roles,
+            spent_satang: c.spent.total,
+            coupons: c.coupons,
+            topups,
+        };
+    });
 }
 /**
  * ฟอร์มปรับยอดเงินในหน้าลูกค้า (/admin/customers/[id]) → API POST /admin/customers/:id/balance
@@ -354,6 +383,7 @@ export async function setCustomerBalance(
     return run(async () => {
         const r = await adminApi.setBalance(id, input);
         revalidatePath(customerPath(id));
+        revalidatePath("/admin/customers");
         revalidatePath("/admin");
         return { balance_satang: r.balance_satang };
     });

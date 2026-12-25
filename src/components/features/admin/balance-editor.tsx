@@ -13,14 +13,23 @@ import { cn } from "@/lib/utils";
 import { thb } from "./ui";
 
 /**
- * ตั้งยอดเงินลูกค้า (หน้า /admin/customers/[id]) → server action setCustomerBalance → API wallet_set
+ * ตั้งยอดเงินลูกค้า (หน้า /admin/customers/[id] และแผงจัดการในหน้ารายชื่อ member-manage.tsx) → server action setCustomerBalance → API wallet_set
  * กรอก "ยอดเงินใหม่" ช่องเดียว ระบบคำนวณเองว่าเพิ่มหรือหัก (ไม่ต้องเลือกประเภท)
  * ส่ง "ยอดที่เห็นตอนเปิดหน้า" ไปด้วย → ถ้ายอดจริงเปลี่ยนระหว่างแก้ API ตอบ balance_changed ไม่ตั้งทับ
  * หน้า page.tsx ใส่ key = ยอดปัจจุบัน → บันทึกแล้วคอมโพเนนต์เริ่มใหม่ด้วยยอดล่าสุด
  */
 const QUICK = [50, 100, 500, -100]; // ปุ่มลัด (บาท) บวก/ลบจากยอดในช่อง
 
-export default function BalanceEditor({ customerId, balanceSatang }: { customerId: string; balanceSatang: number }) {
+export default function BalanceEditor({
+    customerId,
+    balanceSatang,
+    onSettled,
+}: {
+    customerId: string;
+    balanceSatang: number;
+    /** เรียกหลังบันทึกเสร็จ หรือเมื่อยอดจริงเปลี่ยนไปแล้ว (แผงจัดการใน member-manage.tsx ใช้โหลดยอดล่าสุด) */
+    onSettled?: () => void;
+}) {
     const router = useRouter();
     const uid = useId();
     const [value, setValue] = useState((balanceSatang / 100).toString());
@@ -56,8 +65,13 @@ export default function BalanceEditor({ customerId, balanceSatang }: { customerI
                 credit: isCredit,
                 note: note.trim() || undefined,
             });
-            if (!r.ok) return void toast.error(r.message);
+            if (!r.ok) {
+                toast.error(r.message);
+                if (r.code === "balance_changed") onSettled?.();
+                return;
+            }
             toast.success(`บันทึกแล้ว · ยอดเงินคงเหลือ ${thb(r.data.balance_satang)}`);
+            onSettled?.();
             router.refresh();
         });
     }
