@@ -12,6 +12,9 @@ const brands: Record<string, [string,string,string?]> = {
  LINE:["LINE","from-green-400 to-emerald-700","line"], BNET:["Battle.net","from-cyan-500 to-indigo-900","battledotnet"]
 };
 
+/** ชื่อแบรนด์ภาษาอังกฤษของค่าย (AIS, dtac, true…) → ช่องค้นหาใน game-grid.tsx ใช้หาคู่กับชื่อไทย */
+export const brandName=(company="")=>brands[company.split("-")[0]??""]?.[0]??"";
+
 export function TokenArt({name,large=false}:{name:string;large?:boolean}) {
  const key=/บัตร|gift|cashcard/i.test(name)?"gift":/คูปอง|voucher|coupon|ticket|rov\b/i.test(name)?"coupon":/เพชร|diamond|gem|free fire|mobile legends|crystal|พอยต์/i.test(name)?"diamond":"coin";
  return <Image alt="" width={256} height={256} unoptimized src={`/topup/${key}.webp`} className={large?"w-[68%] transition-transform group-hover:scale-105":"mb-2 size-12"} />;

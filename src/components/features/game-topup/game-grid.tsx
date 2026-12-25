@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/ui/states";
 import { publicImageUrl } from "@/lib/storage-url";
 import { formatTHB } from "@/lib/validators";
 
-import {ProviderArt} from "./provider-art";
+import {brandName, ProviderArt} from "./provider-art";
 type Game = {
     company_id?: string;
     slug: string;
@@ -52,7 +52,8 @@ export function GameGrid({
     }, [focusSearch]);
     const shown = useMemo(() => {
         const t = q.trim().toLowerCase();
-        return t ? games.filter((g) => g.name.toLowerCase().includes(t)) : games;
+        // ชื่อจาก wePAY เป็นภาษาไทย → หาจากชื่อแบรนด์อังกฤษด้วย (AIS, true, dtac)
+        return t ? games.filter((g) => `${g.name} ${brandName(g.company_id)}`.toLowerCase().includes(t)) : games;
     }, [games, q]);
 
     return (
