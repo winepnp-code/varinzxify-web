@@ -82,7 +82,11 @@ export default defineConfig({
                 OMISE_SECRET_KEY: "",
                 LINE_RECIPIENT_VERIFY_URL: "",
                 LINE_RECIPIENT_VERIFY_TOKEN: "",
+                // wePAY ปลอม: ใส่ของ wePAY ลงตะกร้าได้เมื่อเทสต์เปิดขาย (checkout-wepay.spec.ts) แต่ต่อออกข้างนอกไม่ได้
                 WEPAY_API_URL: "http://127.0.0.1:1",
+                WEPAY_USERNAME: "e2e-shop",
+                WEPAY_PASSWORD: "e2e-pass",
+                WEPAY_CALLBACK_SECRET: "e2e-callback-secret-0123456789",
                 WEPAY_PROXY_URL: "",
                 DISCORD_GIFT_ENABLED: "false",
                 DISCORD_GIFT_API_KEY: "",
