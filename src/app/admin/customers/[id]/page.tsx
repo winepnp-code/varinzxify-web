@@ -57,12 +57,11 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
         created_at: string;
     };
     const manage = actor.permissions.has("customers.manage");
-    const manageWallet = manage || actor.permissions.has("wallet.manage");
     const self = actor.userId === id;
     const deleted = Boolean(p.email?.endsWith("@deleted.invalid")); // บัญชีที่ลบแล้ว เปิดดูได้อย่างเดียว
     const access = memberAccess(actor, { id, roles: c.roles });
     const editable = manage && !self && !deleted; // แอดมินแก้บัญชีตัวเองจากหน้านี้ไม่ได้ (กันพลาด)
-    const balanceEditable = manageWallet && !self && !deleted;
+    const balanceEditable = access.balance && !deleted;
     const reseller = c.roles.includes("reseller");
     const recentTx = wallet?.items.slice(0, 5) ?? [];
 

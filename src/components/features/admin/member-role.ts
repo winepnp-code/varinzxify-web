@@ -25,7 +25,7 @@ export function mainRole(roles: string[]): { value: string; label: string; tone:
 }
 
 export interface MemberAccess {
-    /** ปรับยอดเงิน */
+    /** ปรับยอดเงิน (เจ้าของร้านปรับได้ทุกคนรวมตัวเอง · ทีมงานอื่นปรับยอดตัวเองไม่ได้) */
     balance: boolean;
     /** เปลี่ยนตำแหน่ง */
     role: boolean;
@@ -43,7 +43,9 @@ export function memberAccess(
     const manage = actor.permissions.has("customers.manage") && !self;
     const isStaff = member.roles.some((r) => r !== "customer" && r !== "reseller");
     return {
-        balance: !self && (manage || actor.permissions.has("wallet.manage")),
+        balance:
+            actor.roles.includes("super_admin") ||
+            (!self && (manage || actor.permissions.has("wallet.manage"))),
         role:
             manage && !member.roles.includes("super_admin") && (!isStaff || actor.roles.includes("super_admin")),
         staff: actor.permissions.has("staff.manage"),

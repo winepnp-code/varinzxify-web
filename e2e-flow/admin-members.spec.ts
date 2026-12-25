@@ -80,4 +80,18 @@ test("จัดการสมาชิกจากหน้ารายชื�
     await confirm("ลบสมาชิก").click();
     await expect(page.getByText("ลบสมาชิกแล้ว")).toBeVisible();
     await expect(row).toHaveCount(0);
+
+    // เจ้าของร้านปรับยอดเงินของตัวเองได้ ทั้งในหน้ารายชื่อและหน้าสมาชิก
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto(`/admin/customers?q=${FLOW.adminEmail}`);
+    const own = page.getByRole("row").filter({ hasText: "เจ้าของร้าน (Super Admin)" });
+    await own.getByRole("button", { name: /^แก้ไขยอดเงิน/ }).click();
+    const ownPanel = page.getByRole("dialog").filter({ hasText: "เติมเงินทั้งหมด" });
+    await ownPanel.getByLabel(/ยอดเงินใหม่/).fill("75");
+    await ownPanel.getByRole("button", { name: "บันทึกยอดเงิน" }).click();
+    await confirm("บันทึกยอดเงิน").last().click();
+    await expect(ownPanel).toContainText("ยังไม่มีการเปลี่ยนแปลง");
+    await page.screenshot({ path: test.info().outputPath("owner.png") });
+    await ownPanel.getByRole("link", { name: "ดูข้อมูลทั้งหมด" }).click();
+    await expect(page.locator("#wallet").getByLabel(/ยอดเงินใหม่/)).toHaveValue("75");
 });
