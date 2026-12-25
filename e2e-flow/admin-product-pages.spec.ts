@@ -1,0 +1,66 @@
+import { expect, test } from "@playwright/test";
+
+import { FLOW } from "../playwright.flow.config";
+import { adminToken, api, createStockedProduct, loginUi, uniq } from "./helpers";
+
+/** หน้าสินค้าแยกกลุ่ม /admin/products/apps และ /admin/products/wepay (components/features/admin/product-list.tsx) */
+test("หลังบ้านแยกหน้าแอปพรีเมียมกับ wePAY กดเข้าจากเมนูได้เลย", async ({ page, request }, info) => {
+    test.setTimeout(45_000);
+    const admin = await adminToken(request);
+    const app = await createStockedProduct(request, admin);
+    const [category] = await api<{ id: string }[]>(request, admin, "GET", "/categories");
+    const id = uniq();
+    const wepay = `เติมมือถือแยกหน้า ${id}`;
+    await api(request, admin, "POST", "/admin/products", {
+        category_id: category!.id,
+        slug: `e2e-split-${id}`,
+        name: wepay,
+        kind: "mobile",
+        status: "active",
+        variants: [20, 50, 90, 100, 200].map((n) => ({
+            code: `w${n}`,
+            name: `เติม ${n} บาท`,
+            sale_price_satang: (n + 2) * 100,
+            delivery_mode: "provider",
+            provider_sku: `wepay.mtopup.12CALL.${n}`,
+        })),
+    });
+
+    await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin");
+    const menu = page.getByRole("complementary");
+    const row = (name: string) => page.getByRole("row").filter({ hasText: name });
+
+    // หน้าแรกของหลังบ้าน: เมนูสินค้ากางให้เลย ไม่ต้องกดเปิดกลุ่มก่อน
+    await menu.getByRole("link", { name: "สินค้าแอปพรีเมียม" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "สินค้าแอปพรีเมียม" })).toBeVisible();
+    await page.getByPlaceholder("ชื่อสินค้าหรือ slug").fill(app.name);
+    await page.getByRole("button", { name: "ค้นหา", exact: true }).click();
+    await expect(row(app.name)).toContainText("เหลือ 2");
+    await page.screenshot({ path: info.outputPath("apps.png"), fullPage: true });
+    // กรอง "สินค้าหมด" แล้วต้องไม่เจอ เพราะยังเหลือ 2
+    await page.locator("select[name=stock]").selectOption("out");
+    await page.getByRole("button", { name: "ค้นหา", exact: true }).click();
+    await expect(page.getByText("ไม่พบสินค้าตามเงื่อนไข")).toBeVisible();
+
+    await menu.getByRole("link", { name: "สินค้า wePAY" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "สินค้า wePAY" })).toBeVisible();
+    await expect(row(wepay)).toContainText("ดูอีก 1 แพ็กเกจ");
+    await expect(row(app.name)).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("wepay.png"), fullPage: true });
+    await page.getByRole("link", { name: "จ่ายบิล", exact: true }).click();
+    await expect(page).toHaveURL(/kind=bill/);
+    await expect(row(wepay)).toHaveCount(0);
+
+    // มือถือ: ไม่ล้นจอ
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/admin/products/wepay");
+    await expect(row(wepay)).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath("wepay-mobile.png") });
+
+    // ลบ = หายจากหน้านี้
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.getByRole("button", { name: `ลบ ${wepay}` }).click();
+    await page.getByRole("button", { name: "ยืนยันการลบ" }).click();
+    await expect(row(wepay)).toHaveCount(0);
+});

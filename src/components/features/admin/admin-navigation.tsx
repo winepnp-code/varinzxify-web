@@ -103,6 +103,8 @@ export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
 }
 
 const OPEN_KEY = "vzx-admin-nav-open";
+/** กลุ่มที่กางให้ทุกครั้งที่เข้าหลังบ้าน (สินค้าแอปพรีเมียม / สินค้า wePAY เห็นได้เลย) · ยังกดพับระหว่างใช้งานได้ */
+const ALWAYS_OPEN = "สินค้า";
 
 /**
  * แถบข้างจอใหญ่ (แบบภาพอ้างอิงของเจ้าของ): โลโก้ร้านด้านบน + กลุ่มเมนูพับ/กางได้ + ลิงก์ไปหน้าร้านด้านล่าง
@@ -120,7 +122,7 @@ export function AdminNavigation({
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const { item: active, group: activeGroup } = findActive(groups, pathname, searchParams);
-    // null = ยังไม่ได้อ่านค่าที่จำไว้ → กางเฉพาะกลุ่มของหน้าปัจจุบัน
+    // null = ยังไม่ได้อ่านค่าที่จำไว้ → กางกลุ่มของหน้าปัจจุบัน + กลุ่มสินค้า
     const [open, setOpen] = useState<string[] | null>(null);
     const current = activeGroup?.label;
 
@@ -135,14 +137,15 @@ export function AdminNavigation({
                 } catch {
                     list = []; // ค่าเสีย = เริ่มใหม่
                 }
+                if (!list.includes(ALWAYS_OPEN)) list = [...list, ALWAYS_OPEN];
             }
             return current && !list.includes(current) ? [...list, current] : list;
         });
     }, [current]);
 
-    const isOpen = (label: string) => (open ? open.includes(label) : label === current);
+    const isOpen = (label: string) => (open ? open.includes(label) : label === current || label === ALWAYS_OPEN);
     const toggle = (label: string) => {
-        const list = open ?? (current ? [current] : []);
+        const list = open ?? (current ? [current, ALWAYS_OPEN] : [ALWAYS_OPEN]);
         const next = isOpen(label) ? list.filter((l) => l !== label) : [...list, label];
         setOpen(next);
         try {

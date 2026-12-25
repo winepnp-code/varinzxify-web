@@ -98,11 +98,14 @@ export const ADMIN_MENU: MenuGroup[] = [
         group: "สินค้า",
         icon: "package",
         items: [
+            // หน้าแยกตามกลุ่ม กดเข้าได้จากเมนูตรง ๆ (components/features/admin/product-list.tsx)
+            { href: "/admin/products/apps", icon: "tv", label: "สินค้าแอปพรีเมียม", permission: "products.manage" },
+            { href: "/admin/products/wepay", icon: "smartphone", label: "สินค้า wePAY", permission: "products.manage" },
             {
                 icon: "package",
-                label: "สินค้าและแพ็กเกจ",
+                label: "สินค้าทั้งหมด · หมวดหมู่",
                 tabs: [
-                    { href: "/admin/products", label: "สินค้า", permission: "products.manage" },
+                    { href: "/admin/products", label: "สินค้าทั้งหมด", permission: "products.manage" },
                     { href: "/admin/categories", label: "หมวดหมู่", permission: "products.manage" },
                     { href: "/admin/media", label: "คลังรูปภาพ", permission: "products.manage" },
                     { href: "/admin/r/rule_sets", label: "คลังกฎและวิธีใช้งาน", permission: "products.manage" },
@@ -130,8 +133,8 @@ export const ADMIN_MENU: MenuGroup[] = [
             // แอปพรีเมียม: มีแท็บของตัวเองในหน้า (app/admin/premium) · ตัวเลข = เคลม + งานล้มเหลว + จ่ายแล้วรอส่ง
             {
                 href: "/admin/premium",
-                icon: "tv",
-                label: "แอปพรีเมียม (สต๊อกรายจอ)",
+                icon: "boxes",
+                label: "สต๊อกแอปพรีเมียม (รายจอ)",
                 permission: "inventory.manage",
                 count: ["premium"],
             },

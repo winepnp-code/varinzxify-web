@@ -65,8 +65,13 @@ export const PRODUCTS_GUIDES: Guide[] = [
         title: "จัดการสินค้าและแพ็กเกจ",
         summary: "กด «เพิ่มใหม่» → ใส่ชื่อ รูป หมวดหมู่ และรายละเอียด",
         permission: "products.manage",
-        pages: ["/admin/products"],
+        pages: ["/admin/products", "/admin/products/apps", "/admin/products/wepay"],
         blocks: [
+            {
+                type: "step",
+                text: "เมนู «สินค้าแอปพรีเมียม» เห็นเฉพาะแอป · เมนู «สินค้า wePAY» เห็นเฉพาะเกม มือถือ บัตร และจ่ายบิลที่ส่งผ่าน wePAY",
+                href: "/admin/products/apps",
+            },
             {
                 type: "step",
                 text: "กด «เพิ่มใหม่» → ใส่ชื่อ รูป หมวดหมู่ และรายละเอียด",
@@ -149,7 +154,7 @@ export const PRODUCTS_GUIDES: Guide[] = [
         slug: "premium",
         audience: "admin",
         topic: "products",
-        title: "แอปพรีเมียม (สต๊อกรายจอ)",
+        title: "สต๊อกแอปพรีเมียม (รายจอ)",
         summary: "สร้างแม่แบบช่องข้อมูล (อีเมล รหัส จอ PIN)",
         permission: "inventory.manage",
         pages: ["/admin/premium"],

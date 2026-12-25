@@ -74,7 +74,7 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
     return (
         <>
             <AdminHeader
-                title="แอปพรีเมียม (สต๊อกรายจอ)"
+                title="สต๊อกแอปพรีเมียม (รายจอ)"
                 subtitle="ลูกค้าซื้อทันทีด้วยยอดเงิน (หรือจ่ายตรง QR/บัตร) ไม่มีการจองสต๊อก · ค่าความลับเข้ารหัสก่อนบันทึก แสดงเฉพาะเจ้าของออเดอร์และแอดมิน"
                 actions={
                     <Link href="/admin/r/rule_sets" className="text-sm text-primary hover:underline">
