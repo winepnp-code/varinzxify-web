@@ -345,9 +345,11 @@ export async function deleteCustomer(id: string) {
 /** ข้อมูลในแผงจัดการสมาชิก (member-manage.tsx) · ยอดเติมเงินโหลดไม่ได้ = null ส่วนอื่นยังใช้งานได้ */
 export async function memberSummary(id: string) {
     return run(async () => {
-        const [c, topups] = await Promise.all([
+        const [c, topups, adjustments] = await Promise.all([
             adminApi.customer(id),
             adminApi.customerTopups(id).catch(() => null),
+            // ทีมงานเพิ่ม/หักเงินล่าสุด + ชื่อคนทำ
+            adminApi.customerWallet(id, { manual: 1, pageSize: 8 }).catch(() => null),
         ]);
         return {
             balance_satang: Number(c.profile.balance_satang),
@@ -355,6 +357,7 @@ export async function memberSummary(id: string) {
             spent_satang: c.spent.total,
             coupons: c.coupons,
             topups,
+            adjustments: adjustments?.items ?? null,
         };
     });
 }

@@ -46,6 +46,14 @@ test("จัดการสมาชิกจากหน้ารายชื�
     await expect(panel).toContainText("ยังไม่มีการเปลี่ยนแปลง");
     await expect(panel.getByLabel(/ยอดเงินใหม่/)).toHaveValue("150");
 
+    // บอกว่าใครเป็นคนเพิ่มเงิน เท่าไร จากยอดไหนเป็นยอดไหน
+    const added = panel.getByRole("listitem").filter({ hasText: "เพิ่มเงิน" });
+    await expect(added).toContainText("โดย Admin");
+    await expect(added).toContainText("+฿50");
+    await expect(added).toContainText("฿100 → ฿150");
+    await added.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: test.info().outputPath("actor.png") });
+
     // เปลี่ยนตำแหน่งในแผงเดียวกัน
     await panel.getByLabel("ตำแหน่ง", { exact: true }).selectOption("reseller");
     await panel.getByRole("button", { name: "บันทึกตำแหน่ง" }).click();
@@ -65,6 +73,8 @@ test("จัดการสมาชิกจากหน้ารายชื�
     expect(detail.profile.balance_satang).toBe(15000);
     await page.goto(`/admin/customers/${member.id}`);
     await expect(page.locator("#wallet")).toContainText("฿150");
+    await expect(page.locator("#wallet").getByRole("listitem").filter({ hasText: "เพิ่มเงิน" })).toContainText("โดย Admin");
+    await page.locator("#wallet").screenshot({ path: test.info().outputPath("detail.png") });
 
     // มีเงินเหลือ = เตือน ไม่ลบ · ยอดเป็น 0 แล้วลบได้
     await page.goto(list);

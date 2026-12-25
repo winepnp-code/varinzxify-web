@@ -19,14 +19,13 @@ import { RecentOrders } from "@/components/features/admin/dashboard/charts";
 import { MemberDeleteButton, MemberRoleForm } from "@/components/features/admin/member-manage";
 import { mainRole, memberAccess } from "@/components/features/admin/member-role";
 import { dt, thb } from "@/components/features/admin/ui";
+import { WalletEntry } from "@/components/features/admin/wallet-entry";
 import { Badge } from "@/components/ui/badge";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 import { avatarUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 import { GENDER_LABEL } from "@/lib/validators/profile";
-
-const REASON: Record<string, string> = { topup: "เติมเงิน", purchase: "ซื้อสินค้า", refund: "คืนเครดิต", adjust: "แอดมินปรับ" };
 
 export default async function AdminCustomer({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
@@ -136,9 +135,9 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
                             {recentTx.length === 0 ? (
                                 <p className="py-2 text-sm text-muted-foreground">ยังไม่มีรายการ</p>
                             ) : (
-                                <ul className="flex flex-col">
+                                <ul className="divide-y divide-border">
                                     {recentTx.map((t) => (
-                                        <WalletRow key={t.id} t={t} />
+                                        <WalletEntry key={t.id} t={t} />
                                     ))}
                                 </ul>
                             )}
@@ -147,9 +146,9 @@ export default async function AdminCustomer({ params }: { params: Promise<{ id: 
                                     <summary className="cursor-pointer text-xs font-medium text-primary">
                                         ดูทั้งหมด ({wallet.items.length} รายการล่าสุด)
                                     </summary>
-                                    <ul className="mt-1 flex flex-col">
+                                    <ul className="mt-1 divide-y divide-border">
                                         {wallet.items.slice(recentTx.length).map((t) => (
-                                            <WalletRow key={t.id} t={t} />
+                                            <WalletEntry key={t.id} t={t} />
                                         ))}
                                     </ul>
                                 </details>
@@ -439,39 +438,6 @@ function ManageRow({
             </summary>
             <div className="mt-3">{children}</div>
         </details>
-    );
-}
-
-/** รายการกระเป๋าเงิน 1 แถว: ประเภท + เวลา | จำนวน (สี + เครื่องหมาย) + คงเหลือ */
-function WalletRow({
-    t,
-}: {
-    t: {
-        id: string;
-        reason: string;
-        delta_satang: number;
-        balance_after: number;
-        note: string | null;
-        created_at: string;
-    };
-}) {
-    return (
-        <li className="flex items-center gap-3 py-1.5 text-sm">
-            <span className="min-w-0 flex-1">
-                <span className="block font-medium leading-tight">{REASON[t.reason] ?? t.reason}</span>
-                <span className="block truncate text-[11px] leading-tight text-muted-foreground">
-                    {dt(t.created_at)}
-                    {t.note ? ` · ${t.note}` : ""}
-                </span>
-            </span>
-            <span className="text-right tabular-nums">
-                <b className={t.delta_satang > 0 ? "text-success" : "text-destructive"}>
-                    {t.delta_satang > 0 ? "+" : ""}
-                    {thb(t.delta_satang)}
-                </b>
-                <span className="block text-[11px] text-muted-foreground">เหลือ {thb(t.balance_after)}</span>
-            </span>
-        </li>
     );
 }
 

@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import BalanceEditor from "./balance-editor";
 import { mainRole, MEMBER_ROLES, type MemberAccess, type MemberRole } from "./member-role";
 import { dt, thb } from "./ui";
+import { WalletEntry } from "./wallet-entry";
 
 /**
  * จัดการสมาชิกจากหน้ารายชื่อ (/admin/customers) โดยไม่ต้องเปิดหน้าใหม่
@@ -208,6 +209,17 @@ function MemberSheet({
                         </Section>
                     )}
 
+                    <Section title="ทีมงานเพิ่ม/หักเงินล่าสุด">
+                        {summary.data.adjustments?.length ? (
+                            <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
+                                {summary.data.adjustments.map((t) => (
+                                    <WalletEntry key={t.id} t={t} className="px-4" />
+                                ))}
+                            </ul>
+                        ) : (
+                            <Rows rows={summary.data.adjustments && []} empty="ยังไม่เคยมีการปรับยอดเงิน" />
+                        )}
+                    </Section>
                     <Section title="เติมเงินล่าสุด">
                         <Rows
                             empty="ยังไม่เคยเติมเงิน"

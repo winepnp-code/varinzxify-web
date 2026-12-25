@@ -138,14 +138,24 @@ export declare const walletService: {
             method: TopupMethod | null;
         }[];
     }>;
+    /**
+     * GET /admin/customers/:id/wallet — ประวัติเงิน + ใครเป็นคนทำ (actor)
+     *   ?manual=1 = เฉพาะที่ทีมงานเพิ่ม/หัก/คืนเครดิตเอง (ไม่มีออเดอร์หรือรายการเติมเงินต้นทาง)
+     */
     history(actor: Actor | null, userId: string, params: Record<string, unknown>): Promise<{
         items: {
-            balance_after: any;
-            created_at: any;
-            delta_satang: any;
-            id: any;
-            note: any;
-            reason: any;
+            id: string;
+            delta_satang: number;
+            balance_after: number;
+            reason: string;
+            note: string | null;
+            created_at: string;
+            ref_id: string | null;
+            actor: {
+                display_name: string | null;
+                username: string | null;
+                customer_code: string;
+            } | null;
         }[];
         meta: {
             page: number;
