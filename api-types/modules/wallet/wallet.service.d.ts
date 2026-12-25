@@ -126,6 +126,15 @@ export declare const walletService: {
     adjust(actor: Actor | null, userId: string, input: unknown): Promise<{
         balance_satang: number;
     }>;
+    /** GET /admin/customers/:id/topups — ยอดเติมเงินทั้งหมด + 8 ครั้งล่าสุด (แผงจัดการสมาชิก) */
+    topupSummary(actor: Actor | null, userId: string): Promise<{
+        total_satang: number;
+        recent: {
+            id: string;
+            delta_satang: number;
+            created_at: string;
+        }[];
+    }>;
     history(actor: Actor | null, userId: string, params: Record<string, unknown>): Promise<{
         items: {
             balance_after: any;

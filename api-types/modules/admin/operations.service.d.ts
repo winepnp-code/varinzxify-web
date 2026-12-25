@@ -129,6 +129,14 @@ export declare const opsService: {
                 name: string;
             };
         } | null;
+        coupons: {
+            id: string;
+            discount_satang: number;
+            used_at: string;
+            coupon: {
+                code: string;
+            } | null;
+        }[] | null;
     }>;
     adjustStars(actor: Actor | null, userId: string, delta: number, note: string): Promise<void>;
     reviewsQueue: (actor: Actor | null, status?: string) => Promise<{

@@ -187,6 +187,7 @@ export const PROFILE_FIELD_LABEL: Record<string, string> = {
     password: "รหัสผ่าน",
     banned: "ระงับบัญชี",
     deleted: "ลบบัญชี",
+    role: "ตำแหน่ง",
 };
 
 export const GENDER_LABEL: Record<string, string> = {

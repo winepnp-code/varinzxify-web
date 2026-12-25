@@ -39,6 +39,18 @@ export declare function spentByUser(ids: string[]): Promise<Map<string, {
     total: number;
     count: number;
 }>>;
+export declare const isDeletedEmail: (email: string | null | undefined) => boolean;
+/**
+ * ตรวจว่าลบบัญชีนี้ได้ไหม: ต้องไม่มีเงินในกระเป๋า และไม่มีคำสั่งซื้อค้าง → คืน path รูปโปรไฟล์ไว้ลบต่อ
+ * เรียกจาก: deleteMe (ลูกค้าลบเอง) · member.service.ts remove (แอดมินลบ)
+ */
+export declare function assertClosable(id: string, byAdmin?: boolean): Promise<string | null>;
+/** ลบข้อมูลส่วนตัว + ปิดการเข้าสู่ระบบถาวร (คำสั่งซื้อ/บัญชีการเงินยังอยู่) · ต้องผ่าน assertClosable ก่อน */
+export declare function eraseAccount(id: string, avatarPath: string | null, by: {
+    actorId: string;
+    source: 'self' | 'admin';
+    reason: string;
+}): Promise<void>;
 export declare const userService: {
     /** GET /me/profile — ข้อมูลบัญชีของตัวเอง + has_password (บัญชี Google ล้วนไม่มีรหัสผ่าน) */
     me(actor: Actor | null): Promise<ProfileView>;
@@ -123,6 +135,7 @@ export declare const userService: {
     search(actor: Actor | null, params: Record<string, unknown>): Promise<{
         items: {
             id: string;
+            roles: string[];
             total_spent_satang: number;
             order_count: number;
         }[];
