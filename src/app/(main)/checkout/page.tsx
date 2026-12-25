@@ -80,7 +80,7 @@ export default async function CheckoutPage() {
             <CheckoutSteps current={1} />
             {hasProviderItem && (
                 <p className="mb-4 rounded-lg bg-muted p-3 text-sm">
-                    ตรวจ UID และเซิร์ฟเวอร์ก่อนยืนยัน รายการเติมเกมจำลองใช้ยอดกระเป๋าในเครื่อง
+                    ตรวจ UID เซิร์ฟเวอร์ หรือเบอร์มือถือให้ถูกก่อนยืนยัน · ตะกร้านี้จ่ายได้ด้วยยอดเงินในกระเป๋าเท่านั้น
                 </p>
             )}
             <CheckoutForm
