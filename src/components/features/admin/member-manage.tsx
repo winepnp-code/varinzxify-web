@@ -35,6 +35,14 @@ export interface MemberBrief {
     banned: boolean;
 }
 
+/** ชื่อช่องทางเติมเงิน (method จาก API wallet.service.ts topupSummary) */
+const TOPUP_METHODS = {
+    promptpay: "สแกนจ่าย (PromptPay QR)",
+    bank: "โอนธนาคาร แนบสลิป",
+    gift: "ทรูมันนี่ (ซองอั่งเปา)",
+    truemoney: "ทรูมันนี่ (จ่ายผ่านแอป)",
+} as const;
+
 const ICON_BUTTON =
     "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-border bg-card transition-colors hover:border-primary/50 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-40 [&_svg]:size-4";
 
@@ -207,6 +215,7 @@ function MemberSheet({
                                 summary.data.topups?.recent.map((t) => ({
                                     id: t.id,
                                     main: `+${thb(t.delta_satang)}`,
+                                    note: t.method ? TOPUP_METHODS[t.method] : "ไม่ทราบช่องทาง",
                                     sub: dt(t.created_at),
                                 })) ?? null
                             }
@@ -393,7 +402,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 }
 
 /** รายการสั้น ๆ · rows null = โหลดไม่ได้ (บอกตรง ๆ ไม่แสดงว่าไม่มี) */
-function Rows({ rows, empty }: { rows: { id: string; main: string; sub: string }[] | null; empty: string }) {
+function Rows({ rows, empty }: { rows: { id: string; main: string; note?: string; sub: string }[] | null; empty: string }) {
     if (!rows?.length)
         return (
             <p className="rounded-2xl border border-dashed border-border p-4 text-center text-sm text-muted-foreground">
@@ -404,7 +413,10 @@ function Rows({ rows, empty }: { rows: { id: string; main: string; sub: string }
         <ul className="divide-y divide-border rounded-2xl border border-border bg-card">
             {rows.map((r) => (
                 <li key={r.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-                    <span className="min-w-0 font-medium tabular-nums wrap-anywhere">{r.main}</span>
+                    <span className="min-w-0 font-medium tabular-nums wrap-anywhere">
+                        {r.main}
+                        {r.note && <span className="block text-xs font-normal text-muted-foreground">{r.note}</span>}
+                    </span>
                     <span className="shrink-0 text-xs text-muted-foreground">{r.sub}</span>
                 </li>
             ))}

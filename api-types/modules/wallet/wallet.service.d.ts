@@ -2,6 +2,8 @@ import { type Actor } from '../../common/guards/actor.guard';
 import { settingsService } from '../settings';
 export declare function walletGiftEnabled(): Promise<boolean>;
 export declare function bankAccounts(info: Awaited<ReturnType<typeof settingsService.getPublic>>['payment_info']): string[];
+/** ช่องทางเติมเงิน: promptpay = สแกนจ่าย · bank = แนบสลิป · gift = ซองทรูมันนี่ · truemoney = จ่ายผ่านแอปทรูมันนี่ */
+type TopupMethod = 'promptpay' | 'truemoney' | 'bank' | 'gift';
 /**
  * กระเป๋าเงินลูกค้า: เติมเงินด้วยสลิป (แอดมินอนุมัติ) → ใช้ชำระคำสั่งซื้อ
  * ทุกการเปลี่ยนยอดผ่าน RPC wallet_apply (ล็อกแถว + บันทึกประวัติ) เท่านั้น
@@ -126,13 +128,14 @@ export declare const walletService: {
     adjust(actor: Actor | null, userId: string, input: unknown): Promise<{
         balance_satang: number;
     }>;
-    /** GET /admin/customers/:id/topups — ยอดเติมเงินทั้งหมด + 8 ครั้งล่าสุด (แผงจัดการสมาชิก) */
+    /** GET /admin/customers/:id/topups — ยอดเติมเงินทั้งหมด + 8 ครั้งล่าสุดพร้อมช่องทาง (แผงจัดการสมาชิก) */
     topupSummary(actor: Actor | null, userId: string): Promise<{
         total_satang: number;
         recent: {
             id: string;
             delta_satang: number;
             created_at: string;
+            method: TopupMethod | null;
         }[];
     }>;
     history(actor: Actor | null, userId: string, params: Record<string, unknown>): Promise<{
@@ -152,3 +155,4 @@ export declare const walletService: {
         };
     }>;
 };
+export {};

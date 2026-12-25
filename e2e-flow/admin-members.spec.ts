@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { FLOW } from "../playwright.flow.config";
-import { adminToken, api, loginUi, signUp, uniq } from "./helpers";
+import { adminToken, api, loginUi, signUp, tinyPng, uniq } from "./helpers";
 
 test("จัดการสมาชิกจากหน้ารายชื่อ: ปรับยอดเงิน เปลี่ยนตำแหน่ง ลบ และยอดตรงกับหน้าสมาชิก", async ({ page, request }) => {
     const admin = await adminToken(request);
@@ -9,6 +9,27 @@ test("จัดการสมาชิกจากหน้ารายชื�
     const username = `u${id}`;
     const member = await signUp(request, `member-${id}@e2e.local`, `test-${id}-member`, username);
     const list = `/admin/customers?q=${username}`;
+
+    // เติมเงิน 100 บาทด้วยสลิป แล้วแอดมินอนุมัติ → แผงต้องบอกว่าเติมด้วยการแนบสลิป
+    const bankAccount = "1234567890";
+    const payment = await api<Record<string, unknown>>(request, admin, "GET", "/admin/settings/payment_info");
+    await api(request, admin, "PUT", "/admin/settings/payment_info", {
+        ...payment,
+        bank_transfer: true,
+        accounts: [{ bank: "kbank", account_name: "ร้านทดสอบ", account_no: bankAccount, enabled: true, note: "" }],
+    });
+    const upload = await api<{ path: string; signed_url: string }>(request, member.token, "POST", "/wallet/topups/upload", { content_type: "image/png" });
+    const sent = await request.put(upload.signed_url, { headers: { "content-type": "image/png" }, data: tinyPng });
+    expect(sent.ok(), await sent.text()).toBeTruthy();
+    const topup = await api<{ id: string }>(request, member.token, "POST", "/wallet/topups", { amount_satang: 10000, storage_path: upload.path });
+    await api(request, admin, "POST", "/admin/wallet/topups/review", {
+        topup_id: topup.id,
+        decision: "approve",
+        trans_ref: `E2E-${id}`,
+        receiver_account: bankAccount,
+        verified_amount_satang: 10000,
+        transferred_at: new Date().toISOString(),
+    });
     await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, list);
 
     const row = page.getByRole("row").filter({ hasText: username });
@@ -18,6 +39,7 @@ test("จัดการสมาชิกจากหน้ารายชื�
     // ปรับยอดเงินจากดินสอในแถว
     await row.getByRole("button", { name: `แก้ไขยอดเงิน @${username}` }).click();
     const panel = page.getByRole("dialog").filter({ hasText: "เติมเงินทั้งหมด" });
+    await expect(panel).toContainText("โอนธนาคาร แนบสลิป");
     await panel.getByLabel(/ยอดเงินใหม่/).fill("150");
     await panel.getByRole("button", { name: "บันทึกยอดเงิน" }).click();
     await confirm("บันทึกยอดเงิน").last().click();
@@ -30,6 +52,7 @@ test("จัดการสมาชิกจากหน้ารายชื�
     await confirm("เปลี่ยนตำแหน่ง").click();
     await expect(panel.getByText("ตัวแทน (Reseller)").first()).toBeVisible();
     await page.waitForTimeout(600);
+    await panel.getByText("เติมเงินล่าสุด").scrollIntoViewIfNeeded();
     await page.screenshot({ path: test.info().outputPath("panel.png") });
     await page.keyboard.press("Escape");
     await expect(panel).toBeHidden();

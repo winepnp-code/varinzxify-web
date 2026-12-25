@@ -71,6 +71,8 @@ export default defineConfig({
                 SITE_URL: webUrl,
                 API_URL: apiUrl,
                 SLIP_PROVIDER: "none",
+                // เปิดเติมเงินด้วยสลิปในเทสต์ (ค่าเริ่มต้นของร้าน = QR อย่างเดียว) ใช้ใน e2e-flow/admin-members.spec.ts
+                WALLET_TOPUP_QR_ONLY: "false",
                 REDIS_URL: "",
                 TELEGRAM_BOT_TOKEN: "",
                 RESEND_API_KEY: "",
