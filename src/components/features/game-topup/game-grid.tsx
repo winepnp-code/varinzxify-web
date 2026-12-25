@@ -1,6 +1,6 @@
 "use client";
 
-import { CreditCard, Gamepad2, Receipt, Smartphone } from "lucide-react";
+import { CreditCard, Gamepad2, type LucideIcon, Receipt, Smartphone, Wifi } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -27,6 +27,61 @@ const KIND = {
     card: { icon: CreditCard, search: "ค้นหาบัตร", placeholder: "ค้นหาบัตร เช่น TrueMoney, Steam", empty: "ไม่พบบัตรที่ค้นหา" },
     bill: { icon: Receipt, search: "ค้นหาบิล", placeholder: "ค้นหาบิล เช่น การไฟฟ้า, 3BB, ทรู", empty: "ไม่พบบิลที่ค้นหา" },
 } as const;
+
+/** แพ็กเสริมของ wePAY รหัสค่ายลงท้าย -AOP เช่น 12CALL-AOP (เน็ต/โทร) · ไม่มี = เติมเงินเข้าเบอร์ */
+const isAddon = (g: Game) => Boolean(g.company_id?.endsWith("-AOP"));
+
+type Zone = { title?: string; hint?: string; icon: LucideIcon; unit: string; games: Game[] };
+
+/** หน้า /mobile แยก 2 โซน (เติมเงิน / แพ็กเกจ) เรียงค่ายเหมือนกันทั้งสองโซน · หน้าอื่นเป็นโซนเดียวไม่มีหัวข้อ */
+function zonesOf(games: Game[], kind: keyof typeof KIND): Zone[] {
+    if (kind !== "mobile") return [{ icon: KIND[kind].icon, unit: "แพ็กเกจ", games }];
+    const sorted = [...games].sort((a, b) => (a.company_id ?? "").localeCompare(b.company_id ?? ""));
+    return [
+        { title: "เติมเงินมือถือ", hint: "เติมยอดเงินเข้าเบอร์", icon: Smartphone, unit: "ยอด", games: sorted.filter((g) => !isAddon(g)) },
+        { title: "แพ็กเกจ", hint: "แพ็กเสริมเน็ตและโทร", icon: Wifi, unit: "แพ็กเกจ", games: sorted.filter(isAddon) },
+    ].filter((z) => z.games.length > 0);
+}
+
+/** การ์ดค่ายในโซน · กดแล้วไป <basePath>/[slug] */
+function CardList({ games, basePath, unit, className }: { games: Game[]; basePath: string; unit: string; className: string }) {
+    return (
+        <ul className={`grid grid-cols-2 gap-4 ${className}`}>
+            {games.map((g) => {
+                const src = publicImageUrl(g.image?.storage_path);
+                return (
+                    <li key={g.slug}>
+                        <Link
+                            href={`${basePath}/${g.slug}`}
+                            className="group block h-full overflow-hidden rounded-2xl border border-border bg-card transition hover:-translate-y-0.5 hover:shadow-lg"
+                        >
+                            <div className="relative grid aspect-square place-items-center bg-pastel-lavender">
+                                {src ? (
+                                    <Image
+                                        src={src}
+                                        alt={g.image?.alt ?? g.name}
+                                        fill
+                                        sizes="(min-width:1024px) 20vw, 50vw"
+                                        className="object-cover"
+                                    />
+                                ) : (
+                                    <ProviderArt company={g.company_id} name={g.name}/>
+                                )}
+                            </div>
+                            <div className="space-y-0.5 p-3">
+                                <p className="line-clamp-2 font-medium group-hover:text-primary">{g.name.replace(/^เติมเงินมือถือ\s*/, "")}</p>
+                                <p className="text-xs text-muted-foreground">
+                                    {g.from_satang !== null ? `เริ่ม ${formatTHB(g.from_satang)}` : "ยังไม่มีแพ็กเกจ"}{" "}
+                                    · {g.packages} {unit}
+                                </p>
+                            </div>
+                        </Link>
+                    </li>
+                );
+            })}
+        </ul>
+    );
+}
 
 /**
  * รายชื่อค่ายของช่องทางเติมเกม (/games) · เติมเงินมือถือ (/mobile) · บัตร (/cards) + ช่องค้นหา
@@ -55,6 +110,7 @@ export function GameGrid({
         // ชื่อจาก wePAY เป็นภาษาไทย → หาจากชื่อแบรนด์อังกฤษด้วย (AIS, true, dtac)
         return t ? games.filter((g) => `${g.name} ${brandName(g.company_id)}`.toLowerCase().includes(t)) : games;
     }, [games, q]);
+    const zones = zonesOf(shown, kind);
 
     return (
         <div className="space-y-5">
@@ -69,40 +125,28 @@ export function GameGrid({
             {shown.length === 0 ? (
                 <EmptyState title={games.length ? k.empty : "ยังไม่มีรายการเปิดขาย"} hint={games.length ? "ลองใช้คำค้นที่สั้นลง" : "กลับมาดูใหม่เร็ว ๆ นี้"} />
             ) : (
-                <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-                    {shown.map((g) => {
-                        const src = publicImageUrl(g.image?.storage_path);
-                        return (
-                            <li key={g.slug}>
-                                <Link
-                                    href={`${basePath}/${g.slug}`}
-                                    className="group block h-full overflow-hidden rounded-2xl border border-border bg-card transition hover:-translate-y-0.5 hover:shadow-lg"
-                                >
-                                    <div className="relative grid aspect-square place-items-center bg-pastel-lavender">
-                                        {src ? (
-                                            <Image
-                                                src={src}
-                                                alt={g.image?.alt ?? g.name}
-                                                fill
-                                                sizes="(min-width:1024px) 20vw, 50vw"
-                                                className="object-cover"
-                                            />
-                                        ) : (
-                                            <ProviderArt company={g.company_id} name={g.name}/>
-                                        )}
-                                    </div>
-                                    <div className="space-y-0.5 p-3">
-                                        <p className="line-clamp-2 font-medium group-hover:text-primary">{g.name}</p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {g.from_satang !== null ? `เริ่ม ${formatTHB(g.from_satang)}` : "ยังไม่มีแพ็กเกจ"}{" "}
-                                            · {g.packages} แพ็กเกจ
-                                        </p>
-                                    </div>
-                                </Link>
-                            </li>
-                        );
-                    })}
-                </ul>
+                zones.map((z) => (
+                    <section key={z.title ?? "all"} aria-label={z.title} className="space-y-3">
+                        {z.title && (
+                            <header className="flex items-center gap-3 pt-2">
+                                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
+                                    <z.icon className="size-5" />
+                                </span>
+                                <div>
+                                    <h2 className="text-xl">{z.title}</h2>
+                                    <p className="text-sm text-muted-foreground">{z.hint}</p>
+                                </div>
+                            </header>
+                        )}
+                        {/* มือถือมี 4 ค่ายต่อโซน → 4 ช่องพอดีแถว */}
+                        <CardList
+                            games={z.games}
+                            basePath={basePath}
+                            unit={z.unit}
+                            className={kind === "mobile" ? "sm:grid-cols-4" : "sm:grid-cols-3 lg:grid-cols-5"}
+                        />
+                    </section>
+                ))
             )}
         </div>
     );
