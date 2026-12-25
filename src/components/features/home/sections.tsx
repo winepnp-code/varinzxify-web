@@ -7,11 +7,13 @@ import StarCardView from "@/components/features/rewards/star-card";
 import { buttonVariants } from "@/components/ui/button";
 import { CategoryCard } from "@/components/features/products/category-card";
 import { Reveal } from "@/components/ui/reveal";
+import { getActor } from "@/lib/auth";
 import { getCategories, getContent, getHomeShelves, getReviews, getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
 import { cn } from "@/lib/utils";
 import { heroLook } from "@/lib/hero-style";
 import { formatTHB } from "@/lib/validators";
+import { VIP_AGENT, VIP_EXCEPT, VIP_RETAIL, VIP_SCOPE } from "@/lib/vip";
 
 import BannerArtwork from "./banner-artwork";
 import HeroCarousel, { type HeroSlide } from "./hero-carousel";
@@ -29,9 +31,9 @@ const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     },
     {
         id: "sample-vip",
-        title: "สมาชิก VIP ลดเพิ่มทุกออเดอร์",
+        title: "สมาชิก VIP ลดเพิ่มแอปพรีเมียมและฟอนต์",
         subtitle: null,
-        image_path: "/home-banners/banner-2-vip.png",
+        image_path: "/home-banners/banner-2-vip-retail.png",
         link: "/membership",
     },
     {
@@ -256,9 +258,10 @@ export async function ClearanceSection() {
     );
 }
 
-/** 11 VIP Membership */
+/** 11 VIP Membership · ตัวแทนเห็นแพ็กเกจแต่ไม่มีปุ่มสมัคร (API กันซ้ำที่ membership.service.ts) */
 export async function VipMembershipSection() {
-    const { plans } = await getContent();
+    const [{ plans }, actor] = await Promise.all([getContent(), getActor()]);
+    const agent = actor?.roles.includes("reseller") ?? false;
     const vip = plans.filter((p) => p.price_satang > 0);
     if (!vip.length) return null;
     return (
@@ -268,8 +271,12 @@ export async function VipMembershipSection() {
                     <span className="flex w-fit items-center gap-1.5 rounded-full bg-background/10 px-3 py-1 text-xs">
                         <Crown className="size-3.5" aria-hidden="true" /> VIP Membership
                     </span>
-                    <h2 className="text-3xl">สมาชิกพิเศษ ลดทุกออเดอร์</h2>
-                    <p className="text-background/75">รับส่วนลดอัตโนมัติ ดาวสะสมคูณพิเศษ และสิทธิ์เคลมด่วน</p>
+                    <h2 className="text-3xl">สมาชิกพิเศษ ลดอัตโนมัติ</h2>
+                    <p className="text-background/75">{VIP_SCOPE} พร้อมดาวสะสมคูณพิเศษและสิทธิ์เคลมด่วน</p>
+                    <ul className="flex flex-col gap-1 text-sm text-background/75">
+                        <li>· {VIP_EXCEPT}</li>
+                        <li>· {agent ? VIP_AGENT : VIP_RETAIL}</li>
+                    </ul>
                 </div>
                 <ul className="grid gap-3 sm:grid-cols-2">
                     {vip.map((p) => (
@@ -290,15 +297,17 @@ export async function VipMembershipSection() {
                                     <li key={perk}>· {perk}</li>
                                 ))}
                             </ul>
-                            <Link
-                                href={`/membership?plan=${p.code}`}
-                                className={cn(
-                                    buttonVariants({ size: "sm" }),
-                                    "mt-auto w-fit bg-background text-foreground hover:bg-background/90",
-                                )}
-                            >
-                                สมัครเลย
-                            </Link>
+                            {!agent && (
+                                <Link
+                                    href={`/membership?plan=${p.code}`}
+                                    className={cn(
+                                        buttonVariants({ size: "sm" }),
+                                        "mt-auto w-fit bg-background text-foreground hover:bg-background/90",
+                                    )}
+                                >
+                                    สมัครเลย
+                                </Link>
+                            )}
                         </li>
                     ))}
                 </ul>

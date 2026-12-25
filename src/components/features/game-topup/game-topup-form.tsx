@@ -238,10 +238,8 @@ export function GameTopupForm({
                         </div>
                     )}
                 </dl>
-                {/* งด VIP เฉพาะมือถือ → place_order (migration 20270119000000_topup_agent_price.sql) */}
-                {game.input === "phone" && (
-                    <p className="text-xs text-muted-foreground">เติมเงินมือถือไม่ร่วมส่วนลดสมาชิก VIP</p>
-                )}
+                {/* งด VIP ทุกประเภท (เกม มือถือ บัตร) → place_order (migration 20270120000000_vip_scope.sql) */}
+                <p className="text-xs text-muted-foreground">รายการนี้ไม่ร่วมส่วนลดสมาชิก VIP</p>
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
                         {error}

@@ -220,7 +220,7 @@ export const demoContent = {
         {
             id: "b2",
             placement: "promo" as const,
-            title: "VIP ลดเพิ่มทุกออเดอร์",
+            title: "VIP ลดเพิ่มแอปพรีเมียมและฟอนต์",
             subtitle: "สมัครวันนี้รับดาว x2",
             image_path: null,
             link: "/membership",
@@ -252,7 +252,7 @@ export const demoContent = {
             duration_days: 30,
             discount_percent: 5,
             star_multiplier: 1.5,
-            perks: ["ส่วนลด 5% ทุกออเดอร์", "ดาว x1.5", "คูปองพิเศษรายเดือน"],
+            perks: ["ส่วนลด 5% แอปพรีเมียมและฟอนต์", "ดาว x1.5", "คูปองพิเศษรายเดือน"],
         },
         {
             code: "vip_yearly",
@@ -261,7 +261,7 @@ export const demoContent = {
             duration_days: 365,
             discount_percent: 8,
             star_multiplier: 2,
-            perks: ["ส่วนลด 8% ทุกออเดอร์", "ดาว x2", "คูปองพิเศษ", "เคลมด่วน"],
+            perks: ["ส่วนลด 8% แอปพรีเมียมและฟอนต์", "ดาว x2", "คูปองพิเศษ", "เคลมด่วน"],
         },
     ],
     rewards: [

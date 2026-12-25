@@ -20,7 +20,7 @@ export declare const membershipService: {
             perks: string[];
         };
     } | null>;
-    /** สมัคร/ต่ออายุ VIP → สร้างคำสั่งซื้อชนิด membership แล้วเริ่มชำระเงิน */
+    /** สมัคร/ต่ออายุ VIP (เฉพาะลูกค้าปลีก ตัวแทนมีราคาส่งอยู่แล้ว) → สร้างคำสั่งซื้อชนิด membership แล้วเริ่มชำระเงิน */
     purchase(actor: Actor | null, input: unknown): Promise<{
         order_id: string;
         order_no: string;

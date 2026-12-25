@@ -182,8 +182,10 @@ async function Signup({ settings, image, title, text }: {
     title: string;
     text: string;
 }) {
-    const loggedIn = Boolean(await getActor());
-    const vip = isOn(settings.features, "membership");
+    const actor = await getActor();
+    const loggedIn = Boolean(actor);
+    // ตัวแทนสมัคร VIP ไม่ได้ → ไม่ชวนสมัคร
+    const vip = isOn(settings.features, "membership") && !actor?.roles.includes("reseller");
     if (loggedIn && !vip) return null;
     return (
         <Link className={styles.signup} href={loggedIn ? "/membership" : "/register"} data-image={Boolean(image)}>

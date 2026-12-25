@@ -7,16 +7,21 @@ import { getActor } from "@/lib/auth";
 import { getContent, getSettings } from "@/lib/data";
 import { requireFeature } from "@/lib/feature-guard";
 import { formatTHB } from "@/lib/validators";
+import { VIP_AGENT, VIP_EXCEPT, VIP_RETAIL, VIP_SCOPE } from "@/lib/vip";
 
 export const metadata: Metadata = { title: "สมัครสมาชิก VIP", alternates: { canonical: "/membership" } };
 
 export default async function MembershipPage() {
     await requireFeature("membership");
     const [{ plans }, actor, settings] = await Promise.all([getContent(), getActor(), getSettings()]);
+    const agent = actor?.roles.includes("reseller") ?? false; // ตัวแทนสมัครไม่ได้ (API กันซ้ำ)
     const methods = (["promptpay", "truemoney", "bank_transfer"] as const).filter((m) => settings.payment_info[m]);
     return (
         <div className="container-page pb-10">
-            <PageTitle title="สมาชิก VIP" subtitle="ส่วนลดอัตโนมัติทุกออเดอร์ (ยกเว้นเติมเงินมือถือ) ดาวคูณพิเศษ และสิทธิ์เฉพาะสมาชิก" />
+            <PageTitle title="สมาชิก VIP" subtitle="ส่วนลดอัตโนมัติ ดาวคูณพิเศษ และสิทธิ์เฉพาะสมาชิก" />
+            <p className="mb-5 text-sm text-muted-foreground">
+                {VIP_SCOPE} · {VIP_EXCEPT} · {agent ? VIP_AGENT : VIP_RETAIL}
+            </p>
             <ul className="grid gap-4 md:grid-cols-3">
                 {plans.map((p) => {
                     const vip = p.price_satang > 0;
@@ -51,7 +56,9 @@ export default async function MembershipPage() {
                                 ))}
                             </ul>
                             <div className="mt-auto">
-                                {vip ? (
+                                {vip && agent ? (
+                                    <p className="text-sm opacity-70">{VIP_RETAIL}</p>
+                                ) : vip ? (
                                     <BuyMembership planCode={p.code} loggedIn={Boolean(actor)} methods={[...methods]} />
                                 ) : (
                                     <p className="text-sm text-muted-foreground">สมัครสมาชิกฟรีเพื่อเริ่มสะสมดาว</p>
