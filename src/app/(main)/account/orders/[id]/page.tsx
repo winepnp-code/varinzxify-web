@@ -14,6 +14,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { demoMode } from "@/lib/data";
+import { playerRef } from "@/lib/player-ref";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
@@ -70,7 +71,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                         {/* บัตรเงินสด/บัตรเกม: player_uid = "CARD" (ไม่ต้องกรอก) → ไม่แสดง UID */}
                         {i.player_uid && i.player_uid !== "CARD" && (
                             <p className="text-sm text-muted-foreground">
-                                {i.bill_amount_satang ? "เลขอ้างอิงบิล" : "UID / เบอร์"} {i.player_uid}
+                                {i.bill_amount_satang ? `เลขอ้างอิงบิล ${i.player_uid}` : playerRef(i.player_uid)}
                             </p>
                         )}
                         {/* จ่ายบิล: ราคารวม = ยอดบิล + ค่าบริการ */}

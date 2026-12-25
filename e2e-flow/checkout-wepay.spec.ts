@@ -70,6 +70,8 @@ test("เช็คเอาต์ที่มีสินค้า wePAY: คู
         await page.goto("/checkout");
         const summary = page.getByRole("complementary").filter({ hasText: "สรุปคำสั่งซื้อ" });
         await expect(summary).toContainText("฿102");
+        await expect(summary).toContainText(`เบอร์ ${PHONE}`);
+        await expect(summary).not.toContainText("UID");
         await expect(page.getByLabel("คูปองส่วนลด")).toHaveCount(0);
         await expect(page.getByRole("radio")).toHaveCount(1);
         await expect(page.getByRole("radio")).toBeChecked();

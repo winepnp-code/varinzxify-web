@@ -8,6 +8,7 @@ import { useOptimistic, useTransition } from "react";
 
 import { updateCartItem } from "@/app/actions/shop";
 import { toast } from "@/components/ui/overlay";
+import { playerRef } from "@/lib/player-ref";
 import { formatTHB } from "@/lib/validators";
 
 export interface Line {
@@ -77,7 +78,7 @@ export default function CartLines({ lines, compact = false }: { lines: Line[]; c
                                 {compact ? <Dialog.Close asChild>{name}</Dialog.Close> : name}
                                 <p className="text-sm text-muted-foreground">
                                     {l.variant}
-                                    {l.player_uid && ` · UID ${l.player_uid}`}
+                                    {playerRef(l.player_uid) && ` · ${playerRef(l.player_uid)}`}
                                     {l.player_server && ` · เซิร์ฟเวอร์ ${l.player_server}`}
                                     {l.upgrade_from && ` · อัปเกรดจากใบ ${l.upgrade_from}`}
                                 </p>

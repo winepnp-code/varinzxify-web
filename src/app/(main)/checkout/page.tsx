@@ -9,6 +9,7 @@ import { getActor } from "@/lib/auth";
 import { hasCart } from "@/lib/cart-owner";
 import { demoMode, getSettings } from "@/lib/data";
 import { isOn } from "@/lib/features";
+import { playerRef } from "@/lib/player-ref";
 import { formatTHB } from "@/lib/validators";
 
 export const metadata: Metadata = { title: "สั่งซื้อสินค้า", robots: { index: false } };
@@ -93,7 +94,7 @@ export default async function CheckoutPage() {
                     name: [
                         l.variant.product.name,
                         l.variant.name,
-                        l.player_uid && `UID ${l.player_uid}`,
+                        playerRef(l.player_uid),
                         l.player_server && `เซิร์ฟเวอร์ ${l.player_server}`,
                     ]
                         .filter(Boolean)

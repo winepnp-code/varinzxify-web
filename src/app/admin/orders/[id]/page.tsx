@@ -6,6 +6,7 @@ import { ActionButton, ActionForm, SlipViewer } from "@/components/features/admi
 import { AdminHeader, dt, StatusBadge, thb } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { playerRef } from "@/lib/player-ref";
 
 type Order = {
     id: string;
@@ -109,7 +110,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                             <div className="flex flex-wrap justify-between gap-2 text-sm">
                                 <span>
                                     {it.variant.product.name} · {it.variant.name} × {it.quantity}
-                                    {it.player_uid && ` · UID ${it.player_uid}`}
+                                    {playerRef(it.player_uid) && ` · ${playerRef(it.player_uid)}`}
                                     {it.player_server && ` · เซิร์ฟเวอร์ ${it.player_server}`}
                                 </span>
                                 <span>

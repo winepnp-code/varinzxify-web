@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { gameTopupApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
+import { playerRef } from "@/lib/player-ref";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
@@ -67,7 +68,7 @@ export default async function GameOrderPage({ params }: P) {
                                 <p className="text-sm text-muted-foreground">
                                     {item.bill_amount_satang
                                         ? `เลขอ้างอิง ${item.player_uid} · ยอดบิล ${formatTHB(item.bill_amount_satang)}`
-                                        : `${/^0\d{9}$/.test(item.player_uid ?? "") ? "เบอร์" : "UID"} ${item.player_uid}`}
+                                        : playerRef(item.player_uid)}
                                     {item.player_server ? ` · ${item.player_server}` : ""}
                                 </p>
                             )}

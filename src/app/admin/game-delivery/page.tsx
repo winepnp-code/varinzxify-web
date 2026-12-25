@@ -7,6 +7,7 @@ import { AdminHeader, flat, type SP } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { playerRef } from "@/lib/player-ref";
 import { formatTHB } from "@/lib/validators";
 
 export const metadata = { title: "คิวเติมเกม" };
@@ -78,7 +79,8 @@ export default async function GameDeliveryPage({ searchParams }: { searchParams:
                                 </span>
                             </div>
                             <p>
-                                {job.item.provider_sku} · UID {job.item.player_uid}
+                                {job.item.provider_sku}
+                                {playerRef(job.item.player_uid) && ` · ${playerRef(job.item.player_uid)}`}
                                 {job.item.player_server ? ` · ${job.item.player_server}` : ""}
                             </p>
                             <p className="break-all text-xs text-muted-foreground">
