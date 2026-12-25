@@ -79,6 +79,12 @@ export const PRODUCTS_GUIDES: Guide[] = [
             },
             {
                 type: "step",
+                text: "กด «แสดงคอลัมน์» เลือกข้อมูลที่อยากเห็นในตาราง ระบบจำไว้ในเครื่องนี้",
+                href: "/admin/products/apps",
+                target: "products.columns",
+            },
+            {
+                type: "step",
                 text: "เพิ่มแพ็กเกจ (ราคา ระยะเวลา วิธีส่งมอบ)",
             },
             {

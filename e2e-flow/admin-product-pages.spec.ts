@@ -37,6 +37,23 @@ test("หลังบ้านแยกหน้าแอปพรีเมี�
     await page.getByRole("button", { name: "ค้นหา", exact: true }).click();
     await expect(row(app.name)).toContainText("เหลือ 2");
     await page.screenshot({ path: info.outputPath("apps.png"), fullPage: true });
+    // เลือกคอลัมน์: เปิดสต๊อกรวม ปิดขายแล้ว → จำไว้หลังโหลดใหม่ แล้วกลับเป็นค่าเริ่มต้นได้
+    const column = (name: string) => page.getByRole("columnheader", { name, exact: true });
+    await expect(column("สต๊อกรวม")).toHaveCount(0);
+    await page.getByRole("button", { name: "แสดงคอลัมน์" }).click();
+    await page.getByLabel("สต๊อกรวม").check();
+    await page.getByLabel("ขายแล้ว").uncheck();
+    await expect(column("สต๊อกรวม")).toBeVisible();
+    await expect(column("ขายแล้ว")).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath("columns.png") });
+    await page.reload();
+    await expect(column("สต๊อกรวม")).toBeVisible();
+    await expect(column("ขายแล้ว")).toHaveCount(0);
+    await page.getByRole("button", { name: "แสดงคอลัมน์" }).click();
+    await page.getByRole("button", { name: "กลับเป็นค่าเริ่มต้น" }).click();
+    await expect(column("ขายแล้ว")).toBeVisible();
+    await expect(column("สต๊อกรวม")).toHaveCount(0);
+    await page.keyboard.press("Escape");
     // กรอง "สินค้าหมด" แล้วต้องไม่เจอ เพราะยังเหลือ 2
     await page.locator("select[name=stock]").selectOption("out");
     await page.getByRole("button", { name: "ค้นหา", exact: true }).click();

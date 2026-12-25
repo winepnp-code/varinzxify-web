@@ -1,11 +1,15 @@
 import { PackagePlus } from "lucide-react";
+import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { toggleProduct } from "@/app/actions/admin";
+import ProductColumnPicker from "@/components/features/admin/product-column-picker";
+import { COLUMNS_COOKIE, type ProductColumn, readColumns } from "@/components/features/admin/product-columns";
 import ProductRowActions from "@/components/features/admin/product-row-actions";
 import { StatusToggle } from "@/components/features/admin/status-toggle";
 import {
     AdminHeader,
+    type Column,
     DataTable,
     dt,
     flat,
@@ -96,6 +100,10 @@ export default async function ProductList({ view, searchParams }: { view: Produc
         .map((c) => ({ value: String(c.id), label: String(c.name) }));
     const canStock = staff.permissions.has("inventory.manage");
     const filtered = Boolean(sp.q || sp.status || sp.stock || sp.category || sp.kind);
+    // คอลัมน์ที่แอดมินเลือกไว้ (ปุ่ม «แสดงคอลัมน์» → product-column-picker.tsx)
+    const visible = readColumns((await cookies()).get(COLUMNS_COOKIE)?.value);
+    const show = (key: ProductColumn) => visible.includes(key);
+    const when = (key: ProductColumn, column: Column<Row>) => (show(key) ? [column] : []);
 
     return (
         <>
@@ -103,13 +111,14 @@ export default async function ProductList({ view, searchParams }: { view: Produc
                 title={v.title}
                 subtitle={v.subtitle}
                 actions={
-                    view === "wepay" ? (
-                        staff.permissions.has("orders.manage") && (
+                    <>
+                        <ProductColumnPicker visible={visible} />
+                        {view !== "wepay" ? (
+                            <NewButton href="/admin/products/new" label="เพิ่มสินค้า" />
+                        ) : staff.permissions.has("orders.manage") ? (
                             <NewButton href="/admin/game-topup" label="นำเข้าจาก wePAY" />
-                        )
-                    ) : (
-                        <NewButton href="/admin/products/new" label="เพิ่มสินค้า" />
-                    )
+                        ) : null}
+                    </>
                 }
             />
 
@@ -160,12 +169,14 @@ export default async function ProductList({ view, searchParams }: { view: Produc
                 rows={items}
                 empty={filtered ? "ไม่พบสินค้าตามเงื่อนไข" : "ยังไม่มีสินค้าในหน้านี้"}
                 columns={[
-                    { label: "สินค้า", cell: (r) => <ProductName row={r} showKind={view !== "apps"} /> },
-                    {
+                    { label: "สินค้า", cell: (r) => (
+                            <ProductName row={r} showKind={view !== "apps" && !show("kind")} showCategory={!show("category")} />
+                        ) },
+                    ...when("packages", {
                         label: "แพ็กเกจ / ราคา",
                         cell: (r) => <Packages variants={r.variants} canStock={canStock} />,
-                    },
-                    {
+                    }),
+                    ...when("status", {
                         label: "การขาย",
                         cell: (r) =>
                             r.status === "archived" ? (
@@ -180,9 +191,19 @@ export default async function ProductList({ view, searchParams }: { view: Produc
                                     {!r.in_stock && <Badge tone="peach">สินค้าหมด</Badge>}
                                 </span>
                             ),
-                    },
-                    { label: "ขายแล้ว", cell: (r) => r.sold_count.toLocaleString("th-TH") },
-                    { label: "แก้ไขเมื่อ", cell: (r) => <span className="whitespace-nowrap">{dt(r.updated_at)}</span> },
+                    }),
+                    ...when("stock", { label: "สต๊อกรวม", cell: (r) => stockTotal(r.variants) }),
+                    ...when("category", { label: "หมวดหมู่", cell: (r) => r.category?.name ?? "—" }),
+                    ...when("kind", { label: "ประเภท", cell: (r) => KIND[r.kind] ?? r.kind }),
+                    ...when("sold", { label: "ขายแล้ว", cell: (r) => r.sold_count.toLocaleString("th-TH") }),
+                    ...when("updated", {
+                        label: "แก้ไขเมื่อ",
+                        cell: (r) => <span className="whitespace-nowrap">{dt(r.updated_at)}</span>,
+                    }),
+                    ...when("id", {
+                        label: "รหัสสินค้า (ID)",
+                        cell: (r) => <span className="font-mono text-xs break-all">{r.id}</span>,
+                    }),
                     {
                         label: "",
                         cell: (r) => (
@@ -202,7 +223,13 @@ export default async function ProductList({ view, searchParams }: { view: Produc
     );
 }
 
-function ProductName({ row, showKind }: { row: Row; showKind: boolean }) {
+/** จำนวนพร้อมขายรวมของแพ็กเกจที่เปิดขาย · ไม่มีแพ็กเกจที่นับสต๊อก (ส่งเอง/wePAY) = "ไม่นับ" */
+function stockTotal(variants: Variant[]) {
+    const counted = variants.filter((v) => v.active && v.available !== null);
+    return counted.length ? counted.reduce((n, v) => n + v.available!, 0).toLocaleString("th-TH") : "ไม่นับ";
+}
+
+function ProductName({ row, showKind, showCategory }: { row: Row; showKind: boolean; showCategory: boolean }) {
     const image = publicImageUrl(row.image_path);
     return (
         <span className="flex items-center gap-3">
@@ -219,7 +246,7 @@ function ProductName({ row, showKind }: { row: Row; showKind: boolean }) {
                     {row.name}
                 </Link>
                 <span className="text-xs font-normal text-muted-foreground">
-                    {[showKind && (KIND[row.kind] ?? row.kind), row.category?.name].filter(Boolean).join(" · ") || "—"}
+                    {[showKind && (KIND[row.kind] ?? row.kind), showCategory && row.category?.name].filter(Boolean).join(" · ")}
                 </span>
             </span>
         </span>
