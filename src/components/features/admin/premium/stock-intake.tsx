@@ -131,7 +131,7 @@ function layout(pack: StockPackage | undefined) {
  *   «+» คัดลอกฟอร์มล่าสุดทั้งหมด แก้แค่อีเมล/รหัสผ่านแล้วบันทึกได้เลย · «−» ลบฟอร์มล่าสุด
  *   รอบหน้าจำวันหมดอายุ จอ และหมายเหตุให้ กรอกแค่อีเมลกับรหัสผ่าน
  *   ฟอร์มต่างแพ็กเกจกันได้ (สินค้าเดียวกัน) → แยกบันทึกทีละแพ็กเกจ แพ็กเกจที่พลาดยังอยู่ให้กดใหม่
- *   ใช้ที่ app/admin/products/[id]/stock และ app/admin/premium?tab=stock
+ *   ใช้ที่ app/admin/products/[id]/stock/add และ app/admin/premium?tab=stock
  */
 export default function StockIntake({
     packages,
@@ -140,7 +140,7 @@ export default function StockIntake({
     templates,
     rules,
     canManage,
-    onSaved,
+    doneHref,
 }: {
     packages: StockPackage[];
     /** แพ็กเกจที่เปิดเข้ามา = ค่าเริ่มต้นของฟอร์ม */
@@ -151,8 +151,8 @@ export default function StockIntake({
     rules: RuleForm[];
     /** มีสิทธิ์จัดการสินค้า → เลือกชนิดข้อมูล/บันทึกแม่ฟอร์มได้ */
     canManage: boolean;
-    /** บันทึกแล้ว (รหัสแพ็กเกจที่ลงสำเร็จ) → stock-workspace.tsx เลื่อนไปตารางสต๊อก */
-    onSaved?: (variantIds: string[]) => void;
+    /** หน้าตารางสต๊อก: บันทึกครบแล้วพาไปดูของที่เพิ่งลง · ไม่ใส่ = อยู่หน้าเดิม */
+    doneHref?: string;
 }) {
     const router = useRouter();
     const [receipt, setReceipt] = useState(newReceipt);
@@ -318,7 +318,6 @@ export default function StockIntake({
                         : "ข้อมูลนี้บันทึกไว้แล้ว ไม่ได้สร้างซ้ำ",
                 );
                 router.refresh();
-                onSaved?.(done);
             }
             const left = forms.filter((f) => !done.includes(f.variant_id));
             if (error) {
@@ -330,6 +329,7 @@ export default function StockIntake({
             setReceiptKeys({});
             setReceipt(newReceipt());
             setForms([fillLast(emptyForm(variantId))]);
+            if (doneHref) router.push(`${doneHref}?variant=${done.includes(variantId) ? variantId : done[0]}&new=1`);
         });
     }
 

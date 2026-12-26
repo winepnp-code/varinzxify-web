@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import StockWorkspace from "@/components/features/admin/premium/stock-workspace";
+import StockTable from "@/components/features/admin/premium/stock-table";
 import { AdminHeader } from "@/components/features/admin/ui";
 import { premiumApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
@@ -11,16 +11,16 @@ import { cn } from "@/lib/utils";
 export const metadata = { title: "จัดการสต๊อกสินค้า" };
 
 /**
- * จัดการสต๊อกของสินค้า 1 ตัว (เข้าจากปุ่ม «จัดการสต๊อกสินค้า» ใน product-editor.tsx / product-list.tsx)
- *   บน: ฟอร์มลงบัญชี/ลิงก์ (stock-intake.tsx) · ล่าง: ตารางสต๊อกทีละชิ้นของแพ็กเกจที่เลือก (stock-table.tsx)
- *   ?variant=<แพ็กเกจ> → ข้อมูลจาก API /admin/premium/*
+ * ตารางสต๊อกของสินค้า 1 ตัว (เข้าจากปุ่ม «จัดการสต๊อกสินค้า» ใน product-editor.tsx / product-list.tsx)
+ *   เปิดมาเจอตารางก่อน (stock-table.tsx) · ปุ่ม «เพิ่มสต๊อก» → หน้าฟอร์ม ./add
+ *   ?variant=<แพ็กเกจ> · &new=1 = เพิ่งบันทึกจากหน้าฟอร์ม → เรียงของที่เพิ่งลงขึ้นก่อน
  */
 export default async function ProductStock({
     params,
     searchParams,
 }: {
     params: Promise<{ id: string }>;
-    searchParams: Promise<{ variant?: string }>;
+    searchParams: Promise<{ variant?: string; new?: string }>;
 }) {
     const staff = await requireStaff("inventory.manage");
     const [{ id }, q] = await Promise.all([params, searchParams]);
@@ -28,15 +28,13 @@ export default async function ProductStock({
     const variant = variants.find((v) => v.id === q.variant) ?? variants[0];
     if (!variant) notFound();
     const setup = await premiumApi.variantSetup(variant.id);
-    const templates = setup.templates as StockTemplate[];
-    const packages = stockPackages(variants, templates, id);
-    const rules = setup.rules.filter((r) => r.active);
+    const fields = stockPackages(variants, setup.templates as StockTemplate[], id).find((p) => p.id === variant.id)?.fields;
     const canManage = staff.permissions.has("products.manage");
 
     return (
         <div className="mx-auto w-full max-w-6xl">
             <AdminHeader
-                title="เพิ่มข้อมูลเข้าสต๊อก"
+                title="จัดการสต๊อกสินค้า"
                 subtitle={variant.product_name}
                 actions={
                     canManage && (
@@ -62,13 +60,15 @@ export default async function ProductStock({
                     </Link>
                 ))}
             </nav>
-            <StockWorkspace
-                packages={packages}
+            <StockTable
+                key={`${variant.id}:${q.new ?? ""}`}
                 variantId={variant.id}
-                productId={id}
-                templates={templates}
-                rules={rules}
+                name={variant.name}
+                fields={fields ?? []}
+                rules={setup.rules.filter((r) => r.active)}
                 canManage={canManage}
+                justSaved={q.new === "1"}
+                addHref={`/admin/products/${id}/stock/add?variant=${variant.id}`}
             />
         </div>
     );

@@ -1,8 +1,9 @@
 "use client";
 
-import { BellRing, CheckCheck, Columns3, Download, Pause, Pencil, Play, Trash2, X } from "lucide-react";
+import { BellRing, CheckCheck, Columns3, Download, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import { bulkPremiumUnits, clearPremiumStock, loadPremiumItems, withdrawPremiumStock } from "@/app/actions/premium";
 import { Badge } from "@/components/ui/badge";
@@ -55,7 +56,7 @@ function download(name: string, text: string) {
  * ตารางสต๊อก 1 ชิ้น = 1 แถว ของแพ็กเกจเดียว → API GET /admin/premium/stock-items (premium.items.ts)
  *   ค่าเริ่มต้นเรียงตามลำดับที่จะขายจริง · ค้นหา/กรอง/แบ่งหน้าอยู่ในหน้านี้ ไม่ใส่ใน URL (คำค้นอาจเป็นรหัสผ่าน)
  *   ดึงสต๊อกออก = ได้ไฟล์แล้วเลิกขาย · ลบสต๊อกทั้งหมด = เฉพาะที่ยังไม่ขาย · ของที่ขายแล้วไม่ถูกแตะ
- *   ใช้ที่ stock-workspace.tsx และ app/admin/premium?tab=units
+ *   ใช้ที่ app/admin/products/[id]/stock และ app/admin/premium?tab=units
  */
 export default function StockTable({
     variantId,
@@ -64,6 +65,7 @@ export default function StockTable({
     rules,
     canManage,
     justSaved = false,
+    addHref,
 }: {
     variantId: string;
     /** ชื่อตัวเลือก (แสดงบนหัวตารางและชื่อไฟล์) */
@@ -71,11 +73,12 @@ export default function StockTable({
     fields: TemplateField[];
     rules: RuleForm[];
     canManage: boolean;
-    /** เพิ่งบันทึกของใหม่ → เรียงล่าสุดก่อน และเลื่อนมาที่ตาราง */
+    /** เพิ่งบันทึกของใหม่ → เรียงล่าสุดก่อน */
     justSaved?: boolean;
+    /** ปุ่ม «เพิ่มสต๊อก» → หน้าฟอร์ม */
+    addHref?: string;
 }) {
     const router = useRouter();
-    const section = useRef<HTMLElement>(null);
     const [query, setQuery] = useState({ q: "", status: "", sort: justSaved ? "new" : "sale", size: 10, page: 1 });
     const [search, setSearch] = useState("");
     const [reload, setReload] = useState(0);
@@ -123,12 +126,6 @@ export default function StockTable({
         }, 400);
         return () => clearTimeout(wait);
     }, [search, query.q]);
-
-    // เพิ่งบันทึก: รอตารางขึ้นก่อนค่อยเลื่อนมา (ครั้งเดียว)
-    const ready = data !== null;
-    useEffect(() => {
-        if (justSaved && ready) section.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, [justSaved, ready]);
 
     /** ทำรายการเสร็จ → โหลดตารางใหม่ + ตัวเลขคงเหลือบนแท็บ */
     function done() {
@@ -205,12 +202,19 @@ export default function StockTable({
     const cell = "px-4 py-3 align-top max-md:p-0";
     const label = "text-xs text-muted-foreground md:hidden";
     return (
-        <section ref={section} id="stock-table" aria-label="ตารางสต๊อก" className="mt-8 flex scroll-mt-20 flex-col gap-3">
+        <section aria-label="ตารางสต๊อก" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
                 <h2 className="me-auto text-lg font-semibold">
                     สต๊อกสินค้า · {name}
                     <span className="ms-2 text-sm font-normal text-muted-foreground">พร้อมขาย {ready4sale} ชิ้น</span>
                 </h2>
+                {addHref && (
+                    <Button asChild size="sm" className="max-sm:order-last max-sm:h-11 max-sm:w-full">
+                        <Link href={addHref}>
+                            <Plus aria-hidden="true" /> เพิ่มสต๊อก
+                        </Link>
+                    </Button>
+                )}
                 <Button size="sm" variant="outline" disabled={pending || !ready4sale} onClick={() => setTake("1")}>
                     <Download aria-hidden="true" /> ดึงสต๊อกออก
                 </Button>
@@ -342,7 +346,7 @@ export default function StockTable({
                                     <td colSpan={columns.length + 2} className="p-8 text-center text-muted-foreground">
                                         {filtered
                                             ? "ไม่พบสต๊อกตามที่ค้นหา"
-                                            : "ยังไม่มีสต๊อกของตัวเลือกนี้ · กรอกฟอร์มแล้วกดบันทึก ของจะขึ้นในตารางนี้ทีละชิ้น"}
+                                            : "ยังไม่มีสต๊อกของตัวเลือกนี้ · กด «เพิ่มสต๊อก» แล้วของจะขึ้นในตารางนี้ทีละชิ้น"}
                                     </td>
                                 </tr>
                             )}

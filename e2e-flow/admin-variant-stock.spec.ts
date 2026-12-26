@@ -73,9 +73,9 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     const table = back.getByRole("region", { name: "ตารางสต๊อก" });
     await expect(table.getByRole("columnheader", { name: "รหัสอ้างอิง" })).toBeVisible();
     await expect(table).toContainText("ยังไม่มีสต๊อกของตัวเลือกนี้");
-    await back.getByRole("link", { name: /ดูตารางสต๊อก/ }).click();
-    await expect(table.getByRole("columnheader", { name: "รหัสอ้างอิง" })).toBeInViewport();
     await shot("empty");
+    await table.getByRole("link", { name: "เพิ่มสต๊อก" }).click();
+    await expect(back).toHaveURL(/\/stock\/add\?variant=/);
     await back.getByRole("button", { name: NETFLIX }).click();
     const first = back.getByRole("region", { name: "ฟอร์มที่ 1" });
     await first.getByLabel(/อีเมล/).fill(`acc1-${id}@e2e.local`);
@@ -105,6 +105,7 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     const dialog = back.getByRole("dialog", { name: "สรุปก่อนบันทึก" });
     await expect(dialog).toContainText("20 ชิ้น");
     await dialog.getByRole("button", { name: "ยืนยันบันทึก" }).click();
+    await expect(back).toHaveURL(/\/stock\?variant=.*new=1/);
     await expect(back.getByRole("link", { name: "จอหาร · เหลือ 20" })).toBeVisible();
     // ตารางขึ้นของที่เพิ่งลง 20 แถว เรียงฟอร์ม 1 เลข 1–10 แล้วฟอร์ม 2
     const rows = table.locator("tbody tr");
@@ -122,6 +123,8 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await shot("saved");
 
     // รอบหน้าจำวันหมดอายุกับจอให้ แม้เปิดหน้าใหม่ · ไม่จำอีเมล รหัสผ่าน พิน
+    await table.getByRole("link", { name: "เพิ่มสต๊อก" }).click();
+    await expect(first).toBeVisible();
     await back.reload();
     await expect(first.locator('input[type="date"]')).toHaveValue("2030-01-31");
     await expect(first.getByRole("checkbox", { name: "10", exact: true })).toBeChecked();
@@ -132,7 +135,10 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await expect(back.getByText("ฟอร์มที่ 1: ยังไม่ได้กรอกข้อมูล")).toBeVisible();
 
     // แบบลิงก์: มีช่องลิงก์ ไม่มีรหัสผ่านและเลขจอ
+    await back.getByRole("link", { name: "← กลับไปตารางสต๊อก" }).click();
     await back.getByRole("link", { name: /แบบลิงก์/ }).click();
+    await expect(table).toContainText("สต๊อกสินค้า · แบบลิงก์");
+    await table.getByRole("link", { name: "เพิ่มสต๊อก" }).click();
     await back.getByRole("button", { name: LINK }).click();
     await expect(first.getByLabel(/^ลิงก์เชิญ/)).toBeVisible();
     await expect(first.getByLabel(/รหัสผ่าน/)).toHaveCount(0);
@@ -152,7 +158,9 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await page.screenshot({ path: info.outputPath("buyer.png"), fullPage: true });
 
     // ชิ้นที่ลูกค้าได้ = แถวแรกของตาราง → ค้นด้วยรหัสอ้างอิงแล้วขึ้น «ขายแล้ว»
+    await back.getByRole("link", { name: "← กลับไปตารางสต๊อก" }).click();
     await back.getByRole("link", { name: /^จอหาร/ }).click();
+    await expect(table).toContainText("สต๊อกสินค้า · จอหาร");
     await expect(back.getByRole("link", { name: "จอหาร · เหลือ 19" })).toBeVisible();
     await table.getByLabel("ค้นหาสต๊อก").fill(ref);
     await expect(rows).toHaveCount(1);
