@@ -205,7 +205,7 @@ export default function StockTable({
     const cell = "px-4 py-3 align-top max-md:p-0";
     const label = "text-xs text-muted-foreground md:hidden";
     return (
-        <section ref={section} aria-label="ตารางสต๊อก" className="mt-8 flex scroll-mt-20 flex-col gap-3">
+        <section ref={section} id="stock-table" aria-label="ตารางสต๊อก" className="mt-8 flex scroll-mt-20 flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
                 <h2 className="me-auto text-lg font-semibold">
                     สต๊อกสินค้า · {name}
@@ -299,10 +299,6 @@ export default function StockTable({
                 </div>
             ) : !data ? (
                 <Skeleton className="h-64 w-full rounded-2xl" />
-            ) : !items.length ? (
-                <p className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
-                    {filtered ? "ไม่พบสต๊อกตามที่ค้นหา" : "ยังไม่มีสต๊อกของตัวเลือกนี้"}
-                </p>
             ) : (
                 <div
                     aria-busy={loading}
@@ -340,6 +336,16 @@ export default function StockTable({
                             </tr>
                         </thead>
                         <tbody className="max-md:grid max-md:gap-3 md:divide-y md:divide-border">
+                            {/* ไม่มีของ = ยังเห็นหัวตาราง พร้อมบอกว่าต้องทำอะไร */}
+                            {!items.length && (
+                                <tr className="max-md:rounded-2xl max-md:border max-md:border-border max-md:bg-card">
+                                    <td colSpan={columns.length + 2} className="p-8 text-center text-muted-foreground">
+                                        {filtered
+                                            ? "ไม่พบสต๊อกตามที่ค้นหา"
+                                            : "ยังไม่มีสต๊อกของตัวเลือกนี้ · กรอกฟอร์มแล้วกดบันทึก ของจะขึ้นในตารางนี้ทีละชิ้น"}
+                                    </td>
+                                </tr>
+                            )}
                             {items.map((r) => {
                                 const st = UNIT_STATUS[r.status] ?? { label: r.status, tone: "neutral" as const };
                                 return (
@@ -405,7 +411,7 @@ export default function StockTable({
                                                     done="คัดลอกข้อมูลแล้ว"
                                                     variant="outline"
                                                 />
-                                                {UNSOLD.includes(r.status) && (
+                                                {fields.length > 0 && UNSOLD.includes(r.status) && (
                                                     <Tip content="แก้ข้อมูลบัญชีนี้">
                                                         <Button
                                                             size="sm"

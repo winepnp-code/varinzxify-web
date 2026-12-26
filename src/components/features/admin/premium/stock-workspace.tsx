@@ -1,6 +1,9 @@
 "use client";
 
+import { Table2 } from "lucide-react";
 import { type ComponentProps, useState } from "react";
+
+import { Button } from "@/components/ui/button";
 
 import StockIntake from "./stock-intake";
 import StockTable from "./stock-table";
@@ -18,6 +21,14 @@ export default function StockWorkspace(props: Omit<ComponentProps<typeof StockIn
 
     return (
         <>
+            {/* ตารางอยู่ใต้ฟอร์ม: ปุ่มนี้พาลงไปดูได้เลย */}
+            {pack && (
+                <Button asChild variant="soft" className="mb-4 max-sm:w-full">
+                    <a href="#stock-table">
+                        <Table2 aria-hidden="true" /> ดูตารางสต๊อก · พร้อมขาย {pack.available} ชิ้น
+                    </a>
+                </Button>
+            )}
             <StockIntake
                 {...props}
                 onSaved={(ids) => {
@@ -25,12 +36,13 @@ export default function StockWorkspace(props: Omit<ComponentProps<typeof StockIn
                     if (ids.includes(variantId)) setSaved((s) => ({ count: s.count + 1, variantId }));
                 }}
             />
-            {pack?.fields && (
+            {/* ยังไม่ได้เลือกชนิดข้อมูลก็แสดงตาราง (ว่าง) ให้เห็นว่าของจะมาอยู่ตรงนี้ */}
+            {pack && (
                 <StockTable
                     key={`${variantId}:${justSaved ? saved.count : 0}`}
                     variantId={variantId}
                     name={pack.name}
-                    fields={pack.fields}
+                    fields={pack.fields ?? []}
                     rules={rules}
                     canManage={canManage}
                     justSaved={justSaved}

@@ -69,6 +69,13 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     // เข้าหน้าจัดการสต๊อก → เลือกชนิดข้อมูลครั้งแรก
     await back.getByRole("button", { name: "จัดการสต๊อกสินค้า จอหาร" }).click();
     await expect(back).toHaveURL(/\/stock\?variant=/);
+    // ตารางเห็นตั้งแต่ยังไม่เลือกชนิดข้อมูลและยังไม่มีของ
+    const table = back.getByRole("region", { name: "ตารางสต๊อก" });
+    await expect(table.getByRole("columnheader", { name: "รหัสอ้างอิง" })).toBeVisible();
+    await expect(table).toContainText("ยังไม่มีสต๊อกของตัวเลือกนี้");
+    await back.getByRole("link", { name: /ดูตารางสต๊อก/ }).click();
+    await expect(table.getByRole("columnheader", { name: "รหัสอ้างอิง" })).toBeInViewport();
+    await shot("empty");
     await back.getByRole("button", { name: NETFLIX }).click();
     const first = back.getByRole("region", { name: "ฟอร์มที่ 1" });
     await first.getByLabel(/อีเมล/).fill(`acc1-${id}@e2e.local`);
@@ -100,7 +107,6 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await dialog.getByRole("button", { name: "ยืนยันบันทึก" }).click();
     await expect(back.getByRole("link", { name: "จอหาร · เหลือ 20" })).toBeVisible();
     // ตารางขึ้นของที่เพิ่งลง 20 แถว เรียงฟอร์ม 1 เลข 1–10 แล้วฟอร์ม 2
-    const table = back.getByRole("region", { name: "ตารางสต๊อก" });
     const rows = table.locator("tbody tr");
     await expect(rows).toHaveCount(10);
     await expect(table).toBeInViewport();
