@@ -43,7 +43,7 @@ export declare const productService: {
         result: "deleted" | "hidden";
     }>;
     restoreVariant(actor: Actor | null, id: string): Promise<{
-        ok: boolean;
+        code: string;
     }>;
     archive(actor: Actor | null, id: string): Promise<void>;
 };

@@ -84,6 +84,7 @@ export declare const premiumService: {
         } | null;
         rules: {
             active: any;
+            body: any;
             id: any;
             phase: any;
             title: any;
@@ -136,6 +137,7 @@ export declare const premiumService: {
         id: string;
         forms: {
             slots: number[];
+            note: string | undefined;
             values: {
                 [k: string]: string;
             };

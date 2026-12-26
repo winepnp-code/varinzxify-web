@@ -49,8 +49,8 @@ export declare const productRepository: {
     restoreVariant(v: {
         id: string;
         code: string;
-    }): Promise<void>;
+    }): Promise<string>;
     /** เปลี่ยน code + ปิดขายในคำสั่งเดียว · ยาวเกิน 40 หรือซ้ำในสินค้าเดียวกัน = เติมท้ายสุ่ม */
-    renameVariant(id: string, code: string): Promise<void>;
+    renameVariant(id: string, code: string): Promise<string>;
     archive(id: string): Promise<void>;
 };

@@ -9,6 +9,8 @@ export type StockForm = {
     values: Record<string, string>;
     slots: number[];
     pins: Record<string, string>;
+    /** หมายเหตุ/กฎการใช้งานของฟอร์มนี้ */
+    note?: string;
 };
 /** "2026-12-31T23:59" (เวลาไทยจากช่อง datetime-local) หรือ ISO → Date · ไม่ถูกต้อง = null */
 export declare function parseThaiDateTime(v: string | undefined | null): Date | null;

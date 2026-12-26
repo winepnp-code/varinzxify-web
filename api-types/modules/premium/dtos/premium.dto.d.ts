@@ -134,12 +134,15 @@ export declare const variantSetupInput: z.ZodObject<{
     }>>;
     provider_connector_id: z.ZodOptional<z.ZodNullable<z.ZodUUID>>;
 }, z.core.$strip>;
+/** คีย์ของช่องหมายเหตุในข้อมูลที่ส่งให้ลูกค้า (premium.stock.ts → premium.service.ts delivery) */
+export declare const USAGE_RULE_KEY = "usage_rule";
 /** 1 ฟอร์ม = 1 ชุด · slots ว่าง = "ไม่มีหมายเลขจอ" (สร้าง 1 หน่วย) */
 export declare const stockFormInput: z.ZodObject<{
     client_key: z.ZodString;
     values: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
     slots: z.ZodDefault<z.ZodArray<z.ZodNumber>>;
     pins: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
+    note: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 /** POST /admin/premium/stock — เพิ่มสต๊อกหลายฟอร์มในรอบรับเข้าเดียว (dry_run = ดูสรุปก่อนบันทึก) */
 export declare const stockSaveInput: z.ZodObject<{
@@ -158,6 +161,7 @@ export declare const stockSaveInput: z.ZodObject<{
         values: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
         slots: z.ZodDefault<z.ZodArray<z.ZodNumber>>;
         pins: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
+        note: z.ZodOptional<z.ZodString>;
     }, z.core.$strip>>;
     allow_duplicates: z.ZodDefault<z.ZodBoolean>;
 }, z.core.$strip>;
@@ -166,6 +170,7 @@ export type StockSaveInput = z.input<typeof stockSaveInput>;
 export declare const setUpdateInput: z.ZodObject<{
     values: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
     pins: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
+    note: z.ZodOptional<z.ZodString>;
 }, z.core.$strip>;
 /** POST /admin/premium/sets/:id/pause — พักขาย/เปิดขายทั้งชุด */
 export declare const setPauseInput: z.ZodObject<{
