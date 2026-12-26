@@ -28,5 +28,29 @@ export declare const productRepository: {
     reorder(ids: string[], categoryId: string | null, userId: string): Promise<void>;
     /** ล้างลำดับที่จัดเอง → หน้าร้านเรียงตามยอดขาย (หมวด: sort = 0 ทั้งหมด · สินค้าแนะนำ: ลบ featured_order) */
     resetOrder(categoryId: string | null): Promise<void>;
+    /** ตัวเลือก 1 ตัว + ข้อมูลที่ใช้ตัดสินว่าลบได้ไหม */
+    variantForRemoval(id: string): Promise<{
+        id: string;
+        product_id: string;
+        code: string;
+        delivery_mode: string;
+        product: {
+            kind: string;
+        } | null;
+        managed: boolean;
+        others: number;
+    }>;
+    /** ลบถาวรถ้าไม่มีอะไรอ้างถึง · มีประวัติ (ฐานข้อมูลไม่ยอมให้ลบ) = ปิดขายและซ่อน */
+    removeVariant(v: {
+        id: string;
+        code: string;
+    }): Promise<'deleted' | 'hidden'>;
+    /** กู้คืน: กลับมาแบบปิดขาย ให้แอดมินตรวจก่อนเปิดเอง */
+    restoreVariant(v: {
+        id: string;
+        code: string;
+    }): Promise<void>;
+    /** เปลี่ยน code + ปิดขายในคำสั่งเดียว · ยาวเกิน 40 หรือซ้ำในสินค้าเดียวกัน = เติมท้ายสุ่ม */
+    renameVariant(id: string, code: string): Promise<void>;
     archive(id: string): Promise<void>;
 };

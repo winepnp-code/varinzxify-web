@@ -38,5 +38,12 @@ export declare const productService: {
     resetOrder(actor: Actor | null, input: unknown): Promise<{
         ok: boolean;
     }>;
+    /** ปุ่ม «ลบ» ของตัวเลือก (product-editor.tsx) → deleted = ลบถาวร · hidden = มีประวัติ จึงปิดขายและซ่อน */
+    removeVariant(actor: Actor | null, id: string): Promise<{
+        result: "deleted" | "hidden";
+    }>;
+    restoreVariant(actor: Actor | null, id: string): Promise<{
+        ok: boolean;
+    }>;
     archive(actor: Actor | null, id: string): Promise<void>;
 };

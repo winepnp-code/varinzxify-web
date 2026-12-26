@@ -69,6 +69,8 @@ export declare const premiumService: {
         delivery_mode: string;
         sale_type: string;
         premium: boolean;
+        form_template_id: string | null;
+        duration_days: number | null;
         price_satang: number;
         active: boolean;
         available: number;

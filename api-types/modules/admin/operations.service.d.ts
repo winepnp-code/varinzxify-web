@@ -27,6 +27,7 @@ export declare const opsService: {
             image_path: string | null;
             variants: {
                 id: string;
+                code: string;
                 name: string;
                 sale_price_satang: number;
                 active: boolean;
@@ -44,14 +45,14 @@ export declare const opsService: {
             totalPages: number;
         };
     }>;
-    productDetail(actor: Actor | null, id: string): Promise<Record<string, unknown> & {
-        variants: Record<string, unknown>[];
+    productDetail(actor: Actor | null, id: string): Promise<{
         images: {
             id: string;
             storage_path: string;
             alt: string | null;
             sort: number;
         }[];
+        variants: Record<string, unknown>[];
     }>;
     productImageUpload(actor: Actor | null, productId: string, contentType: string): Promise<{
         path: string;
