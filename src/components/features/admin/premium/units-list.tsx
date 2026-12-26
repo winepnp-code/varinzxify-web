@@ -19,6 +19,8 @@ import { confirm, Modal, Sheet, Tip, toast } from "@/components/ui/overlay";
 import { FIELD_KINDS, isDateKind, type TemplateField, UNIT_STATUS } from "@/lib/premium";
 import { cn } from "@/lib/utils";
 
+import RuleNote, { type RuleForm } from "./rule-note";
+
 interface UnitRow {
     id: string;
     slot: number | null;
@@ -54,7 +56,18 @@ const BULK = [
     { action: "reviewed", label: "ตรวจแล้ว ขายต่อได้", icon: CheckCheck, hint: "จอเดิมที่รอตรวจ → ว่าง" },
     { action: "void", label: "ยกเลิกจอ", icon: Ban, hint: "ไม่ขายอีก" },
 ] as const;
-export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: TemplateField[] }) {
+export default function UnitsList({
+    sets,
+    fields,
+    rules,
+    canManage,
+}: {
+    sets: SetRow[];
+    fields: TemplateField[];
+    /** แม่ฟอร์มกฎการใช้งาน (ช่องหมายเหตุ) */
+    rules: RuleForm[];
+    canManage: boolean;
+}) {
     const router = useRouter();
     const [pending, start] = useTransition();
     const [affected, setAffected] = useState<Affected | null>(null);
@@ -109,6 +122,7 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
         values: Record<string, string>;
         pins: Record<string, string>;
         slots: number[];
+        note: string;
     } | null>(null);
     const stock = fields.filter((f) => f.audience === "stock" && f.kind !== "slot");
     const perSlotPin = stock.find((f) => f.kind === "pin" && f.per_slot);
@@ -143,15 +157,16 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
                 values?: Record<string, string>;
                 pins?: Record<string, string>;
                 slots?: number[];
+                note?: string;
             };
-            setEdit({ id, values: d.values ?? {}, pins: d.pins ?? {}, slots: d.slots ?? [] });
+            setEdit({ id, values: d.values ?? {}, pins: d.pins ?? {}, slots: d.slots ?? [], note: d.note ?? "" });
         });
     }
 
     function saveEdit() {
         if (!edit) return;
         start(async () => {
-            const res = await updatePremiumSet(edit.id, { values: edit.values, pins: edit.pins });
+            const res = await updatePremiumSet(edit.id, { values: edit.values, pins: edit.pins, note: edit.note });
             toast.result(res, "บันทึกชุดแล้ว");
             if (res.ok) {
                 setEdit(null);
@@ -402,6 +417,12 @@ export default function UnitsList({ sets, fields }: { sets: SetRow[]; fields: Te
                                         />
                                     </label>
                                 ))}
+                        <RuleNote
+                            value={edit.note}
+                            onChange={(note) => setEdit({ ...edit, note })}
+                            rules={rules}
+                            canSave={canManage}
+                        />
                     </div>
                 )}
             </Sheet>

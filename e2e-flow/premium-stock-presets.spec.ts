@@ -46,7 +46,7 @@ test("uses the saved stock defaults and delivers every premium template to the b
                 await stock.getByRole("checkbox", { name: extraRuleTitle }).check();
             }
             await stock.getByRole("button", { name: "บันทึกเป็นค่าเริ่มต้นของแพ็กเกจ" }).click();
-            await expect(stock.getByRole("heading", { name: "ฟอร์ม 1" })).toBeVisible();
+            await expect(stock.getByRole("heading", { name: "ฟอร์มที่ 1" })).toBeVisible();
             await stock.reload();
             await expect(stock.getByLabel(pack.rule, { exact: true })).toBeChecked();
 
@@ -57,8 +57,10 @@ test("uses the saved stock defaults and delivers every premium template to the b
                 await stock.getByLabel(/รหัสผ่าน/).fill(sample);
             }
             if (pack.slot) await stock.getByRole("button", { name: "4", exact: true }).click();
-            await stock.locator('input[type="datetime-local"]').first().fill("2030-01-31T20:00");
-            await stock.getByRole("button", { name: /บันทึกทั้งหมด/ }).click();
+            const form = stock.getByRole("region", { name: "ฟอร์มที่ 1" });
+            await form.locator('input[type="date"]').fill("2030-01-31");
+            if (pack.invite) await form.locator('input[type="datetime-local"]').fill("2030-01-31T20:00");
+            await stock.getByRole("button", { name: "บันทึก 1 ชิ้น" }).click();
             await stock.getByRole("button", { name: "ยืนยันบันทึก" }).click();
             await expect(stock.getByRole("dialog", { name: "สรุปก่อนบันทึก" })).toBeHidden();
 

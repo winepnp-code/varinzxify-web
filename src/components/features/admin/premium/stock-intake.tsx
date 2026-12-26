@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, History, Lock, Plus, Save, Trash2 } from "lucide-react";
+import { History, Lock, Minus, Plus, Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -8,18 +8,27 @@ import { loadPremiumReceipts, savePremiumStock } from "@/app/actions/premium";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm, Modal, toast } from "@/components/ui/overlay";
-import { FIELD_KINDS, isDateKind, SLOT_NUMBERS, type TemplateField } from "@/lib/premium";
+import { FIELD_KINDS, isDateKind, SLOT_NUMBERS } from "@/lib/premium";
 import type { CsvForm } from "@/lib/premium-csv";
+import type { StockPackage, StockTemplate } from "@/lib/stock-packages";
 import { cn } from "@/lib/utils";
 
 import CsvImport, { type Duplicate } from "./csv-import";
+import RuleNote, { type RuleForm } from "./rule-note";
+import StockType from "./stock-type";
 
 /** 1 ฟอร์ม = 1 ชุด (เช่น 1 บัญชี) · client_key สร้างครั้งเดียว → กดบันทึกซ้ำไม่สร้างหน่วยซ้ำ */
 interface Form {
     client_key: string;
+    variant_id: string;
     values: Record<string, string>;
     slots: number[];
+    /** กด «-» = ไม่ระบุจอ (1 ชิ้น) · ใช้คู่กับหมายเลขไม่ได้ */
+    no_slot: boolean;
+    /** true = พินแยกตามจอ (pins) · false = พินเดียวใช้ทุกจอ (values) */
+    split_pins: boolean;
     pins: Record<string, string>;
+    note: string;
 }
 interface Summary {
     forms: number;
@@ -30,11 +39,27 @@ interface Summary {
     /** รายการซ้ำ: ในชุดที่ส่ง (batch) หรือกับสต๊อกเดิม (stock) ← API findDuplicates */
     duplicates?: Duplicate[];
 }
+interface Receipt {
+    id: string;
+    received_at: string;
+    source: string | null;
+    forms: { slots: number[]; note?: string; values: Record<string, string> }[];
+}
 
+const MAX_FORMS = 50; // API รับได้ครั้งละ 50 ฟอร์ม (stockSaveInput)
+const DAY = 86_400_000;
 const newKey = () => crypto.randomUUID();
-const emptyForm = (): Form => ({ client_key: newKey(), values: {}, slots: [], pins: {} });
-const newReceipt = () => ({
+const emptyForm = (variant_id: string): Form => ({
     client_key: newKey(),
+    variant_id,
+    values: {},
+    slots: [],
+    no_slot: false,
+    split_pins: false,
+    pins: {},
+    note: "",
+});
+const newReceipt = () => ({
     // วันนี้ตามเวลาไทย (sv-SE ให้รูปแบบ YYYY-MM-DD)
     received_at: new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" }),
     source: "",
@@ -42,330 +67,495 @@ const newReceipt = () => ({
     note: "",
     customer_note: "",
 });
+const isBlank = (f: Form) => !f.slots.length && !f.no_slot && !f.note && !Object.values(f.values).some((v) => v.trim());
+
+/** ช่องของแพ็กเกจที่ฟอร์มนี้เลือก */
+function layout(pack: StockPackage | undefined) {
+    const stock = (pack?.fields ?? []).filter((x) => x.audience === "stock");
+    return {
+        hasSlot: stock.some((x) => x.kind === "slot"),
+        slotPin: stock.find((x) => x.kind === "pin" && x.per_slot),
+        expiry: stock.find((x) => x.kind === "expires_at"),
+        inputs: stock.filter((x) => x.kind !== "slot"),
+    };
+}
 
 /**
- * เพิ่มสต๊อกหลายฟอร์มในหน้าเดียว → API POST /admin/premium/stock (premium.service.ts saveStock)
- *   รอบรับเข้า → ชุด (ฟอร์ม) → หน่วยรายจอ · ติ๊กจอ 2,3,4,5 = 4 หน่วย · "ไม่มีหมายเลขจอ" = 1 หน่วย
- *   ดูสรุปก่อน (dry_run) แล้วจึงบันทึกทั้งหมด · ช่องบังคับไม่ครบ = บันทึกเป็นร่าง
+ * ลงสต๊อกหลายฟอร์มในหน้าเดียว → API POST /admin/premium/stock (premium.service.ts saveStock)
+ *   ติ๊กจอ 1–10 = 10 ชิ้น ขายเรียงตามเลข · «-» = 1 ชิ้นไม่ระบุจอ
+ *   «+» คัดลอกฟอร์มล่าสุดทั้งหมด แก้แค่อีเมล/รหัสผ่านแล้วบันทึกได้เลย · «−» ลบฟอร์มล่าสุด
+ *   ฟอร์มต่างแพ็กเกจกันได้ (สินค้าเดียวกัน) → แยกบันทึกทีละแพ็กเกจ แพ็กเกจที่พลาดยังอยู่ให้กดใหม่
+ *   ใช้ที่ app/admin/products/[id]/stock และ app/admin/premium?tab=stock
  */
-export default function StockIntake({ variantId, fields }: { variantId: string; fields: TemplateField[] }) {
+export default function StockIntake({
+    packages,
+    variantId,
+    productId,
+    templates,
+    rules,
+    canManage,
+}: {
+    packages: StockPackage[];
+    /** แพ็กเกจที่เปิดเข้ามา = ค่าเริ่มต้นของฟอร์ม */
+    variantId: string;
+    productId: string;
+    templates: StockTemplate[];
+    /** แม่ฟอร์มกฎการใช้งาน (คลังกฎ) */
+    rules: RuleForm[];
+    /** มีสิทธิ์จัดการสินค้า → เลือกชนิดข้อมูล/บันทึกแม่ฟอร์มได้ */
+    canManage: boolean;
+}) {
     const router = useRouter();
     const [receipt, setReceipt] = useState(newReceipt);
-    const [forms, setForms] = useState<Form[]>([emptyForm()]);
-    const [summary, setSummary] = useState<Summary | null>(null);
-    const [copyList, setCopyList] = useState<
-        | {
-              id: string;
-              received_at: string;
-              source: string | null;
-              forms: { slots: number[]; values: Record<string, string> }[];
-          }[]
-        | null
-    >(null);
+    // กุญแจรอบรับเข้าต่อแพ็กเกจ: กดบันทึกซ้ำหลังเน็ตหลุดไม่สร้างรอบซ้ำ
+    const [receiptKeys, setReceiptKeys] = useState<Record<string, string>>({});
+    const [forms, setForms] = useState<Form[]>(() => [emptyForm(variantId)]);
+    const [summary, setSummary] = useState<(Summary & { expiring: number[] }) | null>(null);
+    const [copyList, setCopyList] = useState<Receipt[] | null>(null);
     const [pending, start] = useTransition();
     // ยืนยันบันทึกแม้พบรายการซ้ำ (ค่าเริ่มต้น = ไม่ให้บันทึก)
     const [allowDup, setAllowDup] = useState(false);
 
-    const stock = fields.filter((f) => f.audience === "stock");
-    const hasSlot = stock.some((f) => f.kind === "slot");
-    const perSlotPin = stock.find((f) => f.kind === "pin" && f.per_slot);
-    const inputs = stock.filter((f) => f.kind !== "slot");
+    // เปลี่ยนแพ็กเกจจากแถบด้านบน: ฟอร์มที่ยังว่างเปลี่ยนตาม · ฟอร์มที่กรอกแล้วคงเดิม
+    const [current, setCurrent] = useState(variantId);
+    if (current !== variantId) {
+        setCurrent(variantId);
+        setForms((fs) => fs.map((f) => (isBlank(f) ? { ...f, variant_id: variantId } : f)));
+    }
 
-    const patch = (i: number, fn: (f: Form) => Form) => {
-        setSummary(null);
-        setForms((fs) => fs.map((f, n) => (n === i ? fn(f) : f)));
+    const packOf = (f: Form) => packages.find((p) => p.id === f.variant_id);
+    const unitsOf = (f: Form) => (layout(packOf(f)).hasSlot ? f.slots.length || (f.no_slot ? 1 : 0) : 1);
+    const total = forms.reduce((n, f) => n + (packOf(f)?.fields ? unitsOf(f) : 0), 0);
+    const mainFields = packages.find((p) => p.id === variantId)?.fields ?? null;
+
+    const patch = (i: number, change: Partial<Form>) =>
+        setForms((fs) => fs.map((f, n) => (n === i ? { ...f, ...change } : f)));
+    const setValue = (i: number, key: string, value: string) =>
+        setForms((fs) => fs.map((f, n) => (n === i ? { ...f, values: { ...f.values, [key]: value } } : f)));
+    const toggleSlot = (i: number, slot: number) => {
+        const { slots } = forms[i]!;
+        patch(i, { no_slot: false, slots: slots.includes(slot) ? slots.filter((s) => s !== slot) : [...slots, slot] });
     };
-    const toggleSlot = (i: number, slot: number) =>
-        patch(i, (f) => ({
-            ...f,
-            slots: f.slots.includes(slot) ? f.slots.filter((s) => s !== slot) : [...f.slots, slot],
-        }));
 
-    const payload = (dry: boolean, list: Form[] = forms) => ({
-        variant_id: variantId,
+    /** ฟอร์มในหน้า → รูปแบบที่ API รับ (ส่งเฉพาะช่องของแพ็กเกจนั้น) */
+    function toApi(f: Form) {
+        const { hasSlot, slotPin, inputs } = layout(packOf(f));
+        const slots = hasSlot ? f.slots : [];
+        const perSlot = slotPin && slots.length ? slotPin.key : null;
+        return {
+            client_key: f.client_key,
+            values: Object.fromEntries(
+                inputs.filter((x) => x.key !== perSlot && f.values[x.key]?.trim()).map((x) => [x.key, f.values[x.key]!]),
+            ),
+            slots,
+            pins: perSlot
+                ? Object.fromEntries(
+                      slots.map((s) => [String(s), (f.split_pins ? f.pins[String(s)] : f.values[perSlot]) ?? ""]),
+                  )
+                : {},
+            note: f.note.trim() || undefined,
+        };
+    }
+
+    const payload = (variant: string, list: Form[], dry: boolean, costSatang = 0, key = newKey()) => ({
+        variant_id: variant,
         dry_run: dry,
         allow_duplicates: allowDup,
         receipt: {
-            client_key: receipt.client_key,
+            client_key: key,
             received_at: receipt.received_at || undefined,
             source: receipt.source || undefined,
-            cost_satang: Math.round(Number(receipt.cost || 0) * 100),
+            cost_satang: costSatang,
             note: receipt.note || undefined,
             customer_note: receipt.customer_note || undefined,
         },
-        forms: list.map((f) => ({
-            client_key: f.client_key,
-            values: Object.fromEntries(Object.entries(f.values).filter(([, v]) => v.trim())),
-            slots: hasSlot ? f.slots : [],
-            pins: f.slots.length ? Object.fromEntries(f.slots.map((s) => [String(s), f.pins[String(s)] ?? ""])) : {},
-        })),
+        forms: list.map(toApi),
     });
 
-    /** «บันทึกทั้งหมด» → ดูสรุปก่อน (dry_run) แล้วกด «ยืนยันบันทึก» ในหน้าสรุป */
+    /** จัดกลุ่มตามแพ็กเกจ (API รับทีละแพ็กเกจ) */
+    const groups = () => [...new Set(forms.map((f) => f.variant_id))].map((id) => ({ id, list: forms.filter((f) => f.variant_id === id) }));
+
+    /** สิ่งที่ต้องแก้ก่อนบันทึก (คืนข้อความแรกที่เจอ) */
+    function invalid() {
+        for (const [i, f] of forms.entries()) {
+            const pack = packOf(f);
+            if (!pack?.fields) return `ฟอร์มที่ ${i + 1}: เลือกชนิดข้อมูลของตัวเลือกก่อน`;
+            if (!layout(pack).inputs.some((x) => f.values[x.key]?.trim())) return `ฟอร์มที่ ${i + 1}: ยังไม่ได้กรอกข้อมูล`;
+            if (!unitsOf(f)) return `ฟอร์มที่ ${i + 1}: เลือกจอ/ที่ อย่างน้อย 1 ช่อง หรือกด «-» ถ้าไม่ระบุจอ`;
+        }
+        return groups().some((g) => g.list.length > MAX_FORMS) ? `บันทึกได้ครั้งละไม่เกิน ${MAX_FORMS} ฟอร์ม` : null;
+    }
+
+    /** หมดอายุก่อนครบจำนวนวันที่ขาย → ระบบไม่หยิบไปขาย (buy_now) จึงเตือนก่อนบันทึก */
+    function expiresTooSoon(f: Form) {
+        const pack = packOf(f);
+        const key = layout(pack).expiry?.key;
+        const value = key && f.values[key];
+        return Boolean(value) && new Date(`${value}:00+07:00`).getTime() < Date.now() + (pack?.duration_days ?? 0) * DAY;
+    }
+
+    /** «บันทึก» → ดูสรุปก่อน (dry_run) แล้วกด «ยืนยันบันทึก» ในหน้าสรุป */
     function preview() {
+        const problem = invalid();
+        if (problem) return void toast.error(problem);
         start(async () => {
-            const res = await savePremiumStock(payload(true));
-            if (!res.ok) return void toast.error(res.message);
+            const all: Summary & { expiring: number[] } = {
+                forms: forms.length, units: 0, ready: 0, draft: 0, problems: [], duplicates: [],
+                expiring: forms.flatMap((f, i) => (expiresTooSoon(f) ? [i + 1] : [])),
+            };
+            for (const g of groups()) {
+                const res = await savePremiumStock(payload(g.id, g.list, true));
+                if (!res.ok) return void toast.error(res.message);
+                const s = (res.data as unknown as { summary: Summary }).summary;
+                // เลขฟอร์มจาก API นับในกลุ่ม → แปลงเป็นเลขฟอร์มบนหน้าจอ
+                const onPage = <T extends { form_no: number }>(x: T) => ({
+                    ...x,
+                    form_no: forms.indexOf(g.list[x.form_no - 1]!) + 1,
+                });
+                all.units += s.units;
+                all.ready += s.ready;
+                all.draft += s.draft;
+                all.problems.push(...s.problems.map(onPage));
+                all.duplicates!.push(...(s.duplicates ?? []).map(onPage));
+            }
             setAllowDup(false);
-            setSummary((res.data as unknown as { summary: Summary }).summary);
-        });
-    }
-
-    /** ตรวจซ้ำของฟอร์มจาก CSV ก่อนใส่ลงหน้า (ใช้ dry_run เดียวกัน) */
-    async function checkCsv(list: CsvForm[]) {
-        const res = await savePremiumStock(payload(true, list));
-        return res.ok ? ((res.data as unknown as { summary: Summary }).summary.duplicates ?? []) : null;
-    }
-
-    /** ใส่ฟอร์มจาก CSV: หน้ายังว่าง = แทนที่ · มีข้อมูลแล้ว = ต่อท้าย */
-    function applyCsv(list: CsvForm[]) {
-        setSummary(null);
-        setForms((fs) => {
-            const blank = fs.every((f) => !f.slots.length && !Object.values(f.values).some((v) => v.trim()));
-            return blank ? list : [...fs, ...list];
+            setSummary(all);
         });
     }
 
     function saveAll() {
         start(async () => {
-            const res = await savePremiumStock(payload(false));
-            if (!res.ok) return void toast.error(res.message);
-            const saved = (
-                res.data as unknown as {
-                    saved: { units_created: number; ready: number; draft: number; sets_existing: number };
+            const list = groups();
+            // ต้นทุนทั้งรอบแบ่งตามจำนวนชิ้น (เศษอยู่กลุ่มสุดท้าย)
+            const cost = Math.round(Number(receipt.cost || 0) * 100);
+            const sizes = list.map((g) => g.list.reduce((n, f) => n + unitsOf(f), 0));
+            const shares = sizes.map((n) => Math.floor((cost * n) / (total || 1)));
+            shares[shares.length - 1]! += cost - shares.reduce((a, b) => a + b, 0);
+            const keys = Object.fromEntries(list.map((g) => [g.id, receiptKeys[g.id] ?? newKey()]));
+            setReceiptKeys(keys);
+
+            const done: string[] = [];
+            const count = { created: 0, ready: 0, draft: 0 };
+            let failedCost = 0;
+            let error = "";
+            for (const [n, g] of list.entries()) {
+                const res = await savePremiumStock(payload(g.id, g.list, false, shares[n]!, keys[g.id]));
+                if (!res.ok) {
+                    error = res.message;
+                    failedCost += shares[n]!;
+                    continue;
                 }
-            ).saved;
-            toast.success(
-                saved.units_created
-                    ? `บันทึกแล้ว ${saved.units_created} จอ (ว่าง พร้อมขาย ${saved.ready} · ร่าง ${saved.draft})`
-                    : "ข้อมูลนี้บันทึกไว้แล้ว ไม่ได้สร้างซ้ำ",
-            );
+                const { saved } = res.data as unknown as { saved: { units_created: number; ready: number; draft: number } };
+                done.push(g.id);
+                count.created += saved.units_created;
+                count.ready += saved.ready;
+                count.draft += saved.draft;
+            }
             setSummary(null);
+            if (done.length) {
+                toast.success(
+                    count.created
+                        ? `บันทึกแล้ว ${count.created} ชิ้น (พร้อมขาย ${count.ready} · ร่าง ${count.draft})`
+                        : "ข้อมูลนี้บันทึกไว้แล้ว ไม่ได้สร้างซ้ำ",
+                );
+                router.refresh();
+            }
+            const left = forms.filter((f) => !done.includes(f.variant_id));
+            if (error) {
+                toast.error(error, { description: "ฟอร์มที่ยังไม่บันทึกอยู่ในหน้านี้ กดบันทึกใหม่ได้" });
+                setForms(left);
+                setReceipt((r) => ({ ...r, cost: failedCost ? String(failedCost / 100) : "" }));
+                return;
+            }
+            setReceiptKeys({});
             setReceipt(newReceipt());
-            setForms([emptyForm()]);
-            router.refresh();
+            setForms([emptyForm(variantId)]);
         });
     }
 
+    /** «+» คัดลอกฟอร์มล่าสุดทั้งหมด (รวมรหัสผ่าน พิน วันหมดอายุ จอที่ติ๊ก หมายเหตุ) */
+    const addForm = () =>
+        setForms((fs) => {
+            const last = fs[fs.length - 1]!;
+            return [
+                ...fs,
+                { ...last, client_key: newKey(), values: { ...last.values }, slots: [...last.slots], pins: { ...last.pins } },
+            ];
+        });
+
     async function removeForm(i: number) {
         const f = forms[i]!;
-        const filled = Object.values(f.values).some((v) => v.trim()) || f.slots.length;
         if (
-            filled &&
-            !(await confirm({ title: `ลบฟอร์ม ${i + 1}?`, description: "ข้อมูลที่กรอกในฟอร์มนี้จะหายไป", danger: true }))
+            !isBlank(f) &&
+            !(await confirm({ title: `ลบฟอร์มที่ ${i + 1}?`, description: "ข้อมูลที่กรอกในฟอร์มนี้จะหายไป", danger: true }))
         )
             return;
-        setSummary(null);
-        setForms((fs) => (fs.length > 1 ? fs.filter((_, n) => n !== i) : [emptyForm()]));
+        setForms((fs) => fs.filter((x) => x !== f));
     }
 
-    // คัดลอกฟอร์ม: ได้โครง (จอ + ช่องที่ไม่ใช่ความลับ) · ไม่คัดลอกรหัสผ่าน PIN โค้ด ลิงก์
-    const copyForm = (i: number) => {
-        const f = forms[i]!;
-        const values = Object.fromEntries(
-            Object.entries(f.values).filter(([k]) => {
-                const field = stock.find((x) => x.key === k);
-                return field && !FIELD_KINDS[field.kind].secret;
-            }),
-        );
-        setSummary(null);
-        setForms((fs) => [
-            ...fs.slice(0, i + 1),
-            { client_key: newKey(), values, slots: [...f.slots], pins: {} },
-            ...fs.slice(i + 1),
-        ]);
-    };
+    const fromCsv = (list: CsvForm[]): Form[] =>
+        list.map((f) => ({
+            ...emptyForm(variantId),
+            ...f,
+            no_slot: !f.slots.length,
+            split_pins: Object.keys(f.pins).length > 0,
+        }));
+
+    /** ตรวจซ้ำของฟอร์มจาก CSV ก่อนใส่ลงหน้า (ใช้ dry_run เดียวกัน) */
+    async function checkCsv(list: CsvForm[]) {
+        const res = await savePremiumStock(payload(variantId, fromCsv(list), true));
+        return res.ok ? ((res.data as unknown as { summary: Summary }).summary.duplicates ?? []) : null;
+    }
+
+    /** ใส่ฟอร์มจาก CSV: หน้ายังว่าง = แทนที่ · มีข้อมูลแล้ว = ต่อท้าย */
+    const applyCsv = (list: CsvForm[]) =>
+        setForms((fs) => (fs.every(isBlank) ? fromCsv(list) : [...fs, ...fromCsv(list)]));
 
     function openReceipts() {
         start(async () => {
             const res = await loadPremiumReceipts(variantId);
             if (!res.ok) return void toast.error(res.message);
-            setCopyList(res.data as NonNullable<typeof copyList>);
+            setCopyList(res.data as unknown as Receipt[]);
         });
     }
 
     return (
         <div className="flex flex-col gap-4">
-            <section className="grid gap-3 rounded-2xl border border-border bg-card shadow-sm p-4 sm:grid-cols-3">
-                <h3 className="font-medium sm:col-span-3">รอบรับเข้า</h3>
-                <label className="flex flex-col gap-1 text-sm">
-                    วันที่รับเข้า
-                    <Input
-                        type="date"
-                        value={receipt.received_at}
-                        onChange={(e) => setReceipt({ ...receipt, received_at: e.target.value })}
-                    />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                    ได้มาจาก
-                    <Input
-                        value={receipt.source}
-                        maxLength={120}
-                        placeholder="เช่น ร้านส่ง A"
-                        onChange={(e) => setReceipt({ ...receipt, source: e.target.value })}
-                    />
-                </label>
-                <label className="flex flex-col gap-1 text-sm">
-                    ต้นทุนทั้งรอบ (บาท)
-                    <Input
-                        type="number"
-                        min={0}
-                        value={receipt.cost}
-                        onChange={(e) => setReceipt({ ...receipt, cost: e.target.value })}
-                    />
-                </label>
-                <label className="flex flex-col gap-1 text-sm sm:col-span-3">
-                    ข้อความถึงลูกค้า (แสดงในการ์ดส่งมอบทุกหน่วยของรอบนี้)
-                    <Input
-                        value={receipt.customer_note}
-                        maxLength={1000}
-                        onChange={(e) => setReceipt({ ...receipt, customer_note: e.target.value })}
-                    />
-                </label>
-                <label className="flex flex-col gap-1 text-sm sm:col-span-3">
-                    บันทึกภายใน (ลูกค้าไม่เห็น)
-                    <Input
-                        value={receipt.note}
-                        maxLength={1000}
-                        onChange={(e) => setReceipt({ ...receipt, note: e.target.value })}
-                    />
-                </label>
-                <Button size="sm" variant="ghost" className="w-fit" onClick={openReceipts} disabled={pending}>
-                    <History aria-hidden="true" /> คัดลอกจากรอบก่อน
-                </Button>
-            </section>
-
-            {forms.map((f, i) => (
-                <section key={f.client_key} className="flex flex-col gap-3 rounded-2xl border border-border bg-card shadow-sm p-4">
-                    <div className="flex items-center gap-2">
-                        <h3 className="font-medium">ฟอร์ม {i + 1}</h3>
-                        <span className="text-xs text-muted-foreground">
-                            {hasSlot && f.slots.length ? `${f.slots.length} จอ = ${f.slots.length} หน่วย` : "1 หน่วย"}
-                        </span>
-                        <span className="ms-auto" />
-                        <Button size="sm" variant="ghost" onClick={() => copyForm(i)}>
-                            <Copy aria-hidden="true" /> คัดลอกฟอร์ม
-                        </Button>
-                        <Button
-                            size="sm"
-                            variant="ghost"
-                            className="text-destructive"
-                            aria-label={`ลบฟอร์ม ${i + 1}`}
-                            onClick={() => void removeForm(i)}
-                        >
-                            <Trash2 aria-hidden="true" /> ลบฟอร์ม
-                        </Button>
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        {inputs
-                            // PIN แยกตามจอ: กรอกที่แถวจอด้านล่าง (ยกเว้นไม่มีหมายเลขจอ)
-                            .filter((x) => !(x === perSlotPin && f.slots.length))
-                            .map((x) => (
-                                <label key={x.key} className="flex flex-col gap-1 text-sm">
-                                    <span>
-                                        {x.label}
-                                        {x.required && <span className="text-destructive"> *</span>}
-                                        {FIELD_KINDS[x.kind].secret && (
-                                            <Lock className="ms-1 inline size-3.5 text-muted-foreground" aria-label="ค่าความลับ" />
-                                        )}
-                                    </span>
-                                    <Input
-                                        type={
-                                            isDateKind(x.kind)
-                                                ? "datetime-local"
-                                                : x.kind === "email"
-                                                  ? "email"
-                                                  : x.kind === "password" ? "password" : "text"
-                                        }
-                                        autoComplete="off"
-                                        value={f.values[x.key] ?? ""}
-                                        onChange={(e) =>
-                                            patch(i, (s) => ({
-                                                ...s,
-                                                values: { ...s.values, [x.key]: e.target.value },
-                                            }))
-                                        }
-                                    />
-                                </label>
-                            ))}
-                    </div>
-                    {hasSlot && (
-                        <fieldset className="flex flex-col gap-2">
-                            <legend className="mb-1 text-sm">เลือกจอ (1 จอ = 1 หน่วยขาย)</legend>
-                            <div className="flex flex-wrap gap-2">
-                                <button
-                                    type="button"
-                                    aria-pressed={!f.slots.length}
-                                    onClick={() => patch(i, (s) => ({ ...s, slots: [] }))}
-                                    className={cn(
-                                        "rounded-full border px-3 py-1 text-sm",
-                                        !f.slots.length
-                                            ? "border-primary bg-primary text-primary-foreground"
-                                            : "border-border",
-                                    )}
+            {forms.map((f, i) => {
+                const pack = packOf(f);
+                const { hasSlot, slotPin, inputs } = layout(pack);
+                const splitting = Boolean(slotPin && f.split_pins && f.slots.length);
+                return (
+                    <section
+                        key={f.client_key}
+                        aria-label={`ฟอร์มที่ ${i + 1}`}
+                        className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
+                    >
+                        <div className="flex items-center gap-2">
+                            <h3 className="text-lg font-semibold">ฟอร์มที่ {i + 1}</h3>
+                            {pack?.fields && (
+                                <span className="text-sm text-muted-foreground">= {unitsOf(f)} ชิ้น</span>
+                            )}
+                            {forms.length > 1 && (
+                                <Button
+                                    size="sm"
+                                    variant="ghost"
+                                    className="ms-auto text-destructive"
+                                    aria-label={`ลบฟอร์มที่ ${i + 1}`}
+                                    onClick={() => void removeForm(i)}
                                 >
-                                    – ไม่มีหมายเลขจอ
-                                </button>
-                                {SLOT_NUMBERS.map((n) => (
-                                    <button
-                                        key={n}
-                                        type="button"
-                                        aria-pressed={f.slots.includes(n)}
-                                        onClick={() => toggleSlot(i, n)}
-                                        className={cn(
-                                            "size-9 rounded-full border text-sm",
-                                            f.slots.includes(n)
-                                                ? "border-primary bg-primary text-primary-foreground"
-                                                : "border-border",
-                                        )}
-                                    >
-                                        {n}
-                                    </button>
+                                    <Trash2 aria-hidden="true" /> ลบ
+                                </Button>
+                            )}
+                        </div>
+                        <label className="flex flex-col gap-1 text-sm">
+                            ประเภทสตรีม
+                            <select
+                                value={f.variant_id}
+                                onChange={(e) => patch(i, { variant_id: e.target.value })}
+                                className="h-11 rounded-md border border-input bg-card px-3"
+                            >
+                                {packages.map((p) => (
+                                    <option key={p.id} value={p.id}>
+                                        {p.name}
+                                    </option>
                                 ))}
-                            </div>
-                            {perSlotPin && f.slots.length > 0 && (
-                                <div className="grid gap-2 sm:grid-cols-3">
-                                    {[...f.slots]
-                                        .sort((a, b) => a - b)
-                                        .map((n) => (
-                                            <label key={n} className="flex flex-col gap-1 text-sm">
-                                                {perSlotPin.label} จอ {n}
-                                                {perSlotPin.required && <span className="text-destructive"> *</span>}
-                                                <Input
-                                                    autoComplete="off"
-                                                    value={f.pins[String(n)] ?? ""}
-                                                    onChange={(e) =>
-                                                        patch(i, (s) => ({
-                                                            ...s,
-                                                            pins: { ...s.pins, [String(n)]: e.target.value },
-                                                        }))
-                                                    }
-                                                />
+                            </select>
+                        </label>
+
+                        {pack && !pack.fields ? (
+                            <StockType pack={pack} templates={templates} productId={productId} canManage={canManage} />
+                        ) : (
+                            <>
+                                <div className="grid gap-3 sm:grid-cols-2">
+                                    {inputs
+                                        // แยกพินตามจอ: กรอกที่แถวจอด้านล่างแทน
+                                        .filter((x) => !(x === slotPin && splitting))
+                                        .map((x) => (
+                                            <label key={x.key} className="flex flex-col gap-1 text-sm">
+                                                <span>
+                                                    {x.label}
+                                                    {x.required && <span className="text-destructive"> *</span>}
+                                                    {FIELD_KINDS[x.kind].secret && (
+                                                        <Lock
+                                                            className="ms-1 inline size-3.5 text-muted-foreground"
+                                                            aria-label="ค่าความลับ"
+                                                        />
+                                                    )}
+                                                </span>
+                                                {x.kind === "expires_at" ? (
+                                                    // เลือกแค่วัน = หมดเวลา 23:59 ของวันนั้น
+                                                    <Input
+                                                        type="date"
+                                                        value={(f.values[x.key] ?? "").slice(0, 10)}
+                                                        onChange={(e) =>
+                                                            setValue(i, x.key, e.target.value && `${e.target.value}T23:59`)
+                                                        }
+                                                    />
+                                                ) : (
+                                                    <Input
+                                                        type={
+                                                            isDateKind(x.kind)
+                                                                ? "datetime-local"
+                                                                : x.kind === "email"
+                                                                  ? "email"
+                                                                  : "text"
+                                                        }
+                                                        autoComplete="off"
+                                                        spellCheck={false}
+                                                        value={f.values[x.key] ?? ""}
+                                                        onChange={(e) => setValue(i, x.key, e.target.value)}
+                                                    />
+                                                )}
                                             </label>
                                         ))}
                                 </div>
-                            )}
-                        </fieldset>
-                    )}
-                </section>
-            ))}
+                                {hasSlot && (
+                                    <fieldset className="flex flex-col gap-2">
+                                        <legend className="mb-1 text-sm">
+                                            จอ/ที่ <span className="text-muted-foreground">(1 เลข = 1 ชิ้น ขายเรียงตามเลข)</span>
+                                        </legend>
+                                        <div className="flex flex-wrap gap-2">
+                                            {SLOT_NUMBERS.map((n) => (
+                                                <SlotButton key={n} on={f.slots.includes(n)} onClick={() => toggleSlot(i, n)}>
+                                                    {n}
+                                                </SlotButton>
+                                            ))}
+                                            <SlotButton
+                                                on={f.no_slot}
+                                                label="ไม่ระบุจอ"
+                                                onClick={() => patch(i, { no_slot: !f.no_slot, slots: [] })}
+                                            >
+                                                -
+                                            </SlotButton>
+                                        </div>
+                                        {slotPin && f.slots.length > 1 && (
+                                            <label className="flex w-fit items-center gap-2 text-sm">
+                                                <input
+                                                    type="checkbox"
+                                                    className="size-4 accent-primary"
+                                                    checked={f.split_pins}
+                                                    onChange={(e) => patch(i, { split_pins: e.target.checked })}
+                                                />
+                                                แยกพินตามจอ
+                                            </label>
+                                        )}
+                                        {splitting && (
+                                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                                                {[...f.slots]
+                                                    .sort((a, b) => a - b)
+                                                    .map((n) => (
+                                                        <label key={n} className="flex flex-col gap-1 text-sm">
+                                                            {slotPin!.label} จอ {n}
+                                                            <Input
+                                                                autoComplete="off"
+                                                                value={f.pins[String(n)] ?? ""}
+                                                                onChange={(e) =>
+                                                                    patch(i, { pins: { ...f.pins, [String(n)]: e.target.value } })
+                                                                }
+                                                            />
+                                                        </label>
+                                                    ))}
+                                            </div>
+                                        )}
+                                    </fieldset>
+                                )}
+                                <RuleNote
+                                    value={f.note}
+                                    onChange={(note) => patch(i, { note })}
+                                    rules={rules}
+                                    canSave={canManage}
+                                />
+                            </>
+                        )}
+                    </section>
+                );
+            })}
 
-            <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card/95 p-3 shadow-sm backdrop-blur">
+            {/* + คัดลอกฟอร์มล่าสุด · − ลบฟอร์มล่าสุด */}
+            <div className="flex items-center justify-center gap-3">
                 <Button
-                    size="sm"
-                    variant="soft"
-                    onClick={() => {
-                        setSummary(null);
-                        setForms((fs) => [...fs, emptyForm()]);
-                    }}
+                    size="icon"
+                    variant="outline"
+                    aria-label="ลบฟอร์มล่าสุด"
+                    disabled={forms.length === 1}
+                    onClick={() => void removeForm(forms.length - 1)}
                 >
-                    <Plus aria-hidden="true" /> เพิ่มฟอร์ม
+                    <Minus aria-hidden="true" />
                 </Button>
-                <CsvImport fields={fields} onApply={applyCsv} check={checkCsv} />
-                <span className="ms-auto" />
-                <Button size="sm" loading={pending} onClick={preview}>
+                <span className="text-sm text-muted-foreground">{forms.length} ฟอร์ม</span>
+                <Button
+                    size="icon"
+                    aria-label="เพิ่มฟอร์ม (คัดลอกจากฟอร์มล่าสุด)"
+                    disabled={forms.length >= MAX_FORMS}
+                    onClick={addForm}
+                >
+                    <Plus aria-hidden="true" />
+                </Button>
+            </div>
+
+            <details className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+                <summary className="cursor-pointer text-sm text-muted-foreground">
+                    เพิ่มเติม (ต้นทุน · ที่มา · นำเข้า CSV · คัดลอกจากรอบก่อน)
+                </summary>
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <label className="flex flex-col gap-1 text-sm">
+                        วันที่รับเข้า
+                        <Input
+                            type="date"
+                            value={receipt.received_at}
+                            onChange={(e) => setReceipt({ ...receipt, received_at: e.target.value })}
+                        />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                        ได้มาจาก
+                        <Input
+                            value={receipt.source}
+                            maxLength={120}
+                            placeholder="เช่น ร้านส่ง A"
+                            onChange={(e) => setReceipt({ ...receipt, source: e.target.value })}
+                        />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm">
+                        ต้นทุนรวมทุกฟอร์ม (บาท)
+                        <Input
+                            type="number"
+                            min={0}
+                            value={receipt.cost}
+                            onChange={(e) => setReceipt({ ...receipt, cost: e.target.value })}
+                        />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm sm:col-span-3">
+                        ข้อความถึงลูกค้า (แสดงกับทุกชิ้นของรอบนี้)
+                        <Input
+                            value={receipt.customer_note}
+                            maxLength={1000}
+                            onChange={(e) => setReceipt({ ...receipt, customer_note: e.target.value })}
+                        />
+                    </label>
+                    <label className="flex flex-col gap-1 text-sm sm:col-span-3">
+                        บันทึกภายใน (ลูกค้าไม่เห็น)
+                        <Input
+                            value={receipt.note}
+                            maxLength={1000}
+                            onChange={(e) => setReceipt({ ...receipt, note: e.target.value })}
+                        />
+                    </label>
+                    {mainFields && (
+                        <div className="flex flex-wrap gap-2 sm:col-span-3">
+                            <CsvImport fields={mainFields} onApply={applyCsv} check={checkCsv} />
+                            <Button size="sm" variant="ghost" onClick={openReceipts} disabled={pending}>
+                                <History aria-hidden="true" /> คัดลอกจากรอบก่อน
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            </details>
+
+            <div className="sticky bottom-4 z-10 flex justify-end rounded-2xl border border-border bg-card/95 p-3 shadow-sm backdrop-blur">
+                <Button className="w-full sm:w-auto" loading={pending} onClick={preview}>
                     {pending ? null : <Save aria-hidden="true" />}
-                    บันทึกทั้งหมด ({forms.length} ฟอร์ม)
+                    บันทึก {total} ชิ้น
                 </Button>
             </div>
 
@@ -391,15 +581,21 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                 {summary && (
                     <div className="flex flex-col gap-3 text-sm">
                         <p>
-                            {summary.forms} ฟอร์ม → <b>{summary.units} จอ</b> · ว่าง พร้อมขาย{" "}
+                            {summary.forms} ฟอร์ม → <b>{summary.units} ชิ้น</b> · พร้อมขาย{" "}
                             <b className="text-success">{summary.ready}</b> · ร่าง{" "}
                             <b className="text-warning">{summary.draft}</b>
                         </p>
+                        {summary.expiring.length > 0 && (
+                            <p className="rounded-lg bg-pastel-peach p-3">
+                                ฟอร์มที่ {summary.expiring.join(", ")}: วันหมดอายุสั้นกว่าจำนวนวันที่ขาย ระบบจะไม่ขายของชุดนี้
+                                ตรวจวันหมดอายุอีกครั้ง
+                            </p>
+                        )}
                         {summary.problems.length > 0 && (
-                            <ul className="flex flex-col gap-1 rounded-lg bg-pastel-peach p-3">
+                            <ul className="flex max-h-48 flex-col gap-1 overflow-auto rounded-lg bg-pastel-peach p-3">
                                 {summary.problems.map((p, n) => (
                                     <li key={n}>
-                                        ฟอร์ม {p.form_no}: {p.message}
+                                        ฟอร์มที่ {p.form_no}: {p.message}
                                     </li>
                                 ))}
                             </ul>
@@ -409,10 +605,10 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                                 <p className="font-medium text-destructive">
                                     พบรายการซ้ำ {summary.duplicates!.length} รายการ
                                 </p>
-                                <ul className="flex flex-col gap-1">
+                                <ul className="flex max-h-48 flex-col gap-1 overflow-auto">
                                     {summary.duplicates!.map((d, n) => (
                                         <li key={n}>
-                                            ฟอร์ม {d.form_no} · {d.slot ? `จอ ${d.slot}` : "ไม่มีหมายเลขจอ"} · {d.label}{" "}
+                                            ฟอร์มที่ {d.form_no} · {d.slot ? `จอ ${d.slot}` : "ไม่ระบุจอ"} · {d.label}{" "}
                                             {d.value} — {d.where === "stock" ? "มีอยู่ในสต๊อกแล้ว" : "ซ้ำกับฟอร์มอื่นในรอบนี้"}
                                         </li>
                                     ))}
@@ -428,9 +624,11 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                                 </label>
                             </div>
                         )}
-                        <p className="text-muted-foreground">
-                            หน่วยที่ข้อมูลไม่ครบจะบันทึกเป็น "ร่าง" ยังไม่ขาย แก้ภายหลังได้ที่แท็บรายการสต๊อก
-                        </p>
+                        {summary.draft > 0 && (
+                            <p className="text-muted-foreground">
+                                ชิ้นที่ข้อมูลไม่ครบจะบันทึกเป็น "ร่าง" ยังไม่ขาย แก้ภายหลังได้ที่รายการสต๊อก
+                            </p>
+                        )}
                     </div>
                 )}
             </Modal>
@@ -439,7 +637,7 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                 open={copyList !== null}
                 onOpenChange={(o) => !o && setCopyList(null)}
                 title="คัดลอกจากรอบรับเข้าก่อนหน้า"
-                description="ได้เฉพาะโครง (จอ อีเมล ข้อความ) ไม่คัดลอกรหัสผ่าน PIN โค้ด หรือลิงก์"
+                description="ได้เฉพาะโครง (จอ อีเมล หมายเหตุ) ไม่คัดลอกรหัสผ่าน PIN โค้ด หรือลิงก์"
             >
                 <ul className="flex max-h-96 flex-col gap-2 overflow-auto">
                     {copyList?.length === 0 && <li className="text-sm text-muted-foreground">ยังไม่มีรอบรับเข้า</li>}
@@ -452,13 +650,13 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                                     setReceipt({ ...newReceipt(), source: r.source ?? "" });
                                     setForms(
                                         r.forms.map((f) => ({
-                                            client_key: newKey(),
+                                            ...emptyForm(variantId),
                                             values: f.values,
                                             slots: f.slots ?? [],
-                                            pins: {},
+                                            no_slot: !f.slots?.length,
+                                            note: f.note ?? "",
                                         })),
                                     );
-                                    setSummary(null);
                                     setCopyList(null);
                                 }}
                             >
@@ -470,5 +668,23 @@ export default function StockIntake({ variantId, fields }: { variantId: string; 
                 </ul>
             </Modal>
         </div>
+    );
+}
+
+/** ปุ่มติ๊กเลขจอ */
+function SlotButton({ on, label, onClick, children }: { on: boolean; label?: string; onClick: () => void; children: React.ReactNode }) {
+    return (
+        <button
+            type="button"
+            aria-pressed={on}
+            aria-label={label}
+            onClick={onClick}
+            className={cn(
+                "grid size-11 place-items-center rounded-lg border text-sm transition-colors",
+                on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
+            )}
+        >
+            {children}
+        </button>
     );
 }

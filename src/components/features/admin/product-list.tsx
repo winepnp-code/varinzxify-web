@@ -176,7 +176,7 @@ export default async function ProductList({ view, searchParams }: { view: Produc
                         ) },
                     ...when("packages", {
                         label: "แพ็กเกจ / ราคา",
-                        cell: (r) => <Packages variants={r.variants} canStock={canStock} />,
+                        cell: (r) => <Packages productId={r.id} variants={r.variants} canStock={canStock} />,
                     }),
                     ...when("status", {
                         label: "การขาย",
@@ -256,9 +256,9 @@ function ProductName({ row, showKind, showCategory }: { row: Row; showKind: bool
 }
 
 /** แพ็กเกจของสินค้า: โชว์ 4 ตัวแรกทันที ที่เหลืออยู่ใน "ดูอีก" */
-function Packages({ variants, canStock }: { variants: Variant[]; canStock: boolean }) {
+function Packages({ productId, variants, canStock }: { productId: string; variants: Variant[]; canStock: boolean }) {
     if (!variants.length) return "—";
-    const line = (v: Variant) => <PackageLine key={v.id} v={v} canStock={canStock} />;
+    const line = (v: Variant) => <PackageLine key={v.id} v={v} productId={productId} canStock={canStock} />;
     return (
         <div className="min-w-0 space-y-1 text-left md:min-w-64">
             <ul className="space-y-1">{variants.slice(0, SHOW).map(line)}</ul>
@@ -272,7 +272,7 @@ function Packages({ variants, canStock }: { variants: Variant[]; canStock: boole
     );
 }
 
-function PackageLine({ v, canStock }: { v: Variant; canStock: boolean }) {
+function PackageLine({ v, productId, canStock }: { v: Variant; productId: string; canStock: boolean }) {
     return (
         <li className={cn("flex flex-wrap items-center gap-x-2 gap-y-0.5", !v.active && "text-muted-foreground")}>
             <span>{v.name}</span>
@@ -284,14 +284,14 @@ function PackageLine({ v, canStock }: { v: Variant; canStock: boolean }) {
                 </span>
             )}
             {canStock && v.delivery_mode === "inventory" && (
-                // สต๊อกรายจอ (มีแม่แบบ) เติมที่หน้าแอปพรีเมียม · สต๊อกทั่วไปเติมที่หน้าสต๊อกและนำเข้า
+                // ไปหน้าจัดการสต๊อกของตัวเลือกนี้ (app/admin/products/[id]/stock)
                 <Link
-                    href={v.form_template_id ? `/admin/premium?tab=stock&variant=${v.id}` : "/admin/inventory"}
-                    aria-label={`เติมสต๊อก ${v.name}`}
+                    href={`/admin/products/${productId}/stock?variant=${v.id}`}
+                    aria-label={`จัดการสต๊อก ${v.name}`}
                     className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "h-7 px-2 text-xs")}
                 >
                     <PackagePlus aria-hidden="true" />
-                    เติม
+                    จัดการสต๊อก
                 </Link>
             )}
         </li>

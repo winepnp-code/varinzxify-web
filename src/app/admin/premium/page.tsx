@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { premiumApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 import { type TemplateField, UNIT_STATUS } from "@/lib/premium";
+import { stockPackages, type StockTemplate } from "@/lib/stock-packages";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "แอปพรีเมียม" };
@@ -138,7 +139,17 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                     ) : tab === "stock" && setup ? (
                         <>
                             <StockDefaults key={`${variant.id}:${setup.variant.form_template_id}:${setup.variant.rule_set_ids.join(",")}`} setup={setup} canEdit={staff.permissions.has("products.manage")} />
-                            {fields && <StockIntake key={`${variant.id}:${setup.variant.form_template_id}`} variantId={variant.id} fields={fields} />}
+                            {fields && (
+                                <StockIntake
+                                    key={`${variant.id}:${setup.variant.form_template_id}`}
+                                    packages={stockPackages(variants, setup.templates as StockTemplate[], variant.product_id)}
+                                    variantId={variant.id}
+                                    productId={variant.product_id}
+                                    templates={setup.templates as StockTemplate[]}
+                                    rules={setup.rules.filter((r) => r.active)}
+                                    canManage={staff.permissions.has("products.manage")}
+                                />
+                            )}
                         </>
                     ) : !fields ? (
                         <p className="rounded-xl bg-pastel-peach p-4 text-sm">
@@ -178,7 +189,12 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                                     กรอง
                                 </button>
                             </form>
-                            <UnitsList sets={units.sets as unknown as SetRow[]} fields={fields} />
+                            <UnitsList
+                                sets={units.sets as unknown as SetRow[]}
+                                fields={fields}
+                                rules={setup?.rules.filter((r) => r.active) ?? []}
+                                canManage={staff.permissions.has("products.manage")}
+                            />
                         </>
                     ) : null}
                 </>

@@ -73,6 +73,21 @@ export async function savePremiumVariantSetup(variantId: string, input: unknown)
     });
 }
 
+/** เลือกชนิดข้อมูลครั้งแรกในหน้าจัดการสต๊อก (stock-type.tsx) · คงกฎและระยะเคลมเดิมของแพ็กเกจ */
+export async function choosePremiumTemplate(variantId: string, templateId: string) {
+    return run(async () => {
+        const { variant, templates } = await premiumApi.variantSetup(variantId);
+        const fields = templates.find((t) => t.id === templateId)?.fields as { kind: string }[] | undefined;
+        return premiumApi.saveVariantSetup(variantId, {
+            form_template_id: templateId,
+            rule_set_ids: variant.rule_set_ids,
+            // แม่แบบมีวันหมดอายุ → ลูกค้าใช้ได้ถึงวันที่แอดมินกรอกต่อบัญชี
+            expiry_mode: fields?.some((f) => f.kind === "expires_at") ? "fixed" : variant.expiry_mode,
+            claim_days: variant.claim_days,
+        });
+    });
+}
+
 export async function premiumRuleUsage(id: string) {
     return run(() => premiumApi.ruleUsage(id));
 }
