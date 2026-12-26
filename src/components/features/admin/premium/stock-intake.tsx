@@ -8,7 +8,7 @@ import { loadPremiumReceipts, savePremiumStock } from "@/app/actions/premium";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm, Modal, toast } from "@/components/ui/overlay";
-import { FIELD_KINDS, isDateKind, SLOT_NUMBERS } from "@/lib/premium";
+import { FIELD_KINDS, isDateKind, SLOT_NUMBERS, type TemplateField } from "@/lib/premium";
 import type { CsvForm } from "@/lib/premium-csv";
 import type { StockPackage, StockTemplate } from "@/lib/stock-packages";
 import { cn } from "@/lib/utils";
@@ -111,6 +111,9 @@ function fillLast(form: Form): Form {
     }
 }
 
+/** ช่องบัญชี/ลิงก์/โค้ด (อยู่แถวแรก ก่อนเลขจอ) */
+const isAccount = (x: TemplateField) => ["email", "password", "invite_link", "code"].includes(x.kind);
+
 /** ช่องของแพ็กเกจที่ฟอร์มนี้เลือก */
 function layout(pack: StockPackage | undefined) {
     const stock = (pack?.fields ?? []).filter((x) => x.audience === "stock");
@@ -137,6 +140,7 @@ export default function StockIntake({
     templates,
     rules,
     canManage,
+    onSaved,
 }: {
     packages: StockPackage[];
     /** แพ็กเกจที่เปิดเข้ามา = ค่าเริ่มต้นของฟอร์ม */
@@ -147,6 +151,8 @@ export default function StockIntake({
     rules: RuleForm[];
     /** มีสิทธิ์จัดการสินค้า → เลือกชนิดข้อมูล/บันทึกแม่ฟอร์มได้ */
     canManage: boolean;
+    /** บันทึกแล้ว (รหัสแพ็กเกจที่ลงสำเร็จ) → stock-workspace.tsx เลื่อนไปตารางสต๊อก */
+    onSaved?: (variantIds: string[]) => void;
 }) {
     const router = useRouter();
     const [receipt, setReceipt] = useState(newReceipt);
@@ -312,6 +318,7 @@ export default function StockIntake({
                         : "ข้อมูลนี้บันทึกไว้แล้ว ไม่ได้สร้างซ้ำ",
                 );
                 router.refresh();
+                onSaved?.(done);
             }
             const left = forms.filter((f) => !done.includes(f.variant_id));
             if (error) {
@@ -372,6 +379,35 @@ export default function StockIntake({
         });
     }
 
+    /** ช่องกรอก 1 ช่องตามชนิดของแม่แบบ */
+    const field = (f: Form, i: number, x: TemplateField) => (
+        <label key={x.key} className="flex flex-col gap-1.5 text-sm">
+            <span>
+                {x.label}
+                {x.required && <span className="text-destructive"> *</span>}
+                {FIELD_KINDS[x.kind].secret && (
+                    <Lock className="ms-1 inline size-3.5 text-muted-foreground" aria-label="ค่าความลับ" />
+                )}
+            </span>
+            {x.kind === "expires_at" ? (
+                // เลือกแค่วัน = หมดเวลา 23:59 ของวันนั้น
+                <Input
+                    type="date"
+                    value={(f.values[x.key] ?? "").slice(0, 10)}
+                    onChange={(e) => setValue(i, x.key, e.target.value && `${e.target.value}T23:59`)}
+                />
+            ) : (
+                <Input
+                    type={isDateKind(x.kind) ? "datetime-local" : x.kind === "email" ? "email" : "text"}
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={f.values[x.key] ?? ""}
+                    onChange={(e) => setValue(i, x.key, e.target.value)}
+                />
+            )}
+        </label>
+    );
+
     return (
         <div className="flex flex-col gap-4">
             {forms.map((f, i) => {
@@ -385,7 +421,7 @@ export default function StockIntake({
                         className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5"
                     >
                         <div className="flex items-center gap-2">
-                            <h3 className="text-lg font-semibold">ฟอร์มที่ {i + 1}</h3>
+                            <h3 className="font-semibold">ฟอร์มที่ : {i + 1}</h3>
                             {pack?.fields && (
                                 <span className="text-sm text-muted-foreground">= {unitsOf(f)} ชิ้น</span>
                             )}
@@ -401,13 +437,15 @@ export default function StockIntake({
                                 </Button>
                             )}
                         </div>
-                        {packages.length > 1 && (
-                            <label className="flex flex-col gap-1 text-sm">
-                                ขายเป็นตัวเลือกไหน
+
+                        {/* แถวละ 3 ช่อง: ประเภทสตรีม · อีเมล · รหัสผ่าน / จอ · พิน · วันหมดอายุ (มือถือเรียงลงทีละช่อง) */}
+                        <div className="grid gap-4 md:grid-cols-3">
+                            <label className="flex flex-col gap-1.5 text-sm">
+                                ประเภทสตรีม
                                 <select
                                     value={f.variant_id}
                                     onChange={(e) => patch(i, { variant_id: e.target.value })}
-                                    className="h-11 rounded-md border border-input bg-card px-3"
+                                    className="h-12 w-full rounded-md border border-input bg-card px-3 text-base md:text-[15px]"
                                 >
                                     {packages.map((p) => (
                                         <option key={p.id} value={p.id}>
@@ -416,146 +454,96 @@ export default function StockIntake({
                                     ))}
                                 </select>
                             </label>
-                        )}
-
+                            {pack?.fields && (
+                                <>
+                                    {inputs.filter(isAccount).map((x) => field(f, i, x))}
+                                    {hasSlot && (
+                                        <SlotPicker
+                                            slots={f.slots}
+                                            noSlot={f.no_slot}
+                                            onToggle={(n) => toggleSlot(i, n)}
+                                            onAll={(all) => patch(i, { no_slot: false, slots: all ? [...SLOT_NUMBERS] : [] })}
+                                            onNoSlot={() => patch(i, { no_slot: !f.no_slot, slots: [] })}
+                                        />
+                                    )}
+                                    {inputs
+                                        .filter((x) => !isAccount(x))
+                                        .map((x) =>
+                                            x !== slotPin ? (
+                                                field(f, i, x)
+                                            ) : (
+                                                <div key={x.key} className="flex flex-col gap-2">
+                                                    {splitting ? (
+                                                        <div className="grid grid-cols-2 gap-2">
+                                                            {[...f.slots]
+                                                                .sort((a, b) => a - b)
+                                                                .map((n) => (
+                                                                    <label key={n} className="flex flex-col gap-1 text-sm">
+                                                                        {x.label} จอ {n}
+                                                                        <Input
+                                                                            autoComplete="off"
+                                                                            value={f.pins[String(n)] ?? ""}
+                                                                            onChange={(e) =>
+                                                                                patch(i, { pins: { ...f.pins, [String(n)]: e.target.value } })
+                                                                            }
+                                                                        />
+                                                                    </label>
+                                                                ))}
+                                                        </div>
+                                                    ) : (
+                                                        field(f, i, x)
+                                                    )}
+                                                    {f.slots.length > 1 && (
+                                                        <label className="flex w-fit items-center gap-2 text-sm text-muted-foreground">
+                                                            <input
+                                                                type="checkbox"
+                                                                className="size-4 accent-primary"
+                                                                checked={f.split_pins}
+                                                                onChange={(e) => patch(i, { split_pins: e.target.checked })}
+                                                            />
+                                                            แต่ละจอใช้พินไม่เหมือนกัน
+                                                        </label>
+                                                    )}
+                                                </div>
+                                            ),
+                                        )}
+                                </>
+                            )}
+                        </div>
                         {pack && !pack.fields ? (
                             <StockType pack={pack} templates={templates} productId={productId} canManage={canManage} />
                         ) : (
-                            <>
-                                <div className="grid gap-3 sm:grid-cols-2">
-                                    {inputs
-                                        // แยกพินตามจอ: กรอกที่แถวจอด้านล่างแทน
-                                        .filter((x) => !(x === slotPin && splitting))
-                                        .map((x) => (
-                                            <label key={x.key} className="flex flex-col gap-1 text-sm">
-                                                <span>
-                                                    {x.label}
-                                                    {x.required && <span className="text-destructive"> *</span>}
-                                                    {FIELD_KINDS[x.kind].secret && (
-                                                        <Lock
-                                                            className="ms-1 inline size-3.5 text-muted-foreground"
-                                                            aria-label="ค่าความลับ"
-                                                        />
-                                                    )}
-                                                </span>
-                                                {x.kind === "expires_at" ? (
-                                                    // เลือกแค่วัน = หมดเวลา 23:59 ของวันนั้น
-                                                    <Input
-                                                        type="date"
-                                                        value={(f.values[x.key] ?? "").slice(0, 10)}
-                                                        onChange={(e) =>
-                                                            setValue(i, x.key, e.target.value && `${e.target.value}T23:59`)
-                                                        }
-                                                    />
-                                                ) : (
-                                                    <Input
-                                                        type={
-                                                            isDateKind(x.kind)
-                                                                ? "datetime-local"
-                                                                : x.kind === "email"
-                                                                  ? "email"
-                                                                  : "text"
-                                                        }
-                                                        autoComplete="off"
-                                                        spellCheck={false}
-                                                        value={f.values[x.key] ?? ""}
-                                                        onChange={(e) => setValue(i, x.key, e.target.value)}
-                                                    />
-                                                )}
-                                            </label>
-                                        ))}
-                                </div>
-                                {hasSlot && (
-                                    <fieldset className="flex flex-col gap-2">
-                                        <legend className="mb-1 text-sm">
-                                            ขายจอไหนบ้าง{" "}
-                                            <span className="text-muted-foreground">(1 เลข = 1 ชิ้น · ไม่มีเลขจอกด -)</span>
-                                        </legend>
-                                        <Button
-                                            size="sm"
-                                            variant="soft"
-                                            className="w-fit"
-                                            onClick={() =>
-                                                patch(i, {
-                                                    no_slot: false,
-                                                    slots: f.slots.length === SLOT_NUMBERS.length ? [] : [...SLOT_NUMBERS],
-                                                })
-                                            }
-                                        >
-                                            {f.slots.length === SLOT_NUMBERS.length ? "ล้างที่เลือก" : "เลือกทั้ง 1–10"}
-                                        </Button>
-                                        <div className="flex flex-wrap gap-2">
-                                            {SLOT_NUMBERS.map((n) => (
-                                                <SlotButton key={n} on={f.slots.includes(n)} onClick={() => toggleSlot(i, n)}>
-                                                    {n}
-                                                </SlotButton>
-                                            ))}
-                                            <SlotButton
-                                                on={f.no_slot}
-                                                label="ไม่ระบุจอ"
-                                                onClick={() => patch(i, { no_slot: !f.no_slot, slots: [] })}
-                                            >
-                                                -
-                                            </SlotButton>
-                                        </div>
-                                        {slotPin && f.slots.length > 1 && (
-                                            <label className="flex w-fit items-center gap-2 text-sm">
-                                                <input
-                                                    type="checkbox"
-                                                    className="size-4 accent-primary"
-                                                    checked={f.split_pins}
-                                                    onChange={(e) => patch(i, { split_pins: e.target.checked })}
-                                                />
-                                                แต่ละจอใช้พินไม่เหมือนกัน
-                                            </label>
-                                        )}
-                                        {splitting && (
-                                            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                                {[...f.slots]
-                                                    .sort((a, b) => a - b)
-                                                    .map((n) => (
-                                                        <label key={n} className="flex flex-col gap-1 text-sm">
-                                                            {slotPin!.label} จอ {n}
-                                                            <Input
-                                                                autoComplete="off"
-                                                                value={f.pins[String(n)] ?? ""}
-                                                                onChange={(e) =>
-                                                                    patch(i, { pins: { ...f.pins, [String(n)]: e.target.value } })
-                                                                }
-                                                            />
-                                                        </label>
-                                                    ))}
-                                            </div>
-                                        )}
-                                    </fieldset>
-                                )}
-                                <RuleNote
-                                    value={f.note}
-                                    onChange={(note) => patch(i, { note })}
-                                    rules={rules}
-                                    canSave={canManage}
-                                />
-                            </>
+                            <RuleNote value={f.note} onChange={(note) => patch(i, { note })} rules={rules} canSave={canManage} />
                         )}
                     </section>
                 );
             })}
 
             {/* + คัดลอกฟอร์มล่าสุด · − ลบฟอร์มล่าสุด */}
-            <div className="flex items-center justify-center gap-3">
-                <Button
-                    size="icon"
-                    variant="outline"
-                    aria-label="ลบฟอร์มล่าสุด"
-                    disabled={forms.length === 1}
-                    onClick={() => void removeForm(forms.length - 1)}
-                >
-                    <Minus aria-hidden="true" />
-                </Button>
-                <span className="whitespace-nowrap text-sm text-muted-foreground">{forms.length} ฟอร์ม</span>
-                <Button className="max-sm:px-4 max-sm:text-sm" disabled={forms.length >= MAX_FORMS} onClick={addForm}>
-                    <Plus aria-hidden="true" /> เพิ่มบัญชี (คัดลอกฟอร์มบน)
-                </Button>
+            <div className="flex flex-col items-center gap-1.5">
+                <div className="flex gap-3">
+                    <Button
+                        size="icon"
+                        className="bg-success text-white hover:bg-success/90"
+                        aria-label="เพิ่มบัญชี (คัดลอกฟอร์มบน)"
+                        disabled={forms.length >= MAX_FORMS}
+                        onClick={addForm}
+                    >
+                        <Plus aria-hidden="true" />
+                    </Button>
+                    <Button
+                        size="icon"
+                        className="bg-destructive text-white hover:bg-destructive/90"
+                        aria-label="ลบฟอร์มล่าสุด"
+                        disabled={forms.length === 1}
+                        onClick={() => void removeForm(forms.length - 1)}
+                    >
+                        <Minus aria-hidden="true" />
+                    </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                    + คัดลอกฟอร์มบนทั้งหมด แก้แค่อีเมล · − ลบฟอร์มล่าสุด
+                </p>
             </div>
 
             <details className="rounded-2xl border border-border bg-card p-4 shadow-sm">
@@ -695,7 +683,7 @@ export default function StockIntake({
                         )}
                         {summary.draft > 0 && (
                             <p className="text-muted-foreground">
-                                ชิ้นที่ข้อมูลไม่ครบจะเก็บไว้ก่อน ยังไม่ขาย กด «แก้ข้อมูล» ในรายการสต๊อกเพื่อกรอกเพิ่มได้
+                                ชิ้นที่ข้อมูลไม่ครบจะเก็บไว้ก่อน ยังไม่ขาย กดปุ่มแก้ข้อมูลในตารางสต๊อกเพื่อกรอกเพิ่มได้
                             </p>
                         )}
                     </div>
@@ -740,20 +728,47 @@ export default function StockIntake({
     );
 }
 
-/** ปุ่มติ๊กเลขจอ */
-function SlotButton({ on, label, onClick, children }: { on: boolean; label?: string; onClick: () => void; children: React.ReactNode }) {
+/** ช่องติ๊กเลขจอ แถวละ 5 · «-» = ไม่ระบุจอ */
+function SlotPicker({
+    slots,
+    noSlot,
+    onToggle,
+    onAll,
+    onNoSlot,
+}: {
+    slots: number[];
+    noSlot: boolean;
+    onToggle: (slot: number) => void;
+    onAll: (all: boolean) => void;
+    onNoSlot: () => void;
+}) {
+    const all = slots.length === SLOT_NUMBERS.length;
+    const box = "flex min-h-10 cursor-pointer items-center gap-2";
     return (
-        <button
-            type="button"
-            aria-pressed={on}
-            aria-label={label}
-            onClick={onClick}
-            className={cn(
-                "grid size-11 place-items-center rounded-lg border text-sm transition-colors",
-                on ? "border-primary bg-primary text-primary-foreground" : "border-border hover:bg-muted",
-            )}
-        >
-            {children}
-        </button>
+        <fieldset className="min-w-0 text-sm">
+            <legend className="mb-1.5">
+                จอ/ที่ <span className="text-muted-foreground">(1 เลข = 1 ชิ้น)</span>{" "}
+                <button type="button" className="text-primary hover:underline" onClick={() => onAll(!all)}>
+                    {all ? "ล้างที่เลือก" : "เลือกทั้งหมด"}
+                </button>
+            </legend>
+            <div className="grid grid-cols-5">
+                {SLOT_NUMBERS.map((n) => (
+                    <label key={n} className={box}>
+                        <input
+                            type="checkbox"
+                            className="size-5 accent-primary"
+                            checked={slots.includes(n)}
+                            onChange={() => onToggle(n)}
+                        />
+                        {n}
+                    </label>
+                ))}
+                <label className={cn(box, "col-span-5")}>
+                    <input type="checkbox" className="size-5 accent-primary" checked={noSlot} onChange={onNoSlot} />
+                    - <span className="text-muted-foreground">ไม่ระบุจอ</span>
+                </label>
+            </div>
+        </fieldset>
     );
 }
