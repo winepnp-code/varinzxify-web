@@ -215,7 +215,7 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
     async function pauseSet(setId: string, formNo: number) {
         if (
             !(await confirm({
-                title: `พักขายชุดฟอร์ม ${formNo}?`,
+                title: `พักขายฟอร์มที่ ${formNo}?`,
                 description: "จอที่ยังว่างในชุดนี้จะไม่ถูกขายจนกว่าจะเปิดขายอีกครั้ง",
                 danger: true,
             }))
@@ -449,7 +449,7 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
                             className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-3 text-sm"
                         >
                             <span className="font-medium">
-                                {s.name} · ชุดฟอร์ม {s.form_no}
+                                {s.name} · ฟอร์มที่ {s.form_no}
                             </span>
                             <span className="text-xs text-muted-foreground">หมดอายุ {fmt(s.expires_at)}</span>
                             <span className="text-xs">
@@ -469,7 +469,7 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
                                         disabled={pending}
                                         onClick={() => void pauseSet(s.set_id, s.form_no)}
                                     >
-                                        <Pause aria-hidden="true" /> พักขายทั้งชุด
+                                        <Pause aria-hidden="true" /> พักขายทั้งฟอร์ม
                                     </Button>
                                 )}
                             </span>
@@ -500,7 +500,7 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
                                 >
                                     <Send aria-hidden="true" className="size-4 text-primary" />
                                     <span className="font-medium">
-                                        ชุดฟอร์ม {u.form_no} · {slotText(u.slot)}
+                                        ฟอร์มที่ {u.form_no} · {slotText(u.slot)}
                                     </span>
                                     <span className="ms-auto text-xs text-muted-foreground">
                                         {u.expires_at ? `หมดอายุ ${fmt(u.expires_at)}` : "ไม่มีวันหมดอายุ"}

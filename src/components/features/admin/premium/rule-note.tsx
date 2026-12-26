@@ -48,52 +48,59 @@ export default function RuleNote({
         });
     }
 
+    // พับไว้ก่อน (ส่วนใหญ่ใช้กฎเดิม) · หัวข้อบอกว่าตอนนี้ใช้กฎไหน
+    const using = picked === "" ? "ใช้กฎเดิม" : picked === "custom" ? "เขียนเอง" : rules.find((r) => r.id === picked)?.title;
     return (
-        <div className="flex flex-col gap-2 text-sm">
-            <label htmlFor={`${id}-rule`}>หมายเหตุ (กฎการใช้งาน)</label>
-            <select
-                id={`${id}-rule`}
-                value={picked}
-                onChange={(e) => onChange(rules.find((r) => r.id === e.target.value)?.body ?? "")}
-                className="h-11 rounded-md border border-input bg-card px-3"
-            >
-                <option value="">ใช้กฎเดิมของตัวเลือกนี้</option>
-                {picked === "custom" && <option value="custom">เขียนเอง</option>}
-                {rules.map((r) => (
-                    <option key={r.id} value={r.id}>
-                        {r.title}
-                    </option>
-                ))}
-            </select>
-            <Textarea
-                aria-label="ข้อความหมายเหตุ"
-                rows={3}
-                maxLength={5000}
-                value={value}
-                placeholder="เลือกแม่ฟอร์มด้านบน หรือพิมพ์กฎเอง ลูกค้าจะเห็นหลังซื้อ"
-                onChange={(e) => onChange(e.target.value)}
-            />
-            {canSave && picked === "custom" && value.trim() && (
-                <Button size="sm" variant="ghost" className="w-fit" onClick={() => setTitle("")}>
-                    <BookmarkPlus aria-hidden="true" /> บันทึกเป็นแม่ฟอร์มใหม่
-                </Button>
-            )}
-            <Modal
-                open={title !== null}
-                onOpenChange={(o) => !o && setTitle(null)}
-                title="บันทึกเป็นแม่ฟอร์มใหม่"
-                description="แก้แม่ฟอร์มภายหลังไม่กระทบสต๊อกที่ลงไปแล้ว"
-                footer={
-                    <Button loading={pending} disabled={!title?.trim()} onClick={saveRule}>
-                        บันทึกแม่ฟอร์ม
+        <details className="rounded-xl border border-border px-4 py-3 text-sm">
+            <summary className="cursor-pointer">
+                หมายเหตุถึงลูกค้า: <span className="text-muted-foreground">{using}</span>
+            </summary>
+            <div className="mt-3 flex flex-col gap-2">
+                <label htmlFor={`${id}-rule`}>หมายเหตุ (กฎการใช้งาน)</label>
+                <select
+                    id={`${id}-rule`}
+                    value={picked}
+                    onChange={(e) => onChange(rules.find((r) => r.id === e.target.value)?.body ?? "")}
+                    className="h-11 rounded-md border border-input bg-card px-3"
+                >
+                    <option value="">ใช้กฎเดิมของตัวเลือกนี้</option>
+                    {picked === "custom" && <option value="custom">เขียนเอง</option>}
+                    {rules.map((r) => (
+                        <option key={r.id} value={r.id}>
+                            {r.title}
+                        </option>
+                    ))}
+                </select>
+                <Textarea
+                    aria-label="ข้อความหมายเหตุ"
+                    rows={3}
+                    maxLength={5000}
+                    value={value}
+                    placeholder="เลือกแม่ฟอร์มด้านบน หรือพิมพ์กฎเอง ลูกค้าจะเห็นหลังซื้อ"
+                    onChange={(e) => onChange(e.target.value)}
+                />
+                {canSave && picked === "custom" && value.trim() && (
+                    <Button size="sm" variant="ghost" className="w-fit" onClick={() => setTitle("")}>
+                        <BookmarkPlus aria-hidden="true" /> บันทึกเป็นแม่ฟอร์มใหม่
                     </Button>
-                }
-            >
-                <label className="flex flex-col gap-1 text-sm">
-                    ชื่อแม่ฟอร์ม
-                    <Input value={title ?? ""} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
-                </label>
-            </Modal>
-        </div>
+                )}
+                <Modal
+                    open={title !== null}
+                    onOpenChange={(o) => !o && setTitle(null)}
+                    title="บันทึกเป็นแม่ฟอร์มใหม่"
+                    description="แก้แม่ฟอร์มภายหลังไม่กระทบสต๊อกที่ลงไปแล้ว"
+                    footer={
+                        <Button loading={pending} disabled={!title?.trim()} onClick={saveRule}>
+                            บันทึกแม่ฟอร์ม
+                        </Button>
+                    }
+                >
+                    <label className="flex flex-col gap-1 text-sm">
+                        ชื่อแม่ฟอร์ม
+                        <Input value={title ?? ""} maxLength={120} onChange={(e) => setTitle(e.target.value)} />
+                    </label>
+                </Modal>
+            </div>
+        </details>
     );
 }

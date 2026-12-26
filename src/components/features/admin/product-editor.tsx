@@ -562,7 +562,8 @@ export default function ProductEditor({
                 </div>
 
                 {/* ---------- ขวา: ตัวเลือกสินค้า ---------- */}
-                <div className="flex flex-col gap-5 lg:sticky lg:top-4">
+                {/* มือถือ: สินค้าที่มีอยู่แล้วขึ้นก่อนข้อมูลสินค้า จะได้กดจัดการสต๊อกได้เลย */}
+                <div className={cn("flex flex-col gap-5 lg:sticky lg:top-4", id && "max-lg:order-first")}>
                     <Card
                         title="ตัวเลือกสินค้า"
                         action={

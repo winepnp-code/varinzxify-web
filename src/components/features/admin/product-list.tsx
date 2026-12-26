@@ -288,7 +288,7 @@ function PackageLine({ v, productId, canStock }: { v: Variant; productId: string
                 <Link
                     href={`/admin/products/${productId}/stock?variant=${v.id}`}
                     aria-label={`จัดการสต๊อก ${v.name}`}
-                    className={cn(buttonVariants({ size: "sm", variant: "ghost" }), "h-7 px-2 text-xs")}
+                    className={cn(buttonVariants({ size: "sm", variant: "soft" }), "px-3 text-xs")}
                 >
                     <PackagePlus aria-hidden="true" />
                     จัดการสต๊อก

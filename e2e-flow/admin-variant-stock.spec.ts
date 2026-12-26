@@ -76,13 +76,14 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await expect(back.getByText(/เลือกจอ\/ที่ อย่างน้อย 1 ช่อง/)).toBeVisible();
     // «-» กับเลขใช้พร้อมกันไม่ได้
     await first.getByRole("button", { name: "ไม่ระบุจอ" }).click();
-    for (let n = 1; n <= 10; n++) await first.getByRole("button", { name: String(n), exact: true }).click();
+    await first.getByRole("button", { name: "เลือกทั้ง 1–10" }).click();
     await expect(first.getByRole("button", { name: "ไม่ระบุจอ" })).toHaveAttribute("aria-pressed", "false");
+    await first.getByText("หมายเหตุถึงลูกค้า:").click();
     await first.getByLabel("หมายเหตุ (กฎการใช้งาน)").selectOption({ label: rule.title });
     await expect(first.getByLabel("ข้อความหมายเหตุ")).toHaveValue(rule.body);
 
     // «+» คัดลอกทุกช่อง → แก้แค่อีเมลกับรหัสผ่าน
-    await back.getByRole("button", { name: /เพิ่มฟอร์ม/ }).click();
+    await back.getByRole("button", { name: /เพิ่มบัญชี/ }).click();
     const second = back.getByRole("region", { name: "ฟอร์มที่ 2" });
     await expect(second.getByLabel(/รหัสผ่าน/)).toHaveValue(`pass1-${id}`);
     await expect(second.locator('input[type="date"]')).toHaveValue("2030-01-31");
@@ -95,6 +96,16 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await dialog.getByRole("button", { name: "ยืนยันบันทึก" }).click();
     await expect(back.getByRole("link", { name: "จอหาร · เหลือ 20" })).toBeVisible();
     await shot("saved");
+
+    // รอบหน้าจำวันหมดอายุกับจอให้ แม้เปิดหน้าใหม่ · ไม่จำอีเมล รหัสผ่าน พิน
+    await back.reload();
+    await expect(first.locator('input[type="date"]')).toHaveValue("2030-01-31");
+    await expect(first.getByRole("button", { name: "10", exact: true })).toHaveAttribute("aria-pressed", "true");
+    for (const label of [/อีเมล/, /รหัสผ่าน/, /PIN/]) await expect(first.getByLabel(label)).toHaveValue("");
+    const kept = await back.evaluate(() => JSON.stringify({ ...localStorage }));
+    for (const secret of [`pass2-${id}`, `acc2-${id}`]) expect(kept).not.toContain(secret);
+    await back.getByRole("button", { name: "บันทึก 10 ชิ้น" }).click();
+    await expect(back.getByText("ฟอร์มที่ 1: ยังไม่ได้กรอกข้อมูล")).toBeVisible();
 
     // แบบลิงก์: มีช่องลิงก์ ไม่มีรหัสผ่านและเลขจอ
     await back.getByRole("link", { name: /แบบลิงก์/ }).click();

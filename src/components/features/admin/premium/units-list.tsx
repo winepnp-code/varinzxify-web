@@ -45,13 +45,13 @@ const fmt = (iso: string) =>
 /**
  * รายการชุด/หน่วยรายจอของแพ็กเกจ (กรองที่หน้า page.tsx ผ่าน query string)
  * พักขายทั้งชุด → แสดงออเดอร์ที่เคยได้หน่วยจากชุดนี้ (ไว้ตามแจ้งลูกค้า) · แก้ชุดร่างให้ครบ → พร้อมขาย
- * อัปเดตหลายรายการ: ติ๊กจอ (หรือ «เลือกทั้งชุด») → แถบล่าง พักขาย / เปิดขาย / ตรวจแล้ว ขายต่อได้ / ยกเลิกจอ
+ * อัปเดตหลายรายการ: ติ๊กจอ (หรือ «เลือกทั้งฟอร์ม») → แถบล่าง พักขาย / เปิดขาย / ตรวจแล้ว ขายต่อได้ / ยกเลิกจอ
  * → API /admin/premium/sets/:id และ /admin/premium/units/bulk (premium.service.ts)
  */
 
 /** ปุ่มอัปเดตหลายรายการ → action ของ API bulkUnits */
 const BULK = [
-    { action: "pause", label: "พักขาย", icon: Pause, hint: "จอว่าง/ร่าง → พักขาย" },
+    { action: "pause", label: "พักขาย", icon: Pause, hint: "จอว่าง/ข้อมูลไม่ครบ → พักขาย" },
     { action: "resume", label: "เปิดขาย", icon: Play, hint: "พักขาย → ว่าง" },
     { action: "reviewed", label: "ตรวจแล้ว ขายต่อได้", icon: CheckCheck, hint: "จอเดิมที่รอตรวจ → ว่าง" },
     { action: "void", label: "ยกเลิกจอ", icon: Ban, hint: "ไม่ขายอีก" },
@@ -131,7 +131,7 @@ export default function UnitsList({
         if (
             paused &&
             !(await confirm({
-                title: `พักขายชุดฟอร์ม ${s.form_no}?`,
+                title: `พักขายฟอร์มที่ ${s.form_no}?`,
                 description: "หน่วยที่ยังไม่ขายจะไม่ถูกขายจนกว่าจะเปิดขายอีกครั้ง",
                 danger: true,
             }))
@@ -183,7 +183,7 @@ export default function UnitsList({
                 {sets.map((s) => (
                     <li key={s.id} className="flex flex-col gap-2 rounded-2xl border border-border bg-card shadow-sm p-4">
                         <div className="flex flex-wrap items-center gap-2 text-sm">
-                            <b>ชุดฟอร์ม {s.form_no}</b>
+                            <b>ฟอร์มที่ {s.form_no}</b>
                             {s.receipt && (
                                 <span className="text-muted-foreground">
                                     รับเข้า{" "}
@@ -203,7 +203,7 @@ export default function UnitsList({
                                 const all = ids.every((id) => picked.has(id));
                                 return (
                                     <Button size="sm" variant="ghost" onClick={() => toggle(ids, !all)}>
-                                        {all ? "ยกเลิกเลือกชุดนี้" : "เลือกทั้งชุด"}
+                                        {all ? "ยกเลิกเลือกฟอร์มนี้" : "เลือกทั้งฟอร์ม"}
                                     </Button>
                                 );
                             })()}
@@ -226,7 +226,7 @@ export default function UnitsList({
                                     onClick={() => void pause(s, true)}
                                     disabled={pending}
                                 >
-                                    <Pause aria-hidden="true" /> พักขายทั้งชุด
+                                    <Pause aria-hidden="true" /> พักขายทั้งฟอร์ม
                                 </Button>
                             )}
                             {s.units.some((u) => u.delivered_order_item_id) && (

@@ -2,7 +2,7 @@
 
 import { History, Lock, Minus, Plus, Save, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 
 import { loadPremiumReceipts, savePremiumStock } from "@/app/actions/premium";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,8 @@ interface Form {
     split_pins: boolean;
     pins: Record<string, string>;
     note: string;
+    /** ค่าที่เติมให้จากรอบก่อน (ใช้ดูว่าแอดมินกรอกเองหรือยัง) */
+    remembered?: Record<string, string>;
 }
 interface Summary {
     forms: number;
@@ -67,7 +69,47 @@ const newReceipt = () => ({
     note: "",
     customer_note: "",
 });
-const isBlank = (f: Form) => !f.slots.length && !f.no_slot && !f.note && !Object.values(f.values).some((v) => v.trim());
+/** ยังไม่ได้กรอกบัญชี/ลิงก์ (ค่าที่จำมาจากรอบก่อน เช่น วันหมดอายุ จอ หมายเหตุ ไม่นับ) */
+const isBlank = (f: Form) => !Object.entries(f.values).some(([k, v]) => v.trim() && v !== f.remembered?.[k]);
+
+/**
+ * จำค่าจากรอบก่อนต่อแพ็กเกจในเครื่องนี้ (localStorage): วันหมดอายุ จอที่ติ๊ก หมายเหตุ
+ * ไม่จำอีเมล รหัสผ่าน พิน ลิงก์ หรือโค้ด
+ */
+const memoryKey = (variantId: string) => `vz-stock-last:${variantId}`;
+function remember(f: Form, expiryKey: string | undefined) {
+    const expiry = expiryKey && f.values[expiryKey];
+    const data = { slots: f.slots, no_slot: f.no_slot, note: f.note, values: expiry ? { [expiryKey]: expiry } : {} };
+    try {
+        localStorage.setItem(memoryKey(f.variant_id), JSON.stringify(data));
+    } catch {
+        // เบราว์เซอร์ปิดการจำไว้ → รอบหน้ากรอกใหม่เอง
+    }
+}
+/**
+ * เติมค่าจากรอบก่อนลงในฟอร์มที่ยังว่าง · วันหมดอายุที่ผ่านไปแล้วไม่เติม
+ * คง client_key เดิม: ถ้าเปลี่ยน React จะสร้างช่องกรอกใหม่ ทำให้ข้อความที่เพิ่งพิมพ์หาย
+ */
+function fillLast(form: Form): Form {
+    const variantId = form.variant_id;
+    try {
+        const last = JSON.parse(localStorage.getItem(memoryKey(variantId)) ?? "null") as Partial<Form> | null;
+        if (!last) return form;
+        const values = Object.fromEntries(
+            Object.entries(last.values ?? {}).filter(([, v]) => new Date(`${v}:00+07:00`).getTime() > Date.now()),
+        );
+        return {
+            ...form,
+            values,
+            remembered: values,
+            slots: last.slots ?? [],
+            no_slot: last.no_slot ?? false,
+            note: last.note ?? "",
+        };
+    } catch {
+        return form;
+    }
+}
 
 /** ช่องของแพ็กเกจที่ฟอร์มนี้เลือก */
 function layout(pack: StockPackage | undefined) {
@@ -84,6 +126,7 @@ function layout(pack: StockPackage | undefined) {
  * ลงสต๊อกหลายฟอร์มในหน้าเดียว → API POST /admin/premium/stock (premium.service.ts saveStock)
  *   ติ๊กจอ 1–10 = 10 ชิ้น ขายเรียงตามเลข · «-» = 1 ชิ้นไม่ระบุจอ
  *   «+» คัดลอกฟอร์มล่าสุดทั้งหมด แก้แค่อีเมล/รหัสผ่านแล้วบันทึกได้เลย · «−» ลบฟอร์มล่าสุด
+ *   รอบหน้าจำวันหมดอายุ จอ และหมายเหตุให้ กรอกแค่อีเมลกับรหัสผ่าน
  *   ฟอร์มต่างแพ็กเกจกันได้ (สินค้าเดียวกัน) → แยกบันทึกทีละแพ็กเกจ แพ็กเกจที่พลาดยังอยู่ให้กดใหม่
  *   ใช้ที่ app/admin/products/[id]/stock และ app/admin/premium?tab=stock
  */
@@ -120,8 +163,16 @@ export default function StockIntake({
     const [current, setCurrent] = useState(variantId);
     if (current !== variantId) {
         setCurrent(variantId);
-        setForms((fs) => fs.map((f) => (isBlank(f) ? { ...f, variant_id: variantId } : f)));
+        setForms((fs) => fs.map((f) => (isBlank(f) ? fillLast({ ...emptyForm(variantId), client_key: f.client_key }) : f)));
     }
+    // เปิดหน้าครั้งแรก: เติมค่าจากรอบก่อน (localStorage มีเฉพาะในเบราว์เซอร์ จึงทำหลังหน้าขึ้นแล้ว)
+    useEffect(() => {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setForms((fs) => {
+            const filled = fs.map((f) => (isBlank(f) ? fillLast(f) : f));
+            return filled.some((f, i) => f !== fs[i]) ? filled : fs;
+        });
+    }, []);
 
     const packOf = (f: Form) => packages.find((p) => p.id === f.variant_id);
     const unitsOf = (f: Form) => (layout(packOf(f)).hasSlot ? f.slots.length || (f.no_slot ? 1 : 0) : 1);
@@ -180,7 +231,7 @@ export default function StockIntake({
         for (const [i, f] of forms.entries()) {
             const pack = packOf(f);
             if (!pack?.fields) return `ฟอร์มที่ ${i + 1}: เลือกชนิดข้อมูลของตัวเลือกก่อน`;
-            if (!layout(pack).inputs.some((x) => f.values[x.key]?.trim())) return `ฟอร์มที่ ${i + 1}: ยังไม่ได้กรอกข้อมูล`;
+            if (isBlank(f)) return `ฟอร์มที่ ${i + 1}: ยังไม่ได้กรอกข้อมูล`;
             if (!unitsOf(f)) return `ฟอร์มที่ ${i + 1}: เลือกจอ/ที่ อย่างน้อย 1 ช่อง หรือกด «-» ถ้าไม่ระบุจอ`;
         }
         return groups().some((g) => g.list.length > MAX_FORMS) ? `บันทึกได้ครั้งละไม่เกิน ${MAX_FORMS} ฟอร์ม` : null;
@@ -247,6 +298,8 @@ export default function StockIntake({
                 }
                 const { saved } = res.data as unknown as { saved: { units_created: number; ready: number; draft: number } };
                 done.push(g.id);
+                const last = g.list[g.list.length - 1]!;
+                remember(last, layout(packOf(last)).expiry?.key);
                 count.created += saved.units_created;
                 count.ready += saved.ready;
                 count.draft += saved.draft;
@@ -255,7 +308,7 @@ export default function StockIntake({
             if (done.length) {
                 toast.success(
                     count.created
-                        ? `บันทึกแล้ว ${count.created} ชิ้น (พร้อมขาย ${count.ready} · ร่าง ${count.draft})`
+                        ? `บันทึกแล้ว ${count.created} ชิ้น (พร้อมขาย ${count.ready} · ข้อมูลไม่ครบ ${count.draft})`
                         : "ข้อมูลนี้บันทึกไว้แล้ว ไม่ได้สร้างซ้ำ",
                 );
                 router.refresh();
@@ -269,7 +322,7 @@ export default function StockIntake({
             }
             setReceiptKeys({});
             setReceipt(newReceipt());
-            setForms([emptyForm(variantId)]);
+            setForms([fillLast(emptyForm(variantId))]);
         });
     }
 
@@ -348,20 +401,22 @@ export default function StockIntake({
                                 </Button>
                             )}
                         </div>
-                        <label className="flex flex-col gap-1 text-sm">
-                            ประเภทสตรีม
-                            <select
-                                value={f.variant_id}
-                                onChange={(e) => patch(i, { variant_id: e.target.value })}
-                                className="h-11 rounded-md border border-input bg-card px-3"
-                            >
-                                {packages.map((p) => (
-                                    <option key={p.id} value={p.id}>
-                                        {p.name}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
+                        {packages.length > 1 && (
+                            <label className="flex flex-col gap-1 text-sm">
+                                ขายเป็นตัวเลือกไหน
+                                <select
+                                    value={f.variant_id}
+                                    onChange={(e) => patch(i, { variant_id: e.target.value })}
+                                    className="h-11 rounded-md border border-input bg-card px-3"
+                                >
+                                    {packages.map((p) => (
+                                        <option key={p.id} value={p.id}>
+                                            {p.name}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                        )}
 
                         {pack && !pack.fields ? (
                             <StockType pack={pack} templates={templates} productId={productId} canManage={canManage} />
@@ -413,8 +468,22 @@ export default function StockIntake({
                                 {hasSlot && (
                                     <fieldset className="flex flex-col gap-2">
                                         <legend className="mb-1 text-sm">
-                                            จอ/ที่ <span className="text-muted-foreground">(1 เลข = 1 ชิ้น ขายเรียงตามเลข)</span>
+                                            ขายจอไหนบ้าง{" "}
+                                            <span className="text-muted-foreground">(1 เลข = 1 ชิ้น · ไม่มีเลขจอกด -)</span>
                                         </legend>
+                                        <Button
+                                            size="sm"
+                                            variant="soft"
+                                            className="w-fit"
+                                            onClick={() =>
+                                                patch(i, {
+                                                    no_slot: false,
+                                                    slots: f.slots.length === SLOT_NUMBERS.length ? [] : [...SLOT_NUMBERS],
+                                                })
+                                            }
+                                        >
+                                            {f.slots.length === SLOT_NUMBERS.length ? "ล้างที่เลือก" : "เลือกทั้ง 1–10"}
+                                        </Button>
                                         <div className="flex flex-wrap gap-2">
                                             {SLOT_NUMBERS.map((n) => (
                                                 <SlotButton key={n} on={f.slots.includes(n)} onClick={() => toggleSlot(i, n)}>
@@ -437,7 +506,7 @@ export default function StockIntake({
                                                     checked={f.split_pins}
                                                     onChange={(e) => patch(i, { split_pins: e.target.checked })}
                                                 />
-                                                แยกพินตามจอ
+                                                แต่ละจอใช้พินไม่เหมือนกัน
                                             </label>
                                         )}
                                         {splitting && (
@@ -483,14 +552,9 @@ export default function StockIntake({
                 >
                     <Minus aria-hidden="true" />
                 </Button>
-                <span className="text-sm text-muted-foreground">{forms.length} ฟอร์ม</span>
-                <Button
-                    size="icon"
-                    aria-label="เพิ่มฟอร์ม (คัดลอกจากฟอร์มล่าสุด)"
-                    disabled={forms.length >= MAX_FORMS}
-                    onClick={addForm}
-                >
-                    <Plus aria-hidden="true" />
+                <span className="whitespace-nowrap text-sm text-muted-foreground">{forms.length} ฟอร์ม</span>
+                <Button className="max-sm:px-4 max-sm:text-sm" disabled={forms.length >= MAX_FORMS} onClick={addForm}>
+                    <Plus aria-hidden="true" /> เพิ่มบัญชี (คัดลอกฟอร์มบน)
                 </Button>
             </div>
 
@@ -582,8 +646,13 @@ export default function StockIntake({
                     <div className="flex flex-col gap-3 text-sm">
                         <p>
                             {summary.forms} ฟอร์ม → <b>{summary.units} ชิ้น</b> · พร้อมขาย{" "}
-                            <b className="text-success">{summary.ready}</b> · ร่าง{" "}
-                            <b className="text-warning">{summary.draft}</b>
+                            <b className="text-success">{summary.ready}</b>
+                            {summary.draft > 0 && (
+                                <>
+                                    {" "}
+                                    · ข้อมูลไม่ครบ <b className="text-warning">{summary.draft}</b>
+                                </>
+                            )}
                         </p>
                         {summary.expiring.length > 0 && (
                             <p className="rounded-lg bg-pastel-peach p-3">
@@ -626,7 +695,7 @@ export default function StockIntake({
                         )}
                         {summary.draft > 0 && (
                             <p className="text-muted-foreground">
-                                ชิ้นที่ข้อมูลไม่ครบจะบันทึกเป็น "ร่าง" ยังไม่ขาย แก้ภายหลังได้ที่รายการสต๊อก
+                                ชิ้นที่ข้อมูลไม่ครบจะเก็บไว้ก่อน ยังไม่ขาย กด «แก้ข้อมูล» ในรายการสต๊อกเพื่อกรอกเพิ่มได้
                             </p>
                         )}
                     </div>

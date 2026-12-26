@@ -33,7 +33,7 @@ export const SLOT_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 /** สถานะหน่วยสต๊อก → ชื่อไทย + สีป้าย (Badge tone) */
 export const UNIT_STATUS: Record<string, { label: string; tone: "mint" | "peach" | "lavender" | "pink" | "neutral" }> =
     {
-        draft: { label: "ร่าง", tone: "neutral" },
+        draft: { label: "ข้อมูลไม่ครบ", tone: "neutral" },
         available: { label: "ว่าง", tone: "mint" },
         reserved: { label: "กำลังขาย", tone: "pink" },
         delivered: { label: "ขายแล้ว", tone: "lavender" },
