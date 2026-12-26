@@ -147,6 +147,7 @@ export declare const stockFormInput: z.ZodObject<{
 /** POST /admin/premium/stock — เพิ่มสต๊อกหลายฟอร์มในรอบรับเข้าเดียว (dry_run = ดูสรุปก่อนบันทึก) */
 export declare const stockSaveInput: z.ZodObject<{
     variant_id: z.ZodUUID;
+    form_template_id: z.ZodOptional<z.ZodUUID>;
     dry_run: z.ZodDefault<z.ZodBoolean>;
     receipt: z.ZodObject<{
         client_key: z.ZodString;
