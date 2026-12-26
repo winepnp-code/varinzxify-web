@@ -166,3 +166,7 @@ export declare const productReorder: z.ZodObject<{
     category_id: z.ZodNullable<z.ZodUUID>;
     ids: z.ZodArray<z.ZodUUID>;
 }, z.core.$strip>;
+/** ยกเลิกลำดับที่จัดเองของกลุ่ม (ต้องส่ง category_id เสมอ กันลืมแล้วไปล้างสินค้าแนะนำ) */
+export declare const productOrderReset: z.ZodObject<{
+    category_id: z.ZodNullable<z.ZodUUID>;
+}, z.core.$strip>;

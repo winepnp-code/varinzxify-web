@@ -121,6 +121,14 @@ export async function reorderProducts(ids: string[], categoryId: string | null) 
         revalidatePath("/", "layout");
     });
 }
+/** กลับไปเรียงตามยอดขาย (ล้างลำดับที่จัดเองของกลุ่มนั้น) */
+export async function resetProductOrder(categoryId: string | null) {
+    return run(async () => {
+        await adminApi.resetProductOrder(categoryId);
+        revalidatePath("/admin/products");
+        revalidatePath("/", "layout");
+    });
+}
 export async function archiveProduct(id: string) {
     return run(async () => {
         await adminApi.archiveProduct(id);

@@ -34,5 +34,9 @@ export declare const productService: {
     reorder(actor: Actor | null, input: unknown): Promise<{
         ok: boolean;
     }>;
+    /** กลับไปเรียงตามยอดขาย: ล้างลำดับที่จัดเองของกลุ่มเดียว */
+    resetOrder(actor: Actor | null, input: unknown): Promise<{
+        ok: boolean;
+    }>;
     archive(actor: Actor | null, id: string): Promise<void>;
 };

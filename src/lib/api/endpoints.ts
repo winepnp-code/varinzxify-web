@@ -599,6 +599,8 @@ export const adminApi = {
         api.get<R<typeof productService.orderList>>("/admin/products/order", { category: categoryId ?? undefined }),
     reorderProducts: (ids: string[], categoryId: string | null) =>
         api.post<R<typeof productService.reorder>>("/admin/products/reorder", { ids, category_id: categoryId }),
+    resetProductOrder: (categoryId: string | null) =>
+        api.post<R<typeof productService.resetOrder>>("/admin/products/order/reset", { category_id: categoryId }),
     archiveProduct: (id: string) => api.delete(`/admin/products/${seg(id)}`),
     productImageUpload: (productId: string, contentType: string) =>
         api.post<R<typeof opsService.productImageUpload>>(`/admin/products/${seg(productId)}/images/upload`, {

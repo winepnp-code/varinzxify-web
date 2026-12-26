@@ -37,4 +37,16 @@ test("จัดลำดับสินค้าในหมวด แล้ว�
     const shown = page.locator("main").getByText(new RegExp(`^แอป[กขค] ${id}$`));
     await expect(shown).toHaveText([names[2]!, names[1]!, names[0]!]);
     await expect(page.getByLabel("เรียงตาม")).toHaveValue("manual");
+
+    // กลับไปเรียงตามยอดขาย → ลำดับที่จัดเองต้องหาย
+    await page.goto("/admin/products/apps");
+    await page.getByRole("button", { name: "จัดลำดับ" }).click();
+    await sheet.getByLabel("หมวดที่จะจัดลำดับ").selectOption({ label: `หมวดเรียง ${id}` });
+    await expect(sheet.getByRole("listitem").nth(0)).toContainText(names[2]!);
+    await sheet.getByRole("button", { name: "กลับไปเรียงตามยอดขาย" }).click();
+    await page.getByRole("button", { name: "เรียงตามยอดขาย", exact: true }).click();
+    await expect(page.getByText("กลับไปเรียงตามยอดขายแล้ว")).toBeVisible();
+    // ยังไม่มียอดขาย = เรียงตามชื่อ
+    await expect(sheet.getByRole("listitem").nth(0)).toContainText(names[0]!);
+    await page.screenshot({ path: info.outputPath("reset.png") });
 });

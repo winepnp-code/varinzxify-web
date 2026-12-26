@@ -26,5 +26,7 @@ export declare const productRepository: {
     }[]>;
     /** บันทึกลำดับทั้งกลุ่ม: หมวด → products.sort · สินค้าแนะนำ → store_settings (featured_order) */
     reorder(ids: string[], categoryId: string | null, userId: string): Promise<void>;
+    /** ล้างลำดับที่จัดเอง → หน้าร้านเรียงตามยอดขาย (หมวด: sort = 0 ทั้งหมด · สินค้าแนะนำ: ลบ featured_order) */
+    resetOrder(categoryId: string | null): Promise<void>;
     archive(id: string): Promise<void>;
 };

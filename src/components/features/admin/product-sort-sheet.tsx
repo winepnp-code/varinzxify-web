@@ -1,13 +1,13 @@
 "use client";
 
-import { ArrowDown, ArrowUp, GripVertical, ListOrdered } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical, ListOrdered, RotateCcw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
-import { loadProductOrder, reorderProducts } from "@/app/actions/admin";
+import { loadProductOrder, reorderProducts, resetProductOrder } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Loader } from "@/components/ui/loaders/loader";
-import { Sheet, toast } from "@/components/ui/overlay";
+import { confirm, Sheet, toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 
 /** ค่าในช่องเลือกของกลุ่ม "สินค้าแนะนำหน้าแรก" (ส่งไป API เป็น null) */
@@ -16,7 +16,7 @@ type Item = { id: string; name: string; status: string };
 
 /**
  * หน้าต่างจัดลำดับสินค้า (ปุ่มใน product-list.tsx) · เลือกหมวดหรือสินค้าแนะนำ → ลาก/กดลูกศร → บันทึกครั้งเดียว
- *   โหลด/บันทึก → app/actions/admin.ts → API GET /admin/products/order · POST /admin/products/reorder
+ *   โหลด/บันทึก → app/actions/admin.ts → API GET /admin/products/order · POST /admin/products/reorder · /order/reset
  *   มีผลที่หน้าร้าน: หน้าหมวด (/products?category=) · แถวสินค้าแนะนำหน้าแรก · หน้าเติมเกม/มือถือ/บัตร/จ่ายบิล
  */
 export default function ProductSortSheet({
@@ -73,6 +73,22 @@ export default function ProductSortSheet({
         router.refresh();
     }
 
+    /** ล้างลำดับที่จัดเองของกลุ่มนี้ แล้วโหลดรายการใหม่ให้เห็นลำดับตามยอดขายทันที */
+    async function reset() {
+        const ok = await confirm({
+            title: "กลับไปเรียงตามยอดขาย?",
+            description: "ลำดับที่จัดเองของกลุ่มนี้จะถูกล้าง กลุ่มอื่นไม่เปลี่ยน",
+            confirmText: "เรียงตามยอดขาย",
+        });
+        if (!ok) return;
+        setSaving(true);
+        const res = await resetProductOrder(group === FEATURED ? null : group);
+        setSaving(false);
+        if (!toast.result(res, "กลับไปเรียงตามยอดขายแล้ว")) return;
+        await pick(group);
+        router.refresh();
+    }
+
     return (
         <Sheet
             open={open}
@@ -89,9 +105,20 @@ export default function ProductSortSheet({
                 </Button>
             }
             footer={
-                <Button className="w-full" loading={saving} disabled={!order || order.length < 2} onClick={save}>
-                    บันทึกลำดับ
-                </Button>
+                <div className="flex w-full flex-col gap-2">
+                    <Button className="w-full" loading={saving} disabled={!order || order.length < 2} onClick={save}>
+                        บันทึกลำดับ
+                    </Button>
+                    <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full"
+                        disabled={saving || !order || order.length < 2}
+                        onClick={reset}
+                    >
+                        <RotateCcw aria-hidden="true" /> กลับไปเรียงตามยอดขาย
+                    </Button>
+                </div>
             }
         >
             <label className="mb-3 flex flex-col gap-1 text-sm">
