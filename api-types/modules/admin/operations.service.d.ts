@@ -45,13 +45,18 @@ export declare const opsService: {
             totalPages: number;
         };
     }>;
-    productDetail(actor: Actor | null, id: string): Promise<{
+    productDetail(actor: Actor | null, id: string): Promise<Record<string, unknown> & {
+        variants: (Record<string, unknown> & {
+            id: string;
+            sort: number;
+        })[];
         images: {
             id: string;
             storage_path: string;
             alt: string | null;
             sort: number;
         }[];
+    } & {
         variants: Record<string, unknown>[];
     }>;
     productImageUpload(actor: Actor | null, productId: string, contentType: string): Promise<{

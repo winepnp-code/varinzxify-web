@@ -142,9 +142,7 @@ export const api = {
         (await call<T>("POST", path, { body, query })).data,
     put: async <T>(path: string, body: unknown = {}) => (await call<T>("PUT", path, { body })).data,
     patch: async <T>(path: string, body: unknown = {}) => (await call<T>("PATCH", path, { body })).data,
-    delete: async (path: string) => {
-        await call<void>("DELETE", path);
-    },
+    delete: async <T = void>(path: string) => (await call<T>("DELETE", path)).data,
     postCsv: async <T>(path: string, csv: string, query?: Query) =>
         (await call<T>("POST", path, { body: csv, csv: true, query })).data,
     /** List endpoint: { data: items[], meta } → { items, meta } */

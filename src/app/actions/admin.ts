@@ -154,6 +154,22 @@ export async function setVariantActive(id: string, active: boolean, productId: s
         return r;
     });
 }
+/** ปุ่ม «ลบ» / «กู้คืน» ของตัวเลือกสินค้า (product-editor.tsx) */
+export async function removeVariant(id: string, productId: string) {
+    return run(async () => {
+        const r = await adminApi.removeVariant(id);
+        revalidatePath(`/admin/products/${productId}`);
+        revalidatePath("/", "layout");
+        return r;
+    });
+}
+export async function restoreVariant(id: string, productId: string) {
+    return run(async () => {
+        const r = await adminApi.restoreVariant(id);
+        revalidatePath(`/admin/products/${productId}`);
+        return r;
+    });
+}
 /** สวิตช์เปิดขาย/ซ่อน: เปิด = active, ปิด = draft */
 export async function toggleProduct(id: string, onSale: boolean) {
     return setProductStatus(id, onSale ? "active" : "draft");

@@ -23,7 +23,7 @@ export const metadata = { title: "สินค้า" };
  */
 export default async function AdminProductEdit({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    await requireStaff("products.manage");
+    const staff = await requireStaff("products.manage");
     const [product, cats, templates, rules, providers] = await Promise.all([
         id === "new" ? Promise.resolve(null) : adminApi.product(id).catch(() => null),
         adminApi.resources("categories", { pageSize: 100 }),
@@ -53,6 +53,7 @@ export default async function AdminProductEdit({ params }: { params: Promise<{ i
             templates={templates as TemplateOption[]}
             rules={ruleOptions}
             providers={providers}
+            canStock={staff.permissions.has("inventory.manage")}
             actions={
                 product && (
                     <>

@@ -1,12 +1,24 @@
 "use client";
-import { ArrowDown, ArrowUp, ChevronDown, ClipboardList, FileQuestion, Plus, Save, Trash2 } from "lucide-react";
+import {
+    ArrowDown,
+    ArrowUp,
+    ChevronDown,
+    ClipboardList,
+    FileQuestion,
+    GripVertical,
+    PackagePlus,
+    Plus,
+    RotateCcw,
+    Save,
+    Trash2,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cloneElement, isValidElement, type ReactElement, type ReactNode, useId } from "react";
 import type { DeliveryTemplate } from "@api/modules/inventory/dtos/delivery-template";
 import { useState, useTransition } from "react";
 
-import { saveProduct, setVariantActive } from "@/app/actions/admin";
+import { removeVariant as removeVariantAction, restoreVariant, saveProduct, setVariantActive } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -59,6 +71,8 @@ type Variant = {
     reseller_quota: string;
     reseller_quota_period: "day" | "month";
     provider_connector_id: string;
+    /** จำนวนพร้อมขาย (null = ไม่นับสต๊อก) · ใช้แสดงอย่างเดียว ไม่ส่งบันทึก */
+    available: number | null;
 };
 /** ตัวเชื่อมผู้ให้บริการ ← API GET /admin/premium/providers */
 export interface ProviderOption {
@@ -135,8 +149,12 @@ function fromRow(v: Record<string, unknown>): Variant {
         reseller_quota: opt(v.reseller_quota),
         reseller_quota_period: v.reseller_quota_period === "month" ? "month" : "day",
         provider_connector_id: opt(v.provider_connector_id),
+        available: v.available == null ? null : Number(v.available),
     };
 }
+/** ภาพรวมค่าที่ต้องกดบันทึก (ใช้เทียบว่ามีการแก้ค้างไหม) — สวิตช์เปิดขายบันทึกทันทีอยู่แล้ว จึงไม่นับ */
+const snapshot = (p: unknown, variants: Variant[]) =>
+    JSON.stringify([p, variants.map((v) => ({ ...v, id: undefined, available: undefined, active: v.id ? undefined : v.active }))]);
 const blank = (): Variant => fromRow({ delivery_mode: "inventory", low_stock_threshold: 3 });
 
 /** slug จากชื่อ (ภาษาอังกฤษ/ตัวเลข) · ชื่อไทยล้วน = สุ่มสั้นๆ ให้ (แก้เองได้ในตั้งค่าเพิ่มเติม) */
@@ -154,6 +172,7 @@ export default function ProductEditor({
     templates,
     rules,
     providers = [],
+    canStock = false,
     images,
     actions,
 }: {
@@ -163,6 +182,8 @@ export default function ProductEditor({
     templates: TemplateOption[];
     rules: RuleOption[];
     providers?: ProviderOption[];
+    /** มีสิทธิ์จัดการสต๊อก (inventory.manage) → แสดงปุ่ม «จัดการสต๊อกสินค้า» */
+    canStock?: boolean;
     /** ส่วนรูปภาพ (product-images.tsx) — สินค้าใหม่ต้องบันทึกก่อนจึงอัปโหลดได้ */
     images: ReactNode;
     /** ปุ่มเสริมข้างปุ่มบันทึก (ดูหน้าร้าน · เก็บถาวร) */
@@ -185,7 +206,28 @@ export default function ProductEditor({
         requires_uid: initial?.requires_uid === true,
         api_enabled: initial?.api_enabled === true,
     });
-    const [variants, setVariants] = useState<Variant[]>(initial?.variants.length ? initial.variants.map(fromRow) : []);
+    const [variants, setVariants] = useState<Variant[]>(() =>
+        (initial?.variants ?? []).filter((v) => !v.removed).map(fromRow),
+    );
+    // ตัวเลือกที่ลบแล้วแต่มีประวัติขาย/สต๊อก → กลุ่ม «ที่ลบแล้ว» ไม่ส่งไปกับการบันทึก
+    const removed = (initial?.variants ?? []).filter((v) => v.removed).map(fromRow);
+    const [saved, setSaved] = useState(() => snapshot(p, variants));
+    const dirty = snapshot(p, variants) !== saved;
+
+    // หลังบันทึก/ลบ/กู้คืน หน้าโหลดข้อมูลใหม่ → เติม id ให้ตัวเลือกที่เพิ่งสร้าง (จับคู่ด้วย code) และอัปเดตจำนวนคงเหลือ
+    // ค่าที่กำลังแก้ค้างไว้ไม่ถูกทับ
+    const [seen, setSeen] = useState(initial);
+    if (initial !== seen) {
+        setSeen(initial);
+        const rows = (initial?.variants ?? []).filter((v) => !v.removed).map(fromRow);
+        setVariants((vs) =>
+            vs.map((v) => {
+                const row = rows.find((r) => (v.id ? r.id === v.id : r.code === v.code));
+                return row ? { ...v, id: row.id, available: row.available } : v;
+            }),
+        );
+    }
+    const [dragging, setDragging] = useState<number | null>(null);
     // ตัวเลือกที่กางอยู่ (สินค้าใหม่ = กางตัวแรกไว้)
     const [open, setOpen] = useState<number | null>(initial ? null : 0);
     const set = (i: number, patch: Partial<Variant>) =>
@@ -199,9 +241,69 @@ export default function ProductEditor({
 
     async function removeVariant(i: number) {
         const v = variants[i]!;
-        if (!(await confirm({ title: `ลบตัวเลือก "${v.name || `ที่ ${i + 1}`}"?`, danger: true }))) return;
-        setVariants((vs) => vs.filter((_, j) => j !== i));
-        setOpen(null);
+        const left = v.available ? `ยังมีสต๊อกพร้อมขาย ${v.available} ชิ้น · ` : "";
+        const ok = await confirm({
+            title: `ลบตัวเลือก "${v.name || `ที่ ${i + 1}`}"?`,
+            description: v.id
+                ? `${left}ถ้าเคยขายหรือเคยลงสต๊อก ระบบจะปิดขายและซ่อนไว้ กู้คืนได้ · ถ้าไม่เคยใช้เลยจะลบถาวร`
+                : undefined,
+            danger: true,
+        });
+        if (!ok) return;
+        const rest = variants.filter((x) => x !== v);
+        // ยังไม่เคยบันทึก = เอาออกจากหน้าจออย่างเดียว · บันทึกแล้ว = ลบที่ API (DELETE /admin/variants/:id)
+        if (!v.id || !id) {
+            setVariants(rest);
+            setOpen(null);
+            return;
+        }
+        start(async () => {
+            const res = await removeVariantAction(v.id!, id);
+            if (!res.ok) return void toast.error(res.message);
+            toast.success(
+                res.data.result === "deleted" ? "ลบตัวเลือกแล้ว" : "ปิดขายและซ่อนตัวเลือกแล้ว",
+                res.data.result === "deleted" ? undefined : { description: "กู้คืนได้ที่ «ที่ลบแล้ว» ด้านล่าง" },
+            );
+            setVariants(rest);
+            if (!dirty) setSaved(snapshot(p, rest));
+            setOpen(null);
+            router.refresh();
+        });
+    }
+
+    /** กู้คืนตัวเลือกที่ลบ → กลับมาต่อท้ายแบบปิดขาย (เปิดขายเองเมื่อพร้อม) */
+    function restore(v: Variant) {
+        start(async () => {
+            const res = await restoreVariant(v.id!, id!);
+            if (!res.ok) return void toast.error(res.message);
+            toast.success("กู้คืนแล้ว", { description: "ยังปิดขายอยู่ เปิดขายได้ในตัวเลือก" });
+            const next = [...variants, { ...v, code: res.data.code, active: false }];
+            setVariants(next);
+            if (!dirty) setSaved(snapshot(p, next));
+            router.refresh();
+        });
+    }
+
+    /** ย้ายตำแหน่งตัวเลือก (ลาก หรือปุ่มเลื่อนขึ้น/ลง) · มีผลเมื่อกดบันทึก */
+    function moveVariant(from: number, to: number, keepOpen = false) {
+        if (to < 0 || to >= variants.length) return;
+        setVariants((vs) => move(vs, from, to));
+        setOpen(keepOpen ? to : null);
+    }
+
+    /** ไปหน้าจัดการสต๊อก /admin/products/[id]/stock · มีการแก้ค้าง = ถามก่อน */
+    async function openStock(v: Variant) {
+        if (!v.id || !id) return void toast.info("กด «บันทึกข้อมูล» ก่อน แล้วจึงจัดการสต๊อกได้");
+        if (
+            dirty &&
+            !(await confirm({
+                title: "ยังไม่ได้บันทึกการแก้ไข",
+                description: "ถ้าไปหน้าจัดการสต๊อกตอนนี้ ข้อมูลสินค้าที่แก้ค้างไว้จะหายไป",
+                confirmText: "ไปโดยไม่บันทึก",
+            }))
+        )
+            return;
+        router.push(`/admin/products/${id}/stock?variant=${v.id}`);
     }
 
     function save() {
@@ -220,6 +322,9 @@ export default function ProductEditor({
             return void toast.error(`ตัวเลือกที่ ${noTpl + 1}: เลือกแม่แบบฟอร์มของสต๊อกรายจอ`);
         }
         const slug = p.slug.trim() || autoSlug(p.name);
+        // รหัสตัวเลือก: ไม่กรอก = ตั้งให้อัตโนมัติ (จำไว้ในหน้า → กดบันทึกซ้ำไม่สร้างตัวเลือกซ้ำ)
+        const list = variants.map((v, i) => ({ ...v, code: v.code.trim() || `opt_${i + 1}_${Date.now().toString(36)}` }));
+        setVariants(list);
         start(async () => {
             const res = await saveProduct(
                 {
@@ -235,13 +340,12 @@ export default function ProductEditor({
                     is_featured: p.is_featured,
                     api_enabled: p.api_enabled,
                     sort: Number(p.sort || 0),
-                    variants: variants.map((v, i) => {
+                    variants: list.map((v, i) => {
                         const premium = v.delivery === "premium";
                         const mode = premium ? "inventory" : v.delivery;
                         return {
                             id: v.id,
-                            // รหัสตัวเลือก: ไม่กรอก = ตั้งให้อัตโนมัติ
-                            code: v.code.trim() || `opt_${i + 1}_${Date.now().toString(36)}`,
+                            code: v.code,
                             name: v.name.trim(),
                             account_type: v.account_type || null,
                             duration_days: toInt(v.duration_days),
@@ -290,6 +394,7 @@ export default function ProductEditor({
                 return void toast.error(res.message, fe ? { description: fe } : undefined);
             }
             toast.success("บันทึกข้อมูลแล้ว", { description: "หน้าร้านอัปเดตแล้ว" });
+            setSaved(snapshot(p, list));
             if (!id) router.replace(`/admin/products/${res.data.id}`);
             router.refresh();
         });
@@ -486,8 +591,18 @@ export default function ProductEditor({
                                     <VariantCard
                                         key={v.id ?? `new-${i}`}
                                         index={i}
+                                        count={variants.length}
                                         v={v}
                                         productId={id}
+                                        busy={pending}
+                                        dragging={dragging === i}
+                                        onDrag={setDragging}
+                                        onDrop={() => {
+                                            if (dragging !== null) moveVariant(dragging, i);
+                                            setDragging(null);
+                                        }}
+                                        onMove={(to) => moveVariant(i, to, true)}
+                                        onStock={canStock ? () => void openStock(v) : undefined}
                                         open={open === i}
                                         onToggle={() => setOpen(open === i ? null : i)}
                                         set={(patch) => set(i, patch)}
@@ -499,6 +614,29 @@ export default function ProductEditor({
                                 ))}
                             </ol>
                         )}
+                        {removed.length > 0 && (
+                            <details className="rounded-xl border border-border p-3 text-sm">
+                                <summary className="cursor-pointer text-muted-foreground">
+                                    ที่ลบแล้ว ({removed.length})
+                                </summary>
+                                <ul className="mt-3 flex flex-col gap-2">
+                                    {removed.map((v) => (
+                                        <li key={v.id} className="flex items-center gap-3">
+                                            <span className="min-w-0 flex-1 truncate">{v.name}</span>
+                                            <Button
+                                                size="sm"
+                                                variant="soft"
+                                                disabled={pending}
+                                                aria-label={`กู้คืน ${v.name}`}
+                                                onClick={() => restore(v)}
+                                            >
+                                                <RotateCcw aria-hidden="true" /> กู้คืน
+                                            </Button>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </details>
+                        )}
                     </Card>
                 </div>
             </div>
@@ -506,11 +644,18 @@ export default function ProductEditor({
     );
 }
 
-/** การ์ดตัวเลือกสินค้า 1 รายการ: แถวสรุป (กดกาง) + ฟอร์มแก้ไข */
+/** การ์ดตัวเลือกสินค้า 1 รายการ: แถวสรุป (ลากเรียง · จัดการสต๊อก · ลบ · กดกาง) + ฟอร์มแก้ไข */
 function VariantCard({
     index,
+    count,
     v,
     productId,
+    busy,
+    dragging,
+    onDrag,
+    onDrop,
+    onMove,
+    onStock,
     open,
     onToggle,
     set,
@@ -520,8 +665,16 @@ function VariantCard({
     providers,
 }: {
     index: number;
+    count: number;
     v: Variant;
     productId?: string;
+    busy: boolean;
+    dragging: boolean;
+    onDrag: (index: number | null) => void;
+    onDrop: () => void;
+    onMove: (to: number) => void;
+    /** ไม่มีสิทธิ์สต๊อก = ไม่แสดงปุ่ม */
+    onStock?: () => void;
     open: boolean;
     onToggle: () => void;
     set: (patch: Partial<Variant>) => void;
@@ -535,23 +688,49 @@ function VariantCard({
             ? formatTHB(toSatang(v.sale_price)!)
             : "ยังไม่ตั้งราคา";
     const template = templates.find((t) => t.id === v.form_template_id);
+    const name = v.name || "ตัวเลือกใหม่";
     return (
-        <li className={cn("rounded-xl border bg-card", open ? "border-primary" : "border-border")}>
-            <div className="flex items-center gap-3 p-3">
+        <li
+            className={cn("rounded-xl border bg-card", open ? "border-primary" : "border-border", dragging && "opacity-50")}
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+                e.preventDefault();
+                onDrop();
+            }}
+        >
+            <div className="flex flex-wrap items-center gap-2 p-3">
+                {/* ลากด้วยเมาส์ · มือถือ/คีย์บอร์ดใช้ปุ่มเลื่อนขึ้น-ลงเมื่อกางตัวเลือก */}
+                <span
+                    draggable
+                    onDragStart={(e) => {
+                        e.dataTransfer.effectAllowed = "move";
+                        onDrag(index);
+                    }}
+                    onDragEnd={() => onDrag(null)}
+                    className="hidden cursor-grab text-muted-foreground sm:block"
+                    aria-hidden="true"
+                >
+                    <GripVertical className="size-4" />
+                </span>
                 <button
                     type="button"
                     onClick={onToggle}
                     aria-expanded={open}
-                    className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    className="flex min-w-48 flex-1 items-center gap-3 text-left"
                 >
-                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-muted text-sm">
-                        {index + 1}
-                    </span>
+                    <span
+                        role="img"
+                        aria-label={v.active ? "เปิดขาย" : "ปิดขาย"}
+                        className={cn(
+                            "size-2.5 shrink-0 rounded-full",
+                            v.active ? "bg-success" : "bg-muted-foreground/40",
+                        )}
+                    />
                     <span className="min-w-0">
-                        <span className="block truncate font-medium">{v.name || "ตัวเลือกใหม่"}</span>
+                        <span className="block truncate font-medium">{name}</span>
                         <span className="block truncate text-xs text-muted-foreground">
                             {price}
-                            {v.duration_days ? ` · ${v.duration_days} วัน` : ""} · {DELIVERY[v.delivery].label}
+                            {v.available !== null && ` · เหลือ ${v.available} ชิ้น`}
                             {!v.active && " · ปิดขาย"}
                         </span>
                     </span>
@@ -560,15 +739,42 @@ function VariantCard({
                         aria-hidden="true"
                     />
                 </button>
-                {!v.id && (
-                    <Button size="sm" variant="ghost" aria-label="ลบตัวเลือกนี้" onClick={onRemove}>
-                        <Trash2 aria-hidden="true" />
+                <div className="ms-auto flex gap-2">
+                    {onStock && (
+                        <Button size="sm" variant="soft" aria-label={`จัดการสต๊อกสินค้า ${name}`} onClick={onStock}>
+                            <PackagePlus aria-hidden="true" /> จัดการสต๊อกสินค้า
+                        </Button>
+                    )}
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        className="border-destructive/40 text-destructive hover:bg-destructive/10"
+                        aria-label={`ลบ ${name}`}
+                        disabled={busy}
+                        onClick={onRemove}
+                    >
+                        <Trash2 aria-hidden="true" /> ลบ
                     </Button>
-                )}
+                </div>
             </div>
 
             {open && (
                 <div className="flex flex-col gap-4 border-t border-border p-4">
+                    {count > 1 && (
+                        <div className="flex gap-2">
+                            <Button size="sm" variant="ghost" disabled={index === 0} onClick={() => onMove(index - 1)}>
+                                <ArrowUp aria-hidden="true" /> เลื่อนขึ้น
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                disabled={index === count - 1}
+                                onClick={() => onMove(index + 1)}
+                            >
+                                <ArrowDown aria-hidden="true" /> เลื่อนลง
+                            </Button>
+                        </div>
+                    )}
                     <Field label="ชื่อตัวเลือก *" hint="เช่น จอหาร 30 วัน · ใช้เมลลูกค้า · โค้ดเปิดใช้งาน">
                         <Input value={v.name} maxLength={80} onChange={(e) => set({ name: e.target.value })} />
                     </Field>

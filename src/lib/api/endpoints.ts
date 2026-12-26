@@ -502,6 +502,10 @@ export const adminApi = {
         api.patch<R<typeof opsService.setProductStatus>>(`/admin/products/${seg(id)}/status`, { status }),
     setVariantActive: (id: string, active: boolean) =>
         api.patch<R<typeof opsService.setVariantActive>>(`/admin/variants/${seg(id)}`, { active }),
+    /** ลบตัวเลือก → deleted = ลบถาวร · hidden = มีประวัติ จึงซ่อน (กู้คืนได้) */
+    removeVariant: (id: string) => api.delete<R<typeof productService.removeVariant>>(`/admin/variants/${seg(id)}`),
+    restoreVariant: (id: string) =>
+        api.post<R<typeof productService.restoreVariant>>(`/admin/variants/${seg(id)}/restore`, {}),
     media: (page:number,q:string) => api.get<R<typeof mediaService.list>>("/admin/media",{page,q}),
     saveMedia: (input: {path:string;folder:string;label:string}) => api.post<R<typeof mediaService.save>>("/admin/media",input),
     moveMedia: (input: {path:string;folder:string}) => api.patch<R<typeof mediaService.organize>>("/admin/media",input),
