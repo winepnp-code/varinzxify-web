@@ -207,7 +207,7 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
             return;
         start(async () => {
             const res = await bulkPremiumUnits({ ids: [id], action });
-            toast.result(res, action === "reviewed" ? "คืนจอเข้าสต๊อกแล้ว (ว่าง)" : "ยกเลิกจอแล้ว");
+            toast.result(res, action === "reviewed" ? "คืนจอเข้าสต๊อกแล้ว (พร้อมขาย)" : "ยกเลิกจอแล้ว");
             done(res.ok);
         });
     }
@@ -423,7 +423,7 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
                         >
                             <span className="font-medium">{v.name}</span>
                             <Badge tone={v.available ? "peach" : "pink"}>
-                                {v.available ? `ว่าง ${v.available} จอ` : "หมด"}
+                                {v.available ? `พร้อมขาย ${v.available} จอ` : "หมด"}
                             </Badge>
                             <span className="text-xs text-muted-foreground">เกณฑ์ ≤ {v.threshold}</span>
                             <Link
@@ -453,14 +453,14 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
                             </span>
                             <span className="text-xs text-muted-foreground">หมดอายุ {fmt(s.expires_at)}</span>
                             <span className="text-xs">
-                                ว่าง {s.available} · ขายแล้ว {s.sold}
+                                พร้อมขาย {s.available} · ขายแล้ว {s.sold}
                             </span>
                             <span className="ms-auto flex gap-2">
                                 <Link
                                     href={`/admin/premium?tab=units&variant=${s.variant_id}`}
                                     className="rounded-full bg-muted px-3 py-1.5 text-xs"
                                 >
-                                    ดูชุด
+                                    ดูสต๊อก
                                 </Link>
                                 {s.available > 0 && (
                                     <Button

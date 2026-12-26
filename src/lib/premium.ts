@@ -34,13 +34,13 @@ export const SLOT_NUMBERS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const;
 export const UNIT_STATUS: Record<string, { label: string; tone: "mint" | "peach" | "lavender" | "pink" | "neutral" }> =
     {
         draft: { label: "ข้อมูลไม่ครบ", tone: "neutral" },
-        available: { label: "ว่าง", tone: "mint" },
+        available: { label: "พร้อมขาย", tone: "mint" },
         reserved: { label: "กำลังขาย", tone: "pink" },
         delivered: { label: "ขายแล้ว", tone: "lavender" },
         paused: { label: "พักขาย", tone: "peach" },
         expired: { label: "หมดอายุ", tone: "neutral" },
         review: { label: "รอตรวจสอบ", tone: "peach" },
-        void: { label: "ยกเลิก", tone: "neutral" },
+        void: { label: "ลบ/ดึงออกแล้ว", tone: "neutral" },
     };
 
 /** ช่องวันเวลา (เก็บ ISO แสดงเวลาไทย) — ตรงกับ isDateKind ฝั่ง API (premium.stock.ts) */

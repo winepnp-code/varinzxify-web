@@ -41,7 +41,7 @@ import type { membershipService } from "@api/modules/memberships";
 import type { notificationService } from "@api/modules/notifications";
 import type { orderService } from "@api/modules/orders";
 import type { feelFreePaySettings, paymentService } from "@api/modules/payments";
-import type { premiumOps, premiumService, providerService } from "@api/modules/premium";
+import type { premiumItems, premiumOps, premiumService, providerService } from "@api/modules/premium";
 import type { ProductListQuery, productService } from "@api/modules/products";
 import type { reviewService } from "@api/modules/reviews";
 import type { siteUpdateService } from "@api/modules/site-updates";
@@ -315,6 +315,12 @@ export const premiumApi = {
     receipts: (variantId: string) =>
         api.get<R<typeof premiumService.receipts>>("/admin/premium/receipts", { variant: variantId }),
     units: (query: Query) => api.get<R<typeof premiumService.units>>("/admin/premium/units", query),
+    /** ตารางสต๊อกทีละชิ้น · ดึงออก · ลบที่ยังไม่ขายทั้งหมด (stock-table.tsx) */
+    items: (query: Query) => api.get<R<typeof premiumItems.list>>("/admin/premium/stock-items", query),
+    withdraw: (variantId: string, count: number) =>
+        api.post<R<typeof premiumItems.withdraw>>(`/admin/premium/variants/${seg(variantId)}/withdraw`, { count }),
+    clearStock: (variantId: string) =>
+        api.post<R<typeof premiumItems.clear>>(`/admin/premium/variants/${seg(variantId)}/clear`, {}),
     set: (id: string) => api.get<R<typeof premiumService.set>>(`/admin/premium/sets/${seg(id)}`),
     updateSet: (id: string, input: unknown) =>
         api.put<R<typeof premiumService.updateSet>>(`/admin/premium/sets/${seg(id)}`, input),

@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { expect, test } from "@playwright/test";
 
 import { FLOW } from "../playwright.flow.config";
@@ -9,6 +11,9 @@ import { adminToken, api, loginUi, signUp, uniq } from "./helpers";
  */
 const NETFLIX = "Netflix จอนอก / ธรรมดา 30 วัน";
 const LINK = "YouTube Premium เมลลูกค้า";
+
+// หาปุ่มไม่เจอใน 15 วิ = ตกเลย ไม่ต้องรอจนหมดเวลาทั้งเทสต์
+test.use({ actionTimeout: 15_000 });
 
 test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้าสินค้า แล้วลูกค้าซื้อได้ของอัตโนมัติ", async ({ browser, page, request }, info) => {
     test.setTimeout(120_000);
@@ -75,10 +80,9 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await back.getByRole("button", { name: "บันทึก 0 ชิ้น" }).click();
     await expect(back.getByText(/เลือกจอ\/ที่ อย่างน้อย 1 ช่อง/)).toBeVisible();
     // «-» กับเลขใช้พร้อมกันไม่ได้
-    await first.getByRole("button", { name: "ไม่ระบุจอ" }).click();
-    await first.getByRole("button", { name: "เลือกทั้ง 1–10" }).click();
-    await expect(first.getByRole("button", { name: "ไม่ระบุจอ" })).toHaveAttribute("aria-pressed", "false");
-    await first.getByText("หมายเหตุถึงลูกค้า:").click();
+    await first.getByRole("checkbox", { name: "ไม่ระบุจอ" }).check();
+    await first.getByRole("button", { name: "เลือกทั้งหมด" }).click();
+    await expect(first.getByRole("checkbox", { name: "ไม่ระบุจอ" })).not.toBeChecked();
     await first.getByLabel("หมายเหตุ (กฎการใช้งาน)").selectOption({ label: rule.title });
     await expect(first.getByLabel("ข้อความหมายเหตุ")).toHaveValue(rule.body);
 
@@ -95,12 +99,26 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await expect(dialog).toContainText("20 ชิ้น");
     await dialog.getByRole("button", { name: "ยืนยันบันทึก" }).click();
     await expect(back.getByRole("link", { name: "จอหาร · เหลือ 20" })).toBeVisible();
+    // ตารางขึ้นของที่เพิ่งลง 20 แถว เรียงฟอร์ม 1 เลข 1–10 แล้วฟอร์ม 2
+    const table = back.getByRole("region", { name: "ตารางสต๊อก" });
+    const rows = table.locator("tbody tr");
+    await expect(rows).toHaveCount(10);
+    await expect(table).toBeInViewport();
+    await table.getByLabel("จำนวนต่อหน้า").selectOption("20");
+    await expect(rows).toHaveCount(20);
+    await expect(rows.first()).toContainText(`acc1-${id}@e2e.local`);
+    await expect(rows.first()).toContainText(`pass1-${id}`);
+    await expect(rows.nth(10)).toContainText(`acc2-${id}@e2e.local`);
+    const ref = await rows.first().locator("code").innerText();
+    expect(ref).toMatch(/^[0-9a-f]{10}$/);
+    await table.getByLabel("จำนวนต่อหน้า").selectOption("10");
+    await expect(rows).toHaveCount(10);
     await shot("saved");
 
     // รอบหน้าจำวันหมดอายุกับจอให้ แม้เปิดหน้าใหม่ · ไม่จำอีเมล รหัสผ่าน พิน
     await back.reload();
     await expect(first.locator('input[type="date"]')).toHaveValue("2030-01-31");
-    await expect(first.getByRole("button", { name: "10", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(first.getByRole("checkbox", { name: "10", exact: true })).toBeChecked();
     for (const label of [/อีเมล/, /รหัสผ่าน/, /PIN/]) await expect(first.getByLabel(label)).toHaveValue("");
     const kept = await back.evaluate(() => JSON.stringify({ ...localStorage }));
     for (const secret of [`pass2-${id}`, `acc2-${id}`]) expect(kept).not.toContain(secret);
@@ -112,7 +130,7 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await back.getByRole("button", { name: LINK }).click();
     await expect(first.getByLabel(/^ลิงก์เชิญ/)).toBeVisible();
     await expect(first.getByLabel(/รหัสผ่าน/)).toHaveCount(0);
-    await expect(first.getByRole("button", { name: "1", exact: true })).toHaveCount(0);
+    await expect(first.getByRole("checkbox", { name: "1", exact: true })).toHaveCount(0);
 
     // ลูกค้าซื้อ → ได้จอ 1 ของบัญชีแรก + กฎที่เลือก
     await loginUi(page, email, "buyer-pass-1234");
@@ -126,6 +144,49 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await expect(page.getByRole("checkbox", { name: "ชิ้นที่ 1 · จอ 1" })).toBeVisible();
     await expect(page.getByText(rule.body, { exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath("buyer.png"), fullPage: true });
+
+    // ชิ้นที่ลูกค้าได้ = แถวแรกของตาราง → ค้นด้วยรหัสอ้างอิงแล้วขึ้น «ขายแล้ว»
+    await back.getByRole("link", { name: /^จอหาร/ }).click();
+    await expect(back.getByRole("link", { name: "จอหาร · เหลือ 19" })).toBeVisible();
+    await table.getByLabel("ค้นหาสต๊อก").fill(ref);
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText("ขายแล้ว");
+    await expect(rows.getByRole("checkbox")).toHaveCount(0);
+    await table.getByLabel("ค้นหาสต๊อก").fill("");
+    await expect(rows).toHaveCount(10);
+
+    // พักขาย 1 ชิ้น แล้วแก้อีเมลของทั้งบัญชี
+    await rows.first().getByRole("checkbox").check();
+    await table.getByRole("button", { name: "พักขาย" }).click();
+    await expect(back.getByText("พักขาย 1 ชิ้น")).toBeVisible();
+    await expect(back.getByRole("link", { name: "จอหาร · เหลือ 18" })).toBeVisible();
+    await rows.first().getByRole("button", { name: /แก้ข้อมูล/ }).click();
+    const sheet = back.getByRole("dialog", { name: "แก้ข้อมูลบัญชีนี้" });
+    await sheet.getByLabel(/อีเมล/).fill(`new1-${id}@e2e.local`);
+    await sheet.getByRole("button", { name: "บันทึก", exact: true }).click();
+    await expect(rows.first()).toContainText(`new1-${id}@e2e.local`);
+
+    // ดึงออก 2 ชิ้น = ได้ไฟล์ และหายจากตาราง
+    await table.getByRole("button", { name: "ดึงสต๊อกออก" }).click();
+    await back.getByLabel(/จำนวนชิ้น/).fill("2");
+    const file = back.waitForEvent("download");
+    await back.getByRole("button", { name: "ดึงออก 2 ชิ้น" }).click();
+    const text = await readFile(await (await file).path(), "utf8");
+    expect(text.match(/รหัสอ้างอิง: /g)).toHaveLength(2);
+    expect(text).toContain(`pass1-${id}`);
+    await expect(back.getByRole("link", { name: "จอหาร · เหลือ 16" })).toBeVisible();
+
+    // ลบทั้งหมด ต้องพิมพ์ยืนยัน · เหลือเฉพาะชิ้นที่ขายแล้ว
+    await table.getByRole("button", { name: "ลบสต๊อกทั้งหมด" }).click();
+    const wipe = back.getByRole("dialog", { name: "ลบสต๊อกทั้งหมด 17 ชิ้น?" });
+    await expect(wipe.getByRole("button", { name: "ลบ 17 ชิ้น" })).toBeDisabled();
+    await wipe.getByLabel(/พิมพ์คำว่า/).fill("ลบทั้งหมด");
+    await wipe.getByRole("button", { name: "ลบ 17 ชิ้น" }).click();
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText("ขายแล้ว");
+    await table.getByLabel("กรองสถานะ").selectOption("void");
+    await expect(rows).toHaveCount(10);
+    await expect(table.getByText("หน้า 1/2 · 19 รายการ")).toBeVisible();
 
     // ลบตัวเลือกที่มีประวัติ = ซ่อนจากหน้าร้าน กู้คืนได้
     await back.goto(`/admin/products/${product.id}`);

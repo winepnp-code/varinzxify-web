@@ -189,7 +189,7 @@ export default function CsvImport({
                                                         {notes.length ? (
                                                             notes.join(" · ")
                                                         ) : (
-                                                            <Badge tone="mint">ว่าง พร้อมขาย</Badge>
+                                                            <Badge tone="mint">พร้อมขาย</Badge>
                                                         )}
                                                     </td>
                                                 </tr>

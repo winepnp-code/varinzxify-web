@@ -6,12 +6,11 @@ import PremiumReport, { type ReportData } from "@/components/features/admin/prem
 import StockIntake from "@/components/features/admin/premium/stock-intake";
 import StockDefaults from "@/components/features/admin/premium/stock-defaults";
 import TemplateEditor, { type Template } from "@/components/features/admin/premium/template-editor";
-import UnitsList, { type SetRow } from "@/components/features/admin/premium/units-list";
+import StockTable from "@/components/features/admin/premium/stock-table";
 import PremiumWorklist, { type WorkData } from "@/components/features/admin/premium/worklist";
-import { Badge } from "@/components/ui/badge";
 import { premiumApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
-import { type TemplateField, UNIT_STATUS } from "@/lib/premium";
+import type { TemplateField } from "@/lib/premium";
 import { stockPackages, type StockTemplate } from "@/lib/stock-packages";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +31,7 @@ type Search = Promise<Record<string, string | undefined>>;
  * หลังบ้านแอปพรีเมียม → API /admin/premium/* (varinzxify-api/src/modules/premium/README.md)
  *   ตั้งแม่แบบ/กฎของตัวเลือกสินค้าที่หน้าสินค้า /admin/products/[id] (product-editor.tsx)
  *   ?tab=report&from=&to= (ระยะ 3: ต้นทุน/กำไรตามรอบรับเข้า) · ?tab=providers (ตัวเชื่อมผู้ให้บริการ)
- *   ?tab=work|stock|units|templates (work = งานค้าง: เคลมรอตรวจ · ส่งมีปัญหา · สต๊อกใกล้หมด · ชุดใกล้หมดอายุ)  &variant=<แพ็กเกจ>  (+ ตัวกรอง status, receipt, expires_before ของแท็บรายการสต๊อก)
+ *   ?tab=work|stock|units|templates (work = งานค้าง: เคลมรอตรวจ · ส่งมีปัญหา · สต๊อกใกล้หมด · ชุดใกล้หมดอายุ)  &variant=<แพ็กเกจ>
  */
 export default async function AdminPremium({ searchParams }: { searchParams: Search }) {
     const staff = await requireStaff("inventory.manage");
@@ -62,15 +61,6 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
             : null;
     const fields = ((setup?.templates ?? templates) as Template[]).find((t) => t.id === setup?.variant.form_template_id)
         ?.fields as TemplateField[] | undefined;
-    const units =
-        variant && tab === "units"
-            ? await premiumApi.units({
-                  variant: variant.id,
-                  status: q.status,
-                  receipt: q.receipt,
-                  expires_before: q.expires_before,
-              })
-            : null;
 
     return (
         <>
@@ -87,7 +77,7 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                 {TABS.map((t) => (
                     <Link
                         key={t.key}
-                        href={href({ tab: t.key, status: undefined, receipt: undefined })}
+                        href={href({ tab: t.key })}
                         aria-current={tab === t.key ? "page" : undefined}
                         className={cn(
                             "rounded-full px-4 py-1.5 text-sm",
@@ -123,7 +113,7 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                                 {variants.map((v) => (
                                     <option key={v.id} value={v.id}>
                                         {v.product_name} · {v.name}
-                                        {v.premium ? ` · พรีเมียม (ว่าง ${v.available} จอ)` : ""}
+                                        {v.premium ? ` · พรีเมียม (พร้อมขาย ${v.available} จอ)` : ""}
                                     </option>
                                 ))}
                             </select>
@@ -158,45 +148,16 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                                 ตั้งที่หน้าสินค้า
                             </Link>
                         </p>
-                    ) : units ? (
-                        <>
-                            <div className="mb-3 flex flex-wrap gap-2 text-sm">
-                                <Link href={href({ status: undefined })}>
-                                    <Badge tone={!q.status ? "pink" : "neutral"}>ทั้งหมด</Badge>
-                                </Link>
-                                {Object.entries(UNIT_STATUS).map(([k, v]) => (
-                                    <Link key={k} href={href({ status: k })}>
-                                        <Badge tone={q.status === k ? "pink" : v.tone}>
-                                            {v.label} {units.counts[k] ?? 0}
-                                        </Badge>
-                                    </Link>
-                                ))}
-                            </div>
-                            <form className="mb-3 flex flex-wrap items-end gap-2 text-sm">
-                                <input type="hidden" name="tab" value="units" />
-                                <input type="hidden" name="variant" value={variant.id} />
-                                {q.status && <input type="hidden" name="status" value={q.status} />}
-                                <label className="flex flex-col gap-1">
-                                    หมดอายุก่อนวันที่
-                                    <input
-                                        type="date"
-                                        name="expires_before"
-                                        defaultValue={q.expires_before}
-                                        className="h-9 rounded-xl border border-input bg-card px-3"
-                                    />
-                                </label>
-                                <button type="submit" className="h-9 rounded-full bg-secondary px-4">
-                                    กรอง
-                                </button>
-                            </form>
-                            <UnitsList
-                                sets={units.sets as unknown as SetRow[]}
-                                fields={fields}
-                                rules={setup?.rules.filter((r) => r.active) ?? []}
-                                canManage={staff.permissions.has("products.manage")}
-                            />
-                        </>
-                    ) : null}
+                    ) : (
+                        <StockTable
+                            key={variant.id}
+                            variantId={variant.id}
+                            name={variant.name}
+                            fields={fields}
+                            rules={setup?.rules.filter((r) => r.active) ?? []}
+                            canManage={staff.permissions.has("products.manage")}
+                        />
+                    )}
                 </>
             )}
         </>

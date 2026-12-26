@@ -1,0 +1,563 @@
+"use client";
+
+import { BellRing, CheckCheck, Columns3, Download, Pause, Pencil, Play, Trash2, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState, useTransition } from "react";
+
+import { bulkPremiumUnits, clearPremiumStock, loadPremiumItems, withdrawPremiumStock } from "@/app/actions/premium";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { CopyButton } from "@/components/ui/copy-button";
+import { Input, SearchInput } from "@/components/ui/input";
+import { confirm, Modal, Popover, Tip, toast } from "@/components/ui/overlay";
+import { Skeleton } from "@/components/ui/skeleton";
+import { type TemplateField, UNIT_STATUS } from "@/lib/premium";
+import { cn } from "@/lib/utils";
+
+import type { RuleForm } from "./rule-note";
+import { SetEditor, SetNotify } from "./set-editor";
+
+type Page = Extract<Awaited<ReturnType<typeof loadPremiumItems>>, { ok: true }>["data"];
+
+/** คอลัมน์ที่เปิด/ปิดได้ (ปุ่ม «แสดงคอลัมน์») */
+const COLUMNS = [
+    { key: "text", label: "ข้อมูล" },
+    { key: "ref", label: "รหัสอ้างอิง" },
+    { key: "status", label: "สถานะ" },
+    { key: "updated", label: "อัปเดตล่าสุด" },
+] as const;
+type ColumnKey = (typeof COLUMNS)[number]["key"];
+
+/** ปุ่มอัปเดตหลายชิ้น → API POST /admin/premium/units/bulk */
+const BULK = [
+    { action: "pause", label: "พักขาย", icon: Pause, hint: "หยุดขายชั่วคราว" },
+    { action: "resume", label: "เปิดขาย", icon: Play, hint: "ชิ้นที่พักไว้กลับมาขาย" },
+    { action: "reviewed", label: "ตรวจแล้ว ขายต่อได้", icon: CheckCheck, hint: "ชิ้นที่รอตรวจสอบกลับมาขาย" },
+    { action: "void", label: "ลบ", icon: Trash2, hint: "ไม่ขายอีก" },
+] as const;
+
+const UNSOLD = ["available", "draft", "paused", "expired"];
+const CLEAR_WORD = "ลบทั้งหมด";
+const SIZES = [10, 20, 50];
+const thaiTime = (iso: string) =>
+    new Date(iso).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", dateStyle: "long", timeStyle: "short" });
+const field = "h-11 rounded-md border border-input bg-card px-3 text-sm";
+
+/** บันทึกข้อความเป็นไฟล์ .txt ในเครื่อง (นำหน้าด้วย BOM ให้ Notepad อ่านไทยถูก) */
+function download(name: string, text: string) {
+    const url = URL.createObjectURL(new Blob(["\uFEFF", text], { type: "text/plain;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: name });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/**
+ * ตารางสต๊อก 1 ชิ้น = 1 แถว ของแพ็กเกจเดียว → API GET /admin/premium/stock-items (premium.items.ts)
+ *   ค่าเริ่มต้นเรียงตามลำดับที่จะขายจริง · ค้นหา/กรอง/แบ่งหน้าอยู่ในหน้านี้ ไม่ใส่ใน URL (คำค้นอาจเป็นรหัสผ่าน)
+ *   ดึงสต๊อกออก = ได้ไฟล์แล้วเลิกขาย · ลบสต๊อกทั้งหมด = เฉพาะที่ยังไม่ขาย · ของที่ขายแล้วไม่ถูกแตะ
+ *   ใช้ที่ stock-workspace.tsx และ app/admin/premium?tab=units
+ */
+export default function StockTable({
+    variantId,
+    name,
+    fields,
+    rules,
+    canManage,
+    justSaved = false,
+}: {
+    variantId: string;
+    /** ชื่อตัวเลือก (แสดงบนหัวตารางและชื่อไฟล์) */
+    name: string;
+    fields: TemplateField[];
+    rules: RuleForm[];
+    canManage: boolean;
+    /** เพิ่งบันทึกของใหม่ → เรียงล่าสุดก่อน และเลื่อนมาที่ตาราง */
+    justSaved?: boolean;
+}) {
+    const router = useRouter();
+    const section = useRef<HTMLElement>(null);
+    const [query, setQuery] = useState({ q: "", status: "", sort: justSaved ? "new" : "sale", size: 10, page: 1 });
+    const [search, setSearch] = useState("");
+    const [reload, setReload] = useState(0);
+    const [data, setData] = useState<Page | null>(null);
+    const [failed, setFailed] = useState("");
+    const [loading, startLoad] = useTransition();
+    const [pending, start] = useTransition();
+    const [picked, setPicked] = useState<string[]>([]);
+    const [columns, setColumns] = useState<ColumnKey[]>(COLUMNS.map((c) => c.key));
+    const [editing, setEditing] = useState<string | null>(null);
+    const [notifying, setNotifying] = useState<string | null>(null);
+    const [take, setTake] = useState<string | null>(null);
+    const [clearWord, setClearWord] = useState<string | null>(null);
+
+    /** เปลี่ยนตัวกรอง = กลับหน้าแรก และล้างที่ติ๊กไว้ (กันเผลอจัดการแถวที่มองไม่เห็น) */
+    const change = (next: Partial<typeof query>) => {
+        setPicked([]);
+        setQuery((old) => ({ ...old, page: 1, ...next }));
+    };
+
+    useEffect(() => {
+        let current = true;
+        startLoad(async () => {
+            const res = await loadPremiumItems({
+                variant: variantId,
+                q: query.q || undefined,
+                status: query.status || undefined,
+                sort: query.sort,
+                page: String(query.page),
+                size: String(query.size),
+            });
+            if (!current) return;
+            setFailed(res.ok ? "" : res.message);
+            if (res.ok) setData(res.data);
+        });
+        return () => {
+            current = false;
+        };
+    }, [variantId, query, reload]);
+
+    // พิมพ์ค้นหาแล้วหยุดครู่หนึ่ง → ค้นให้เอง
+    useEffect(() => {
+        const wait = setTimeout(() => {
+            if (search.trim() !== query.q) change({ q: search.trim() });
+        }, 400);
+        return () => clearTimeout(wait);
+    }, [search, query.q]);
+
+    // เพิ่งบันทึก: รอตารางขึ้นก่อนค่อยเลื่อนมา (ครั้งเดียว)
+    const ready = data !== null;
+    useEffect(() => {
+        if (justSaved && ready) section.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, [justSaved, ready]);
+
+    /** ทำรายการเสร็จ → โหลดตารางใหม่ + ตัวเลขคงเหลือบนแท็บ */
+    function done() {
+        setPicked([]);
+        setReload((n) => n + 1);
+        router.refresh();
+    }
+
+    const items = data?.items ?? [];
+    const counts = data?.counts ?? {};
+    const unsold = UNSOLD.reduce((n, s) => n + (counts[s] ?? 0), 0);
+    const ready4sale = counts.available ?? 0;
+    // ขายแล้ว/กำลังขาย/ลบแล้ว ติ๊กไม่ได้
+    const canPick = (status: string) => UNSOLD.includes(status) || status === "review";
+    const pickable = items.filter((r) => canPick(r.status)).map((r) => r.id);
+    const allPicked = pickable.length > 0 && pickable.every((id) => picked.includes(id));
+    const reviewing = items.some((r) => r.status === "review" && picked.includes(r.id));
+    const show = (key: ColumnKey) => columns.includes(key);
+    const filtered = Boolean(query.q || query.status);
+
+    async function runBulk(action: (typeof BULK)[number]["action"], label: string) {
+        const ids = picked;
+        if (
+            action === "void" &&
+            !(await confirm({
+                title: `ลบสต๊อก ${ids.length} ชิ้น?`,
+                description: "ชิ้นที่ลบจะไม่ถูกขายอีก ดูย้อนหลังได้ที่สถานะ «ลบ/ดึงออกแล้ว»",
+                confirmText: "ลบ",
+                danger: true,
+            }))
+        )
+            return;
+        start(async () => {
+            const res = await bulkPremiumUnits({ ids, action });
+            if (!res.ok) return void toast.error(res.message);
+            toast.success(`${label} ${res.data.changed} ชิ้น`, {
+                description: res.data.skipped ? `ข้าม ${res.data.skipped} ชิ้น (สถานะไม่ตรงเงื่อนไข)` : undefined,
+            });
+            done();
+        });
+    }
+
+    const count = Number(take);
+    const takeOk = Number.isInteger(count) && count >= 1 && count <= Math.min(ready4sale, 500);
+    function withdraw() {
+        start(async () => {
+            const res = await withdrawPremiumStock(variantId, count);
+            if (!res.ok) return void toast.error(res.message);
+            const list = res.data.items;
+            setTake(null);
+            done();
+            if (!list.length) return void toast.error("ลูกค้าซื้อไปก่อนแล้ว ไม่มีชิ้นไหนถูกดึงออก");
+            const day = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Bangkok" });
+            download(
+                `สต๊อก-${name.replace(/[\\/:*?"<>|]/g, "-")}-${day}.txt`,
+                list.map((r) => `รหัสอ้างอิง: ${r.ref}\n${r.text}`).join("\n\n--------------------\n\n"),
+            );
+            toast.success(`ดึงออกแล้ว ${list.length} ชิ้น`, {
+                description: "บันทึกเป็นไฟล์ให้แล้ว · ดูย้อนหลังได้ที่สถานะ «ลบ/ดึงออกแล้ว»",
+            });
+        });
+    }
+
+    function clearAll() {
+        start(async () => {
+            const res = await clearPremiumStock(variantId);
+            if (!res.ok) return void toast.error(res.message);
+            setClearWord(null);
+            toast.success(`ลบสต๊อกแล้ว ${res.data.removed} ชิ้น`);
+            done();
+        });
+    }
+
+    const cell = "px-4 py-3 align-top max-md:p-0";
+    const label = "text-xs text-muted-foreground md:hidden";
+    return (
+        <section ref={section} aria-label="ตารางสต๊อก" className="mt-8 flex scroll-mt-20 flex-col gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+                <h2 className="me-auto text-lg font-semibold">
+                    สต๊อกสินค้า · {name}
+                    <span className="ms-2 text-sm font-normal text-muted-foreground">พร้อมขาย {ready4sale} ชิ้น</span>
+                </h2>
+                <Button size="sm" variant="outline" disabled={pending || !ready4sale} onClick={() => setTake("1")}>
+                    <Download aria-hidden="true" /> ดึงสต๊อกออก
+                </Button>
+                <Button
+                    size="sm"
+                    className="bg-destructive text-white hover:bg-destructive/90"
+                    disabled={pending || !unsold}
+                    onClick={() => setClearWord("")}
+                >
+                    <Trash2 aria-hidden="true" /> ลบสต๊อกทั้งหมด
+                </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+                <SearchInput
+                    label="ค้นหาสต๊อก"
+                    placeholder="ค้นหาอีเมล หรือรหัสอ้างอิง"
+                    className="min-w-56 flex-1"
+                    autoComplete="off"
+                    maxLength={120}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
+                <select
+                    aria-label="กรองสถานะ"
+                    className={field}
+                    value={query.status}
+                    onChange={(e) => change({ status: e.target.value })}
+                >
+                    <option value="">ทุกสถานะ</option>
+                    {Object.entries(UNIT_STATUS).map(([key, s]) => (
+                        <option key={key} value={key}>
+                            {s.label} ({counts[key] ?? 0})
+                        </option>
+                    ))}
+                </select>
+                <select aria-label="เรียงตาม" className={field} value={query.sort} onChange={(e) => change({ sort: e.target.value })}>
+                    <option value="sale">ลำดับที่จะขาย</option>
+                    <option value="new">เพิ่งลงล่าสุด</option>
+                </select>
+                <select
+                    aria-label="จำนวนต่อหน้า"
+                    className={field}
+                    value={query.size}
+                    onChange={(e) => change({ size: Number(e.target.value) })}
+                >
+                    {SIZES.map((n) => (
+                        <option key={n} value={n}>
+                            {n} รายการ
+                        </option>
+                    ))}
+                </select>
+                <Popover
+                    align="end"
+                    label="เลือกคอลัมน์ที่จะแสดง"
+                    trigger={
+                        <Button variant="outline" size="sm" className="h-11">
+                            <Columns3 aria-hidden="true" /> แสดงคอลัมน์
+                        </Button>
+                    }
+                >
+                    <fieldset className="flex flex-col text-sm">
+                        <legend className="mb-1 font-medium">คอลัมน์ที่จะแสดง</legend>
+                        {COLUMNS.map((c) => (
+                            <label key={c.key} className="flex min-h-10 cursor-pointer items-center gap-2.5 rounded-lg px-2 hover:bg-muted">
+                                <input
+                                    type="checkbox"
+                                    checked={show(c.key)}
+                                    onChange={(e) =>
+                                        setColumns((cs) => (e.target.checked ? [...cs, c.key] : cs.filter((k) => k !== c.key)))
+                                    }
+                                />
+                                {c.label}
+                            </label>
+                        ))}
+                    </fieldset>
+                </Popover>
+            </div>
+
+            {failed ? (
+                <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-pastel-peach p-4 text-sm">
+                    โหลดสต๊อกไม่สำเร็จ: {failed}
+                    <Button size="sm" variant="outline" onClick={() => setReload((n) => n + 1)}>
+                        ลองใหม่
+                    </Button>
+                </div>
+            ) : !data ? (
+                <Skeleton className="h-64 w-full rounded-2xl" />
+            ) : !items.length ? (
+                <p className="rounded-2xl border border-dashed border-border bg-card p-8 text-center text-sm text-muted-foreground">
+                    {filtered ? "ไม่พบสต๊อกตามที่ค้นหา" : "ยังไม่มีสต๊อกของตัวเลือกนี้"}
+                </p>
+            ) : (
+                <div
+                    aria-busy={loading}
+                    className={cn(
+                        "transition-opacity md:overflow-x-auto md:rounded-2xl md:border md:border-border md:bg-card md:shadow-sm",
+                        loading && "opacity-60",
+                    )}
+                >
+                    {pickable.length > 0 && (
+                        <label className="flex w-fit items-center gap-2 px-4 py-2.5 text-sm max-md:px-0">
+                            <input
+                                type="checkbox"
+                                className="size-4 accent-primary"
+                                checked={allPicked}
+                                onChange={() => setPicked(allPicked ? [] : pickable)}
+                            />
+                            เลือกทั้งหน้านี้
+                        </label>
+                    )}
+                    {/* คอม = ตาราง · มือถือ = แต่ละแถวเป็นการ์ด (ชุดเดียวกัน ไม่ render ซ้ำ) */}
+                    <table className="w-full text-sm max-md:block">
+                        <thead className="border-y border-border bg-muted/40 text-left text-xs text-muted-foreground max-md:hidden">
+                            <tr>
+                                <th scope="col" className="w-10 px-4 py-2.5">
+                                    <span className="sr-only">เลือก</span>
+                                </th>
+                                {COLUMNS.filter((c) => show(c.key)).map((c) => (
+                                    <th key={c.key} scope="col" className="px-4 py-2.5 font-medium">
+                                        {c.label}
+                                    </th>
+                                ))}
+                                <th scope="col" className="px-4 py-2.5">
+                                    <span className="sr-only">จัดการ</span>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody className="max-md:grid max-md:gap-3 md:divide-y md:divide-border">
+                            {items.map((r) => {
+                                const st = UNIT_STATUS[r.status] ?? { label: r.status, tone: "neutral" as const };
+                                return (
+                                    <tr
+                                        key={r.id}
+                                        className={cn(
+                                            "max-md:flex max-md:flex-col max-md:gap-2.5 max-md:rounded-2xl max-md:border max-md:border-border max-md:bg-card max-md:p-4 max-md:shadow-sm",
+                                            picked.includes(r.id) && "bg-primary/5 max-md:border-primary",
+                                        )}
+                                    >
+                                        <td className={cell}>
+                                            {canPick(r.status) && (
+                                                <input
+                                                    type="checkbox"
+                                                    className="size-4 accent-primary"
+                                                    aria-label={`เลือก ${r.ref}`}
+                                                    checked={picked.includes(r.id)}
+                                                    onChange={(e) =>
+                                                        setPicked((p) => (e.target.checked ? [...p, r.id] : p.filter((id) => id !== r.id)))
+                                                    }
+                                                />
+                                            )}
+                                        </td>
+                                        {show("text") && (
+                                            <td className={cn(cell, "md:min-w-80")}>
+                                                <pre
+                                                    tabIndex={0}
+                                                    aria-label={`ข้อมูล ${r.ref}`}
+                                                    className="max-h-36 overflow-auto whitespace-pre-wrap rounded-lg border border-border bg-muted/40 p-3 font-sans text-[13px] leading-relaxed wrap-anywhere"
+                                                >
+                                                    {r.text}
+                                                </pre>
+                                            </td>
+                                        )}
+                                        {show("ref") && (
+                                            <td className={cell}>
+                                                <span className={label}>รหัสอ้างอิง </span>
+                                                <code className="text-[13px]">{r.ref}</code>
+                                            </td>
+                                        )}
+                                        {show("status") && (
+                                            <td className={cell}>
+                                                <Badge tone={st.tone}>{st.label}</Badge>
+                                                {r.status === "draft" && r.missing.length > 0 && (
+                                                    <p className="mt-1 text-xs text-warning">ขาด {r.missing.join(", ")}</p>
+                                                )}
+                                                {r.too_soon && (
+                                                    <p className="mt-1 text-xs text-warning">ใกล้หมดอายุเกินไป ระบบไม่ขาย</p>
+                                                )}
+                                            </td>
+                                        )}
+                                        {show("updated") && (
+                                            <td className={cn(cell, "text-muted-foreground")}>
+                                                <span className={label}>อัปเดตล่าสุด </span>
+                                                {thaiTime(r.updated_at)}
+                                            </td>
+                                        )}
+                                        <td className={cell}>
+                                            <div className="flex gap-1 md:justify-end">
+                                                <CopyButton
+                                                    text={r.text}
+                                                    label={`คัดลอก ${r.ref}`}
+                                                    done="คัดลอกข้อมูลแล้ว"
+                                                    variant="outline"
+                                                />
+                                                {UNSOLD.includes(r.status) && (
+                                                    <Tip content="แก้ข้อมูลบัญชีนี้">
+                                                        <Button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            aria-label={`แก้ข้อมูล ${r.ref}`}
+                                                            onClick={() => setEditing(r.set_id)}
+                                                        >
+                                                            <Pencil aria-hidden="true" />
+                                                        </Button>
+                                                    </Tip>
+                                                )}
+                                                {r.status === "delivered" && (
+                                                    <Tip content="แจ้งลูกค้าที่ใช้บัญชีนี้">
+                                                        <Button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            aria-label={`แจ้งลูกค้า ${r.ref}`}
+                                                            onClick={() => setNotifying(r.set_id)}
+                                                        >
+                                                            <BellRing aria-hidden="true" />
+                                                        </Button>
+                                                    </Tip>
+                                                )}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                );
+                            })}
+                        </tbody>
+                    </table>
+                </div>
+            )}
+
+            {data && items.length > 0 && (
+                <nav aria-label="แบ่งหน้า" className="flex flex-wrap items-center gap-2 text-sm">
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={loading || data.meta.page <= 1}
+                        onClick={() => change({ page: data.meta.page - 1 })}
+                    >
+                        ก่อนหน้า
+                    </Button>
+                    <span className="text-muted-foreground">
+                        หน้า {data.meta.page}/{data.meta.totalPages} · {data.meta.total.toLocaleString("th-TH")} รายการ
+                    </span>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={loading || data.meta.page >= data.meta.totalPages}
+                        onClick={() => change({ page: data.meta.page + 1 })}
+                    >
+                        ถัดไป
+                    </Button>
+                </nav>
+            )}
+
+            {/* แถบอัปเดตหลายชิ้น (ขึ้นเมื่อติ๊กอย่างน้อย 1 แถว) */}
+            {picked.length > 0 && (
+                <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card/95 p-2 shadow-lg backdrop-blur">
+                    <b className="px-2 text-sm">เลือก {picked.length} ชิ้น</b>
+                    {BULK.filter((b) => b.action !== "reviewed" || reviewing).map((b) => (
+                        <Tip key={b.action} content={b.hint}>
+                            <Button
+                                size="sm"
+                                variant={b.action === "void" ? "ghost" : "soft"}
+                                className={b.action === "void" ? "text-destructive" : undefined}
+                                disabled={pending}
+                                onClick={() => void runBulk(b.action, b.label)}
+                            >
+                                <b.icon aria-hidden="true" /> {b.label}
+                            </Button>
+                        </Tip>
+                    ))}
+                    <Button size="sm" variant="ghost" className="ms-auto" onClick={() => setPicked([])}>
+                        <X aria-hidden="true" /> ล้างที่เลือก
+                    </Button>
+                </div>
+            )}
+
+            <Modal
+                open={take !== null}
+                onOpenChange={(o) => !o && setTake(null)}
+                size="sm"
+                title="ดึงสต๊อกออก"
+                description="ได้ไฟล์ข้อมูลของชิ้นที่จะขายก่อน และชิ้นนั้นเลิกขายบนเว็บทันที"
+                footer={
+                    <>
+                        <Button variant="ghost" onClick={() => setTake(null)}>
+                            ยกเลิก
+                        </Button>
+                        <Button loading={pending} disabled={!takeOk} onClick={withdraw}>
+                            ดึงออก {takeOk ? count : 0} ชิ้น
+                        </Button>
+                    </>
+                }
+            >
+                <label className="flex flex-col gap-1 text-sm">
+                    จำนวนชิ้น (พร้อมขาย {ready4sale} ชิ้น{ready4sale > 500 && " · ดึงได้ครั้งละ 500"})
+                    <Input
+                        type="number"
+                        min={1}
+                        max={Math.min(ready4sale, 500)}
+                        value={take ?? ""}
+                        onChange={(e) => setTake(e.target.value)}
+                    />
+                </label>
+            </Modal>
+
+            <Modal
+                open={clearWord !== null}
+                onOpenChange={(o) => !o && setClearWord(null)}
+                size="sm"
+                title={`ลบสต๊อกทั้งหมด ${unsold} ชิ้น?`}
+                description={`ลบเฉพาะของ «${name}» ที่ยังไม่ขาย · ของที่ลูกค้าซื้อไปแล้วไม่ถูกแตะ`}
+                footer={
+                    <>
+                        <Button variant="ghost" onClick={() => setClearWord(null)}>
+                            ยกเลิก
+                        </Button>
+                        <Button
+                            className="bg-destructive text-white hover:bg-destructive/90"
+                            loading={pending}
+                            disabled={clearWord?.trim() !== CLEAR_WORD}
+                            onClick={clearAll}
+                        >
+                            ลบ {unsold} ชิ้น
+                        </Button>
+                    </>
+                }
+            >
+                <label className="flex flex-col gap-1 text-sm">
+                    พิมพ์คำว่า «{CLEAR_WORD}» เพื่อยืนยัน
+                    <Input autoComplete="off" value={clearWord ?? ""} onChange={(e) => setClearWord(e.target.value)} />
+                </label>
+            </Modal>
+
+            {editing && (
+                <SetEditor
+                    key={editing}
+                    setId={editing}
+                    fields={fields}
+                    rules={rules}
+                    canManage={canManage}
+                    onClose={() => setEditing(null)}
+                    onSaved={() => {
+                        setEditing(null);
+                        done();
+                    }}
+                />
+            )}
+            {notifying && <SetNotify setId={notifying} onClose={() => setNotifying(null)} />}
+        </section>
+    );
+}

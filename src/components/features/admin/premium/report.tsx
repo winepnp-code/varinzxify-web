@@ -113,7 +113,7 @@ export default function PremiumReport({ data }: { data: ReportData }) {
                                     <th className="p-3">แพ็กเกจ</th>
                                     <th className="p-3 text-right">ทุนรอบ</th>
                                     <th className="p-3 text-right">ขาย/ทั้งหมด</th>
-                                    <th className="p-3 text-right">ว่าง</th>
+                                    <th className="p-3 text-right">พร้อมขาย</th>
                                     <th className="p-3 text-right">รายได้</th>
                                     <th className="p-3 text-right">ต่ออายุ</th>
                                     <th className="p-3 text-right">กำไร</th>
@@ -134,7 +134,7 @@ export default function PremiumReport({ data }: { data: ReportData }) {
                                                 <span className="block text-xs text-muted-foreground">ส่งแทนเคลม {r.replaced}</span>
                                             )}
                                         </td>
-                                        <td className="p-3 text-right tabular-nums" data-label="ว่าง">{r.available}</td>
+                                        <td className="p-3 text-right tabular-nums" data-label="พร้อมขาย">{r.available}</td>
                                         <td className="p-3 text-right tabular-nums" data-label="รายได้">{formatTHB(r.revenue_satang)}</td>
                                         <td className="p-3 text-right tabular-nums" data-label="ต่ออายุ">{formatTHB(r.renew_revenue_satang)}</td>
                                         <td

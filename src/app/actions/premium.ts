@@ -118,6 +118,21 @@ export async function loadPremiumUnits(query: Record<string, string>) {
     return run(() => premiumApi.units(query));
 }
 
+/** ตารางสต๊อกทีละชิ้นของแพ็กเกจ (ค้นหา/กรอง/แบ่งหน้า) */
+export async function loadPremiumItems(query: Parameters<typeof premiumApi.items>[0]) {
+    return run(() => premiumApi.items(query));
+}
+
+/** ดึงชิ้นที่ยังไม่ขายออกมา (คืนข้อมูลเต็ม) แล้วเลิกขายทันที */
+export async function withdrawPremiumStock(variantId: string, count: number) {
+    return run(() => premiumApi.withdraw(variantId, count));
+}
+
+/** ลบทุกชิ้นที่ยังไม่ขายของแพ็กเกจ */
+export async function clearPremiumStock(variantId: string) {
+    return run(() => premiumApi.clearStock(variantId));
+}
+
 export async function loadPremiumReceipts(variantId: string) {
     return run(() => premiumApi.receipts(variantId));
 }
