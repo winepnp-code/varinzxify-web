@@ -1,6 +1,7 @@
 "use client";
 
-import { History, Lock, Minus, Plus, Save, Trash2 } from "lucide-react";
+import { History, Minus, Plus, Save, Trash2 } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
@@ -8,14 +9,13 @@ import { loadPremiumReceipts, savePremiumStock } from "@/app/actions/premium";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm, Modal, toast } from "@/components/ui/overlay";
-import { FIELD_KINDS, isDateKind, SLOT_NUMBERS, type TemplateField } from "@/lib/premium";
+import { isDateKind, SLOT_NUMBERS, type TemplateField } from "@/lib/premium";
 import type { CsvForm } from "@/lib/premium-csv";
-import type { StockPackage, StockTemplate } from "@/lib/stock-packages";
+import { defaultTemplate, type StockPackage, type StockTemplate } from "@/lib/stock-packages";
 import { cn } from "@/lib/utils";
 
 import CsvImport, { type Duplicate } from "./csv-import";
 import RuleNote, { type RuleForm } from "./rule-note";
-import StockType from "./stock-type";
 
 /** 1 ฟอร์ม = 1 ชุด (เช่น 1 บัญชี) · client_key สร้างครั้งเดียว → กดบันทึกซ้ำไม่สร้างหน่วยซ้ำ */
 interface Form {
@@ -127,6 +127,8 @@ function layout(pack: StockPackage | undefined) {
 
 /**
  * ลงสต๊อกหลายฟอร์มในหน้าเดียว → API POST /admin/premium/stock (premium.service.ts saveStock)
+ *   แพ็กเกจที่ยังไม่เคยเลือกแบบฟอร์ม → ขึ้นช่องอีเมล/รหัสผ่าน/จอ/พิน/วันหมดอายุให้เลย API จำแบบให้ตอนบันทึกครั้งแรก
+ *   ข้อมูลเรียบร้อย = กดบันทึกแล้วเสร็จเลย · มีรายการซ้ำ/ข้อมูลไม่ครบ/หมดอายุเร็ว = ขึ้นสรุปให้ตรวจก่อน
  *   ติ๊กจอ 1–10 = 10 ชิ้น ขายเรียงตามเลข · «-» = 1 ชิ้นไม่ระบุจอ
  *   «+» คัดลอกฟอร์มล่าสุดทั้งหมด แก้แค่อีเมล/รหัสผ่านแล้วบันทึกได้เลย · «−» ลบฟอร์มล่าสุด
  *   รอบหน้าจำวันหมดอายุ จอ และหมายเหตุให้ กรอกแค่อีเมลกับรหัสผ่าน
@@ -134,7 +136,7 @@ function layout(pack: StockPackage | undefined) {
  *   ใช้ที่ app/admin/products/[id]/stock/add และ app/admin/premium?tab=stock
  */
 export default function StockIntake({
-    packages,
+    packages: saved,
     variantId,
     productId,
     templates,
@@ -180,6 +182,14 @@ export default function StockIntake({
         });
     }, []);
 
+    // แบบฟอร์มที่เลือกให้แพ็กเกจที่ยังไม่มีแม่แบบ (ไม่ได้เลือก = แบบอีเมล + รหัสผ่าน + จอ)
+    const [picked, setPicked] = useState<Record<string, string>>({});
+    const newTemplate = (p: StockPackage) =>
+        p.fields || !canManage || p.delivery_mode !== "inventory"
+            ? undefined
+            : (templates.find((t) => t.id === picked[p.id]) ?? defaultTemplate(templates));
+    const packages = saved.map((p) => ({ ...p, fields: p.fields ?? newTemplate(p)?.fields ?? null, isNew: !p.fields }));
+
     const packOf = (f: Form) => packages.find((p) => p.id === f.variant_id);
     const unitsOf = (f: Form) => (layout(packOf(f)).hasSlot ? f.slots.length || (f.no_slot ? 1 : 0) : 1);
     const total = forms.reduce((n, f) => n + (packOf(f)?.fields ? unitsOf(f) : 0), 0);
@@ -216,6 +226,8 @@ export default function StockIntake({
 
     const payload = (variant: string, list: Form[], dry: boolean, costSatang = 0, key = newKey()) => ({
         variant_id: variant,
+        // ส่งเฉพาะแพ็กเกจที่ยังไม่มีแม่แบบ → API ตั้งให้ตอนบันทึก
+        form_template_id: saved.filter((p) => p.id === variant).map(newTemplate)[0]?.id,
         dry_run: dry,
         allow_duplicates: allowDup,
         receipt: {
@@ -236,7 +248,7 @@ export default function StockIntake({
     function invalid() {
         for (const [i, f] of forms.entries()) {
             const pack = packOf(f);
-            if (!pack?.fields) return `ฟอร์มที่ ${i + 1}: เลือกชนิดข้อมูลของตัวเลือกก่อน`;
+            if (!pack?.fields) return `ฟอร์มที่ ${i + 1}: ตัวเลือกนี้ยังลงสต๊อกไม่ได้ ดูข้อความในฟอร์ม`;
             if (isBlank(f)) return `ฟอร์มที่ ${i + 1}: ยังไม่ได้กรอกข้อมูล`;
             if (!unitsOf(f)) return `ฟอร์มที่ ${i + 1}: เลือกจอ/ที่ อย่างน้อย 1 ช่อง หรือกด «-» ถ้าไม่ระบุจอ`;
         }
@@ -251,7 +263,7 @@ export default function StockIntake({
         return Boolean(value) && new Date(`${value}:00+07:00`).getTime() < Date.now() + (pack?.duration_days ?? 0) * DAY;
     }
 
-    /** «บันทึก» → ดูสรุปก่อน (dry_run) แล้วกด «ยืนยันบันทึก» ในหน้าสรุป */
+    /** «บันทึก» → ให้ API ตรวจก่อน (dry_run) · เรียบร้อย = บันทึกเลย · มีจุดต้องดู = เปิดหน้าสรุปให้ยืนยัน */
     function preview() {
         const problem = invalid();
         if (problem) return void toast.error(problem);
@@ -276,7 +288,8 @@ export default function StockIntake({
                 all.duplicates!.push(...(s.duplicates ?? []).map(onPage));
             }
             setAllowDup(false);
-            setSummary(all);
+            if (all.draft || all.problems.length || all.duplicates!.length || all.expiring.length) setSummary(all);
+            else saveAll();
         });
     }
 
@@ -385,9 +398,6 @@ export default function StockIntake({
             <span>
                 {x.label}
                 {x.required && <span className="text-destructive"> *</span>}
-                {FIELD_KINDS[x.kind].secret && (
-                    <Lock className="ms-1 inline size-3.5 text-muted-foreground" aria-label="ค่าความลับ" />
-                )}
             </span>
             {x.kind === "expires_at" ? (
                 // เลือกแค่วัน = หมดเวลา 23:59 ของวันนั้น
@@ -401,6 +411,7 @@ export default function StockIntake({
                     type={isDateKind(x.kind) ? "datetime-local" : x.kind === "email" ? "email" : "text"}
                     autoComplete="off"
                     spellCheck={false}
+                    placeholder={x.label}
                     value={f.values[x.key] ?? ""}
                     onChange={(e) => setValue(i, x.key, e.target.value)}
                 />
@@ -510,8 +521,39 @@ export default function StockIntake({
                                 </>
                             )}
                         </div>
+                        {/* ลงของครั้งแรกของตัวเลือกนี้: เปลี่ยนแบบฟอร์มได้ (เช่น ขายเป็นลิงก์เชิญ) บันทึกแล้วจำไว้เลย */}
+                        {pack?.fields && pack.isNew && (
+                            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+                                <label className="flex flex-wrap items-center gap-2">
+                                    แบบฟอร์ม
+                                    <select
+                                        value={newTemplate({ ...pack, fields: null })?.id}
+                                        onChange={(e) => setPicked({ ...picked, [pack.id]: e.target.value })}
+                                        className="h-10 max-w-full rounded-md border border-input bg-card px-2 text-foreground"
+                                    >
+                                        {templates.map((t) => (
+                                            <option key={t.id} value={t.id}>
+                                                {t.name}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </label>
+                                {pack.available > 0 && <span>ของเดิม {pack.available} ชิ้นยังขายต่อ ไม่หาย</span>}
+                            </div>
+                        )}
                         {pack && !pack.fields ? (
-                            <StockType pack={pack} templates={templates} productId={productId} canManage={canManage} />
+                            <p className="rounded-xl bg-pastel-peach p-4 text-sm">
+                                {!canManage ? (
+                                    "ตัวเลือกนี้ยังไม่เคยลงสต๊อก ให้ผู้ที่จัดการสินค้าได้เป็นคนลงครั้งแรก"
+                                ) : (
+                                    <>
+                                        ตัวเลือกนี้ไม่ได้ตั้งให้ส่งจากสต๊อก เปลี่ยนวิธีส่งก่อนจึงลงข้อมูลได้{" "}
+                                        <Link href={`/admin/products/${productId}`} className="text-primary underline">
+                                            ไปตั้งค่าที่หน้าสินค้า
+                                        </Link>
+                                    </>
+                                )}
+                            </p>
                         ) : (
                             <RuleNote value={f.note} onChange={(note) => patch(i, { note })} rules={rules} canSave={canManage} />
                         )}

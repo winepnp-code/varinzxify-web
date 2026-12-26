@@ -24,7 +24,7 @@ interface Values {
  */
 export function SetEditor({
     setId,
-    fields,
+    fields: packFields,
     rules,
     canManage,
     onClose,
@@ -40,6 +40,8 @@ export function SetEditor({
 }) {
     const [edit, setEdit] = useState<Values | null>(null);
     const [pending, start] = useTransition();
+    // ใช้ช่องที่บันทึกไว้กับบัญชีนี้ (ของเดิมที่ย้ายมามีช่อง «ข้อมูลบัญชี» ช่องเดียว ไม่ตรงกับแม่แบบปัจจุบัน)
+    const [fields, setFields] = useState(packFields);
     const stock = fields.filter((f) => f.audience === "stock" && f.kind !== "slot");
     const perSlotPin = stock.find((f) => f.kind === "pin" && f.per_slot);
 
@@ -52,6 +54,7 @@ export function SetEditor({
                 return onClose();
             }
             const d = res.data.data as Partial<Values>;
+            setFields((res.data as { fields?: TemplateField[] }).fields ?? packFields);
             setEdit({ values: d.values ?? {}, pins: d.pins ?? {}, slots: d.slots ?? [], note: d.note ?? "" });
         });
         return () => {

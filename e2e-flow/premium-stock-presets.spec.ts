@@ -61,8 +61,6 @@ test("uses the saved stock defaults and delivers every premium template to the b
             await form.locator('input[type="date"]').fill("2030-01-31");
             if (pack.invite) await form.locator('input[type="datetime-local"]').fill("2030-01-31T20:00");
             await stock.getByRole("button", { name: "บันทึก 1 ชิ้น" }).click();
-            await stock.getByRole("button", { name: "ยืนยันบันทึก" }).click();
-            await expect(stock.getByRole("dialog", { name: "สรุปก่อนบันทึก" })).toBeHidden();
             await expect(stock.getByText("บันทึกแล้ว 1 ชิ้น (พร้อมขาย 1 · ข้อมูลไม่ครบ 0)")).toBeVisible();
 
             await page.goto(`/products/${slug}`);

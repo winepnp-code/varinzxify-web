@@ -50,14 +50,22 @@ export default function RuleNote({
 
     return (
         <div className="flex flex-col gap-2 text-sm">
-            <label htmlFor={`${id}-rule`}>หมายเหตุ (กฎการใช้งาน)</label>
+            <label htmlFor={`${id}-note`}>หมายเหตุ</label>
+            <Textarea
+                id={`${id}-note`}
+                rows={4}
+                maxLength={5000}
+                value={value}
+                placeholder="ลูกค้าจะเห็นหลังซื้อ · เว้นว่าง = ใช้กฎเดิมของตัวเลือกนี้"
+                onChange={(e) => onChange(e.target.value)}
+            />
             <select
-                id={`${id}-rule`}
+                aria-label="กฎสำเร็จรูป"
                 value={picked}
                 onChange={(e) => onChange(rules.find((r) => r.id === e.target.value)?.body ?? "")}
-                className="h-11 rounded-md border border-input bg-card px-3"
+                className="h-10 w-full rounded-md border border-input bg-card px-2 text-muted-foreground sm:w-fit sm:max-w-full"
             >
-                <option value="">ใช้กฎเดิมของตัวเลือกนี้</option>
+                <option value="">เลือกกฎสำเร็จรูป (ไม่บังคับ)</option>
                 {picked === "custom" && <option value="custom">เขียนเอง</option>}
                 {rules.map((r) => (
                     <option key={r.id} value={r.id}>
@@ -65,14 +73,6 @@ export default function RuleNote({
                     </option>
                 ))}
             </select>
-            <Textarea
-                aria-label="ข้อความหมายเหตุ"
-                rows={3}
-                maxLength={5000}
-                value={value}
-                placeholder="เลือกแม่ฟอร์มด้านบน หรือพิมพ์กฎเอง ลูกค้าจะเห็นหลังซื้อ"
-                onChange={(e) => onChange(e.target.value)}
-            />
             {canSave && picked === "custom" && value.trim() && (
                 <Button size="sm" variant="ghost" className="w-fit" onClick={() => setTitle("")}>
                     <BookmarkPlus aria-hidden="true" /> บันทึกเป็นแม่ฟอร์มใหม่

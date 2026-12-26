@@ -66,7 +66,12 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     const after = await api<{ variants: { name: string }[] }>(request, admin, "GET", `/products/${slug}`);
     expect(after.variants.map((v) => v.name)).toEqual(["จอหาร", "แบบลิงก์", "ตัวเลือกเพิ่ม"]);
 
-    // เข้าหน้าจัดการสต๊อก → เลือกชนิดข้อมูลครั้งแรก
+    // ของเดิมที่ลงไว้ก่อนใช้ระบบรายจอ (ตัวเลือก «แบบลิงก์») ต้องไม่บังฟอร์ม
+    const link = (await api<{ variants: { id: string; name: string }[] }>(request, admin, "GET", `/products/${slug}`))
+        .variants.find((v) => v.name === "แบบลิงก์")!;
+    await api(request, admin, "POST", "/admin/inventory", { variant_id: link.id, rows: [{ secret: `old-${id}` }] });
+
+    // เข้าหน้าจัดการสต๊อก → ฟอร์มขึ้นครบทุกช่องทันที ไม่ต้องเลือกชนิดข้อมูล
     await back.getByRole("button", { name: "จัดการสต๊อกสินค้า จอหาร" }).click();
     await expect(back).toHaveURL(/\/stock\?variant=/);
     // ตารางเห็นตั้งแต่ยังไม่เลือกชนิดข้อมูลและยังไม่มีของ
@@ -76,8 +81,9 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await shot("empty");
     await table.getByRole("link", { name: "เพิ่มสต๊อก" }).click();
     await expect(back).toHaveURL(/\/stock\/add\?variant=/);
-    await back.getByRole("button", { name: NETFLIX }).click();
     const first = back.getByRole("region", { name: "ฟอร์มที่ 1" });
+    await expect(first.getByLabel("แบบฟอร์ม").locator("option:checked")).toHaveText(NETFLIX);
+    await shot("first-form");
     await first.getByLabel(/อีเมล/).fill(`acc1-${id}@e2e.local`);
     await first.getByLabel(/รหัสผ่าน/).fill(`pass1-${id}`);
     await first.getByLabel(/PIN/).fill("1234");
@@ -90,8 +96,8 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await first.getByRole("checkbox", { name: "ไม่ระบุจอ" }).check();
     await first.getByRole("button", { name: "เลือกทั้งหมด" }).click();
     await expect(first.getByRole("checkbox", { name: "ไม่ระบุจอ" })).not.toBeChecked();
-    await first.getByLabel("หมายเหตุ (กฎการใช้งาน)").selectOption({ label: rule.title });
-    await expect(first.getByLabel("ข้อความหมายเหตุ")).toHaveValue(rule.body);
+    await first.getByLabel("กฎสำเร็จรูป").selectOption({ label: rule.title });
+    await expect(first.getByLabel("หมายเหตุ")).toHaveValue(rule.body);
 
     // «+» คัดลอกทุกช่อง → แก้แค่อีเมลกับรหัสผ่าน
     await back.getByRole("button", { name: /เพิ่มบัญชี/ }).click();
@@ -102,9 +108,7 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await second.getByLabel(/รหัสผ่าน/).fill(`pass2-${id}`);
     await shot("forms");
     await back.getByRole("button", { name: "บันทึก 20 ชิ้น" }).click();
-    const dialog = back.getByRole("dialog", { name: "สรุปก่อนบันทึก" });
-    await expect(dialog).toContainText("20 ชิ้น");
-    await dialog.getByRole("button", { name: "ยืนยันบันทึก" }).click();
+    // ข้อมูลครบ = บันทึกเลย ไม่ต้องกดยืนยันอีกรอบ
     await expect(back).toHaveURL(/\/stock\?variant=.*new=1/);
     await expect(back.getByRole("link", { name: "จอหาร · เหลือ 20" })).toBeVisible();
     // ตารางขึ้นของที่เพิ่งลง 20 แถว เรียงฟอร์ม 1 เลข 1–10 แล้วฟอร์ม 2
@@ -139,10 +143,19 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await back.getByRole("link", { name: /แบบลิงก์/ }).click();
     await expect(table).toContainText("สต๊อกสินค้า · แบบลิงก์");
     await table.getByRole("link", { name: "เพิ่มสต๊อก" }).click();
-    await back.getByRole("button", { name: LINK }).click();
+    await expect(first.getByText("ของเดิม 1 ชิ้นยังขายต่อ ไม่หาย")).toBeVisible();
+    await expect(first.getByLabel(/รหัสผ่าน/)).toBeVisible();
+    await first.getByLabel("แบบฟอร์ม").selectOption({ label: LINK });
     await expect(first.getByLabel(/^ลิงก์เชิญ/)).toBeVisible();
     await expect(first.getByLabel(/รหัสผ่าน/)).toHaveCount(0);
     await expect(first.getByRole("checkbox", { name: "1", exact: true })).toHaveCount(0);
+    // บันทึกแล้วของเดิมขึ้นในตารางเดียวกับของใหม่
+    await first.getByLabel(/^ลิงก์เชิญ/).fill(`https://example.test/${id}`);
+    await first.locator('input[type="date"]').fill("2030-01-31");
+    await back.getByRole("button", { name: "บันทึก 1 ชิ้น" }).click();
+    await expect(back.getByRole("link", { name: "แบบลิงก์ · เหลือ 2" })).toBeVisible();
+    await expect(table).toContainText(`old-${id}`);
+    await table.getByRole("link", { name: "เพิ่มสต๊อก" }).click();
 
     // ลูกค้าซื้อ → ได้จอ 1 ของบัญชีแรก + กฎที่เลือก
     await loginUi(page, email, "buyer-pass-1234");

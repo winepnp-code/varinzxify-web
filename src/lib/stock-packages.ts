@@ -20,6 +20,14 @@ export interface StockTemplate {
     fields: TemplateField[];
 }
 
+/** แบบฟอร์มเริ่มต้นของแพ็กเกจที่ยังไม่เคยเลือก: มีรหัสผ่าน + เลขจอ → มีรหัสผ่าน → ตัวแรก */
+export function defaultTemplate(templates: StockTemplate[]) {
+    const has = (t: StockTemplate, kind: string) => t.fields.some((f) => f.audience === "stock" && f.kind === kind);
+    return (
+        templates.find((t) => has(t, "password") && has(t, "slot")) ?? templates.find((t) => has(t, "password")) ?? templates[0]
+    );
+}
+
 type Variants = Awaited<ReturnType<typeof premiumApi.variants>>;
 
 export function stockPackages(variants: Variants, templates: StockTemplate[], productId: string): StockPackage[] {
