@@ -39,6 +39,15 @@ export declare function salePrice(faceBaht: number, discountPercent: number, rul
     profit_satang: number;
 };
 /**
+ * เว็บเช่าที่ใช้ร้านหลัก: ทุน = ราคาที่ร้านหลักเก็บ (สตางค์) ไม่ใช่ส่วนลด wePAY → ราคาขายไม่ต่ำกว่าทุนนี้
+ * ทุนสูงกว่าหน้าบัตร = คิดกำไรต่อจากทุน (cost = undefined = ใช้ส่วนลด wePAY ตามเดิม)
+ */
+export declare function salePriceFrom(faceBaht: number, discountPercent: number, rule: PricingRule, cost?: number): {
+    sale_satang: number;
+    cost_satang: number;
+    profit_satang: number;
+};
+/**
  * ราคาตัวแทน (สตางค์) = ทุนจริง + กำไรตัวแทน · ไม่เกินราคาปลีก ไม่ต่ำกว่าทุน · null = ไม่ได้ตั้ง
  * → เก็บใน product_variants.reseller_price_satang แล้ว place_order ใช้ตัดเงินตัวแทน (topup_agent_price)
  */

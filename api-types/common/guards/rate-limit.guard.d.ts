@@ -68,6 +68,16 @@ export declare const LIMITS: {
         readonly limit: 20;
         readonly windowSeconds: 900;
     };
+    /** API พาร์ทเนอร์ต่อ 1 คีย์ → modules/partner/partner.auth.ts */
+    readonly partner: {
+        readonly limit: 120;
+        readonly windowSeconds: 60;
+    };
+    /** API พาร์ทเนอร์ต่อ IP (เว็บเช่าหลายเว็บอาจออก IP เดียวกัน) → proxy.ts */
+    readonly partnerIp: {
+        readonly limit: 600;
+        readonly windowSeconds: 60;
+    };
 };
 /**
  * Sliding window ด้วย sorted set: เก็บ timestamp ของแต่ละคำขอในหน้าต่างเวลา

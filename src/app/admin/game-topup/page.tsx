@@ -82,6 +82,9 @@ export default async function AdminGameTopup({
                             </p>
                         </>
                     )}
+                    {p.main_shop && (
+                        <p className="text-sm">งานเติมเกมของเว็บนี้ส่งให้ร้านหลัก ไม่ต้องมี wePAY ของตัวเอง</p>
+                    )}
                     <p className="text-sm">
                         ขายจริง: {p.live ? <Badge tone="mint">เปิด</Badge> : <Badge tone="neutral">ปิด</Badge>}{" "}
                         <Link href="/admin/settings/game_topup" className="text-primary hover:underline">

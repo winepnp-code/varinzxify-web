@@ -70,8 +70,11 @@ export type GameTopupSettings = {
     low_balance_baht: number;
 };
 export declare function gameTopupSettings(): Promise<GameTopupSettings>;
-/** ขายเติมเกมจริงได้ไหม = แอดมินเปิด + ตั้งการเชื่อมต่อ wePAY แล้ว (หลังบ้านหรือ env) */
-export declare function gameTopupLive(): Promise<boolean>;
+/**
+ * ขายเติมเกมจริงได้ไหม = แอดมินเปิด + ตั้งการเชื่อมต่อ wePAY แล้ว (หลังบ้านหรือ env)
+ * เว็บเช่าที่ส่งงานไปร้านหลัก (modules/partner) ขายเติมเกมได้โดยไม่มี wePAY · มือถือ/บัตร/บิลยังต้องมี wePAY
+ */
+export declare function gameTopupLive(type?: string): Promise<boolean>;
 /** แพ็กเกจโหมด provider นี้ขายได้ตอนนี้ไหม (wepay = ต้องเปิดจริง · อื่นๆ = โหมดทดสอบเท่านั้น) */
 export declare function providerSellable(sku: string | null | undefined): Promise<boolean>;
 /** ธงที่ส่งเข้า place_order ต่อรายการ (provider_live = ขายจริง · provider_test = คำสั่งซื้อทดสอบ) */

@@ -37,4 +37,22 @@ export const INTEGRATIONS_GUIDES: Guide[] = [
             },
         ],
     },
+    {
+        slug: "partner-api",
+        audience: "admin",
+        topic: "integrations",
+        title: "ให้เว็บเช่าสั่งเติมเกมจากร้าน",
+        summary: "ออกคีย์ให้เว็บเช่า แล้วเว็บเช่าส่งงานเติมเกมมาที่ร้านนี้แทนการมี wePAY เอง",
+        keywords: ["api", "คีย์", "เว็บเช่า", "ตัวแทน", "พาร์ทเนอร์"],
+        permission: "settings.manage",
+        pages: ["/admin/partners"],
+        blocks: [
+            { type: "step", text: "ให้เจ้าของเว็บเช่าสมัครสมาชิกที่ร้านนี้ แล้วเติมเงินเข้ากระเป๋าไว้ล่วงหน้า" },
+            { type: "step", text: "ถ้าต้องการให้ได้ราคาตัวแทน ตั้งบัญชีนั้นเป็นตัวแทนก่อน", href: "/admin/customers" },
+            { type: "step", text: "ใส่ชื่อเว็บกับอีเมลสมาชิก แล้วกด «ออกคีย์»", href: "/admin/partners", target: "partners.create" },
+            { type: "step", text: "คัดลอกคีย์ไปใส่ที่ API ของเว็บเช่าในช่อง MAIN_SHOP_API_KEY และใส่ที่อยู่ API ในช่อง MAIN_SHOP_API_URL" },
+            { type: "warning", text: "คีย์เต็มแสดงครั้งเดียว ใครมีคีย์ใช้เงินในกระเป๋าของบัญชีนั้นได้ ถ้าคีย์หลุดให้กด «ปิดคีย์» ทันที" },
+            { type: "info", text: "เปิดให้สั่งเฉพาะเติมเกม ยังไม่รวม Robux บัตร เติมเงินมือถือ และจ่ายบิล" },
+        ],
+    },
 ];
