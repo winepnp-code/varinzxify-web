@@ -99,6 +99,7 @@ const slotText = (s: number | null) => (s ? `จอ ${s}` : "ไม่มีห�
 const JOB: Record<string, string> = {
     order_paid: "อีเมล/แจ้งเตือนออเดอร์",
     telegram: "แจ้งร้านทาง Telegram",
+    discord: "แจ้งร้านทาง Discord",
     provider_allocate: "ขอสิทธิ์จากผู้ให้บริการ",
     unit_expiring: "อีเมลแจ้งใกล้หมดอายุ",
 };

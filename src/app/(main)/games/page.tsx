@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { ChannelCatalog } from "@/components/features/channels/channel-catalog";
 import { GameGrid } from "@/components/features/game-topup/game-grid";
-import { gameTopupApi } from "@/lib/api/endpoints";
+import { gameTopupApi, robuxApi } from "@/lib/api/endpoints";
 import { requireChannel } from "@/lib/feature-guard";
 
 export const metadata: Metadata = { title: "เติมเกม", alternates: { canonical: "/games" } };
@@ -21,8 +21,19 @@ export default async function GamesPage({
 }) {
     await requireChannel("games");
     const sp = await searchParams;
-    const games = await gameTopupApi.games().catch(() => ({ live: false, items: [] }));
-    if (sp.all === "1" || games.items.length === 0) return <ChannelCatalog channel="games" searchParams={sp} />;
+    const [games, robux] = await Promise.all([
+        gameTopupApi.games().catch(() => ({ live: false, items: [] })),
+        robuxApi.shop().catch(() => null),
+    ]);
+    // Robux ส่งผ่าน FluxGate คนละระบบกับ wePAY → การ์ดเดียวกันแต่ไปหน้า /games/robux (โชว์เฉพาะตอนเปิดขาย)
+    const items = [
+        ...(robux?.live && robux.packages.length
+            ? [{ company_id: "ROBLOX", slug: "robux", name: robux.name, image: null,
+                from_satang: Math.min(...robux.packages.map((p) => p.price_satang)), packages: robux.packages.length }]
+            : []),
+        ...games.items,
+    ];
+    if (sp.all === "1" || items.length === 0) return <ChannelCatalog channel="games" searchParams={sp} />;
 
     return (
         <div className="container-page pb-12">
@@ -35,13 +46,13 @@ export default async function GamesPage({
                         ดูสินค้าเกมทั้งหมด
                     </Link>
                 </p>
-                {!games.live && (
+                {!games.live && games.items.length > 0 && (
                     <p role="status" className="rounded-xl bg-pastel-peach px-4 py-2 text-sm text-warning">
                         เปิดให้สั่งเร็ว ๆ นี้ · ดูเกมและราคาได้ก่อน ระบบเติมอัตโนมัติกำลังเชื่อมต่อผู้ให้บริการ
                     </p>
                 )}
             </header>
-            <GameGrid games={games.items} focusSearch={sp.focus === "search"} />
+            <GameGrid games={items} focusSearch={sp.focus === "search"} />
         </div>
     );
 }

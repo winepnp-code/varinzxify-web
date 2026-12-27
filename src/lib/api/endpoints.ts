@@ -43,6 +43,7 @@ import type { orderService } from "@api/modules/orders";
 import type { feelFreePaySettings, paymentService } from "@api/modules/payments";
 import type { premiumItems, premiumOps, premiumService, providerService } from "@api/modules/premium";
 import type { ProductListQuery, productService } from "@api/modules/products";
+import type { robuxService } from "@api/modules/robux/robux.service";
 import type { reviewService } from "@api/modules/reviews";
 import type { siteUpdateService } from "@api/modules/site-updates";
 import type { HelpArticleInput, helpService } from "@api/modules/help";
@@ -380,7 +381,19 @@ export const premiumApi = {
     telegramChats: () => api.get<{ id: string; title: string; type: string }[]>("/admin/telegram/chats"),
     useTelegramChat: (chatId: string) =>
         api.post<{ chat_id: string; enabled: boolean }>("/admin/telegram/chat", { chat_id: chatId }),
+    // แจ้งเตือนร้านเข้า Discord → varinzxify-api/src/shared/notify/discord.ts
+    discordAlert: () => api.get<DiscordAlertStatus>("/admin/discord-alert"),
+    saveDiscordAlert: (input: { webhook_url?: string; enabled?: boolean }) =>
+        api.put<DiscordAlertStatus>("/admin/discord-alert", input),
+    removeDiscordAlert: async () => {
+        await api.delete("/admin/discord-alert");
+        return api.get<DiscordAlertStatus>("/admin/discord-alert");
+    },
+    testDiscordAlert: () => api.post<{ ok: boolean }>("/admin/discord-alert/test", {}),
 };
+
+/** สถานะแจ้งเตือน Discord ของร้าน (ไม่มีลิงก์จริง) */
+export type DiscordAlertStatus = { configured: boolean; enabled: boolean; name: string | null; canStore: boolean };
 
 /** สถานะบอต Telegram ของร้าน (ไม่มีโทเคนจริง) */
 export type TelegramStatus = { source: "admin" | "environment" | "none"; canStore: boolean; bot: string | null };
@@ -454,6 +467,22 @@ export const discordGiftApi = {
         api.put<{ ok: boolean }>("/admin/discord-gifts/products", input),
     recheck: (id: string) => api.post<{ updated: boolean }>(`/admin/discord-gifts/orders/${seg(id)}/recheck`),
     refund: (id: string) => api.post<{ refunded: boolean }>(`/admin/discord-gifts/orders/${seg(id)}/refund`),
+};
+
+/** ขาย Robux ส่งอัตโนมัติผ่าน FluxGate → varinzxify-api/src/modules/robux (README.md) */
+export const robuxApi = {
+    shop: () => api.get<R<typeof robuxService.shop>>("/robux"),
+    check: (input: { variant_id: string; username: string }) =>
+        api.post<R<typeof robuxService.check>>("/robux/check", input),
+    order: (input: { variant_id: string; username: string; idempotency_key: string }) =>
+        api.post<R<typeof robuxService.order>>("/robux/orders", input),
+    admin: () => api.get<R<typeof robuxService.overview>>("/admin/robux"),
+    saveConnection: (input: { api_key?: string; webhook_secret?: string; enabled?: boolean }) =>
+        api.put<{ ok: boolean }>("/admin/robux/connection", input),
+    savePackages: (input: {
+        category_id?: string;
+        packages: { robux: number; price_satang: number; cost_satang: number; active: boolean }[];
+    }) => api.put<R<typeof robuxService.savePackages>>("/admin/robux/packages", input),
 };
 
 export const lineStickerApi = {

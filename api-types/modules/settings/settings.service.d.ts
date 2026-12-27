@@ -171,6 +171,32 @@ export declare const settingsService: {
             label: string;
         }[];
     } | {
+        enabled: boolean;
+        chat_id: string;
+        on_order_paid: boolean;
+        on_low_stock: boolean;
+        on_claim: boolean;
+        on_delivery_failed: boolean;
+        on_paid_no_stock: boolean;
+        on_report: boolean;
+        on_tax_request: boolean;
+        on_topup: boolean;
+        on_system: boolean;
+        on_storage: boolean;
+        on_game_review: boolean;
+        on_wepay_balance: boolean;
+        on_nethinat_balance: boolean;
+        nethinat_low_balance_baht: number;
+        on_line_order_paid: boolean;
+        on_line_order_failed: boolean;
+        on_order_game: boolean;
+        on_order_font: boolean;
+        on_preorder: boolean;
+        on_order_issue: boolean;
+        on_staff_login: boolean;
+        on_site_change: boolean;
+        on_deploy: boolean;
+    } | {
         template: "original";
     } | {
         template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
@@ -412,32 +438,6 @@ export declare const settingsService: {
         report_enabled: boolean;
         report_emails: string;
         report_frequency: "daily" | "weekly";
-    } | {
-        enabled: boolean;
-        chat_id: string;
-        on_order_paid: boolean;
-        on_low_stock: boolean;
-        on_claim: boolean;
-        on_delivery_failed: boolean;
-        on_paid_no_stock: boolean;
-        on_report: boolean;
-        on_tax_request: boolean;
-        on_topup: boolean;
-        on_system: boolean;
-        on_storage: boolean;
-        on_game_review: boolean;
-        on_wepay_balance: boolean;
-        on_nethinat_balance: boolean;
-        nethinat_low_balance_baht: number;
-        on_line_order_paid: boolean;
-        on_line_order_failed: boolean;
-        on_order_game: boolean;
-        on_order_font: boolean;
-        on_preorder: boolean;
-        on_order_issue: boolean;
-        on_staff_login: boolean;
-        on_site_change: boolean;
-        on_deploy: boolean;
     } | {
         enabled: boolean;
         slip_days: number;
