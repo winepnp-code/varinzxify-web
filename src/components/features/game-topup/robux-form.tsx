@@ -12,7 +12,7 @@ import { confirm, toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
-import { TokenArt } from "./provider-art";
+import { PackPicker } from "./pack-picker";
 
 type Pack = { variant_id: string; robux: number; name: string; price_satang: number; retail_satang: number };
 
@@ -77,30 +77,11 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang, initial }: 
             <section className="space-y-3" aria-labelledby="pack-title">
                 <h2 id="pack-title" className="text-lg font-medium">1. เลือกจำนวน Robux</h2>
                 {packages.some((p) => p.price_satang < p.retail_satang) && <p className="text-sm text-primary">แสดงราคาส่งสำหรับตัวแทน</p>}
-                <div role="radiogroup" aria-labelledby="pack-title" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {packages.map((p) => (
-                        <button
-                            key={p.variant_id}
-                            type="button"
-                            role="radio"
-                            aria-checked={p.variant_id === pack.variant_id}
-                            disabled={pending}
-                            onClick={() => setPack(p)}
-                            className={cn(
-                                "flex min-h-24 flex-col justify-between rounded-2xl border bg-card p-3 text-left text-sm transition",
-                                p.variant_id === pack.variant_id ? "border-primary ring-2 ring-primary/30" : "border-border hover:border-primary/50",
-                            )}
-                        >
-                            <TokenArt name="coin" />
-                            <span>{p.name}</span>
-                            <span className="mt-2 font-semibold text-primary">
-                                {formatTHB(p.price_satang)}
-                                {/* ตัวแทน: ราคาส่ง + ราคาปลีกขีดฆ่า */}
-                                {p.price_satang < p.retail_satang && <del className="ml-1.5 text-xs font-normal text-muted-foreground">{formatTHB(p.retail_satang)}</del>}
-                            </span>
-                        </button>
-                    ))}
-                </div>
+                <PackPicker
+                    packages={packages.map((p) => ({ ...p, name: `ได้รับ ${p.robux.toLocaleString("en-US")} Robux` }))}
+                    value={pack.variant_id} labelledBy="pack-title" disabled={pending}
+                    onSelect={(id) => setPack(packages.find((p) => p.variant_id === id) ?? pack)}
+                />
             </section>
 
             <aside className="space-y-4 rounded-2xl border border-border bg-card p-4 lg:sticky lg:top-24 lg:self-start">

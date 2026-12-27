@@ -70,5 +70,6 @@ export const APP_ICONS: ReadonlySet<string> = new Set([
 
 /** รหัสค่าย → path รูป (ไม่มีไอคอน = null) */
 export function appIconOf(company: string | undefined): string | null {
+    if (company === "DELTAFORCE") return "/topup/apps/grn-dtf.webp"; // Delta Force (Steam) เกมเดียวกับรุ่น Garena
     return company && APP_ICONS.has(company) ? `/topup/apps/${company.toLowerCase()}.webp` : null;
 }

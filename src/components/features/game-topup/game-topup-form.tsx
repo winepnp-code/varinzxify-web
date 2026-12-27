@@ -9,10 +9,12 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
+import { groupPacks } from "@/lib/topup-packs";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 
-import {TokenArt} from "./provider-art";
+import { PackPicker } from "./pack-picker";
+import { TokenArt } from "./provider-art";
 type Pkg = {face_satang?:number; variant_id: string; name: string; price_satang: number; original_price_satang: number | null };
 
 /** ช่องที่ลูกค้าต้องกรอก (มาจาก API game().input): uid = เกม · phone = เติมเงินมือถือ · none = บัตร */
@@ -80,7 +82,10 @@ export function GameTopupForm({
     const router = useRouter();
     const input = game.input ?? "uid";
     const t = TEXT[input];
-    const [pkg, setPkg] = useState<Pkg | null>(game.packages[0] ?? null);
+    // เรียงราคาน้อยไปมาก · แพ็กเกจ "0 บาท" ของ wePAY (เกมที่ยังไม่มีเรทจริง) ไม่แสดง
+    const packages = game.packages.filter((p) => p.price_satang >= 100).sort((a, b) => a.price_satang - b.price_satang);
+    // แพ็กเกจแรกที่เลือกไว้ให้ = ใบแรกที่เห็นบนจอ (เกมจัดกลุ่มก่อน จึงไม่ใช่ใบถูกสุดเสมอไป)
+    const [pkg, setPkg] = useState<Pkg | null>((input === "uid" ? groupPacks(packages)[0]?.packs[0] : packages[0]) ?? null);
     const [uid, setUid] = useState("");
     const [server, setServer] = useState("");
     const [error, setError] = useState<string | null>(null);
@@ -134,7 +139,7 @@ export function GameTopupForm({
         });
     }
 
-    if (game.packages.length === 0)
+    if (packages.length === 0)
         return (
             <p className="rounded-xl border border-dashed border-border bg-card p-6 text-center text-muted-foreground">
                 รายการนี้ยังไม่มีแพ็กเกจที่เปิดขาย
@@ -147,8 +152,12 @@ export function GameTopupForm({
                 <h2 id="pkg-title" className="text-lg font-medium">
                     1. เลือกแพ็กเกจ
                 </h2>
+                {input === "uid" ? (
+                    <PackPicker packages={packages} value={pkg?.variant_id} labelledBy="pkg-title" disabled={pending}
+                        onSelect={(id) => setPkg(packages.find((p) => p.variant_id === id) ?? null)} />
+                ) : (
                 <div role="radiogroup" aria-labelledby="pkg-title" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {game.packages.map((p) => {
+                    {packages.map((p) => {
                         const on = pkg?.variant_id === p.variant_id;
                         return (
                             <button
@@ -164,7 +173,7 @@ export function GameTopupForm({
                                         : "border-border hover:border-primary/50",
                                 )}
                             >
-                                {input!=="phone" && <TokenArt name={input==="none"?"gift":p.name+" "+game.name}/>}
+                                {input === "none" && <TokenArt name="gift" />}
                                 {input==="phone" && !!p.face_satang && <strong className="mb-1 block text-lg">{formatTHB(p.face_satang)}</strong>}
                                 <span className="line-clamp-3">{p.name}</span>
                                 <span className="mt-2 font-semibold text-primary">{input==="phone"?"จ่าย ":""}{formatTHB(p.price_satang)}</span>
@@ -172,6 +181,7 @@ export function GameTopupForm({
                         );
                     })}
                 </div>
+                )}
             </section>
 
             <aside className="space-y-4 rounded-2xl border border-border bg-card p-4 lg:sticky lg:top-24 lg:self-start">
@@ -227,6 +237,12 @@ export function GameTopupForm({
                     ))}
 
                 <dl className="space-y-1 border-t border-border pt-3 text-sm">
+                    {pkg && (
+                        <div className="flex justify-between gap-3">
+                            <dt className="shrink-0 text-muted-foreground">แพ็กเกจ</dt>
+                            <dd className="text-right">{pkg.name}</dd>
+                        </div>
+                    )}
                     <div className="flex justify-between">
                         <dt className="text-muted-foreground">ยอดชำระ</dt>
                         <dd className="font-semibold">{pkg ? formatTHB(pkg.price_satang) : "-"}</dd>

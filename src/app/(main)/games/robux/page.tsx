@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { GAME_HERO, GameHeroArt } from "@/components/features/game-topup/game-hero";
 import { GameTabs } from "@/components/features/game-topup/game-tabs";
-import { ProviderArt } from "@/components/features/game-topup/provider-art";
 import { RobuxForm } from "@/components/features/game-topup/robux-form";
 import { accountApi, robuxApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
@@ -28,13 +28,11 @@ export default async function RobuxPage({ searchParams }: { searchParams: Promis
     return (
         <div className="container-page max-w-4xl pb-12">
             <GameTabs current="robux" />
-            <header className="flex items-center gap-4 py-6">
-                <div className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-2xl sm:w-24">
-                    <ProviderArt company="ROBLOX" name={shop.name} />
-                </div>
+            <header className={GAME_HERO}>
+                <GameHeroArt company="ROBLOX" name={shop.name} />
                 <div className="space-y-1">
                     <p className="text-sm font-medium text-primary">เติมเกม</p>
-                    <h1 className="text-3xl">{shop.name}</h1>
+                    <h1 className="text-2xl sm:text-3xl">{shop.name}</h1>
                     {shop.description && <p className="text-sm text-muted-foreground">{shop.description}</p>}
                 </div>
             </header>

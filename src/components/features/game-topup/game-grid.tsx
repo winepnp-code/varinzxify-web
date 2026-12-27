@@ -71,7 +71,7 @@ function CardList({ games, basePath, unit, className }: { games: Game[]; basePat
                                 )}
                             </div>
                             <div className="space-y-0.5 p-3">
-                                <p className="line-clamp-2 font-medium group-hover:text-primary">{g.name.replace(/^เติมเงินมือถือ\s*/, "")}</p>
+                                <p className="line-clamp-2 font-medium group-hover:text-primary">{g.name.replace(/^(เติมเงินมือถือ|เติมเกม)\s*/, "")}</p>
                                 <p className="text-xs text-muted-foreground">
                                     {g.from_satang !== null ? `เริ่ม ${formatTHB(g.from_satang)}` : "ยังไม่มีแพ็กเกจ"}{" "}
                                     · {g.packages} {unit}
