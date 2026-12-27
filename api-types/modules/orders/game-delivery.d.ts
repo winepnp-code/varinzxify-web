@@ -5,10 +5,11 @@ export { mockGameDeliveryEnabled };
  * คิวส่งของเติมเกม (ตาราง game_delivery_jobs)
  *   เงินเข้า → trigger ใส่คิว → runGameDelivery() (เรียกทันทีหลังจ่าย + cron /api/cron/deliver-game ทุกนาที)
  *   หยิบงาน claim_game_delivery → ผู้ให้บริการ run() → บันทึกผล settle_game_delivery
- * ผู้ให้บริการจริง: wePAY (modules/game-topup) · ผู้ให้บริการจำลอง: ใช้กับคำสั่งซื้อทดสอบเท่านั้น
+ * ผู้ให้บริการจริง: wePAY (modules/game-topup) · FluxGate ส่ง Robux (modules/robux) · ผู้ให้บริการจำลอง: ใช้กับคำสั่งซื้อทดสอบเท่านั้น
  */
 export declare function oneGameDelivery<T>(value: T | T[] | null | undefined): T | null;
-export declare function runGameDelivery(): Promise<{
+/** max = จำนวนงานสูงสุดต่อรอบ (หน้าติดตามสถานะ Robux เรียกทีละ 1 → game-topup.service.ts) */
+export declare function runGameDelivery(max?: number): Promise<{
     processed: number;
 }>;
 export type GameDeliveryRow = {

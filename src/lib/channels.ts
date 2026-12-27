@@ -124,6 +124,13 @@ export function channelOn(settings: Settings, key: ChannelKey) {
     return typeof v === "boolean" ? v : def.defaultOn;
 }
 
+/**
+ * Robux เปิดขายอยู่ไหม (/admin/robux) → แท็บและการ์ดในหน้าเติมเกม + แบนเนอร์ด้านล่างของหน้าแรก
+ *   เจ้าของร้านไม่ให้ขึ้นบนสุดของหน้าแรก หัวเว็บ หรือเมนู · robux_available มาจาก API (varinzxify-api/src/modules/robux/robux.open.ts)
+ */
+export const robuxOn = (settings: Settings & { robux_available?: boolean }) =>
+    Boolean(settings.robux_available) && channelOn(settings, "games");
+
 /** ช่องทางที่เปิดอยู่ (ตามลำดับในทะเบียน) → ใช้ทำเมนู */
 export const openChannels = (settings: Settings) => CHANNELS.filter((c) => channelOn(settings, c.key));
 

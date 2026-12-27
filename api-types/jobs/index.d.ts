@@ -1,5 +1,4 @@
 import { rentalCycle } from '../modules/rental/billing';
-import { runGameDelivery } from '../modules/orders/game-delivery';
 import { runCreditWorker } from '../modules/wallet/credit-worker';
 /**
  * Background jobs — เรียกที่ /api/cron/<job> (ต้องส่ง Authorization: Bearer <CRON_SECRET>)
@@ -12,7 +11,9 @@ export declare const jobs: {
     readonly 'discord-gift-catalog': () => Promise<number>;
     readonly 'discord-gift-delivery': () => Promise<number>;
     readonly 'wallet-credit': typeof runCreditWorker;
-    readonly 'deliver-game': typeof runGameDelivery;
+    readonly 'deliver-game': () => Promise<{
+        processed: number;
+    }>;
     readonly 'line-sticker-rates': () => Promise<{
         updated: number;
         telegramRef?: undefined;

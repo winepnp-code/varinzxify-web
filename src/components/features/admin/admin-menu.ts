@@ -146,6 +146,8 @@ export const ADMIN_MENU: MenuGroup[] = [
         items: [
             { href: "/admin/line-stickers", label: "สติกเกอร์ LINE", icon: "gift", permission: "settings.manage" },
             { href: "/admin/discord-gifts", icon: "gift", label: "Discord Gift", permission: "settings.manage" },
+            // ส่ง Robux อัตโนมัติผ่าน FluxGate (app/admin/robux)
+            { href: "/admin/robux", icon: "gamepad-2", label: "Robux (FluxGate)", permission: "settings.manage" },
             // เติมเกมผ่าน wePAY: คิวงาน (app/admin/game-delivery) + เชื่อมต่อ/ยอดเงิน/นำเข้าเกม (app/admin/game-topup)
             {
                 icon: "gamepad-2",

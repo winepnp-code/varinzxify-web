@@ -1,4 +1,4 @@
-/** ส่งข้อความ "ระบบมีปัญหา/กลับมาปกติ" เข้าห้องร้าน (ถ้าเปิดสวิตช์) · พลาด = แค่ลง log */
+/** ส่งข้อความ "ระบบมีปัญหา/กลับมาปกติ" เข้าห้องร้านทั้ง Telegram และ Discord (ช่องทางที่เปิดไว้) · พลาด = แค่ลง log */
 export declare function sendSystemTelegram(text: string): Promise<boolean>;
 /** ข้อความอัปเดตเวอร์ชัน · null = ไม่ต้องแจ้ง (ครั้งแรกที่เห็น/เวอร์ชันเดิม) — ทดสอบใน monitor-telegram.spec.ts */
 export declare function deployMessage(prev: string | null | undefined, current: string | undefined, message?: string): string | null;

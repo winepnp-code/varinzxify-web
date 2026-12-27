@@ -12,6 +12,7 @@ import PaymentInfoEditor from "@/components/features/admin/payment-info-editor";
 import SettingForm from "@/components/features/admin/setting-form";
 import StorefrontHub from "@/components/features/admin/storefront-hub";
 import { SETTING_META } from "@/components/features/admin/settings-meta";
+import DiscordAlert from "@/components/features/admin/discord-alert";
 import TelegramTest from "@/components/features/admin/telegram-test";
 import ThemeEditor from "@/components/features/admin/theme-editor";
 import UiEditor from "@/components/features/admin/ui-editor";
@@ -36,7 +37,8 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
     const value = (await adminApi.setting(key)) as Record<string, unknown>;
     const meta = SETTING_META[key]!;
     const home = key === "home_text" ? await loadHomeContext() : undefined;
-    const telegram = key === "telegram" ? await premiumApi.telegramToken() : undefined;
+    const [telegram, discord] =
+        key === "telegram" ? await Promise.all([premiumApi.telegramToken(), premiumApi.discordAlert()]) : [];
     const editor =
         key === "home_design" ? (
             await homeDesignEditor(value)
@@ -115,6 +117,7 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
                             enabled={value.enabled === true}
                         />
                     )}
+                    {discord && <DiscordAlert initial={discord} />}
                     {editor}
                 </>
             )}

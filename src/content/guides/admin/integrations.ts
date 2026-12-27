@@ -6,7 +6,7 @@ export const INTEGRATIONS_GUIDES: Guide[] = [
         slug: "settings-telegram",
         audience: "admin",
         topic: "integrations",
-        title: "แจ้งร้านผ่าน Telegram",
+        title: "แจ้งร้านผ่าน Telegram และ Discord",
         summary: "คุยกับ @BotFather ใน Telegram → /newbot → คัดลอก Bot Token",
         pages: ["/admin/settings/telegram"],
         blocks: [
@@ -26,6 +26,10 @@ export const INTEGRATIONS_GUIDES: Guide[] = [
             {
                 type: "step",
                 text: "เลือกเหตุการณ์ที่จะแจ้ง แล้วกด «ส่งข้อความทดสอบ»",
+            },
+            {
+                type: "step",
+                text: "ใช้ Discord: ตั้งค่าห้อง → การผสานรวม → สร้างเว็บฮุค แล้ววาง URL ในกล่อง «แจ้งเตือนเข้า Discord»",
             },
             {
                 type: "warning",
