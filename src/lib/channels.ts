@@ -125,7 +125,7 @@ export function channelOn(settings: Settings, key: ChannelKey) {
 }
 
 /**
- * Robux เปิดขายอยู่ไหม (/admin/robux) → แท็บและแบนเนอร์ในหน้าเติมเกม + แบนเนอร์ด้านล่างของหน้าแรก
+ * Robux เปิดขายอยู่ไหม (/admin/robux) → แท็บและการ์ดในหน้าเติมเกม + แบนเนอร์ด้านล่างของหน้าแรก
  *   เจ้าของร้านไม่ให้ขึ้นบนสุดของหน้าแรก หัวเว็บ หรือเมนู · robux_available มาจาก API (varinzxify-api/src/modules/robux/robux.open.ts)
  */
 export const robuxOn = (settings: Settings & { robux_available?: boolean }) =>

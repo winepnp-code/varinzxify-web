@@ -8,7 +8,7 @@ import { formatTHB } from "@/lib/validators";
 import { appIconOf } from "./app-icons";
 
 /**
- * แบนเนอร์ Robux: บนสุดของหน้าเติมเกม (/games) และด้านล่างของหน้าแรก ต่อจากชั้นสินค้า (home-content.tsx, store-showcase.tsx)
+ * แบนเนอร์ Robux ด้านล่างของหน้าแรก ต่อจากชั้นสินค้า (home-content.tsx, store-showcase.tsx)
  *   กดราคา → /games/robux?robux=<จำนวน> เลือกแพ็กเกจนั้นให้เลย · แพ็กเกจ/ราคาจาก API GET /robux (ตั้งที่ /admin/robux)
  *   ยังไม่เปิดขาย หรือดึงข้อมูลไม่ได้ = ไม่แสดง (หน้าอื่นใช้งานได้ตามปกติ)
  */
