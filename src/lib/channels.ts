@@ -115,8 +115,6 @@ export const CHANNELS: {
 ];
 
 type Settings = Pick<StoreSettings, "channels" | "features">;
-/** robux_available มาจาก API (varinzxify-api/src/modules/robux/robux.open.ts) · โหมดตัวอย่างไม่มีค่านี้ */
-type RobuxSettings = Settings & { robux_available?: boolean };
 
 /** ช่องทางนี้เปิดอยู่ไหม (ไม่เคยตั้ง = defaultOn · เติมเงินต้องเปิดระบบกระเป๋าเงินด้วย) — ตรรกะเดียวกับ channel.service.ts */
 export function channelOn(settings: Settings, key: ChannelKey) {
@@ -127,18 +125,11 @@ export function channelOn(settings: Settings, key: ChannelKey) {
 }
 
 /**
- * แท็บพิเศษ Robux: อยู่หน้าสุดของทุกเมนู แยกจากค่ายเกมอื่น (/games) · ไม่ต้องเลือกในหลังบ้าน
- *   เปิดขายที่ /admin/robux → ขึ้นเอง · ปิดขายหรือปิดช่องทางเติมเกม → หายเอง (คืน null)
- *   ใช้โดย nav-links.ts, store-nav.ts, storeShortcuts, market-nav.tsx, market-menu (site-header.tsx), store-showcase.tsx
+ * Robux เปิดขายอยู่ไหม (/admin/robux) → แท็บและแบนเนอร์ในหน้าเติมเกม + แบนเนอร์ด้านล่างของหน้าแรก
+ *   เจ้าของร้านไม่ให้ขึ้นบนสุดของหน้าแรก หัวเว็บ หรือเมนู · robux_available มาจาก API (varinzxify-api/src/modules/robux/robux.open.ts)
  */
-export const ROBUX_LINK = { key: "robux", id: "robux", href: "/games/robux", label: "เติม Robux", short: "Robux", icon: "brand:roblox", highlight: true };
-export const robuxLink = (settings: RobuxSettings) =>
-    settings.robux_available && channelOn(settings, "games") ? ROBUX_LINK : null;
-
-/** หน้าที่เปิดอยู่ตรงกับเมนูนี้ไหม (หน้าแรกต้องตรงพอดี · /games/robux เป็นของแท็บ Robux ไม่ใช่แท็บเติมเกม) */
-export const isActive = (path: string, href: string) =>
-    path === href ||
-    (href !== "/" && path.startsWith(`${href}/`) && !(href === "/games" && path.startsWith(ROBUX_LINK.href)));
+export const robuxOn = (settings: Settings & { robux_available?: boolean }) =>
+    Boolean(settings.robux_available) && channelOn(settings, "games");
 
 /** ช่องทางที่เปิดอยู่ (ตามลำดับในทะเบียน) → ใช้ทำเมนู */
 export const openChannels = (settings: Settings) => CHANNELS.filter((c) => channelOn(settings, c.key));
@@ -159,12 +150,10 @@ export function homeChannel(settings: Settings) {
 export const channelDef = (key: ChannelKey) => CHANNELS.find((c) => c.key === key)!;
 
 /** จุดหมายสำหรับค้นหาและเปิดแคตตาล็อกของช่องทางที่เปิดอยู่ */
-export function storeShortcuts(settings: RobuxSettings) {
+export function storeShortcuts(settings: Settings) {
     const channels = openChannels(settings);
-    const robux = robuxLink(settings);
     return {
         services: [
-            ...(robux ? [{ href: robux.href, icon: robux.icon, label: robux.label }] : []),
             ...channels.map(({ href, icon, label, key }) => ({ href, icon, label: key === "shop" ? "สินค้าทั้งหมด" : label })),
             ...(channels.some(c => c.key === "shop") ? [{ href: "/categories", label: "หมวดหมู่", icon: "tag" }] : []),
             ...("discord_gift_available" in settings && settings.discord_gift_available ?

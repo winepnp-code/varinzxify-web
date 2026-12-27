@@ -1,9 +1,8 @@
 import { ChevronDown, House } from "lucide-react";
 import Link from "next/link";
 
-import { AppIcon } from "@/components/ui/app-icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
-import { openChannels, robuxLink } from "@/lib/channels";
+import { openChannels } from "@/lib/channels";
 import { getCategories, type getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
 
@@ -42,7 +41,6 @@ function Menu({ label, items }: { label: string; items: Item[] }) {
  */
 export async function MarketNav({ settings }: { settings: Settings }) {
     const { features } = settings;
-    const robux = robuxLink(settings);
     const categories = await getCategories().catch(() => []);
     const channels = openChannels(settings).map((channel) => {
         // แคตตาล็อกที่กรองด้วย products.kind ได้ → มีเมนูย่อย (หมวด + ขายดี + มาใหม่)
@@ -78,11 +76,6 @@ export async function MarketNav({ settings }: { settings: Settings }) {
                 <Link href="/" className={`${pill} bg-primary text-primary-foreground shadow-sm hover:bg-primary/90`}>
                     <House className="size-4" fill="currentColor" aria-hidden="true" />หน้าหลัก
                 </Link>
-                {robux && (
-                    <Link href={robux.href} className={`${pill} bg-primary/15 text-primary hover:bg-primary/25`}>
-                        <AppIcon name={robux.icon} className="size-4" />{robux.label}
-                    </Link>
-                )}
                 {channels.map(({ key, href, label, items }) => items
                     ? <Menu key={key} label={label} items={items} />
                     : <Link key={key} href={href} prefetch={false} className={plain}>{label}</Link>)}

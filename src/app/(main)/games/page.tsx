@@ -6,7 +6,7 @@ import { GameGrid } from "@/components/features/game-topup/game-grid";
 import { GameTabs } from "@/components/features/game-topup/game-tabs";
 import { RobuxSpotlight } from "@/components/features/game-topup/robux-spotlight";
 import { gameTopupApi } from "@/lib/api/endpoints";
-import { robuxLink } from "@/lib/channels";
+import { robuxOn } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
 import { requireChannel } from "@/lib/feature-guard";
 
@@ -30,7 +30,7 @@ export default async function GamesPage({
         getSettings(),
     ]);
     // Robux แยกจากค่ายเกมอื่น: แท็บ + แบนเนอร์บนสุด (คนละระบบกับ wePAY → หน้า /games/robux) · โชว์เฉพาะตอนเปิดขาย
-    const robux = robuxLink(settings) && (
+    const robux = robuxOn(settings) && (
         <>
             <GameTabs current="games" />
             {sp.all !== "1" && <RobuxSpotlight className="pt-4" />}

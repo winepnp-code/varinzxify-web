@@ -7,9 +7,10 @@ import { useLayoutEffect, useRef, useState } from "react";
 
 import { AppIcon } from "@/components/ui/app-icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
-import { isActive } from "@/lib/channels";
 import type { NavItem, NavSection } from "@/lib/store-nav";
 import { cn } from "@/lib/utils";
+
+import { isActive } from "./store-drawer-nav";
 
 /**
  * แถบเมนูบนคอม แถวเดียวกับโลโก้ (อยู่กลางระหว่างโลโก้กับปุ่มขวา) ← site-header.tsx · รายการมาจาก lib/store-nav.ts (desktopNav)
@@ -32,10 +33,7 @@ export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavIte
         if (!nav || !ghost) return;
         const check = () => {
             const gap = parseFloat(getComputedStyle(ghost).columnGap) || 0;
-            const w = [...ghost.children].map((el) => {
-                const css = getComputedStyle(el);
-                return (el as HTMLElement).offsetWidth + parseFloat(css.marginLeft) + parseFloat(css.marginRight) + gap;
-            });
+            const w = [...ghost.children].map((el) => (el as HTMLElement).offsetWidth + gap);
             // ลำดับในแถวเงา: แท็บหลักทั้งหมด → ปุ่มช่วยเหลือ (ถ้ามี) → ปุ่มเพิ่มเติม
             const tabs = w.slice(0, main.length);
             const helpW = help.length > 0 ? w[main.length]! : 0;
@@ -67,12 +65,6 @@ export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavIte
             "after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:rounded-full",
             active ? "font-medium text-primary after:bg-primary" : "text-muted-foreground",
         );
-    // แท็บเด่น (Robux ← lib/channels.ts ROBUX_LINK): ปุ่มพื้นสี primary แทนตัวหนังสือธรรมดา
-    const special = (active: boolean) =>
-        cn(
-            "mx-1 flex h-10 items-center gap-2 whitespace-nowrap rounded-full bg-primary px-4 text-[15px] font-semibold text-primary-foreground transition hover:brightness-105",
-            active && "ring-2 ring-primary/40 ring-offset-2 ring-offset-background",
-        );
     const row = "flex items-center gap-1";
 
     return (
@@ -81,7 +73,7 @@ export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavIte
             <div aria-hidden="true" className="pointer-events-none invisible absolute inset-0 overflow-hidden">
                 <div ref={ghostRef} className={cn(row, "w-max")}>
                     {main.map((it) => (
-                        <span key={it.href} className={it.highlight ? special(false) : tab(false)}>
+                        <span key={it.href} className={tab(false)}>
                             <AppIcon name={it.icon} className="size-5 shrink-0" />
                             {it.label}
                         </span>
@@ -104,7 +96,7 @@ export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavIte
                 {shown.map((it) => {
                     const active = isActive(path, it.href);
                     return (
-                        <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined} className={it.highlight ? special(active) : tab(active)}>
+                        <Link key={it.href} href={it.href} aria-current={active ? "page" : undefined} className={tab(active)}>
                             <AppIcon name={it.icon} className="size-5 shrink-0" />
                             {it.label}
                         </Link>

@@ -13,7 +13,7 @@ import { CategoryIcon } from "@/components/ui/icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { getActor } from "@/lib/auth";
-import { openChannels, robuxLink } from "@/lib/channels";
+import { openChannels, robuxOn } from "@/lib/channels";
 import { navLinks } from "@/lib/nav-links";
 import { getContent, getHomeShelves, getProducts, type getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
@@ -22,6 +22,8 @@ import { DEFAULT_SIGNUP_IMAGE, type ResolvedHomeDesign, signupImageUrl } from "@
 import { publicImageUrl } from "@/lib/storage-url";
 import { formatTHB } from "@/lib/validators";
 import type { ProductListItem } from "@api/modules/products";
+
+import { RobuxSpotlight } from "@/components/features/game-topup/robux-spotlight";
 
 import HeroCarousel, { type HeroSlide } from "./hero-carousel";
 import { SHELVES, shelfProducts } from "./sections";
@@ -99,13 +101,9 @@ function StoreMenu({ settings, quick, palette, mascot }: {
     mascot: string | null;
 }) {
     const { features } = settings;
-    const robux = robuxLink(settings);
-    const channels = [
-        ...(robux ? [robux] : []),
-        ...openChannels(settings).filter(({ key }) => key !== "topup").map(channel =>
-            channel.key === "shop" ? { ...channel, icon: "crown", label: "แอปพรีเมียม", href: "/products?kind=app" } : channel,
-        ),
-    ];
+    const channels = openChannels(settings).filter(({ key }) => key !== "topup").map(channel =>
+        channel.key === "shop" ? { ...channel, icon: "crown", label: "แอปพรีเมียม", href: "/products?kind=app" } : channel,
+    );
     const menu = (
         <nav aria-label="เมนูหมวด" className={styles.menu}>
             <Link href="/" aria-current="page"><House fill="currentColor" />หน้าแรก</Link>
@@ -407,6 +405,8 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
                     </section>
                 )}
                 <ShelfTabs groups={groups} />
+                {/* Robux ต่อจากแท็บสินค้า/เติมเกม (เฉพาะตอนเปิดขาย /admin/robux) */}
+                {robuxOn(settings) && <RobuxSpotlight />}
                 {market && !!fresh.length && (
                     <section aria-labelledby="new-heading">
                         <div className={styles.heading}>

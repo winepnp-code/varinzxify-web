@@ -6,9 +6,12 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AppIcon } from "@/components/ui/app-icon";
-import { isActive } from "@/lib/channels";
 import type { NavSection } from "@/lib/store-nav";
 import { cn } from "@/lib/utils";
+
+/** หน้าที่เปิดอยู่: ตรงกันพอดี หรืออยู่ใต้เมนูนั้น (หน้าแรกต้องตรงพอดี) */
+export const isActive = (path: string, href: string) =>
+    path === href || (href !== "/" && path.startsWith(`${href}/`));
 
 /**
  * เมนูใน Drawer มือถือ แบบแถบข้าง: ไอคอน+ชื่อ แบ่งหมวด มีเส้นคั่น
@@ -26,7 +29,7 @@ export function StoreDrawerNav({
     footer?: ReactNode;
 }) {
     const path = usePathname();
-    const row = (href: string, label: string, icon: ReactNode, highlight = false) => {
+    const row = (href: string, label: string, icon: ReactNode) => {
         const active = isActive(path, href);
         return (
             <Link
@@ -35,7 +38,6 @@ export function StoreDrawerNav({
                 aria-current={active ? "page" : undefined}
                 className={cn(
                     "flex min-h-12 items-center gap-5 rounded-xl px-3 text-[15px] transition-colors hover:bg-muted",
-                    highlight && "bg-primary/10 font-semibold text-primary hover:bg-primary/15",
                     active && "bg-muted font-semibold text-foreground",
                 )}
             >
@@ -63,7 +65,7 @@ export function StoreDrawerNav({
                     {i === 1 && !signedIn && <SignInBox />}
                     {s.title && <p className="px-3 pb-1 pt-1 text-base font-semibold">{s.title}</p>}
                     {s.items.map((it) =>
-                        row(it.href, it.label, <AppIcon name={it.icon} className="size-6 shrink-0" />, it.highlight),
+                        row(it.href, it.label, <AppIcon name={it.icon} className="size-6 shrink-0" />),
                     )}
                 </div>
             ))}

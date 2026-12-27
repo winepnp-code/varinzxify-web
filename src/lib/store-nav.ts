@@ -1,4 +1,4 @@
-import { channelOn, openChannels, robuxLink } from "@/lib/channels";
+import { channelOn, openChannels } from "@/lib/channels";
 import type { getSettings } from "@/lib/data";
 import { routeOff } from "@/lib/features";
 import type { NavLink } from "@/lib/nav-links";
@@ -8,14 +8,13 @@ import type { NavLink } from "@/lib/nav-links";
  *   icon = ชื่อไอคอนใน components/ui/app-icon.tsx
  *   ซ่อนหน้าที่แอดมินปิด: ช่องทางขาย (/admin/settings/channels → lib/channels.ts) และระบบอื่น (lib/features.ts)
  */
-export type NavItem = { href: string; label: string; icon: string; highlight?: boolean };
+export type NavItem = { href: string; label: string; icon: string };
 export type NavSection = { key: "main" | "services" | "mine" | "help"; title: string | null; items: NavItem[] };
 
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
 export function storeNav(settings: Settings, account: { hidden: string[] } | null): NavSection[] {
     const shop = channelOn(settings, "shop");
-    const robux = robuxLink(settings);
     const open = (items: (NavItem | false)[]) =>
         items.filter((i): i is NavItem => Boolean(i) && !routeOff(settings.features, (i as NavItem).href));
 
@@ -25,7 +24,6 @@ export function storeNav(settings: Settings, account: { hidden: string[] } | nul
             title: null,
             items: open([
                 { href: "/", label: "หน้าแรก", icon: "house" },
-                robux !== null && { href: robux.href, label: robux.label, icon: robux.icon, highlight: true },
                 shop && { href: "/products", label: "สินค้าทั้งหมด", icon: "shopping-bag" },
                 // หมวดหมู่ใช้ไอคอนป้าย (tag) ไม่ให้ซ้ำกับไอคอนหลังบ้าน (LayoutDashboard ใน site-header.tsx)
                 shop && { href: "/categories", label: "หมวดหมู่", icon: "tag" },
@@ -82,7 +80,7 @@ export function storeNav(settings: Settings, account: { hidden: string[] } | nul
 //   2) ปุ่ม "ช่วยเหลือ" = หมวดช่วยเหลือ (ตรวจสอบคำสั่งซื้อ · FAQ · แจ้งปัญหา · ติดต่อเรา) ที่ยังไม่ได้เป็นแท็บ
 //   3) ปุ่ม "เพิ่มเติม" = ที่เหลือ (หมวดหมู่ · บริการอื่น ฯลฯ)
 export function desktopNav(sections: NavSection[], tabs: NavLink[]) {
-    const main: NavItem[] = tabs.map((t) => ({ href: t.href, label: t.short ?? t.label, icon: t.icon, highlight: t.highlight }));
+    const main: NavItem[] = tabs.map((t) => ({ href: t.href, label: t.short ?? t.label, icon: t.icon }));
     const onBar = new Set(main.map((i) => i.href));
     const help = (sections.find((s) => s.key === "help")?.items ?? []).filter((i) => !onBar.has(i.href));
     const more = sections

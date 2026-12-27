@@ -3,13 +3,12 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { robuxApi } from "@/lib/api/endpoints";
-import { ROBUX_LINK } from "@/lib/channels";
 import { formatTHB } from "@/lib/validators";
 
 import { appIconOf } from "./app-icons";
 
 /**
- * แบนเนอร์ Robux บนสุดของหน้าแรก (app/(main)/page.tsx) และหน้าเติมเกม (/games)
+ * แบนเนอร์ Robux: บนสุดของหน้าเติมเกม (/games) และด้านล่างของหน้าแรก ต่อจากชั้นสินค้า (home-content.tsx, store-showcase.tsx)
  *   กดราคา → /games/robux?robux=<จำนวน> เลือกแพ็กเกจนั้นให้เลย · แพ็กเกจ/ราคาจาก API GET /robux (ตั้งที่ /admin/robux)
  *   ยังไม่เปิดขาย หรือดึงข้อมูลไม่ได้ = ไม่แสดง (หน้าอื่นใช้งานได้ตามปกติ)
  */
@@ -41,7 +40,7 @@ export async function RobuxSpotlight({ className }: { className?: string }) {
                             {packs.map((p) => (
                                 <li key={p.variant_id}>
                                     <Link
-                                        href={`${ROBUX_LINK.href}?robux=${p.robux}`}
+                                        href={`/games/robux?robux=${p.robux}`}
                                         className="flex min-h-12 flex-wrap items-center justify-between gap-x-2 rounded-2xl bg-card px-3 py-2 text-sm text-card-foreground transition hover:-translate-y-0.5 hover:shadow-md"
                                     >
                                         <span className="font-medium">{p.name}</span>
@@ -51,7 +50,7 @@ export async function RobuxSpotlight({ className }: { className?: string }) {
                             ))}
                         </ul>
                         <Link
-                            href={ROBUX_LINK.href}
+                            href="/games/robux"
                             className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-primary-foreground/50 px-4 text-sm font-semibold transition hover:bg-primary-foreground/10"
                         >
                             {shop.packages.length > packs.length ? `ดูครบ ${shop.packages.length} แพ็กเกจ` : "เติม Robux เลย"}
