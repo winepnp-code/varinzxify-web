@@ -70,13 +70,13 @@ export function RobuxPackages({ packages, categoryId, categories }: {
                 <div className="flex flex-wrap items-end gap-3">
                     <div className="space-y-1">
                         <Label htmlFor="robux-unit-cost" className="text-xs">ทุนต่อ 1 Robux (บาท)</Label>
-                        <Input id="robux-unit-cost" type="number" min={0.01} max={10} step={0.001} value={unitCost}
+                        <Input id="robux-unit-cost" type="number" min={0.01} max={10} step={0.0001} value={unitCost}
                             onChange={(e) => setUnitCost(e.target.value)} className="w-36" />
                     </div>
                     <Button type="button" variant="outline" disabled={pending} onClick={recalculate}>คิดเรทใหม่ทั้งตาราง</Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                    ทุน {ASSUMED_COST} บาทเป็นค่าสมมติจากราคาเว็บ Roblox ใส่ทุนที่ร้านซื้อจริง แล้วระบบคิดราคาปลีก ราคาส่ง และกำไรให้ (รวมค่าส่ง FluxGate {SEND_FEE} บาทต่อรายการ)
+                    ทุนเริ่มต้นเป็นค่าสมมติจากใบราคาตัวอย่าง เรท 3.2 (32 Robux = 10 บาท) ใส่ทุนที่ร้านซื้อจริง แล้วระบบคิดราคาปลีก ราคาส่ง และกำไรให้ (รวมค่าส่ง FluxGate {SEND_FEE} บาทต่อรายการ)
                 </p>
                 {!packages.length && <p className="text-sm text-warning">เรทด้านล่างยังไม่ได้บันทึก ตรวจทุนแล้วกดบันทึกแพ็กเกจ</p>}
             </div>
