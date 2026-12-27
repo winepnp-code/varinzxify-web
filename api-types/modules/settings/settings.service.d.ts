@@ -347,7 +347,7 @@ export declare const settingsService: {
             bank_fee_bps: number;
             qr_fee_bps: number;
             gift_fee_bps: number;
-            qr_provider: "feelfreepay" | "feelfreepay_sandbox" | "omise";
+            qr_provider: "feelfreepay" | "feelfreepay_sandbox" | "fluxgate" | "omise";
             receiver_name: string;
         } | undefined;
         accounts: {

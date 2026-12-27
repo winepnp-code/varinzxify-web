@@ -9,6 +9,7 @@ export declare const creditRules: z.ZodObject<{
     qr_provider: z.ZodDefault<z.ZodEnum<{
         feelfreepay: "feelfreepay";
         feelfreepay_sandbox: "feelfreepay_sandbox";
+        fluxgate: "fluxgate";
         omise: "omise";
     }>>;
     receiver_name: z.ZodDefault<z.ZodString>;

@@ -96,6 +96,9 @@ export default function WalletOnlineTopup({
                             <p className="rounded-xl bg-pastel-lavender px-3 py-2 text-center font-display text-3xl text-foreground">{formatTHB(result.data.amount_satang)}</p>
                             {result.data.receiver_name && <p className="text-center font-medium">{result.data.receiver_name}</p>}
                             {result.data.sandbox && <p className="text-center text-sm text-warning">FeelFreePay UAT · สำหรับทดสอบ</p>}
+                            {status === "pending" && result.data.exact_amount && (
+                                <p className="text-center text-sm font-medium text-warning">โอนให้ตรงทุกสตางค์ตามยอดนี้ เงินจึงจะเข้าอัตโนมัติ</p>
+                            )}
                             {status === "pending" && result.data.qr_url && (
                                 <div data-topup-qr className="mx-auto aspect-square w-full max-w-sm">
                                     {qrUrl ? (

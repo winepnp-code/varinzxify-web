@@ -17,6 +17,36 @@ declare const transferSchema: z.ZodObject<{
     message: z.ZodOptional<z.ZodNullable<z.ZodString>>;
 }, z.core.$strip>;
 export type FluxgateTransfer = z.infer<typeof transferSchema>;
+/** บิลพร้อมเพย์: payableAmount = ยอดที่ลูกค้าต้องโอน (มีเศษสตางค์กันยอดซ้ำ) */
+declare const billSchema: z.ZodPipe<z.ZodObject<{
+    id: z.ZodString;
+    code: z.ZodString;
+    reference: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    payableAmount: z.ZodCoercedNumber<unknown>;
+    promptpayPayload: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+    status: z.ZodString;
+    expiresAt: z.ZodISODateTime;
+    paidAt: z.ZodOptional<z.ZodNullable<z.ZodISODateTime>>;
+}, z.core.$strip>, z.ZodTransform<{
+    id: string;
+    code: string;
+    reference?: string | null | undefined;
+    promptpayPayload?: string | null | undefined;
+    status: string;
+    expiresAt: string;
+    paidAt?: string | null | undefined;
+    payable_satang: number;
+}, {
+    id: string;
+    code: string;
+    reference?: string | null | undefined;
+    payableAmount: number;
+    promptpayPayload?: string | null | undefined;
+    status: string;
+    expiresAt: string;
+    paidAt?: string | null | undefined;
+}>>;
+export type FluxgateBill = z.infer<typeof billSchema>;
 export declare const fluxgate: {
     /** ลองคีย์ (ไม่ส่งคีย์ = ใช้ที่บันทึกไว้) ผิด = FluxgateError */
     me: (apiKey?: string) => Promise<unknown>;
@@ -37,6 +67,28 @@ export declare const fluxgate: {
         status: string;
         message?: string | null | undefined;
     } | null>;
+    /** สร้างบิลพร้อมเพย์ (จ่ายได้ 15 นาที) · key เดิม = ได้บิลเดิม */
+    createBill(amountSatang: number, idempotencyKey: string): Promise<{
+        id: string;
+        code: string;
+        reference?: string | null | undefined;
+        promptpayPayload?: string | null | undefined;
+        status: string;
+        expiresAt: string;
+        paidAt?: string | null | undefined;
+        payable_satang: number;
+    }>;
+    /** ดูบิลด้วยรหัส PP-… */
+    bill: (code: string) => Promise<{
+        id: string;
+        code: string;
+        reference?: string | null | undefined;
+        promptpayPayload?: string | null | undefined;
+        status: string;
+        expiresAt: string;
+        paidAt?: string | null | undefined;
+        payable_satang: number;
+    }>;
 };
 /** ลายเซ็น webhook: sha256=HMAC("<timestamp>.<raw body>") และไม่เก่าเกิน 5 นาที (ตามคู่มือ FluxGate) */
 export declare function validFluxgateSignature(raw: string, timestamp: string | null, signature: string | null, secret: string): boolean;

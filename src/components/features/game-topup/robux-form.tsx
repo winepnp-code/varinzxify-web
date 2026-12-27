@@ -17,6 +17,8 @@ import { TokenArt } from "./provider-art";
 type Pack = { variant_id: string; robux: number; name: string; price_satang: number };
 
 /** ตรงกับ ROBLOX_NAME ใน varinzxify-api/src/modules/robux/robux.rules.ts */
+/** ผลที่ยังไม่แน่ว่า API รับคำสั่งไปแล้วหรือไม่ (lib/api/client.ts · actions/result.ts) */
+const UNSURE = new Set(["api_unreachable", "http_error", "internal_error", "rate_limited"]);
 const NAME = /^[A-Za-z0-9_]{3,20}$/;
 
 /**
@@ -34,7 +36,8 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang }: {
     const [name, setName] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [pending, start] = useTransition();
-    const key = useRef<string | null>(null);
+    // key กันจ่ายซ้ำ ผูกกับแพ็กเกจและชื่อผู้รับ (เปลี่ยนอย่างใดอย่างหนึ่ง = คำสั่งซื้อใหม่)
+    const key = useRef<{ intent: string; id: string } | null>(null);
     const short = balanceSatang !== null && balanceSatang < pack.price_satang;
 
     function submit(event: React.FormEvent) {
@@ -52,11 +55,12 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang }: {
                 confirmText: "ยืนยันและจ่าย",
             });
             if (!ok) return;
-            key.current ??= crypto.randomUUID();
-            const result = await orderRobux({ variant_id: pack.variant_id, username, idempotency_key: key.current });
+            const intent = `${pack.variant_id}:${username.toLowerCase()}`;
+            if (key.current?.intent !== intent) key.current = { intent, id: crypto.randomUUID() };
+            const result = await orderRobux({ variant_id: pack.variant_id, username, idempotency_key: key.current.id });
             if (!result.ok) {
-                // กดถี่เกินไป = คำสั่งยังไม่ถูกสร้าง ใช้ key เดิมต่อได้ · อื่นๆ เริ่มคำสั่งใหม่
-                if (result.code !== "rate_limited") key.current = null;
+                // ไม่รู้ว่าจ่ายไปแล้วหรือยัง (เน็ตหลุด/ระบบขัดข้อง) = ใช้ key เดิม กดใหม่ได้คำสั่งซื้อเดิม ไม่หักซ้ำ
+                if (!UNSURE.has(result.code)) key.current = null;
                 setError(result.message);
                 return;
             }
