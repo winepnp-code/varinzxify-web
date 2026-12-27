@@ -72,7 +72,9 @@ export default async function GameDeliveryPage({ searchParams }: { searchParams:
                                 >
                                     {job.item.order.order_no}
                                 </Link>
-                                <Badge tone={s.tone}>{s.label}</Badge>
+                                <Badge tone={s.tone}>
+                                    {job.route === "seller" && job.status === "review" ? "รอเติมผ่านเซลล์" : s.label}
+                                </Badge>
                                 <span className="text-muted-foreground">
                                     {formatTHB(job.item.unit_price_satang)} · ตรวจ {job.attempts} ครั้ง ·{" "}
                                     {new Date(job.updated_at).toLocaleString("th-TH")}
@@ -84,13 +86,13 @@ export default async function GameDeliveryPage({ searchParams }: { searchParams:
                                 {job.item.player_server ? ` · ${job.item.player_server}` : ""}
                             </p>
                             <p className="break-all text-xs text-muted-foreground">
-                                dest_ref {job.dest_ref ?? "-"} · wePAY txn {job.provider_reference ?? "-"}
+                                dest_ref {job.dest_ref ?? "-"} · {job.route === "seller" ? "เซลล์ Garena" : `wePAY txn ${job.provider_reference ?? "-"}`}
                                 {job.refunded_satang ? ` · คืน ${formatTHB(job.refunded_satang)}` : ""}
                             </p>
                             {(job.review_reason || job.provider_note) && (
                                 <p className="text-muted-foreground">{job.review_reason ?? job.provider_note}</p>
                             )}
-                            {job.status === "review" && <GameJobActions item={job.order_item_id} />}
+                            {job.status === "review" && <GameJobActions item={job.order_item_id} seller={job.route === "seller"} />}
                         </article>
                     );
                 })}

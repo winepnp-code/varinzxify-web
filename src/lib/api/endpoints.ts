@@ -248,6 +248,10 @@ export const gameTopupApi = {
     pricing: () => api.get<R<typeof gameTopupService.pricing>>("/admin/game-topup/pricing"),
     savePricing: (input: unknown) =>
         api.put<R<typeof gameTopupService.savePricing>>("/admin/game-topup/pricing", input),
+    /* ช่องทางเติมรายเกม wePAY ↔ เซลล์ Garena → topup-route-card.tsx */
+    routes: () => api.get<R<typeof gameTopupService.routes>>("/admin/game-topup/routes"),
+    saveRoute: (input: { company_ids: string[]; route: "wepay" | "seller" }) =>
+        api.put<R<typeof gameTopupService.saveRoute>>("/admin/game-topup/route", input),
     saveRate: (input: { type: WepayTab; company_id: string; discount_percent: number | null }) =>
         api.put<R<typeof gameTopupService.saveRate>>("/admin/game-topup/rates", input),
     sync: () => api.post<R<typeof gameTopupService.sync>>("/admin/game-topup/sync", {}),
@@ -256,7 +260,7 @@ export const gameTopupApi = {
     report: (days: number) => api.get<R<typeof gameTopupService.report>>(`/admin/game-topup/report?days=${days}`),
     importBatch: (input: unknown) => api.post<R<typeof gameTopupService.importBatch>>("/admin/game-topup/import-batch", input),
     importGame: (input: unknown) => api.post<R<typeof gameTopupService.importGame>>("/admin/game-topup/import", input),
-    jobAction: (item: string, input: { action: "retry" | "succeed" | "refund"; note?: string }) =>
+    jobAction: (item: string, input: { action: "retry" | "succeed" | "refund"; note?: string; cost_baht?: number }) =>
         api.post<R<typeof gameTopupService.jobAction>>(`/admin/game-topup/jobs/${seg(item)}`, input),
     /* ตั้งค่าเชื่อม wePAY ในหลังบ้าน (บันทึกแล้วล็อก) → varinzxify-api/src/modules/game-topup/game-topup.connection.ts */
     connection: () => api.get<R<typeof wepayConnection.status>>("/admin/game-topup/connection"),
