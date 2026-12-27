@@ -15,7 +15,9 @@ import { appIconOf } from "./app-icons";
 export async function RobuxSpotlight({ className }: { className?: string }) {
     const shop = await robuxApi.shop().catch(() => null);
     if (!shop?.live || !shop.packages.length) return null;
-    const packs = shop.packages.slice(0, 4);
+    // เกิน 4 แพ็กเกจ = เลือกกระจายตั้งแต่เล็กสุดถึงใหญ่สุด ให้เห็นช่วงราคา
+    const all = shop.packages;
+    const packs = all.length > 4 ? [0, 1, 2, 3].map((i) => all[Math.round((i * (all.length - 1)) / 3)]!) : all;
     return (
         <div className={className}>
             <section
@@ -53,7 +55,7 @@ export async function RobuxSpotlight({ className }: { className?: string }) {
                             href="/games/robux"
                             className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-primary-foreground/50 px-4 text-sm font-semibold transition hover:bg-primary-foreground/10"
                         >
-                            {shop.packages.length > packs.length ? `ดูครบ ${shop.packages.length} แพ็กเกจ` : "เติม Robux เลย"}
+                            {all.length > packs.length ? `ดูครบ ${all.length} แพ็กเกจ` : "เติม Robux เลย"}
                             <ArrowRight className="size-4" aria-hidden="true" />
                         </Link>
                     </div>

@@ -14,7 +14,7 @@ import { formatTHB } from "@/lib/validators";
 
 import { TokenArt } from "./provider-art";
 
-type Pack = { variant_id: string; robux: number; name: string; price_satang: number };
+type Pack = { variant_id: string; robux: number; name: string; price_satang: number; retail_satang: number };
 
 /** ตรงกับ ROBLOX_NAME ใน varinzxify-api/src/modules/robux/robux.rules.ts */
 /** ผลที่ยังไม่แน่ว่า API รับคำสั่งไปแล้วหรือไม่ (lib/api/client.ts · actions/result.ts) */
@@ -76,6 +76,7 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang, initial }: 
         <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_320px]">
             <section className="space-y-3" aria-labelledby="pack-title">
                 <h2 id="pack-title" className="text-lg font-medium">1. เลือกจำนวน Robux</h2>
+                {packages.some((p) => p.price_satang < p.retail_satang) && <p className="text-sm text-primary">แสดงราคาส่งสำหรับตัวแทน</p>}
                 <div role="radiogroup" aria-labelledby="pack-title" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                     {packages.map((p) => (
                         <button
@@ -92,7 +93,11 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang, initial }: 
                         >
                             <TokenArt name="coin" />
                             <span>{p.name}</span>
-                            <span className="mt-2 font-semibold text-primary">{formatTHB(p.price_satang)}</span>
+                            <span className="mt-2 font-semibold text-primary">
+                                {formatTHB(p.price_satang)}
+                                {/* ตัวแทน: ราคาส่ง + ราคาปลีกขีดฆ่า */}
+                                {p.price_satang < p.retail_satang && <del className="ml-1.5 text-xs font-normal text-muted-foreground">{formatTHB(p.retail_satang)}</del>}
+                            </span>
                         </button>
                     ))}
                 </div>

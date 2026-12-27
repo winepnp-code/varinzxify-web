@@ -1,7 +1,7 @@
 import { type Actor } from '../../common/guards/actor.guard';
 export declare const robuxService: {
-    /** GET /robux — แพ็กเกจที่เปิดขาย (packages ว่าง = ยังไม่ได้ตั้งร้าน) */
-    shop(): Promise<{
+    /** GET /robux — แพ็กเกจที่เปิดขาย (packages ว่าง = ยังไม่ได้ตั้งร้าน) · ตัวแทนเห็นราคาส่ง ยอดตัดจริงคิดที่ place_order */
+    shop(actor?: Actor | null): Promise<{
         live: boolean;
         name: string;
         description: string | null;
@@ -10,6 +10,7 @@ export declare const robuxService: {
             robux: number;
             name: string;
             price_satang: number;
+            retail_satang: number;
         }[];
     }>;
     /** POST /robux/check — ปุ่ม "ตรวจชื่อ" ก่อนจ่ายเงิน */
@@ -36,6 +37,7 @@ export declare const robuxService: {
             robux: number;
             price_satang: number;
             cost_satang: number;
+            agent_satang: number | null;
             active: boolean;
         }[];
     }>;
