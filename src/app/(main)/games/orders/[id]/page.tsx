@@ -24,6 +24,8 @@ const STATUS = {
     succeeded: { label: "เติมสำเร็จ", tone: "mint", hint: "เข้าเกมเพื่อตรวจสอบได้เลย" },
     refunded: { label: "ไม่สำเร็จ · คืนเงินแล้ว", tone: "pink", hint: "คืนเงินเข้ากระเป๋าแล้ว ตรวจ UID แล้วสั่งใหม่ได้" },
 } as const;
+// รายการที่ทีมงานเติมผ่านเซลล์ Garena (by_staff): review = รอทีมงานเติม ไม่ใช่มีปัญหา
+const BY_STAFF = { label: "ทีมงานกำลังเติม", tone: "lavender", hint: "ทีมงานเติมให้เอง เติมเสร็จแล้วจะแจ้งเตือนในเว็บ" } as const;
 const FINAL = new Set(["succeeded", "refunded"]);
 
 /**
@@ -52,7 +54,10 @@ export default async function GameOrderPage({ params }: P) {
             </header>
             <ul className="space-y-3">
                 {order.items.map((item, n) => {
-                    const s = STATUS[item.status as keyof typeof STATUS] ?? STATUS.queued;
+                    const s =
+                        item.by_staff && item.status === "review"
+                            ? BY_STAFF
+                            : (STATUS[item.status as keyof typeof STATUS] ?? STATUS.queued);
                     return (
                         <li
                             key={n}

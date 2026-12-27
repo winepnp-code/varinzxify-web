@@ -4,6 +4,7 @@ import GameCatalog from "@/components/features/admin/game-topup-catalog";
 import GameTopupReport from "@/components/features/admin/game-topup-report";
 import { TAB_TEXT } from "@/components/features/admin/game-topup-text";
 import TopupPricingCard from "@/components/features/admin/topup-pricing-card";
+import TopupRouteCard from "@/components/features/admin/topup-route-card";
 import { AdminHeader } from "@/components/features/admin/ui";
 import WepayConnection from "@/components/features/admin/wepay-connection";
 import { Badge } from "@/components/ui/badge";
@@ -28,6 +29,7 @@ const TABS: { key: WepayTab; label: string; kind: string }[] = [
  *   ตั้ง ชื่อผู้ใช้/รหัสผ่าน/IP wePAY เอง (บันทึกแล้วล็อก): GET/PUT /admin/game-topup/connection → wepay-connection.tsx
  *   แท็บ ?tab=gtopup|mtopup|cashcard|billpay: รายชื่อจาก wePAY + นำเข้าเป็นสินค้า: GET /admin/game-topup/catalog?type= · POST /admin/game-topup/import
  *   กฎกำไร/ส่วนลด/ซิงก์ราคา: GET/PUT /admin/game-topup/pricing, PUT /rates, POST /sync, GET /sync-log → topup-pricing-card.tsx
+ *   ช่องทางเติมรายเกม wePAY ↔ เซลล์ Garena: GET /admin/game-topup/routes, PUT /route → topup-route-card.tsx
  *   กำไรรายวัน (?days=7|30|90, สิทธิ์ reports.financial): GET /admin/game-topup/report → game-topup-report.tsx
  *   เปิด/ปิดขายจริง + % กำไร + แจ้งยอด wePAY ต่ำ: /admin/settings/game_topup · งานค้างตรวจ: /admin/game-delivery
  * คู่มือเชื่อมต่อ: varinzxify-api/src/modules/game-topup/README.md
@@ -43,7 +45,7 @@ export default async function AdminGameTopup({
     const tab = TABS.find((t) => t.key === sp.tab) ?? TABS[0]!;
     const canSeeProfit = actor.permissions.has("reports.financial");
     const days = [7, 30, 90].includes(Number(sp.days)) ? Number(sp.days) : 30;
-    const [p, conn, catalog, categories, pricing, log, report] = await Promise.all([
+    const [p, conn, catalog, categories, pricing, log, report, routes] = await Promise.all([
         gameTopupApi.provider(),
         gameTopupApi.connection(),
         canImport ? gameTopupApi.catalog(tab.key).catch(() => null) : Promise.resolve(null),
@@ -51,6 +53,7 @@ export default async function AdminGameTopup({
         canImport ? gameTopupApi.pricing().catch(() => null) : Promise.resolve(null),
         canImport ? gameTopupApi.syncLog().catch(() => []) : Promise.resolve([]),
         canSeeProfit ? gameTopupApi.report(days).catch(() => null) : Promise.resolve(null),
+        canImport && tab.key === "gtopup" ? gameTopupApi.routes().catch(() => null) : Promise.resolve(null),
     ]);
 
     return (
@@ -143,6 +146,9 @@ export default async function AdminGameTopup({
                     ))}
                 </nav>
             )}
+
+            {/* สลับ wePAY ↔ เซลล์ Garena รายเกม (เฉพาะแท็บเติมเกม) */}
+            {routes && <TopupRouteCard games={routes} />}
 
             {canImport && pricing && (
                 <TopupPricingCard

@@ -56,6 +56,11 @@ export default async function GameTopupPage({ params }: P) {
                     {game.description && <p className="text-sm text-muted-foreground">{game.description}</p>}
                 </div>
             </header>
+            {game.by_staff && (
+                <p role="status" className="mb-5 rounded-xl bg-pastel-peach px-4 py-2 text-sm text-warning">
+                    เกมนี้ทีมงานเติมให้เอง อาจใช้เวลานานกว่าการเติมอัตโนมัติ
+                </p>
+            )}
             <GameTopupForm
                 game={{
                     slug: game.slug,
@@ -65,6 +70,7 @@ export default async function GameTopupPage({ params }: P) {
                     servers: game.servers,
                     needsServer: game.needs_server,
                     uidHint: game.uid_hint,
+                    byStaff: game.by_staff,
                     packages: game.packages,
                 }}
                 signedIn={Boolean(actor)}

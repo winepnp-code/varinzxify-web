@@ -17,6 +17,7 @@ export type GameDeliveryRow = {
     attempts: number;
     provider_reference: string | null;
     review_reason: string | null;
+    route: 'wepay' | 'seller';
     dest_ref: string | null;
     provider_note: string | null;
     refunded_satang: number | null;

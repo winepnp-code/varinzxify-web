@@ -71,6 +71,8 @@ export function GameTopupForm({
         servers: { value: string; name: string }[];
         needsServer: boolean;
         uidHint: string;
+        /** ทีมงานเติมให้ผ่านเซลล์ (ไม่อัตโนมัติ) → ไม่บอกเวลา 1–5 นาที */
+        byStaff?: boolean;
         packages: Pkg[];
     };
     signedIn: boolean;
@@ -261,7 +263,9 @@ export function GameTopupForm({
                         {t.button}
                     </Button>
                 )}
-                <p className="text-xs text-muted-foreground">{t.footer}</p>
+                <p className="text-xs text-muted-foreground">
+                    {game.byStaff ? "ทีมงานเติมให้หลังชำระเงิน · เติมไม่สำเร็จ คืนเงินเข้ากระเป๋า" : t.footer}
+                </p>
             </aside>
         </form>
     );

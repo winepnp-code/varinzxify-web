@@ -556,6 +556,14 @@ export async function saveTopupPricing(
         return r;
     });
 }
+/** สลับช่องทางเติมรายเกม wePAY ↔ เซลล์ Garena → API PUT /admin/game-topup/route */
+export async function saveTopupRoute(input: { company_ids: string[]; route: "wepay" | "seller" }) {
+    return run(async () => {
+        const r = await gameTopupApi.saveRoute(input);
+        revalidatePath("/admin/game-topup");
+        return r;
+    });
+}
 /** กรอกส่วนลด wePAY เอง (null = ล้าง ให้ซิงก์เรียนรู้ใหม่) → API PUT /admin/game-topup/rates */
 export async function saveTopupRate(input: { type: WepayTab; company_id: string; discount_percent: number | null }) {
     return run(async () => {
@@ -573,9 +581,15 @@ export async function syncTopupPrices() {
     });
 }
 /** งานเติมเกมที่ค้างตรวจ: ลองใหม่ / ยืนยันสำเร็จ / คืนเงิน → API POST /admin/game-topup/jobs/:item */
-export async function gameTopupJobAction(item: string, action: "retry" | "succeed" | "refund", note?: string) {
+export async function gameTopupJobAction(
+    item: string,
+    action: "retry" | "succeed" | "refund",
+    note?: string,
+    /** รายการของเซลล์: ทุนจริงที่จ่าย (บาท) */
+    cost_baht?: number,
+) {
     return run(async () => {
-        await gameTopupApi.jobAction(item, { action, note });
+        await gameTopupApi.jobAction(item, { action, note, cost_baht });
         revalidatePath("/admin/game-delivery");
     });
 }
