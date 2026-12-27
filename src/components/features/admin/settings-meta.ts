@@ -271,7 +271,7 @@ export const SETTING_META: Record<
             on_topup: "เติมเงิน: สลิปรอตรวจ เงินเข้ากระเป๋า ทีมงานเพิ่ม/หักเงิน",
             on_storage: "พื้นที่เก็บข้อมูลใกล้เต็ม (≥ 80%)",
             on_game_review: "เติมเกม/มือถือ/บัตร รอทีมงานตรวจ",
-            on_wepay_balance: "ยอดเงิน wePAY ต่ำกว่าที่ตั้ง",
+            on_wepay_balance: "ยอดเงิน wePAY ต่ำกว่าที่ตั้ง / เช็กยอดไม่ได้",
             on_nethinat_balance: "เครดิต Nethinat ใกล้หมด",
             nethinat_low_balance_baht: "เตือนเมื่อเครดิต Nethinat เหลือไม่เกิน (บาท · 0 = ปิด)",
             on_line_order_paid: "ออเดอร์ LINE ใหม่ที่ชำระแล้ว",

@@ -1,5 +1,6 @@
 import { Banknote, ChevronDown, Plus, ShoppingBag, TrendingUp, UserPlus } from "lucide-react";
 import Link from "next/link";
+import { Suspense } from "react";
 
 import AutoRefresh from "@/components/features/admin/auto-refresh";
 import { DashCard, Delta, KpiCard } from "@/components/features/admin/dashboard/cards";
@@ -8,6 +9,7 @@ import { MonthBars, RangeTabs, RecentOrders, TopProducts } from "@/components/fe
 import SalesDonut from "@/components/features/admin/dashboard/sales-donut";
 import ShopSummary from "@/components/features/admin/dashboard/shop-summary";
 import TrendChart, { TrendLegend } from "@/components/features/admin/dashboard/trend-chart";
+import WepayBalance, { WepayBalanceLoading } from "@/components/features/admin/dashboard/wepay-balance";
 import TaxRequestCard from "@/components/features/admin/tax-request-card";
 import { Worklist, WorkSummary } from "@/components/features/admin/worklist";
 import { EmptyState } from "@/components/ui/states";
@@ -23,6 +25,7 @@ import { demoMode } from "@/lib/data";
  *   → 6 (พับไว้) คำขอใบกำกับภาษี (tax-request-card.tsx) + รายการงานค้างทั้งหมด (worklist.tsx)
  *      เปิดเองเมื่อมี ?work=1 (ลิงก์จากแถบงานค้าง)
  * ข้อมูล: API /admin/dashboard (วันนี้ + เมื่อวาน) · /admin/sales-series · /admin/reports · /admin/sales-mix
+ *   · /admin/game-topup/provider (ยอดเงิน wePAY → wepay-balance.tsx)
  *   · /admin/worklist · /admin/orders · /admin/tax/requests — แสดงตามสิทธิ์ของพนักงาน
  * กราฟ/การ์ด: components/features/admin/dashboard/
  */
@@ -153,6 +156,12 @@ export default async function AdminDashboard({
                     โหลดรายงานภาพรวมร้านไม่ได้ กรุณากดรีเฟรชอีกครั้ง
                 </p>
             ))}
+            {/* ยอดเงินร้านใน wePAY (ถามสด อาจช้า → โหลดแยก ไม่ให้หน้ารอ) */}
+            {can("orders.manage") && (
+                <Suspense fallback={<WepayBalanceLoading />}>
+                    <WepayBalance />
+                </Suspense>
+            )}
             {stats && (
                 <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                     <KpiCard
