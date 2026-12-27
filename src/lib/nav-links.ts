@@ -1,6 +1,6 @@
 import type { StoreSettings } from "@api/modules/settings/types/settings.type";
 
-import { channelOn, CHANNELS, type ChannelKey } from "@/lib/channels";
+import { channelOn, CHANNELS, type ChannelKey, robuxLink } from "@/lib/channels";
 import { isOn, routeOff } from "@/lib/features";
 
 /**
@@ -18,9 +18,11 @@ export type NavLink = {
     /** ชื่อสั้นสำหรับแท็บหัวเว็บ (แถบแคบ) · ไม่ใส่ = ใช้ label */
     short?: string;
     icon: string; // ชื่อไอคอนใน components/ui/app-icon.tsx
+    /** แท็บเด่น (พื้นสี) */
+    highlight?: boolean;
 };
 
-type Settings = Pick<StoreSettings, "channels" | "features"> & { discord_gift_available?: boolean };
+type Settings = Pick<StoreSettings, "channels" | "features"> & { discord_gift_available?: boolean; robux_available?: boolean };
 
 // แต่ละลิงก์: ข้อมูล + เงื่อนไขว่าตอนนี้ร้านเปิดหน้านั้นอยู่ไหม
 const channel = (key: ChannelKey, extra?: Partial<NavLink>) => {
@@ -76,9 +78,13 @@ export const chipsToSave = (chips: string[]) => (isOldChips(chips) ? [...chips, 
 /** ลิงก์ที่ใช้จริงตามลำดับที่เลือก (ข้ามที่ร้านปิดอยู่ / แอดมินปิดหน้า ← lib/features.ts routeOff) */
 export function navLinks(settings: Settings, where: "header" | "chips"): NavLink[] {
     const ids = where === "header" ? (settings.channels?.header_tabs ?? DEFAULT_HEADER) : homeChips(settings.channels?.home_chips);
-    return ids
+    const links = ids
         .map((id) => NAV_LINKS.find((l) => l.link.id === id))
         .filter((l): l is (typeof NAV_LINKS)[number] => Boolean(l) && l!.on(settings))
         .map((l) => l.link)
         .filter((l) => !routeOff(settings.features, l.href));
+    // แท็บพิเศษ Robux อยู่หน้าสุดเสมอ (ต่อจาก "หน้าแรก" ถ้าอยู่อันแรก) ไม่ขึ้นกับรายการที่แอดมินบันทึกไว้
+    const robux = robuxLink(settings);
+    if (robux) links.splice(links[0]?.id === "home" ? 1 : 0, 0, robux);
+    return links;
 }

@@ -11,7 +11,7 @@ import { StoreSearch } from "@/components/layout/store-search";
 import { MusicRestore } from "@/components/music/music-restore";
 import { AnimatedLogo } from "@/components/ui/animated-logo";
 import { Tip } from "@/components/ui/overlay";
-import { openChannels, storeShortcuts } from "@/lib/channels";
+import { openChannels, robuxLink, storeShortcuts } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
 import { navLinks } from "@/lib/nav-links";
@@ -131,6 +131,7 @@ export async function SiteHeader({
                         // ร้านแน่น: ลิ้นชักแบบรูปอ้างอิง (market-menu.tsx) · เทมเพลตอื่นใช้เมนูกลาง (StoreDrawerNav)
                         <MarketMenu
                             data={{
+                                robux: robuxLink(settings),
                                 channels: openChannels(settings).map(({ key, href, label, icon }) =>
                                     key === "shop" ? { key, href: "/products?kind=app", label: "แอปพรีเมียม", icon: "crown" } : { key, href, label, icon }),
                                 promotions: isOn(features, "promotions") && !routeOff(features, "/promotions"),

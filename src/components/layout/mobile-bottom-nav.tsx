@@ -8,7 +8,7 @@ import { type CSSProperties, type PointerEvent, type ReactNode, useRef } from "r
 import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
 import CartDrawer, { type CartDrawerData } from "@/components/features/cart/cart-drawer";
 import { useUi } from "@/components/ui/ui-provider";
-import { type StoreShortcuts } from "@/lib/channels";
+import { isActive as pathActive, type StoreShortcuts } from "@/lib/channels";
 import { cn } from "@/lib/utils";
 import { ServiceMenu } from "./service-menu";
 
@@ -58,7 +58,7 @@ export default function MobileBottomNav({
     const path = usePathname();
     const { ref: dock, events: dockEvents } = useDockLift();
     const { tab_bar } = useUi();
-    const isActive = (href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
+    const isActive = (href: string) => pathActive(path, href);
 
     function link({ href, label, icon: Icon }: { href: string; label: string; icon: typeof House }): Tab {
         const active = isActive(href);

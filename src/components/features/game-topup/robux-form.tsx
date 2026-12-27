@@ -25,14 +25,16 @@ const NAME = /^[A-Za-z0-9_]{3,20}$/;
  * ฟอร์มซื้อ Robux: เลือกแพ็กเกจ → กรอกชื่อผู้ใช้ → ตรวจกับ FluxGate → ยืนยัน → หักยอดเงิน
  * API ตรวจผู้รับซ้ำอีกครั้งก่อนหักเงิน และกันกดซ้ำด้วย idempotency_key
  */
-export function RobuxForm({ live, packages, signedIn, balanceSatang }: {
+export function RobuxForm({ live, packages, signedIn, balanceSatang, initial }: {
     live: boolean;
     packages: Pack[];
     signedIn: boolean;
     balanceSatang: number | null;
+    /** จำนวน Robux ที่กดมาจากแบนเนอร์ (?robux=) · ไม่มี/ปิดขายแล้ว = แพ็กเกจแรก */
+    initial?: number;
 }) {
     const router = useRouter();
-    const [pack, setPack] = useState(packages[0]!);
+    const [pack, setPack] = useState(packages.find((p) => p.robux === initial) ?? packages[0]!);
     const [name, setName] = useState("");
     const [error, setError] = useState<string | null>(null);
     const [pending, start] = useTransition();

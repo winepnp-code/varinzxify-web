@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 export type MarketMenuData = {
     /** ช่องทางขายที่เปิด (lib/channels.ts) */
     channels: { key: string; href: string; label: string; icon: string }[];
+    /** แท็บพิเศษ Robux (null = ยังไม่เปิดขาย ← lib/channels.ts robuxLink) */
+    robux: { href: string; label: string; icon: string } | null;
     promotions: boolean;
     favorites: boolean;
     membership: boolean;
@@ -61,6 +63,12 @@ export function MarketMenu({ data }: { data: MarketMenuData }) {
                 </Link>
             )}
             {item("/", "หน้าแรก", <House fill="currentColor" aria-hidden="true" />)}
+            {data.robux && (
+                <Link href={data.robux.href} aria-current={path === data.robux.href ? "page" : undefined}
+                    className="flex items-center gap-3 rounded-xl bg-primary/12 px-3 py-2.5 text-base font-semibold text-primary hover:bg-primary/20">
+                    <CategoryIcon name={data.robux.icon} className="size-5 shrink-0" />{data.robux.label}
+                </Link>
+            )}
             {line}
             {item("/categories", "หมวดหมู่", <LayoutGrid aria-hidden="true" />)}
             {data.channels.map(({ href, label, icon }) => item(href, label, <CategoryIcon name={icon} />, true))}

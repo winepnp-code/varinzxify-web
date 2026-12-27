@@ -1,7 +1,8 @@
 import { redirect } from "next/navigation";
 
 import HomeContent from "@/components/features/home/home-content";
-import { homeChannel } from "@/lib/channels";
+import { RobuxSpotlight } from "@/components/features/game-topup/robux-spotlight";
+import { homeChannel, robuxLink } from "@/lib/channels";
 import { getSections, getSettings } from "@/lib/data";
 
 export default async function HomePage() {
@@ -24,6 +25,8 @@ export default async function HomePage() {
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
             />
+            {/* Robux เด่นบนสุดของหน้าแรกทุกเทมเพลต (เฉพาะตอนเปิดขาย /admin/robux) */}
+            {robuxLink(settings) && <RobuxSpotlight className="container-page py-4" />}
             <HomeContent settings={settings} sections={sections} />
         </>
     );
