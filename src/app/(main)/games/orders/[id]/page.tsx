@@ -31,7 +31,7 @@ const FINAL = new Set(["succeeded", "refunded"]);
 /**
  * ติดตามสถานะเติมเกม (หลังสั่งจาก /games/[slug])
  * ข้อมูล: API GET /game-topup/orders/:id (เจ้าของเท่านั้น คนอื่น = ไม่พบ)
- * ยังไม่จบ → AutoRefresh โหลดใหม่ทุก 5 วินาที
+ * ยังไม่จบ → AutoRefresh โหลดใหม่ทุก 5 วินาที (รอทีมงานเติมผ่านเซลล์ = ทุก 30 วินาที)
  */
 export default async function GameOrderPage({ params }: P) {
     const { id } = await params;
@@ -41,10 +41,12 @@ export default async function GameOrderPage({ params }: P) {
         throw err;
     });
     const running = order.items.some((i) => !FINAL.has(i.status) && i.status !== "review");
+    // รอทีมงานเติมผ่านเซลล์: ใช้เวลานานกว่า → โหลดใหม่ห่างขึ้น
+    const waitingStaff = order.items.some((i) => i.by_staff && i.status === "review");
 
     return (
         <div className="container-page max-w-2xl space-y-6 py-8">
-            {running && <AutoRefresh seconds={5} />}
+            {running ? <AutoRefresh seconds={5} /> : waitingStaff && <AutoRefresh seconds={30} />}
             <header className="space-y-1">
                 <p className="text-sm font-medium text-primary">คำสั่งซื้อ {order.order_no}</p>
                 <h1 className="text-3xl">สถานะรายการ</h1>
