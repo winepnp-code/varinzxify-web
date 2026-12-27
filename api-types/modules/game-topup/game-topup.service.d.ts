@@ -62,8 +62,34 @@ export declare const gameTopupService: {
             original_price_satang: number | null;
         }[];
     }>;
+    /** เกม + แพ็กเกจที่พาร์ทเนอร์สั่งได้ (modules/partner) · ราคา = ที่บัญชีนี้จ่ายจริง */
+    partnerCatalog(actor: Actor): Promise<{
+        live: boolean;
+        items: {
+            product: string;
+            name: string;
+            needs_server: boolean;
+            servers: {
+                value: string;
+                name: string;
+            }[];
+            uid_hint: string;
+            packages: {
+                package: string;
+                name: string;
+                price_satang: number;
+            }[];
+        }[];
+    }>;
+    /** รหัสแพ็กเกจของพาร์ทเนอร์ → variant ที่ขายอยู่ */
+    partnerVariant(code: string): Promise<string>;
     /** POST /game-topup/orders — สั่ง + จ่ายด้วยยอดเงิน + ส่งเข้าคิวเติมทันที */
-    order(actor: Actor | null, input: unknown, ip: string): Promise<{
+    order(actor: Actor | null, input: unknown, ip: string, 
+    /** สั่งผ่าน API พาร์ทเนอร์ (modules/partner) · จำกัดความถี่ต่อคีย์มาแล้ว */
+    partner?: {
+        merchantId: string;
+        reference?: string;
+    }): Promise<{
         order_id: string;
         order_no: string;
         amount_satang: number;
@@ -91,6 +117,7 @@ export declare const gameTopupService: {
         source: "admin" | "env" | null;
         enabled: boolean;
         live: boolean;
+        main_shop: boolean;
         settings: import("./game-topup.rules").GameTopupSettings;
         balance_baht: number | null;
         balance_error: string | null;

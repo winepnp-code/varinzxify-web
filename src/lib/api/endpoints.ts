@@ -31,6 +31,7 @@ import type { centralPrices, fontAdmin, fontService } from "@api/modules/fonts";
 import type { inventoryService } from "@api/modules/inventory";
 import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
 import type { gameTopupService, wepayConnection } from "@api/modules/game-topup";
+import type { partnerAdmin } from "@api/modules/partner";
 import type { getLineStickerImages } from "@api/modules/line-stickers/line-store.catalog";
 import type { nethinatConnection } from "@api/modules/line-stickers/nethinat.connection";
 import type { lineStickers } from "@api/modules/line-stickers/line-stickers.service";
@@ -455,6 +456,17 @@ export const fontApi = {
 };
 
 /** ร้านของตกแต่ง Discord → varinzxify-api/src/modules/discord-gifts (README.md) */
+/** คีย์ API ของเว็บเช่า (หลังบ้าน /admin/partners) */
+export const partnerApi = {
+    list: () => api.get<R<typeof partnerAdmin.list>>("/admin/partners"),
+    create: (input: { name: string; email: string }) =>
+        api.post<R<typeof partnerAdmin.create>>("/admin/partners", input),
+    addKey: (id: string) => api.post<R<typeof partnerAdmin.addKey>>(`/admin/partners/${seg(id)}/keys`),
+    setActive: (id: string, active: boolean) =>
+        api.post<R<typeof partnerAdmin.setActive>>(`/admin/partners/${seg(id)}/active`, { active }),
+    revokeKey: (id: string) => api.post<R<typeof partnerAdmin.revokeKey>>(`/admin/partner-keys/${seg(id)}/revoke`),
+};
+
 export const discordGiftApi = {
     catalog: (query: { kind?: string; category?: string; q?: string; sort?: string; page?: string; skus?: string }) =>
         api.get<R<typeof listDiscordGifts>>("/discord-gifts", query),

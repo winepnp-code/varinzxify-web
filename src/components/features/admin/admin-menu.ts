@@ -291,8 +291,9 @@ export const ADMIN_MENU: MenuGroup[] = [
             { href: "/admin/storage", icon: "cloud", label: "พื้นที่เก็บข้อมูล", permission: "settings.manage" },
             // สถานะระบบ + ความพร้อมก่อนเปิดขาย (app/admin/system ← API /admin/system/status)
             { href: "/admin/system", icon: "activity", label: "สถานะระบบ", permission: "settings.manage" },
-            // ระบบอนาคต (ROADMAP หัวข้อ 9, 8)
-            { icon: "link", label: "API พาร์ทเนอร์", permission: "settings.manage", soon: true },
+            // ออกคีย์ให้เว็บเช่าสั่งเติมเกมจากร้านนี้ (app/admin/partners ← ROADMAP หัวข้อ 9)
+            { href: "/admin/partners", icon: "link", label: "API เว็บเช่า", permission: "settings.manage" },
+            // ระบบอนาคต (ROADMAP หัวข้อ 8)
             { icon: "shield", label: "สำรองข้อมูล", permission: "settings.manage", soon: true },
         ],
     },

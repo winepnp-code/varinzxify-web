@@ -51,6 +51,18 @@ export declare const jobs: {
         balance: number;
         alerted: boolean;
     }>;
+    /** เครื่อง IP คงที่ของ wePAY ใกล้หมดอายุ → Telegram — วันละครั้ง 09:00 เวลาไทย (game-topup/wepay-expiry.ts) */
+    readonly 'wepay-expiry': () => Promise<{
+        alerted?: undefined;
+        checked: boolean;
+        reason: string;
+        days_left?: undefined;
+    } | {
+        reason?: undefined;
+        checked: boolean;
+        days_left: number | null;
+        alerted: boolean;
+    }>;
     /** คืนสต๊อกของคำสั่งซื้อที่หมดเวลาจ่าย — ทุก 1 นาที */
     readonly 'release-expired': () => Promise<{
         released: number;
@@ -202,6 +214,16 @@ export declare function runJob(name: string): Promise<number | {
     error?: undefined;
     checked: boolean;
     balance: number;
+    alerted: boolean;
+} | {
+    alerted?: undefined;
+    checked: boolean;
+    reason: string;
+    days_left?: undefined;
+} | {
+    reason?: undefined;
+    checked: boolean;
+    days_left: number | null;
     alerted: boolean;
 } | {
     checked: number;
