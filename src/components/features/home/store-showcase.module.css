@@ -399,7 +399,6 @@
     grid-auto-columns: calc((100% + var(--gap)) / var(--columns) - var(--gap));
     gap: var(--gap);
 }
-.row[data-deals="true"] { --columns: 5; }
 .row[data-card="compact"] {
     grid-auto-columns: max(15rem, calc((100% + var(--gap)) / 3 - var(--gap)));
     overflow-x: auto;
@@ -477,23 +476,13 @@
     color: white;
 }
 .cart svg { width: 1em; height: 1em; }
-/* ป้าย HOT ลูกไฟบน Tile (มุมขวาบน · ป้าย -% อยู่ซ้ายบน) ← store-showcase.tsx Tile */
+/* ป้าย HOT ลูกไฟบน Tile (มุมขวาบน) ← store-showcase.tsx Tile */
 .hot {
     position: absolute;
     inset: 2% 3% auto auto;
     width: 36cqw;
     max-width: 5.5rem;
     pointer-events: none;
-}
-.discount {
-    position: absolute;
-    inset: 4% auto auto 6%;
-    border-radius: 3rem;
-    background: var(--pink);
-    color: white;
-    padding: 0.16em 0.92em;
-    font-size: clamp(0.73rem, 6.9cqw, 0.9rem);
-    font-weight: 600;
 }
 .signup {
     display: flex;
@@ -566,7 +555,6 @@
     .clock span { position: absolute; clip-path: inset(50%); }
     .clock b { padding: 0.15rem 0.28rem; }
     .row { grid-auto-columns: clamp(8.65rem, 40vw, 10.25rem); scrollbar-width: none; }
-    .row[data-deals="true"]:not([data-card="compact"]) { grid-auto-columns: clamp(9.45rem, 45vw, 11.25rem); }
     .signup { margin-top: 0.5rem; padding: 0.85rem 0.65rem 0.85rem 27%; font-size: 0.78rem; border-radius: 1.25rem; }
     .signup img { left: 1%; width: 25%; height: 112%; object-fit: contain; object-position: center; }
     .signup .action { font-size: 0.75rem; padding: 0.6em 0.75em; gap: 0.3em; }
@@ -589,7 +577,6 @@
     padding-bottom: 0;
     margin-bottom: 0;
 }
-.layout[data-variant="market"] .row[data-deals="true"] { --columns: 5; }
 .layout[data-variant="market"] .row[data-card="compact"] {
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
 }
@@ -639,29 +626,12 @@
 
 @media (max-width: 70rem) {
     .layout[data-variant="market"] .row { --columns: 4; }
-    .layout[data-variant="market"] .row[data-deals="true"] { --columns: 4; }
 }
 @media (max-width: 40rem) {
-    .layout[data-variant="market"] .row,
-    .layout[data-variant="market"] .row[data-deals="true"] { --columns: 3; --gap: 0.4rem; }
-    /* ดีลพิเศษบนมือถือ (3 คอลัมน์): จำนวนการ์ดเหลือเศษจนแถวสุดท้ายมีช่องว่าง → จัดให้เต็มทุกแถว
-       ใช้ตาราง 6 ช่อง การ์ดปกติกว้าง 2 ช่อง · เหลือ 2 ใบ (เช่น 5 = 2+3) → 2 ใบแรกกว้าง 3 ช่อง เป็นการ์ดเด่นแถวบน
-       เหลือ 1 ใบ (เช่น 4 = 3+1) → ใบสุดท้ายอยู่กลางแถว · จำนวนการ์ดตั้งที่ home_design.deals (store-showcase.tsx) */
-    .layout[data-variant="market"] .row[data-deals="true"]:not([data-card="compact"]) {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
-    .layout[data-variant="market"] .row[data-deals="true"]:not([data-card="compact"]) > li { grid-column: span 2; }
-    .layout[data-variant="market"] .row[data-deals="true"]:not([data-card="compact"]) > li:first-child:nth-last-child(3n + 2),
-    .layout[data-variant="market"] .row[data-deals="true"]:not([data-card="compact"]) > li:first-child:nth-last-child(3n + 2) + li {
-        grid-column: span 3;
-    }
-    .layout[data-variant="market"] .row[data-deals="true"]:not([data-card="compact"]) > li:last-child:nth-child(3n + 1):not(:first-child) {
-        grid-column: 3 / span 2;
-    }
+    .layout[data-variant="market"] .row { --columns: 3; --gap: 0.4rem; }
     .layout[data-variant="market"] .tile h3 { font-size: 0.74rem; }
     .layout[data-variant="market"] .detail { font-size: 0.68rem; }
     .layout[data-variant="market"] .price { font-size: 0.86rem; }
-    .layout[data-variant="market"] .discount { font-size: 0.64rem; padding: 0.1em 0.6em; }
     .chips a { flex-basis: 4.1rem; font-size: 0.72rem; }
     .chips a > span { width: 2.75rem; height: 2.75rem; border-radius: 0.95rem; }
     .signup[data-image="false"] { padding-left: 0.9rem; }
@@ -690,13 +660,11 @@
 .layout[data-variant="market"] .promo:hover .action {
     background: color-mix(in srgb, var(--primary) 22%, var(--card));
 }
-/* ปุ่มตะกร้าบนการ์ด ป้ายส่วนลด แท็บที่เลือก (ตัวเลขนาฬิกาดีลใช้แบบไล่สีด้านบน ไม่ทับที่นี่) */
-.layout[data-variant="market"] .cart,
-.layout[data-variant="market"] .discount {
+/* ปุ่มตะกร้าบนการ์ด แท็บที่เลือก (ตัวเลขนาฬิกาดีลใช้แบบไล่สีด้านบน ไม่ทับที่นี่) */
+.layout[data-variant="market"] .cart {
     background: var(--soft-pink);
     color: var(--hot);
 }
-.layout[data-variant="market"] .discount { border: 1px solid var(--soft-pink-line); }
 .layout[data-variant="market"] .tile:hover .cart { background: var(--soft-pink-line); }
 .layout[data-variant="market"] .filters button[data-state="active"] {
     background: var(--soft-pink);
@@ -748,6 +716,26 @@
     color: var(--foreground);
     box-shadow: 0 3px 10px -5px color-mix(in srgb, var(--deal, var(--primary)) 45%, transparent);
 }
+/* จัดหัวข้อให้สมดุล: ซ้าย HOT + ชื่อ · กลาง ตัวนับ · ขวา ดูทั้งหมด */
+.layout .dealsBox > .heading {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+}
+.layout .dealsBox > .heading a { justify-self: end; white-space: nowrap; }
+.layout .dealsBox > .heading h2 { white-space: nowrap; }
+.layout .dealsBox > .heading h2 svg.dealHot { width: 3.7em; height: 1.85em; margin-block: -0.35em; }
+/* มือถือ: แถวบน HOT + ชื่อ / ดูทั้งหมด · แถวล่าง ตัวนับเต็มความกว้าง */
 @media (max-width: 40rem) {
+    .layout .dealsBox > .heading { grid-template-columns: 1fr auto; gap: 0.6rem 0.5rem; }
+    .layout .dealsBox > .heading a { grid-area: 1 / 2; }
+    .layout .dealsBox .clock {
+        grid-area: 2 / 1 / auto / -1;
+        justify-content: center;
+        gap: 0.3rem;
+        padding: 0.35rem 0.75rem;
+        font-size: 0.85rem;
+    }
+    .layout .dealsBox .clock span { position: static; clip-path: none; }
+    .layout .dealsBox .clock b { min-width: 2.1em; }
     .dealsBox { --pad: 0.65rem; border-radius: 1rem; }
 }

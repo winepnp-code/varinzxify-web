@@ -10,11 +10,11 @@ import styles from "./store-showcase.module.css";
 
 // นาฬิกาหัวข้อ "ดีลพิเศษวันนี้" (store-showcase.tsx) · ตัวนับใช้ร่วมกับแถบบนการ์ด ← products/deal-timer.tsx
 export function DealClock({ endsAt }: { endsAt: string }) {
-    const { left, parts: [hours, minutes, seconds] } = useCountdown(endsAt);
+    const { left, days, parts: [hours, minutes, seconds] } = useCountdown(endsAt);
     if (!(left > 0)) return null;
     return (
         <span className={styles.clock} role="timer">
-            <span>สิ้นสุดใน</span><b>{hours}</b> : <b>{minutes}</b> : <b>{seconds}</b>
+            <span>สิ้นสุดใน</span>{days > 0 && <><b>{days}</b> วัน </>}<b>{hours}</b> : <b>{minutes}</b> : <b>{seconds}</b>
         </span>
     );
 }

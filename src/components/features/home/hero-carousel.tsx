@@ -3,12 +3,12 @@
 import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { type ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { useUi } from "@/components/ui/ui-provider";
 import { isLocalSupabase } from "@/lib/env";
 import { publicImageUrl } from "@/lib/storage-url";
+import { useStill, useTabHidden } from "@/lib/use-still";
 import { cn } from "@/lib/utils";
 
 /**
@@ -30,19 +30,6 @@ export type HeroSlide = {
     link: string | null;
     /** แบนเนอร์ข้อความที่จัดด้วยข้อมูลร้าน กรณีไม่มีรูปอัปโหลด */
     fallback?: ReactNode;
-};
-
-// ลูกค้าตั้ง "ลดการเคลื่อนไหว" ในเครื่องไหม
-const REDUCE = "(prefers-reduced-motion: reduce)";
-const subscribeReduce = (cb: () => void) => {
-    const mq = window.matchMedia(REDUCE);
-    mq.addEventListener("change", cb);
-    return () => mq.removeEventListener("change", cb);
-};
-// แท็บถูกซ่อนอยู่ไหม (ไม่ต้องเลื่อนสไลด์ให้เปลืองแบต)
-const subscribeVisibility = (cb: () => void) => {
-    document.addEventListener("visibilitychange", cb);
-    return () => document.removeEventListener("visibilitychange", cb);
 };
 
 const heroImageUrl = (path: string | null | undefined) =>
@@ -69,18 +56,8 @@ export default function HeroCarousel({
     /** เทมเพลต market (store-showcase.tsx): จอใหญ่ใช้ 8:3 เต็มรูปที่แนะนำ (แบบอื่นใช้ 7:3 ที่สูงกว่า) */
     short?: boolean;
 }) {
-    const ui = useUi();
-    const reduce = useSyncExternalStore(
-        subscribeReduce,
-        () => window.matchMedia(REDUCE).matches,
-        () => false,
-    );
-    const tabHidden = useSyncExternalStore(
-        subscribeVisibility,
-        () => document.hidden,
-        () => false,
-    );
-    const still = reduce || ui.motion === "off";
+    const still = useStill();
+    const tabHidden = useTabHidden();
     const scroller = useRef<HTMLDivElement>(null);
     const [active, setActive] = useState(0);
     const [hovering, setHovering] = useState(false);
