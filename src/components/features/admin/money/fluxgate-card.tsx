@@ -1,8 +1,11 @@
+import { KeyRound } from "lucide-react";
+
 import { saveRobuxKeys } from "@/app/actions/robux";
 import { ActionForm } from "@/components/features/admin/controls";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
 import type { robuxApi } from "@/lib/api/endpoints";
+
+import UrlRow from "./url-row";
 
 /**
  * การ์ดคีย์ FluxGate (หน้า /admin/money · สิทธิ์ settings.manage · แก้คีย์ได้เฉพาะ super_admin)
@@ -11,17 +14,19 @@ import type { robuxApi } from "@/lib/api/endpoints";
  */
 export default function FluxgateCard({ data, owner }: { data: Awaited<ReturnType<typeof robuxApi.admin>>; owner: boolean }) {
     return (
-        <section id="fluxgate" aria-labelledby="fluxgate-title" className="grid scroll-mt-24 content-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
-            <div className="flex flex-wrap items-center gap-2">
-                <h2 id="fluxgate-title" className="text-lg font-semibold">FluxGate</h2>
+        <section id="fluxgate" aria-labelledby="fluxgate-title" className="flex scroll-mt-24 flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
+            <header className="flex flex-wrap items-center gap-2">
+                <KeyRound className="size-5 text-primary" aria-hidden="true" />
+                <h2 id="fluxgate-title" className="me-auto text-base font-semibold">คีย์ FluxGate</h2>
                 <Badge tone={data.configured ? "mint" : "peach"}>{data.configured ? "ตั้งคีย์แล้ว" : "ยังไม่ได้ตั้งคีย์"}</Badge>
                 <Badge tone={data.webhook_configured ? "mint" : "peach"}>{data.webhook_configured ? "ตั้ง Webhook แล้ว" : "ยังไม่ได้ตั้ง Webhook"}</Badge>
-            </div>
+            </header>
             <p className="text-sm text-muted-foreground">
-                ใช้กับ QR เติมเครดิต (บัญชีรับเงินกรุงไทยที่เชื่อมไว้ใน FluxGate) และส่ง Robux ลูกค้าเห็นยอดที่มีเศษสตางค์ และได้เครดิตตามยอดที่โอนจริง
+                ใช้กับ QR เติมเครดิตและส่ง Robux ลูกค้าเห็นยอดที่มีเศษสตางค์ และได้เครดิตตามยอดที่โอนจริง
             </p>
             {data.connected === false && <p role="alert" className="text-sm text-destructive">ต่อ FluxGate ไม่ได้ ตรวจว่าคีย์ยังใช้ได้ แพ็กเกจยังไม่หมดอายุ และไม่ได้จำกัด IP</p>}
-            {owner && (
+            <UrlRow label="Webhook URL" url={data.webhook_url} />
+            {owner ? (
                 <details className="rounded-xl border border-border p-3" open={!data.configured}>
                     <summary className="cursor-pointer text-sm font-medium">{data.configured ? "เปลี่ยน API Key / Webhook" : "ใส่ API Key"}</summary>
                     <div className="mt-3 space-y-2">
@@ -30,12 +35,12 @@ export default function FluxgateCard({ data, owner }: { data: Awaited<ReturnType
                             { name: "webhook_secret", label: "Signing Secret ของ Webhook เว้นว่าง = ใช้ค่าเดิม", type: "password" },
                         ]} />
                         <p className="text-xs text-muted-foreground">ตอนสร้างคีย์ที่ FluxGate ให้เว้น IP Allowlist ว่างไว้ เพราะ IP ของร้านเปลี่ยนตลอด</p>
-                        <p className="text-xs break-all text-muted-foreground">Webhook URL ที่ใส่ใน FluxGate: <code>{data.webhook_url}</code></p>
                     </div>
                 </details>
+            ) : (
+                <p className="text-sm text-muted-foreground">เปลี่ยนคีย์ได้เฉพาะเจ้าของร้าน (Super Admin)</p>
             )}
-            {!owner && <p className="text-sm text-muted-foreground">เปลี่ยนคีย์ได้เฉพาะเจ้าของร้าน (Super Admin)</p>}
-            <a href="https://fluxgate.online/guide" target="_blank" rel="noreferrer" className={`w-fit ${buttonVariants({ size: "sm", variant: "ghost" })}`}>คู่มือ FluxGate</a>
+            <a href="https://fluxgate.online/guide" target="_blank" rel="noreferrer" className="w-fit text-sm text-primary hover:underline">คู่มือ FluxGate</a>
         </section>
     );
 }

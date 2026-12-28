@@ -1,9 +1,21 @@
 import { Landmark } from "lucide-react";
 import Link from "next/link";
+import { cache } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { gameTopupApi } from "@/lib/api/endpoints";
+
+/** ถาม wePAY ครั้งเดียวต่อการเปิดหน้า แม้แสดงยอดหลายจุด */
+const provider = cache(() => gameTopupApi.provider().catch(() => null));
+
+/** ยอดเงินแบบสั้นบนการ์ดสรุปของศูนย์การเงิน (app/admin/money) */
+export async function WepayBalanceValue() {
+    const p = await provider();
+    if (p?.balance_baht != null)
+        return `฿${p.balance_baht.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    return p && !p.configured ? "ยังไม่ได้เชื่อมต่อ" : "เช็กยอดไม่ได้";
+}
 
 /**
  * แถบ "ยอดเงินใน wePAY" บน Dashboard (/admin) — เงินที่ร้านฝากไว้กับ wePAY ใช้ตัดตอนเติมเกม/มือถือ/บัตร/จ่ายบิล
@@ -12,7 +24,7 @@ import { gameTopupApi } from "@/lib/api/endpoints";
  *   แจ้งเตือน Telegram เมื่อยอดต่ำ/เช็กไม่ได้: cron ฝั่ง API (game-topup/wepay-balance.ts)
  */
 export default async function WepayBalance({ href = "/admin/money#wepay", label = "จัดการ wePAY" }: { href?: string; label?: string }) {
-    const p = await gameTopupApi.provider().catch(() => null);
+    const p = await provider();
     const balance = p?.balance_baht ?? null;
     const limit = p?.settings.low_balance_baht ?? 0;
     const low = balance !== null && limit > 0 && balance < limit;

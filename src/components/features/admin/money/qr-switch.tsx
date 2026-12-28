@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckCircle2, CircleAlert } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
@@ -65,7 +66,7 @@ export default function QrSwitch({ options, active, receiver, promptpay, ready }
     return (
         <section id="qr" aria-labelledby="qr-title" className="scroll-mt-24 space-y-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
             <div className="flex flex-wrap items-center gap-2">
-                <h2 id="qr-title" className="text-lg font-semibold">QR เติมเครดิต</h2>
+                <h2 id="qr-title" className="me-auto text-base font-semibold">เลือกผู้ให้บริการ QR เติมเครดิต</h2>
                 <Badge tone={ready ? "mint" : "peach"}>
                     {ready === undefined ? "ตรวจสถานะไม่ได้" : ready ? "ลูกค้าใช้ได้แล้ว" : "ยังไม่พร้อมใช้งาน"}
                 </Badge>
@@ -75,27 +76,41 @@ export default function QrSwitch({ options, active, receiver, promptpay, ready }
                 {options.map((o) => {
                     const on = o.key === active;
                     return (
-                        <li key={o.key} className={`flex flex-col gap-2 rounded-xl border p-4 ${on ? "border-primary bg-primary/8" : "border-border"}`}>
-                            <div className="flex flex-wrap items-center gap-2">
-                                <h3 className="font-medium">{o.label}</h3>
+                        <li
+                            key={o.key}
+                            className={`flex flex-col gap-3 rounded-2xl border p-4 ${on ? "border-primary bg-primary/8 ring-1 ring-primary" : "border-border"}`}
+                        >
+                            <div className="flex items-start justify-between gap-2">
+                                <h3 className="font-display text-lg font-semibold leading-snug">{o.label}</h3>
                                 {on && <Badge tone="mint">ใช้อยู่</Badge>}
                             </div>
                             <p className="text-sm text-muted-foreground">{o.hint}</p>
-                            {o.issues.length > 0 && (
-                                <ul className="list-disc pl-5 text-sm text-warning">
-                                    {o.issues.map((issue) => <li key={issue}>{issue}</li>)}
+                            {o.issues.length > 0 ? (
+                                <ul className="space-y-1 text-xs text-warning">
+                                    {o.issues.map((issue) => (
+                                        <li key={issue} className="flex gap-1.5">
+                                            <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> {issue}
+                                        </li>
+                                    ))}
                                 </ul>
+                            ) : (
+                                o.key !== "omise" && (
+                                    <p className="flex gap-1.5 text-xs text-success">
+                                        <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" /> คีย์พร้อมใช้
+                                    </p>
+                                )
                             )}
-                            <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
-                                {!on && o.issues.length === 0 && (
-                                    <Button type="button" size="sm" loading={pending} onClick={() => save(o)}>
+                            <div className="mt-auto">
+                                {!on && o.issues.length === 0 ? (
+                                    <Button type="button" size="sm" className="w-full" loading={pending} onClick={() => save(o)}>
                                         สลับมาใช้ {o.label}
                                     </Button>
-                                )}
-                                {o.anchor && (
-                                    <a href={o.anchor} className="text-sm text-primary hover:underline">
-                                        {o.issues.length > 0 ? "ไปใส่คีย์" : "ดูคีย์"}
-                                    </a>
+                                ) : (
+                                    o.anchor && (
+                                        <a href={o.anchor} className="text-sm text-primary hover:underline">
+                                            {o.issues.length > 0 ? "ไปใส่คีย์ ↓" : "ดูคีย์ ↓"}
+                                        </a>
+                                    )
                                 )}
                             </div>
                         </li>
@@ -112,7 +127,7 @@ export default function QrSwitch({ options, active, receiver, promptpay, ready }
 
             {current && (
                 <form
-                    className="flex flex-wrap items-end gap-3"
+                    className="flex flex-wrap items-end gap-3 border-t border-border pt-4"
                     onSubmit={(e) => {
                         e.preventDefault();
                         save(current);
@@ -122,7 +137,7 @@ export default function QrSwitch({ options, active, receiver, promptpay, ready }
                         ชื่อผู้รับเงินที่ลูกค้าเห็นคู่กับ QR (ตรงกับบัญชีร้าน)
                         <Input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} />
                     </label>
-                    <Button type="submit" variant="outline" loading={pending} disabled={name.trim() === receiver}>
+                    <Button type="submit" variant="outline" className="h-11" loading={pending} disabled={name.trim() === receiver}>
                         บันทึกชื่อผู้รับ
                     </Button>
                 </form>
