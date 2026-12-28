@@ -4,7 +4,8 @@ import { type Actor } from '../../common/guards/actor.guard';
  */
 export declare const opsService: {
     /**
-     * รายการสินค้าหลังบ้าน (ไม่รวมฟอนต์ ซึ่งจัดการที่ /admin/fonts)
+     * รายการสินค้าหลังบ้าน (ไม่รวมฟอนต์ ซึ่งจัดการที่ /admin/fonts
+     *   และแถวที่ระบบสร้างให้ออเดอร์สติกเกอร์ LINE / Discord ← categories/internal-categories.ts)
      *   group=app   → หน้า /admin/products/apps  (แอปพรีเมียม = products.kind 'app')
      *   group=wepay → หน้า /admin/products/wepay (มีตัวเลือกที่ผูกรหัส wepay.*) กรองย่อยด้วย kind
      *   ไม่ใส่ group → หน้า /admin/products (ทั้งหมด)

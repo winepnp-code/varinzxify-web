@@ -34,7 +34,7 @@ import { cn } from "@/lib/utils";
  * รายการสินค้าหลังบ้าน ใช้ร่วมกัน 3 หน้า (ต่างกันแค่ view) → API GET /admin/products (admin/operations.service.ts productsList)
  *   apps  = /admin/products/apps   แอปพรีเมียมอย่างเดียว
  *   wepay = /admin/products/wepay  สินค้าที่ส่งผ่าน wePAY อย่างเดียว (เกม · มือถือ · บัตร · จ่ายบิล)
- *   all   = /admin/products        ทุกอย่าง ยกเว้นฟอนต์ (อยู่ที่ /admin/fonts)
+ *   all   = /admin/products        ทุกอย่าง ยกเว้นฟอนต์ (/admin/fonts) · สติกเกอร์ LINE (/admin/line-stickers) · Discord (/admin/discord-gifts)
  */
 export type ProductView = "apps" | "wepay" | "all";
 
@@ -60,7 +60,7 @@ const VIEWS: Record<ProductView, { href: string; icon: string; label: string; ti
         icon: "package",
         label: "สินค้าทั้งหมด",
         title: "สินค้าทั้งหมด",
-        subtitle: "รวมทุกประเภท · ฟอนต์จัดการแยกที่เมนู «ร้านฟอนต์ · ใบอนุญาต → ฟอนต์ทั้งหมด»",
+        subtitle: "รวมทุกประเภท · ฟอนต์ สติกเกอร์ LINE และ Discord จัดการแยกที่เมนูของตัวเอง",
     },
 };
 const STATUS = [
@@ -80,6 +80,8 @@ const KIND: Record<string, string> = {
     card: "บัตรเงินสด/บัตรเกม",
     bill: "จ่ายบิล",
 };
+/** หมวดที่ระบบสร้างเองให้ออเดอร์สติกเกอร์ LINE / Discord ไม่ใช่หมวดสินค้าของร้าน (ตรงกับ API categories/internal-categories.ts) */
+const INTERNAL_CATEGORIES = ["line-sticker-fulfilment", "discord-gifts-internal"];
 const WEPAY_KINDS = ["game", "mobile", "card", "bill"];
 /** จำนวนแพ็กเกจที่โชว์ทันที ที่เหลือกดดูเพิ่ม */
 const SHOW = 4;
@@ -97,6 +99,7 @@ export default async function ProductList({ view, searchParams }: { view: Produc
     ]);
     // ตัวเลือกหมวด: หน้าแอป = หมวดแอป · หน้า wePAY = หมวดเกม/มือถือ/บัตร/บิล · หมวดฟอนต์ไม่เกี่ยว
     const categories = cats.items
+        .filter((c) => !INTERNAL_CATEGORIES.includes(String(c.slug)))
         .filter((c) => (view === "apps" ? c.kind === "app" : view === "wepay" ? c.kind !== "app" && c.kind !== "font" : c.kind !== "font"))
         .map((c) => ({ value: String(c.id), label: String(c.name) }));
     const canStock = staff.permissions.has("inventory.manage");
