@@ -54,7 +54,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
     });
     const storedCredit = value.wallet_credit;
     const [credit, setCredit] = useState({
-        min: String((storedCredit?.min_satang ?? 2000) / 100),
+        min: String((storedCredit?.min_satang ?? 500) / 100),
         max: String((storedCredit?.max_satang ?? 10_000_000) / 100),
         presets: (storedCredit?.presets ?? [5000, 10000, 20000, 50000]).map((n) => n / 100).join(", "),
         bank: String((storedCredit?.bank_fee_bps ?? 0) / 100),
@@ -335,9 +335,12 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                     </section>
 
                     <section aria-labelledby="pay-limits" className={CARD}>
-                        <h2 id="pay-limits" className="mb-3 text-base font-semibold">
+                        <h2 id="pay-limits" className="text-base font-semibold">
                             วงเงินและค่าธรรมเนียมเติมเครดิต
                         </h2>
+                        <p className="mb-3 text-xs text-muted-foreground">
+                            ตั้งขั้นต่ำได้ตั้งแต่ 1 บาท ช่องทางที่ผ่าน Omise รับไม่ต่ำกว่า 20 บาทเสมอ
+                        </p>
                         <div className="grid grid-cols-2 gap-3">
                             {(
                                 [

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 import { FLOW } from "../playwright.flow.config";
 import { adminToken, api, loginUi } from "./helpers";
 
-type PaymentInfo = { accounts?: { account_no: string }[]; wallet_credit?: { qr_provider: string; receiver_name: string } };
+type PaymentInfo = { accounts?: { account_no: string }[]; wallet_credit?: { min_satang?: number; qr_provider: string; receiver_name: string } };
 
 test("ศูนย์การเงิน: รวมทุกส่วนในหน้าเดียว ลิงก์เดิมใช้ได้ และบันทึกแต่ละส่วนไม่ทับกัน", async ({ page, request }) => {
     const admin = await adminToken(request);
@@ -41,9 +41,10 @@ test("ศูนย์การเงิน: รวมทุกส่วนใน
         await expect(page.getByRole("button", { name: "บันทึกชื่อผู้รับ" })).toBeDisabled();
         await open(/บัญชีรับเงิน/);
         await page.getByLabel("เลขบัญชี", { exact: true }).fill("9876543210");
+        await page.getByLabel("ขั้นต่ำ (บาท)").fill("5");
         await page.getByRole("button", { name: "บันทึก", exact: true }).click();
         await expect.poll(async () => (await read()).accounts?.[0]?.account_no).toBe("9876543210");
-        expect((await read()).wallet_credit).toMatchObject({ qr_provider: "omise", receiver_name: "ร้านทดสอบ จำกัด" });
+        expect((await read()).wallet_credit).toMatchObject({ min_satang: 500, qr_provider: "omise", receiver_name: "ร้านทดสอบ จำกัด" });
     } finally {
         // ทุกเทสต์ใช้ฐานเดียวกัน → คืนค่าเดิมแม้เทสต์ล้ม
         await api(request, admin, "PUT", "/admin/settings/payment_info", before);
