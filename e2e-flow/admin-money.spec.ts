@@ -50,3 +50,30 @@ test("ศูนย์การเงิน: รวมทุกส่วนใน
         await api(request, admin, "PUT", "/admin/settings/payment_info", before);
     }
 });
+
+test("ศูนย์การเงิน: บันทึกบัญชีจากหน้าที่เปิดค้างไว้ ไม่ย้อนผู้ให้บริการ QR และชื่อผู้รับ", async ({ page, request }) => {
+    const admin = await adminToken(request);
+    const read = () => api<PaymentInfo>(request, admin, "GET", "/admin/settings/payment_info");
+    const before = await read();
+    const accounts = [{ bank: "kbank", account_name: "ร้านทดสอบ", account_no: "1234567890", enabled: true, note: "" }];
+    await api(request, admin, "PUT", "/admin/settings/payment_info", { ...before, accounts });
+
+    try {
+        await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin/money#accounts");
+        await expect(page.getByLabel("เลขบัญชี", { exact: true })).toHaveValue("1234567890");
+
+        // ระหว่างที่หน้านี้เปิดค้าง มีคนสลับผู้ให้บริการ QR จากอีกแท็บ
+        const latest = await read();
+        await api(request, admin, "PUT", "/admin/settings/payment_info", {
+            ...latest,
+            wallet_credit: { ...latest.wallet_credit, qr_provider: "fluxgate", receiver_name: "ร้านจากอีกแท็บ" },
+        });
+
+        await page.getByLabel("เลขบัญชี", { exact: true }).fill("9876543210");
+        await page.getByRole("button", { name: "บันทึก", exact: true }).click();
+        await expect.poll(async () => (await read()).accounts?.[0]?.account_no).toBe("9876543210");
+        expect((await read()).wallet_credit).toMatchObject({ qr_provider: "fluxgate", receiver_name: "ร้านจากอีกแท็บ" });
+    } finally {
+        await api(request, admin, "PUT", "/admin/settings/payment_info", before);
+    }
+});

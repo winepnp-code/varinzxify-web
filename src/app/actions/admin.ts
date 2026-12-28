@@ -71,6 +71,23 @@ export async function switchCreditQr(provider: CreditRules["qr_provider"], recei
     });
 }
 
+/**
+ * บันทึกช่องทางและบัญชีรับเงิน (payment-info-editor.tsx)
+ * รวมกับค่าล่าสุดจาก API ก่อนบันทึก → หน้าที่เปิดค้างไว้ไม่ย้อนผู้ให้บริการ QR/ชื่อผู้รับที่ตั้งใน money/qr-switch.tsx
+ */
+export async function savePaymentInfo(value: { wallet_credit: Partial<CreditRules> } & Record<string, unknown>) {
+    return run(async () => {
+        const current = (await adminApi.setting("payment_info")) as { wallet_credit?: Partial<CreditRules> };
+        await adminApi.saveSetting("payment_info", {
+            ...current,
+            ...value,
+            wallet_credit: { ...current.wallet_credit, ...value.wallet_credit },
+        });
+        revalidatePath("/", "layout");
+        return undefined;
+    });
+}
+
 export async function saveFeelFreePay(form: FormData) {
     return run(async () => {
         const token = form.get("token");
