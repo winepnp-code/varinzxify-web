@@ -82,7 +82,7 @@ test("ตั้งชุดกฎแยก แล้วเลือกตอน�
     await page.getByRole("button", { name: "ซื้อทันทีด้วยยอดเงิน" }).click();
     await expect(page).toHaveURL(/\/account\/orders\//);
     await page.getByRole("button", { name: "ดูข้อมูลการใช้งาน" }).click();
-    await expect(page.getByText(/ห้ามเปลี่ยนรหัสผ่าน/)).toBeVisible();
+    await expect(page.getByLabel("ข้อความที่จะคัดลอก")).toContainText("ห้ามเปลี่ยนรหัสผ่าน");
     await expect(page.getByText(/ห้ามเพิ่มจอ/)).toHaveCount(0);
 
     // ลบกฎ → หายจากรายการ และฟอร์มกลับไปใช้กฎของแพ็กเกจ

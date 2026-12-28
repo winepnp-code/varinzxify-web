@@ -65,7 +65,7 @@ export default function OrderLookup() {
                 </Button>
             </form>
             <FieldError>{error}</FieldError>
-            {found && <OrderList orders={[found]} />}
+            {found && <OrderList orders={[found]} lookup />}
         </div>
     );
 }

@@ -163,6 +163,7 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await page.getByRole("button", { name: "ซื้อทันทีด้วยยอดเงิน" }).click();
     await expect(page).toHaveURL(/\/account\/orders\//);
     await page.getByRole("button", { name: "ดูข้อมูลการใช้งาน" }).click();
+    await page.getByText("ดูแยกทีละชิ้น").click();
     await expect(page.getByText(`acc1-${id}@e2e.local`, { exact: true })).toBeVisible();
     await expect(page.getByText(`pass1-${id}`, { exact: true })).toBeVisible();
     await expect(page.getByText("1234", { exact: true })).toBeVisible();
@@ -196,6 +197,7 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     // บัญชีเดียวกันขายไปแล้ว 1 จอ → ลูกค้าเปิดประวัติเห็นอีเมลใหม่ทันที · แถวที่ขายแล้วแก้ได้แต่ลบ/ซ่อนไม่ได้
     await page.reload();
     await page.getByRole("button", { name: "ดูข้อมูลการใช้งาน" }).click();
+    await page.getByText("ดูแยกทีละชิ้น").click();
     await expect(page.getByText(`new1-${id}@e2e.local`, { exact: true })).toBeVisible();
     await page.screenshot({ path: info.outputPath("buyer-updated.png"), fullPage: true });
     await table.getByLabel("ค้นหาสต๊อก").fill(ref);
