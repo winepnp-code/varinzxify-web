@@ -73,13 +73,15 @@ const newReceipt = () => ({
 const isBlank = (f: Form) => !Object.entries(f.values).some(([k, v]) => v.trim() && v !== f.remembered?.[k]);
 
 /**
- * จำค่าจากรอบก่อนต่อแพ็กเกจในเครื่องนี้ (localStorage): วันหมดอายุ จอที่ติ๊ก หมายเหตุ
+ * จำค่าจากรอบก่อนต่อแพ็กเกจในเครื่องนี้ (localStorage): วันหมดอายุ จอที่ติ๊ก กฎการใช้งาน
+ * กฎที่เลือกจากคลังจำเป็น id → รอบหน้าได้ข้อความล่าสุดของกฎนั้น (กฎถูกลบ/ปิด = กลับไปใช้กฎของแพ็กเกจ)
  * ไม่จำอีเมล รหัสผ่าน พิน ลิงก์ หรือโค้ด
  */
 const memoryKey = (variantId: string) => `vz-stock-last:${variantId}`;
-function remember(f: Form, expiryKey: string | undefined) {
+function remember(f: Form, expiryKey: string | undefined, rules: RuleForm[]) {
     const expiry = expiryKey && f.values[expiryKey];
-    const data = { slots: f.slots, no_slot: f.no_slot, note: f.note, values: expiry ? { [expiryKey]: expiry } : {} };
+    const rule_id = rules.find((r) => r.body.trim() === f.note.trim())?.id;
+    const data = { slots: f.slots, no_slot: f.no_slot, note: f.note, rule_id, values: expiry ? { [expiryKey]: expiry } : {} };
     try {
         localStorage.setItem(memoryKey(f.variant_id), JSON.stringify(data));
     } catch {
@@ -90,10 +92,10 @@ function remember(f: Form, expiryKey: string | undefined) {
  * เติมค่าจากรอบก่อนลงในฟอร์มที่ยังว่าง · วันหมดอายุที่ผ่านไปแล้วไม่เติม
  * คง client_key เดิม: ถ้าเปลี่ยน React จะสร้างช่องกรอกใหม่ ทำให้ข้อความที่เพิ่งพิมพ์หาย
  */
-function fillLast(form: Form): Form {
+function fillLast(form: Form, rules: RuleForm[]): Form {
     const variantId = form.variant_id;
     try {
-        const last = JSON.parse(localStorage.getItem(memoryKey(variantId)) ?? "null") as Partial<Form> | null;
+        const last = JSON.parse(localStorage.getItem(memoryKey(variantId)) ?? "null") as (Partial<Form> & { rule_id?: string }) | null;
         if (!last) return form;
         const values = Object.fromEntries(
             Object.entries(last.values ?? {}).filter(([, v]) => new Date(`${v}:00+07:00`).getTime() > Date.now()),
@@ -104,7 +106,7 @@ function fillLast(form: Form): Form {
             remembered: values,
             slots: last.slots ?? [],
             no_slot: last.no_slot ?? false,
-            note: last.note ?? "",
+            note: last.rule_id ? (rules.find((r) => r.id === last.rule_id)?.body ?? "") : (last.note ?? ""),
         };
     } catch {
         return form;
@@ -131,7 +133,7 @@ function layout(pack: StockPackage | undefined) {
  *   ข้อมูลเรียบร้อย = กดบันทึกแล้วเสร็จเลย · มีรายการซ้ำ/ข้อมูลไม่ครบ/หมดอายุเร็ว = ขึ้นสรุปให้ตรวจก่อน
  *   ติ๊กจอ 1–10 = 10 ชิ้น ขายเรียงตามเลข · «-» = 1 ชิ้นไม่ระบุจอ
  *   «+» คัดลอกฟอร์มล่าสุดทั้งหมด แก้แค่อีเมล/รหัสผ่านแล้วบันทึกได้เลย · «−» ลบฟอร์มล่าสุด
- *   รอบหน้าจำวันหมดอายุ จอ และหมายเหตุให้ กรอกแค่อีเมลกับรหัสผ่าน
+ *   รอบหน้าจำวันหมดอายุ จอ และกฎให้ กรอกแค่อีเมลกับรหัสผ่าน
  *   ฟอร์มต่างแพ็กเกจกันได้ (สินค้าเดียวกัน) → แยกบันทึกทีละแพ็กเกจ แพ็กเกจที่พลาดยังอยู่ให้กดใหม่
  *   ใช้ที่ app/admin/products/[id]/stock/add และ app/admin/premium?tab=stock
  */
@@ -149,9 +151,9 @@ export default function StockIntake({
     variantId: string;
     productId: string;
     templates: StockTemplate[];
-    /** แม่ฟอร์มกฎการใช้งาน (คลังกฎ) */
+    /** ชุดกฎการใช้งานที่เปิดใช้ (ตั้งที่ /admin/premium?tab=rules) */
     rules: RuleForm[];
-    /** มีสิทธิ์จัดการสินค้า → เลือกชนิดข้อมูล/บันทึกแม่ฟอร์มได้ */
+    /** มีสิทธิ์จัดการสินค้า → เลือกชนิดข้อมูล/บันทึกชุดกฎได้ */
     canManage: boolean;
     /** หน้าตารางสต๊อก: บันทึกครบแล้วพาไปดูของที่เพิ่งลง · ไม่ใส่ = อยู่หน้าเดิม */
     doneHref?: string;
@@ -171,13 +173,13 @@ export default function StockIntake({
     const [current, setCurrent] = useState(variantId);
     if (current !== variantId) {
         setCurrent(variantId);
-        setForms((fs) => fs.map((f) => (isBlank(f) ? fillLast({ ...emptyForm(variantId), client_key: f.client_key }) : f)));
+        setForms((fs) => fs.map((f) => (isBlank(f) ? fillLast({ ...emptyForm(variantId), client_key: f.client_key }, rules) : f)));
     }
     // เปิดหน้าครั้งแรก: เติมค่าจากรอบก่อน (localStorage มีเฉพาะในเบราว์เซอร์ จึงทำหลังหน้าขึ้นแล้ว)
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect
         setForms((fs) => {
-            const filled = fs.map((f) => (isBlank(f) ? fillLast(f) : f));
+            const filled = fs.map((f) => (isBlank(f) ? fillLast(f, rules) : f));
             return filled.some((f, i) => f !== fs[i]) ? filled : fs;
         });
     }, []);
@@ -318,7 +320,7 @@ export default function StockIntake({
                 const { saved } = res.data as unknown as { saved: { units_created: number; ready: number; draft: number } };
                 done.push(g.id);
                 const last = g.list[g.list.length - 1]!;
-                remember(last, layout(packOf(last)).expiry?.key);
+                remember(last, layout(packOf(last)).expiry?.key, rules);
                 count.created += saved.units_created;
                 count.ready += saved.ready;
                 count.draft += saved.draft;
@@ -341,7 +343,7 @@ export default function StockIntake({
             }
             setReceiptKeys({});
             setReceipt(newReceipt());
-            setForms([fillLast(emptyForm(variantId))]);
+            setForms([fillLast(emptyForm(variantId), rules)]);
             if (doneHref) router.push(`${doneHref}?variant=${done.includes(variantId) ? variantId : done[0]}&new=1`);
         });
     }

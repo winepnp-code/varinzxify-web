@@ -96,8 +96,8 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await first.getByRole("checkbox", { name: "ไม่ระบุจอ" }).check();
     await first.getByRole("button", { name: "เลือกทั้งหมด" }).click();
     await expect(first.getByRole("checkbox", { name: "ไม่ระบุจอ" })).not.toBeChecked();
-    await first.getByLabel("กฎสำเร็จรูป").selectOption({ label: rule.title });
-    await expect(first.getByLabel("หมายเหตุ")).toHaveValue(rule.body);
+    await first.getByLabel("กฎการใช้งาน").selectOption({ label: rule.title });
+    await expect(first.getByLabel("ข้อความกฎ")).toHaveValue(rule.body);
 
     // «+» คัดลอกทุกช่อง → แก้แค่อีเมลกับรหัสผ่าน
     await back.getByRole("button", { name: /เพิ่มบัญชี/ }).click();
