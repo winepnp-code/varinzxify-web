@@ -2,9 +2,17 @@
 
 import { useEffect, useState } from "react";
 
+/** วินาทีที่เหลือ → "6 วัน 09:15:49" (ไม่ถึงวัน = "09:15:49") */
+export function countdownText(left: number) {
+    const days = Math.floor(left / 86_400);
+    const clock = [Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60]
+        .map((v) => String(v).padStart(2, "0")).join(":");
+    return days ? `${days} วัน ${clock}` : clock;
+}
+
 /**
  * นับถอยหลังถึงเวลาจบ Flash Sale (วินาทีที่เหลือ) · หมดเวลา = 0
- * ใช้ที่ตัวเลขนับถอยหลังบนหัวข้อดีล (home/shelf-tabs.tsx DealClock) · การ์ดไม่แสดงนับถอยหลัง (เจ้าของสั่งเอาออก)
+ * ใช้ที่ตัวเลขนับถอยหลังบนหัวข้อดีล (home/shelf-tabs.tsx DealClock) และบนการ์ด Flash Sale (home/deal-rail.tsx CardClock)
  */
 export function useCountdown(endsAt: string) {
     const [left, setLeft] = useState(0);
@@ -19,7 +27,7 @@ export function useCountdown(endsAt: string) {
         tick();
         return () => clearInterval(timer);
     }, [endsAt]);
-    const parts = [Math.floor(left / 3600), Math.floor(left / 60) % 60, left % 60].map((v) => String(v).padStart(2, "0"));
-    return { left, parts };
+    const parts = [Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60].map((v) => String(v).padStart(2, "0"));
+    return { left, days: Math.floor(left / 86_400), parts };
 }
 

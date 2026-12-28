@@ -28,7 +28,6 @@ export function ProductCard({
     actionLabel,
     showStock = false,
     agentPrice = null,
-    dealEndsAt,
 }: {
     product: ProductListItem;
     priority?: boolean;
@@ -37,11 +36,6 @@ export function ProductCard({
     showStock?: boolean;
     /** ราคาตัวแทนต่ำสุด (สตางค์) เฉพาะคนที่เป็นตัวแทน ← lib/agent-prices.ts · null = ราคาปลีก */
     agentPrice?: number | null;
-    /**
-     * การ์ดในแถวดีลพิเศษหน้าแรก (store-showcase.tsx) → ขึ้นป้าย HOT ทุกใบ
-     * ส่งมา (เวลาจบหรือ null) = การ์ดดีล · ไม่ส่ง = ไม่ใช่การ์ดดีล · นับถอยหลังแสดงที่หัวข้อดีลเท่านั้น
-     */
-    dealEndsAt?: string | null;
 }) {
     const tint = TINTS[product.name.length % TINTS.length];
     const discount =
@@ -53,8 +47,8 @@ export function ProductCard({
     const isNew = Date.now() - new Date(product.created_at).getTime() < 14 * 86_400_000;
     const purchase = presentation === "purchase";
     const soldOut = product.status === "out_of_stock" || (purchase && product.stock_total === 0);
-    // ป้าย HOT: ขายถึงเกณฑ์ + ยังไม่หมด (ui/hot-badge.tsx) · การ์ดแถวดีลพิเศษ (มี dealEndsAt จาก home/store-showcase.tsx) ขึ้นทุกใบที่ยังไม่หมด
-    const hot = isHot(product) || (dealEndsAt !== undefined && !soldOut);
+    // ป้าย HOT: ขายถึงเกณฑ์ + ยังไม่หมด (ui/hot-badge.tsx)
+    const hot = isHot(product);
     const imgSizes = presentation === "compact" ? "96px" : `(min-width: 1024px) ${actionLabel ? 370 : 270}px, (min-width: 640px) 33vw, 50vw`;
 
     // การ์ดขาย → PurchaseCard (ด้านล่าง) · แบบอื่นใช้โค้ดเดิม

@@ -25,6 +25,8 @@ import type { ProductListItem } from "@api/modules/products";
 
 import { RobuxSpotlight } from "@/components/features/game-topup/robux-spotlight";
 
+import { DealCard } from "./deal-card";
+import DealRail from "./deal-rail";
 import HeroCarousel, { type HeroSlide } from "./hero-carousel";
 import { SHELVES, shelfProducts } from "./sections";
 import ShowcaseSidebar from "./showcase-sidebar";
@@ -227,10 +229,8 @@ async function StorePromo({ settings }: { settings: Settings }) {
     );
 }
 
-function Tile({ product, deal }: { product: ProductListItem; deal: boolean }) {
-    const { slug, name, short_description, from_price_satang: price, original_price_satang: original } = product;
-    const discount = deal && original && price !== null && price < original
-        ? Math.round((1 - price / original) * 100) : null;
+function Tile({ product }: { product: ProductListItem }) {
+    const { slug, name, short_description, from_price_satang: price } = product;
     const image = publicImageUrl(product.image?.storage_path);
     const logoKey = slug === "canva-pro" ? "canva" : slug;
     const icon = product.icon || (Object.hasOwn(APP_LOGOS, logoKey) ? `brand:${logoKey}` : null);
@@ -242,14 +242,12 @@ function Tile({ product, deal }: { product: ProductListItem; deal: boolean }) {
                     <ProductLogo icon={icon} categoryIcon={product.category?.icon} className="size-[74%]" />
                 )}
             </span>
-            {discount ? <span className={styles.discount}>-{discount}%</span> : null}
-            {/* ป้าย HOT ลูกไฟมุมขวาบน (ขายถึงเกณฑ์ หรือแถวดีลพิเศษ + ยังไม่หมด) ← ui/hot-badge.tsx · ป้าย -% ซ้ายบน */}
-            {(isHot(product) || (deal && !soldOut)) && <HotBadge className={styles.hot} />}
+            {/* ป้าย HOT ลูกไฟมุมขวาบน (ขายถึงเกณฑ์ + ยังไม่หมด) ← ui/hot-badge.tsx */}
+            {isHot(product) && <HotBadge className={styles.hot} />}
             <h3>{name}</h3>
             {short_description && <span className={styles.detail}>{short_description}</span>}
             <span className={styles.price}>
                 {soldOut ? "สินค้าหมด" : price === null ? "ดูราคา" : formatTHB(price)}
-                {!!discount && original && !soldOut && <del>{formatTHB(original)}</del>}
                 {!soldOut && <span className={styles.cart}><ShoppingCart aria-hidden="true" /></span>}
             </span>
         </Link>
@@ -352,7 +350,7 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
     const all = [...new Map(items.map(product => [product.id, product])).values()];
     const fresh = newest.filter(allowed);
     // ราคาตัวแทนบนการ์ด (เฉพาะคนที่เป็นตัวแทน) ← lib/agent-prices.ts
-    const agent = design.card === "standard" ? {} : await getAgentPrices([...new Set([...deals, ...all, ...fresh].map(p => p.id))].slice(0, 60));
+    const agent = await getAgentPrices([...new Set([...deals, ...all, ...fresh].map(p => p.id))].slice(0, 60));
 
     // เวลาจบดีลของแต่ละใบ: โปรโมชันที่สินค้านั้นอยู่ (api homeShelves dealEndsAt) → ไม่มีก็ใช้เวลาจบ Flash Sale
     const dealEnd = (id: string) => ("dealEndsAt" in shelves ? shelves.dealEndsAt[id] : undefined) ?? endsAt;
@@ -363,16 +361,14 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
         .filter((t): t is string => !!t && Date.parse(t) > now)
         .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? endOfTodayBangkok(now);
 
-    function row(items: ProductListItem[], deal = false) {
-        // จำนวนการ์ดดีลแอดมินตั้งที่ หลังบ้าน → หน้าแรก (home_design.deals ← lib/home-design.ts)
-        const limit = deal ? design.deals : perRow;
+    function row(items: ProductListItem[]) {
         return (
-            <ul className={styles.row} data-deals={deal} data-card={design.card}>
-                {soldOutLast(items).slice(0, limit).map(product => (
+            <ul className={styles.row} data-card={design.card}>
+                {soldOutLast(items).slice(0, perRow).map(product => (
                     <li key={product.id}>
-                        {design.card === "standard" ? <Tile product={product} deal={deal} /> : (
+                        {design.card === "standard" ? <Tile product={product} /> : (
                             <ProductCard product={product} presentation={design.card}
-                                agentPrice={agent[product.id] ?? null} dealEndsAt={deal ? dealEnd(product.id) : undefined}
+                                agentPrice={agent[product.id] ?? null}
                                 showStock={settings.product_display?.show_stock} />
                         )}
                     </li>
@@ -401,7 +397,16 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
                                 <Link href="/promotions">ดูทั้งหมด <ArrowRight aria-hidden="true" /></Link>
                             )}
                         </div>
-                        {row(deals, true)}
+                        {/* แถวเลื่อนข้างแบบ Flash Sale · จำนวนการ์ดแอดมินตั้งที่ หลังบ้าน → หน้าแรก (home_design.deals) */}
+                        <DealRail>
+                            {soldOutLast(deals).slice(0, design.deals).map(product => (
+                                <li key={product.id}>
+                                    <DealCard product={product} agentPrice={agent[product.id] ?? null}
+                                        endsAt={dealEnd(product.id) ?? null}
+                                        showStock={settings.product_display?.show_stock ?? false} />
+                                </li>
+                            ))}
+                        </DealRail>
                     </section>
                 )}
                 <ShelfTabs groups={groups} />
