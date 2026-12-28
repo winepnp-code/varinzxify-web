@@ -102,9 +102,11 @@ export default function DealRail({ children }: { children: ReactNode }) {
                         onClick={() => goTo(active + (dir === "next" ? 1 : -1))}
                         aria-label={dir === "next" ? "ดีลถัดไป" : "ดีลก่อนหน้า"}
                         className={cn(
-                            "absolute top-1/2 z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg transition hover:brightness-110 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                            "absolute z-10 grid size-11 -translate-y-1/2 place-items-center rounded-full bg-primary text-primary-foreground shadow-lg transition hover:brightness-110 focus-visible:ring-[3px] focus-visible:ring-ring/50",
+                            // อยู่กลางรูปสินค้า (คิดจากความกว้างการ์ดด้านบน) ไม่บังชื่อ/ราคา
+                            "top-[calc(8px+20cqw)] @xl:top-[calc(8px+11.8cqw)] @3xl:top-[calc(8px+8.4cqw)] @5xl:top-[calc(8px+6cqw)]",
                             dir === "prev" ? "-left-1.5" : "-right-1.5",
-                            // ลูกศรย้อน: ซ่อนบนมือถือ (บังชื่อสินค้า ใช้ปัดนิ้วแทน) และตอนอยู่ใบแรก
+                            // ลูกศรย้อน: ซ่อนบนมือถือ (บังรูป ใช้ปัดนิ้วแทน) และตอนอยู่ใบแรก
                             dir === "prev" && "hidden @xl:grid",
                             dir === "prev" && active === 0 && "invisible",
                         )}

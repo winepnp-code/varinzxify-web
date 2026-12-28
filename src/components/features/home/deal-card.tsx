@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { imageUrl } from "@/components/features/products/product-card";
+import { HotBadge, isHot } from "@/components/ui/hot-badge";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { appIconUrl, brandOf, brandTile } from "@/lib/app-icons";
 import { isLocalSupabase } from "@/lib/env";
@@ -14,7 +15,7 @@ import { CardClock } from "./deal-rail";
 
 /**
  * การ์ด Flash Sale แนวนอนในแถวเลื่อน (deal-rail.tsx) ← home/store-showcase.tsx
- *   รูปกว้าง + ป้าย -% · ชื่อ · ป้าย Flash Sale + นับถอยหลัง · แถบสต๊อก · ราคา · ปุ่มช้อปเลย
+ *   รูปกว้าง + ป้าย -% ซ้าย + ป้าย HOT ขวา · ชื่อ · ป้าย Flash Sale + นับถอยหลัง · แถบสต๊อก · ราคา · ปุ่มช้อปเลย
  *   ทุกตัวเลขมาจากข้อมูลจริง: สต๊อก/ยอดขายของสินค้า และวันจบโปรโมชันที่แอดมินตั้ง (ไม่มีข้อมูล = ไม่แสดงบรรทัดนั้น)
  */
 export function DealCard({ product, agentPrice, endsAt, showStock }: {
@@ -43,29 +44,31 @@ export function DealCard({ product, agentPrice, endsAt, showStock }: {
             prefetch={false}
             className="group flex h-full flex-col rounded-3xl border-[1.5px] border-primary/35 bg-card p-2.5 shadow-[0_8px_20px_-8px_color-mix(in_srgb,var(--primary)_28%,transparent)] transition-colors hover:border-primary/70 focus-visible:ring-[3px] focus-visible:ring-ring/50"
         >
-            <div className={cn("relative aspect-video overflow-hidden rounded-2xl bg-linear-to-br from-primary/25 via-pastel-lavender to-accent/25", soldOut && "opacity-60 grayscale")}>
-                {src ? (
-                    <>
-                        {/* รูปสินค้าส่วนใหญ่เป็นจัตุรัส → วางเต็มความสูงไม่ตัดขอบ แล้วเติมข้างด้วยรูปเดิมแบบเบลอ */}
-                        <Image src={src} unoptimized={isLocalSupabase} alt="" fill sizes="160px" className="scale-125 object-cover opacity-60 blur-xl" />
-                        <Image src={src} unoptimized={isLocalSupabase} alt={product.image?.alt ?? product.name} fill sizes="(min-width: 1024px) 330px, (min-width: 640px) 42vw, 72vw"
-                            className="object-contain transition-transform duration-500 group-hover:scale-[1.04]" />
-                    </>
-                ) : (
+            <div className="relative">
+                <div className={cn("relative aspect-video overflow-hidden rounded-2xl bg-linear-to-br from-primary/25 via-pastel-lavender to-accent/25", soldOut && "opacity-60 grayscale")}>
+                    {/* พื้นหลัง = รูปเดิมแบบเบลอ (ไม่มีรูป = ไล่สีธีม) */}
+                    {src && <Image src={src} unoptimized={isLocalSupabase} alt="" fill sizes="160px" className="scale-125 object-cover opacity-60 blur-xl" />}
+                    {/* กรอบจัตุรัสกลางรูปขนาดเท่ากันทุกใบ ไม่ว่ารูปที่อัปโหลดจะเป็นสัดส่วนไหนหรือไม่มีรูป */}
                     <span className="absolute inset-0 grid place-items-center">
                         <span
-                            className={cn("grid h-[64%] aspect-square place-items-center rounded-[24%] shadow-lg transition-transform duration-500 group-hover:scale-105", !brandTile(brand) && "bg-card/85")}
-                            style={brandTile(brand) ? { background: brandTile(brand) } : undefined}
+                            className={cn("relative grid h-[74%] aspect-square place-items-center overflow-hidden rounded-[22%] shadow-lg transition-transform duration-500 group-hover:scale-105", !brandTile(brand) && "bg-card/85")}
+                            style={!src && brandTile(brand) ? { background: brandTile(brand) } : undefined}
                         >
-                            <ProductLogo icon={product.icon || (brand ? `brand:${brand}` : null)} categoryIcon={product.category?.icon} className="size-[64%]" />
+                            {src ? (
+                                <Image src={src} unoptimized={isLocalSupabase} alt={product.image?.alt ?? product.name} fill sizes="200px" className="object-cover" />
+                            ) : (
+                                <ProductLogo icon={product.icon || (brand ? `brand:${brand}` : null)} categoryIcon={product.category?.icon} className="size-[64%]" />
+                            )}
                         </span>
                     </span>
-                )}
-                {discount > 0 && (
-                    <span className="absolute left-0 top-0 rounded-br-2xl rounded-tl-2xl bg-primary px-3 py-1 text-sm font-extrabold text-primary-foreground shadow-md">
-                        -{discount}%
-                    </span>
-                )}
+                    {discount > 0 && (
+                        <span className="absolute left-0 top-0 rounded-br-2xl rounded-tl-2xl bg-primary px-3 py-1 text-sm font-extrabold text-primary-foreground shadow-md">
+                            -{discount}%
+                        </span>
+                    )}
+                </div>
+                {/* ป้าย HOT มุมขวาบน คู่กับป้าย -% ซ้ายบน · ดีลขึ้นทุกใบที่ยังไม่หมด แต่อ่านออกเสียงว่า "สินค้าขายดี" เฉพาะที่ขายถึงเกณฑ์ */}
+                {!soldOut && <HotBadge decorative={!isHot(product)} className="absolute -right-2 -top-2 w-[30%] max-w-24 rotate-[-8deg]" />}
             </div>
             <div className="flex flex-1 flex-col gap-2 px-1 pb-0.5 pt-3">
                 <h3 className="truncate text-base font-extrabold leading-snug sm:text-lg">{product.name}</h3>

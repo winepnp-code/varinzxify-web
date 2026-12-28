@@ -716,6 +716,26 @@
     color: var(--foreground);
     box-shadow: 0 3px 10px -5px color-mix(in srgb, var(--deal, var(--primary)) 45%, transparent);
 }
+/* จัดหัวข้อให้สมดุล: ซ้าย HOT + ชื่อ · กลาง ตัวนับ · ขวา ดูทั้งหมด */
+.layout .dealsBox > .heading {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+}
+.layout .dealsBox > .heading a { justify-self: end; white-space: nowrap; }
+.layout .dealsBox > .heading h2 { white-space: nowrap; }
+.layout .dealsBox > .heading h2 svg.dealHot { width: 3.7em; height: 1.85em; margin-block: -0.35em; }
+/* มือถือ: แถวบน HOT + ชื่อ / ดูทั้งหมด · แถวล่าง ตัวนับเต็มความกว้าง */
 @media (max-width: 40rem) {
+    .layout .dealsBox > .heading { grid-template-columns: 1fr auto; gap: 0.6rem 0.5rem; }
+    .layout .dealsBox > .heading a { grid-area: 1 / 2; }
+    .layout .dealsBox .clock {
+        grid-area: 2 / 1 / auto / -1;
+        justify-content: center;
+        gap: 0.3rem;
+        padding: 0.35rem 0.75rem;
+        font-size: 0.85rem;
+    }
+    .layout .dealsBox .clock span { position: static; clip-path: none; }
+    .layout .dealsBox .clock b { min-width: 2.1em; }
     .dealsBox { --pad: 0.65rem; border-radius: 1rem; }
 }
