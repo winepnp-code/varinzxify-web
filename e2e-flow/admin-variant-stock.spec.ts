@@ -182,16 +182,51 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
     await table.getByLabel("ค้นหาสต๊อก").fill("");
     await expect(rows).toHaveCount(10);
 
-    // พักขาย 1 ชิ้น แล้วแก้อีเมลของทั้งบัญชี
+    // ซ่อน 1 ชิ้น แล้วแก้อีเมลของทั้งบัญชี
     await rows.first().getByRole("checkbox").check();
-    await table.getByRole("button", { name: "พักขาย" }).click();
-    await expect(back.getByText("พักขาย 1 ชิ้น")).toBeVisible();
+    await table.getByRole("button", { name: "ซ่อน", exact: true }).click();
+    await expect(back.getByText("ซ่อน 1 ชิ้น")).toBeVisible();
     await expect(back.getByRole("link", { name: "จอหาร · เหลือ 18" })).toBeVisible();
     await rows.first().getByRole("button", { name: /แก้ข้อมูล/ }).click();
     const sheet = back.getByRole("dialog", { name: "แก้ข้อมูลบัญชีนี้" });
     await sheet.getByLabel(/อีเมล/).fill(`new1-${id}@e2e.local`);
     await sheet.getByRole("button", { name: "บันทึก", exact: true }).click();
     await expect(rows.first()).toContainText(`new1-${id}@e2e.local`);
+
+    // บัญชีเดียวกันขายไปแล้ว 1 จอ → ลูกค้าเปิดประวัติเห็นอีเมลใหม่ทันที · แถวที่ขายแล้วแก้ได้แต่ลบ/ซ่อนไม่ได้
+    await page.reload();
+    await page.getByRole("button", { name: "ดูข้อมูลการใช้งาน" }).click();
+    await expect(page.getByText(`new1-${id}@e2e.local`, { exact: true })).toBeVisible();
+    await page.screenshot({ path: info.outputPath("buyer-updated.png"), fullPage: true });
+    await table.getByLabel("ค้นหาสต๊อก").fill(ref);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.getByRole("switch")).toHaveCount(0);
+    await expect(rows.getByRole("button", { name: /^ลบ/ })).toHaveCount(0);
+    await rows.getByRole("button", { name: /แก้ข้อมูล/ }).click();
+    await expect(sheet.getByText(/ขายไปแล้ว 1 จอ/)).toBeVisible();
+    await shot("edit-sold");
+    await back.keyboard.press("Escape");
+    await table.getByLabel("ค้นหาสต๊อก").fill("");
+    await expect(rows).toHaveCount(10);
+
+    // สวิตช์รายแถว: ซ่อน → เปิดขาย
+    const reloaded = () => expect(rows.first().getByRole("switch")).toBeEnabled();
+    await rows.first().getByRole("switch").click();
+    await expect(back.getByRole("link", { name: "จอหาร · เหลือ 17" })).toBeVisible();
+    await expect(table.getByRole("switch", { name: "พร้อมขาย", exact: true }).first()).toBeVisible();
+    await shot("row-actions");
+    await table.getByLabel("กรองสถานะ").selectOption("paused");
+    await expect(rows).toHaveCount(2);
+    await reloaded();
+    await rows.first().getByRole("switch", { name: "ซ่อน (ไม่พร้อมขาย)" }).click();
+    await expect(back.getByRole("link", { name: "จอหาร · เหลือ 18" })).toBeVisible();
+    // ลบรายแถว
+    await expect(rows).toHaveCount(1);
+    await rows.first().getByRole("button", { name: /^ลบ/ }).click();
+    await back.getByRole("button", { name: "ลบ", exact: true }).click();
+    await expect(table).toContainText("ไม่พบสต๊อกตามที่ค้นหา");
+    await table.getByLabel("กรองสถานะ").selectOption("");
+    await expect(rows).toHaveCount(10);
 
     // ดึงออก 2 ชิ้น = ได้ไฟล์ และหายจากตาราง
     await table.getByRole("button", { name: "ดึงสต๊อกออก" }).click();
@@ -205,10 +240,10 @@ test("ลงสต๊อก 20 ชิ้นจากปุ่มในหน้�
 
     // ลบทั้งหมด ต้องพิมพ์ยืนยัน · เหลือเฉพาะชิ้นที่ขายแล้ว
     await table.getByRole("button", { name: "ลบสต๊อกทั้งหมด" }).click();
-    const wipe = back.getByRole("dialog", { name: "ลบสต๊อกทั้งหมด 17 ชิ้น?" });
-    await expect(wipe.getByRole("button", { name: "ลบ 17 ชิ้น" })).toBeDisabled();
+    const wipe = back.getByRole("dialog", { name: "ลบสต๊อกทั้งหมด 16 ชิ้น?" });
+    await expect(wipe.getByRole("button", { name: "ลบ 16 ชิ้น" })).toBeDisabled();
     await wipe.getByLabel(/พิมพ์คำว่า/).fill("ลบทั้งหมด");
-    await wipe.getByRole("button", { name: "ลบ 17 ชิ้น" }).click();
+    await wipe.getByRole("button", { name: "ลบ 16 ชิ้น" }).click();
     await expect(rows).toHaveCount(1);
     await expect(rows).toContainText("ขายแล้ว");
     await table.getByLabel("กรองสถานะ").selectOption("void");

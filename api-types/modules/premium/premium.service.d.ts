@@ -170,10 +170,15 @@ export declare const premiumService: {
             note: any;
             order_id: any;
         }[];
+        sold: number;
     }>;
-    /** แก้ข้อมูลชุด: เข้ารหัสใหม่เฉพาะหน่วยที่ยังไม่ขาย (ร่าง ↔ พร้อมขายตามความครบ · พักไว้คงพัก) */
+    /**
+     * แก้ข้อมูลชุด: มีผลกับทุกจอของบัญชี (ยังไม่ขาย: ร่าง ↔ พร้อมขายตามความครบ · ซ่อนไว้คงซ่อน)
+     *   จอที่ขายแล้ว = เปลี่ยนแค่ข้อมูล ลูกค้าเห็นค่าใหม่ในประวัติการสั่งซื้อทันที (delivery ถอดรหัสสดทุกครั้ง)
+     */
     updateSet(actor: Actor | null, setId: string, input: unknown): Promise<{
         changed: number;
+        sold: number;
     }>;
     /** พักขาย/เปิดขายทั้งชุด + ออเดอร์ที่เคยได้หน่วยจากชุดนี้ (ไว้ตามแจ้งลูกค้า) */
     pauseSet(actor: Actor | null, setId: string, input: unknown): Promise<{

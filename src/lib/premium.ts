@@ -37,7 +37,7 @@ export const UNIT_STATUS: Record<string, { label: string; tone: "mint" | "peach"
         available: { label: "พร้อมขาย", tone: "mint" },
         reserved: { label: "กำลังขาย", tone: "pink" },
         delivered: { label: "ขายแล้ว", tone: "lavender" },
-        paused: { label: "พักขาย", tone: "peach" },
+        paused: { label: "ซ่อน (ไม่พร้อมขาย)", tone: "peach" },
         expired: { label: "หมดอายุ", tone: "neutral" },
         review: { label: "รอตรวจสอบ", tone: "peach" },
         void: { label: "ลบ/ดึงออกแล้ว", tone: "neutral" },

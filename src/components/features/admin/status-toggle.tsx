@@ -71,18 +71,21 @@ export function LocalStatusToggle({
     onLabel = "เปิดขาย",
     offLabel = "ซ่อนอยู่",
     size = "md",
+    disabled,
 }: {
     checked: boolean;
     onChange: (next: boolean) => void;
     onLabel?: string;
     offLabel?: string;
     size?: "sm" | "md";
+    disabled?: boolean;
 }) {
     return (
         <button
             type="button"
             role="switch"
             aria-checked={checked}
+            disabled={disabled}
             onClick={() => onChange(!checked)}
             className={toggleClass(checked, size)}
         >
