@@ -15,6 +15,8 @@ import WepayConnection from "@/components/features/admin/wepay-connection";
 import { Skeleton } from "@/components/ui/skeleton";
 import { accountApi, adminApi, gameTopupApi, robuxApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { topupClosed } from "@/lib/channels";
+import { getSettings } from "@/lib/data";
 import { type PaymentInfo, visibleAccounts } from "@/lib/banks";
 import type { CreditRules } from "@api/modules/wallet/credit-rules";
 
@@ -92,7 +94,7 @@ export default async function AdminMoney() {
     const ready = methods?.promptpay;
     const keys = (fluxgate || feelfree) && (
         <div className="grid gap-5 lg:grid-cols-2">
-            {fluxgate && <FluxgateCard data={fluxgate} owner={actor.roles.includes("super_admin")} />}
+            {fluxgate && <FluxgateCard data={fluxgate} owner={actor.roles.includes("super_admin")} topupClosed={topupClosed(await getSettings())} />}
             {feelfree && <FeelFreePayCard gateway={feelfree} />}
         </div>
     );
@@ -143,7 +145,8 @@ export default async function AdminMoney() {
                   },
               ]
             : []),
-        ...(can("orders.manage")
+        // เว็บเช่าไม่มี wePAY → ไม่มีแท็บนี้
+        ...(can("orders.manage") && !topupClosed(await getSettings())
             ? [
                   {
                       key: "wepay" as const,

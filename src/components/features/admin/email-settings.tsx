@@ -43,7 +43,7 @@ export default function EmailSettings({ provider, from }: { provider: "resend" |
             </p>
             {!provider && (
                 <div className="mt-3 rounded-lg bg-pastel-peach px-4 py-3 text-sm">
-                    <p className="font-medium">ตั้งค่าที่ไฟล์ env ฝั่ง API (varinzxify-api/.env.local และ Vercel) แล้วรีสตาร์ท</p>
+                    <p className="font-medium">ตั้งค่าที่ไฟล์ env ฝั่ง API (.env.local และ Vercel) แล้วรีสตาร์ท</p>
                     <ul className="mt-1 list-disc space-y-0.5 ps-5 text-muted-foreground">
                         <li>
                             Gmail: <code>SMTP_HOST=smtp.gmail.com</code> · <code>SMTP_PORT=465</code> ·{" "}

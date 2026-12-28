@@ -9,6 +9,7 @@ export const CHANNELS_GUIDES: Guide[] = [
         title: "คิวเติมเกม · มือถือ · บัตร",
         summary: "ดูคิวเติมเกมที่รอหรือล้มเหลว",
         permission: "orders.manage",
+        only: "topup",
         pages: ["/admin/game-delivery"],
         blocks: [
             {
@@ -33,6 +34,7 @@ export const CHANNELS_GUIDES: Guide[] = [
         title: "เชื่อมต่อ wePAY",
         summary: "ใส่รหัส wePAY แล้วกดทดสอบการเชื่อมต่อ",
         permission: "orders.manage",
+        only: "topup",
         pages: ["/admin/game-topup"],
         blocks: [
             {

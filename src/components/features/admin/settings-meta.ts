@@ -120,7 +120,7 @@ export const SETTING_META: Record<
     // ช่องทางขาย: หน้านี้ใช้ ChannelsEditor (ไม่ใช้ฟอร์มทั่วไป) → lib/channels.ts
     channels: {
         title: "ช่องทางขาย / โหมดหน้าเว็บ",
-        hint: "เลือกว่าหน้าเว็บมีโหมดไหนบ้าง (ร้านค้า · เติมเงิน · เติมเกม · ขายฟอนต์ · มือถือ · บัตร) และโหมดไหนเป็นหน้าแรก",
+        hint: "เลือกว่าหน้าเว็บมีโหมดไหนบ้าง และโหมดไหนเป็นหน้าแรก",
         fields: {
             home: "หน้าแรก",
             shop: "ร้านค้า",
@@ -211,7 +211,7 @@ export const SETTING_META: Record<
             enabled: "เปิดหน้ารับรหัส",
             public_access: "เปิดให้ทุกคนค้นได้โดยไม่ต้องเข้าสู่ระบบ",
             window_minutes: "แสดงเฉพาะอีเมลภายใน (นาที)",
-            email_domains: "ตอนเปิดให้ทุกคน: จำกัดโดเมนอีเมล (คั่นด้วย , เช่น varinzxify.com)",
+            email_domains: "ตอนเปิดให้ทุกคน: จำกัดโดเมนอีเมล (คั่นด้วย , เช่น example.com)",
             netflix: "Netflix",
             disney_plus: "Disney+",
             trueid: "TrueID",

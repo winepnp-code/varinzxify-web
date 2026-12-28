@@ -7,6 +7,7 @@ import { AdminHeader, flat, type SP } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { requireTopup } from "@/lib/feature-guard";
 import { playerRef } from "@/lib/player-ref";
 import { formatTHB } from "@/lib/validators";
 
@@ -28,6 +29,7 @@ const STATUS = {
  */
 export default async function GameDeliveryPage({ searchParams }: { searchParams: SP }) {
     await requireStaff("orders.manage");
+    await requireTopup();
     const recent = flat(await searchParams).tab === "done";
     const { mockEnabled, live, jobs } = await adminApi.gameDeliveryQueue(recent);
     return (

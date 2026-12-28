@@ -140,7 +140,7 @@ export default function WalletOnlineTopup({
                                 </p>
                             )}
                             <CreditSummary quote={result.data} />
-                            {qrUrl && <a className={buttonVariants({ className: "w-full bg-primary text-primary-foreground hover:bg-primary/90" })} href={qrUrl} download={`VARINZXIFY-${result.data.reference_no ?? charge}.png`} target="_blank" rel="noreferrer">บันทึก QR</a>}
+                            {qrUrl && <a className={buttonVariants({ className: "w-full bg-primary text-primary-foreground hover:bg-primary/90" })} href={qrUrl} download={`QR-${result.data.reference_no ?? charge}.png`} target="_blank" rel="noreferrer">บันทึก QR</a>}
                             {result.data.authorize_uri && (
                                 <a href={result.data.authorize_uri} className={buttonVariants()}>
                                     เปิด TrueMoney เพื่อเติมเงิน

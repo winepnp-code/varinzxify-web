@@ -83,6 +83,26 @@ const LEGAL_PLACEHOLDERS = {
     privacy_md: "[ใส่นโยบายความเป็นส่วนตัว]",
 } as const;
 
-export function resolveLegalContent(key: keyof typeof DEFAULT_LEGAL, value: string) {
-    return value === LEGAL_PLACEHOLDERS[key] ? DEFAULT_LEGAL[key] : value;
+/** ข้อความที่ต้องเปลี่ยนเมื่อเป็นเว็บเช่า: ห้ามแสดงชื่อ/ที่อยู่บริษัทของร้านหลัก และไม่พูดถึงเติมเกมที่ไม่มีขาย */
+const RENTAL_EDITS: [RegExp, string | ((name: string) => string)][] = [
+    [/ดำเนินงานโดย บริษัท .*? กรุงเทพมหานคร \d{5} /, "ติดต่อผู้ดำเนินการได้ที่หน้า “ติดต่อร้าน” "],
+    [/ผู้ควบคุมข้อมูลส่วนบุคคลคือ บริษัท .*? กรุงเทพมหานคร \d{5} /, (name) => `ผู้ควบคุมข้อมูลส่วนบุคคลคือผู้ดำเนินการร้าน ${name} `],
+    [/สำหรับการเติมเกมหรือเติมมือถือ .*\n\n/, ""],
+    [/ การเติมเกมหรือมือถือ บัตรดิจิทัล/, ""],
+    [/ผู้ให้บริการสินค้าหรือเติมเกม\/มือถือ/, "ผู้ให้บริการสินค้า"],
+    [/varinzxify/g, (name) => name],
+];
+
+/**
+ * ข้อความหน้าเงื่อนไข/ความเป็นส่วนตัว (app/(main)/terms, privacy)
+ * ร้านยังไม่เขียนเอง: ร้านหลัก = DEFAULT_LEGAL · เว็บเช่า = ฉบับเดียวกันที่ใส่ชื่อร้านนั้นแทน (ควรเขียนของตัวเองที่ ตั้งค่า → ข้อกำหนด)
+ */
+export function resolveLegalContent(key: keyof typeof DEFAULT_LEGAL, value: string, shop?: { rental?: boolean; name: string }) {
+    const empty = value === LEGAL_PLACEHOLDERS[key];
+    if (!shop?.rental) return empty ? DEFAULT_LEGAL[key] : value;
+    if (!empty && value.trim()) return value;
+    return RENTAL_EDITS.reduce(
+        (text, [find, to]) => text.replace(find, () => (typeof to === "string" ? to : to(shop.name))),
+        DEFAULT_LEGAL[key] as string,
+    );
 }

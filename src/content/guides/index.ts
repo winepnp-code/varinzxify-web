@@ -52,11 +52,13 @@ export function visibleTo(
     can: (p: Permission) => boolean,
     channelOn: (k: ChannelKey) => boolean,
     featureOn: (k: FeatureKey) => boolean,
+    has: (only: NonNullable<Guide["only"]>) => boolean,
 ) {
     return (
         (!guide.permission || can(guide.permission)) &&
         (!guide.channel || channelOn(guide.channel)) &&
-        (!guide.feature || featureOn(guide.feature))
+        (!guide.feature || featureOn(guide.feature)) &&
+        (!guide.only || has(guide.only))
     );
 }
 

@@ -16,6 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
     const s = await getSettings();
     const title = `${s.store.name} — ${s.store.tagline}`;
     const favicon = publicImageUrl(s.store.favicon_path);
+    const shopImage = publicImageUrl(s.store.logo_path);
     return {
         metadataBase: new URL(publicEnv.NEXT_PUBLIC_SITE_URL),
         title: { default: title, template: `%s · ${s.store.name}` },
@@ -29,7 +30,7 @@ export async function generateMetadata(): Promise<Metadata> {
             siteName: s.store.name,
             title,
             description: s.home_text.hero_subtitle,
-            images: ["/og.png"],
+            images: s.rental ? (shopImage ? [shopImage] : []) : ["/og.png"], // og.png มีชื่อร้านหลัก เว็บเช่าใช้โลโก้ตัวเอง
         },
         twitter: { card: "summary_large_image" },
         appleWebApp: { capable: true, title: s.store.name, statusBarStyle: "default" },

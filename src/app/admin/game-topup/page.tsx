@@ -9,6 +9,7 @@ import { AdminHeader } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { gameTopupApi, type WepayTab } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { requireTopup } from "@/lib/feature-guard";
 import { getCategories } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +40,7 @@ export default async function AdminGameTopup({
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
     const actor = await requireStaff("orders.manage");
+    await requireTopup();
     const canImport = actor.permissions.has("products.manage");
     const sp = await searchParams;
     const tab = TABS.find((t) => t.key === sp.tab) ?? TABS[0]!;

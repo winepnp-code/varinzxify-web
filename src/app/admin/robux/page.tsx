@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { robuxApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { requireTopup } from "@/lib/feature-guard";
 import { getCategories } from "@/lib/data";
 
 export const metadata = { title: "Robux (FluxGate)" };
@@ -15,6 +16,7 @@ export const metadata = { title: "Robux (FluxGate)" };
 /** หลังบ้านขาย Robux ผ่าน FluxGate (คีย์/Webhook อยู่ที่ /admin/money) → API /admin/robux (varinzxify-api/src/modules/robux/robux.service.ts) */
 export default async function AdminRobuxPage() {
     const actor = await requireStaff("settings.manage");
+    await requireTopup();
     const [data, categories] = await Promise.all([robuxApi.admin(), getCategories()]);
     const owner = actor.roles.includes("super_admin");
     const games = categories.filter((c) => c.kind === "game");

@@ -159,6 +159,9 @@ export interface StoreSettings {
     ui?: UiSettings;
     stock_push?: StockPushSettings;
     music?: MusicSettings;
+    /** เว็บเช่าไหม + ช่องทางที่ร้านนี้เปิดเองไม่ได้ ← modules/rental/shop-scope.ts (ไม่ได้เก็บในฐานข้อมูล) */
+    rental?: boolean;
+    closed_channels?: ChannelKey[];
     channels?: ChannelSettings;
     payment_info: {
         bank_name: string;
@@ -304,6 +307,6 @@ export interface PrivateSettings {
         log_days: number;
     };
 }
-export type SettingKey = keyof StoreSettings | keyof PrivateSettings;
+export type SettingKey = Exclude<keyof StoreSettings, 'rental' | 'closed_channels'> | keyof PrivateSettings;
 export type { HomeSectionKey, SiteSection };
 export type FeatureKey = keyof StoreSettings['features'];

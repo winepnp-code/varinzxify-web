@@ -131,6 +131,13 @@ export function channelOn(settings: Settings, key: ChannelKey) {
 export const robuxOn = (settings: Settings & { robux_available?: boolean }) =>
     Boolean(settings.robux_available) && channelOn(settings, "games");
 
+/** ช่องทางที่ร้านนี้เปิดเองไม่ได้ (เว็บเช่าไม่มี wePAY) ← API settings closed_channels (varinzxify-api/src/modules/rental/shop-scope.ts) */
+type Scope = { closed_channels?: ChannelKey[] };
+export const availableChannels = (settings: Scope) => CHANNELS.filter((c) => !settings.closed_channels?.includes(c.key));
+
+/** ร้านนี้ไม่มีระบบเติมเกมเลย → ซ่อนเมนู การ์ด คู่มือ และหน้าหลังบ้านที่เกี่ยวกับ wePAY/Robux */
+export const topupClosed = (settings: Scope) => Boolean(settings.closed_channels?.includes("games"));
+
 /** ช่องทางที่เปิดอยู่ (ตามลำดับในทะเบียน) → ใช้ทำเมนู */
 export const openChannels = (settings: Settings) => CHANNELS.filter((c) => channelOn(settings, c.key));
 

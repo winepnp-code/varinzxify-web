@@ -112,6 +112,8 @@ export declare const settingsService: {
             direct_promptpay: boolean;
             direct_card: boolean;
         };
+        rental: boolean;
+        closed_channels: ("bills" | "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup")[];
         discord_gift_available: boolean;
         robux_available: boolean;
     }>;
@@ -139,6 +141,32 @@ export declare const settingsService: {
     /** อ่านค่าตั้งค่าหนึ่งคีย์ (รวมคีย์ที่ไม่สาธารณะ) — หลังบ้านเท่านั้น */
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
+        enabled: boolean;
+        chat_id: string;
+        on_order_paid: boolean;
+        on_low_stock: boolean;
+        on_claim: boolean;
+        on_delivery_failed: boolean;
+        on_paid_no_stock: boolean;
+        on_report: boolean;
+        on_tax_request: boolean;
+        on_topup: boolean;
+        on_system: boolean;
+        on_storage: boolean;
+        on_game_review: boolean;
+        on_wepay_balance: boolean;
+        on_nethinat_balance: boolean;
+        nethinat_low_balance_baht: number;
+        on_line_order_paid: boolean;
+        on_line_order_failed: boolean;
+        on_order_game: boolean;
+        on_order_font: boolean;
+        on_preorder: boolean;
+        on_order_issue: boolean;
+        on_staff_login: boolean;
+        on_site_change: boolean;
+        on_deploy: boolean;
+    } | {
         template: "original";
     } | {
         template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
@@ -162,14 +190,6 @@ export declare const settingsService: {
         }[] | undefined;
         header?: "bar" | "stack" | undefined;
         blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
-    } | {
-        enabled: boolean;
-        min_units: number;
-        discount_percent: number;
-        title: string;
-        subtitle: string;
-        badge: string;
-        max_items: number;
     } | {
         enabled: boolean;
         allow_customer: boolean;
@@ -256,6 +276,14 @@ export declare const settingsService: {
                 title: string;
             }[];
         }[];
+    } | {
+        enabled: boolean;
+        min_units: number;
+        discount_percent: number;
+        title: string;
+        subtitle: string;
+        badge: string;
+        max_items: number;
     } | {
         home: "bills" | "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup";
         shop: boolean;
@@ -413,32 +441,6 @@ export declare const settingsService: {
         report_enabled: boolean;
         report_emails: string;
         report_frequency: "daily" | "weekly";
-    } | {
-        enabled: boolean;
-        chat_id: string;
-        on_order_paid: boolean;
-        on_low_stock: boolean;
-        on_claim: boolean;
-        on_delivery_failed: boolean;
-        on_paid_no_stock: boolean;
-        on_report: boolean;
-        on_tax_request: boolean;
-        on_topup: boolean;
-        on_system: boolean;
-        on_storage: boolean;
-        on_game_review: boolean;
-        on_wepay_balance: boolean;
-        on_nethinat_balance: boolean;
-        nethinat_low_balance_baht: number;
-        on_line_order_paid: boolean;
-        on_line_order_failed: boolean;
-        on_order_game: boolean;
-        on_order_font: boolean;
-        on_preorder: boolean;
-        on_order_issue: boolean;
-        on_staff_login: boolean;
-        on_site_change: boolean;
-        on_deploy: boolean;
     } | {
         enabled: boolean;
         slip_days: number;

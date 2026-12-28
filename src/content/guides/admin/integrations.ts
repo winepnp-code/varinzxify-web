@@ -49,6 +49,7 @@ export const INTEGRATIONS_GUIDES: Guide[] = [
         summary: "ออกคีย์ให้เว็บเช่า แล้วเว็บเช่าส่งงานเติมเกมมาที่ร้านนี้แทนการมี wePAY เอง",
         keywords: ["api", "คีย์", "เว็บเช่า", "ตัวแทน", "พาร์ทเนอร์"],
         permission: "settings.manage",
+        only: "main",
         pages: ["/admin/partners"],
         blocks: [
             { type: "step", text: "ให้เจ้าของเว็บเช่าสมัครสมาชิกที่ร้านนี้ แล้วเติมเงินเข้ากระเป๋าไว้ล่วงหน้า" },

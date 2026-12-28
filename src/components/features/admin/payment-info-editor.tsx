@@ -404,7 +404,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                         aria-labelledby="pay-note"
                         value={slipNote}
                         maxLength={200}
-                        placeholder="เช่น ซื้อแอปพรีเมียม varinzxify"
+                        placeholder="เช่น ซื้อแอปพรีเมียม ร้านของคุณ"
                         onChange={(e) => setSlipNote(e.target.value)}
                     />
                     <label className="flex items-center justify-between gap-3 text-sm">

@@ -6,6 +6,8 @@ import { SETTING_GROUPS, SETTING_META } from "@/components/features/admin/settin
 import { AdminHeader, flat, type SP } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { topupClosed } from "@/lib/channels";
+import { getSettings } from "@/lib/data";
 import { settingPermission } from "@/lib/validators/access";
 
 export const metadata = { title: "ตั้งค่า" };
@@ -14,7 +16,10 @@ export default async function AdminSettings({ searchParams }: { searchParams: SP
     const actor = await requireStaff();
     const sp = flat(await searchParams);
     const group = sp.group === "system" ? "system" : "store";
-    const keys = SETTING_GROUPS[group].filter((k) => actor.permissions.has(settingPermission(k)));
+    const closed = topupClosed(await getSettings()); // เว็บเช่าไม่มี wePAY → ไม่มีการ์ดตั้งค่าเติมเกม
+    const keys = SETTING_GROUPS[group].filter(
+        (k) => actor.permissions.has(settingPermission(k)) && !(closed && k === "game_topup"),
+    );
     // การ์ดอีเมลถึงลูกค้า (เฉพาะกลุ่มระบบ + สิทธิ์ settings.manage) → API GET /admin/email
     const canManageSystem = group === "system" && actor.permissions.has("settings.manage");
     const [email, nethinat] = await Promise.all([

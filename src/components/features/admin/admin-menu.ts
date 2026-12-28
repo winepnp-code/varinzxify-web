@@ -23,6 +23,8 @@ export type MenuItem = {
     tabs?: MenuTab[];
     /** ซ่อนเมื่อช่องทางขายเหล่านี้ปิดหมด (lib/channels.ts) */
     channels?: ChannelKey[];
+    /** topup = ซ่อนในร้านที่ไม่มีระบบเติมเกม/wePAY · main = เฉพาะร้านหลัก (เว็บเช่าไม่เห็น) */
+    only?: "topup" | "main";
     /** ระบบที่วางแผนไว้ (varinzxify-api/docs/ROADMAP.md) แสดงจาง ๆ ป้าย "เร็ว ๆ นี้" กดไม่ได้ */
     soon?: true;
 };
@@ -106,7 +108,7 @@ export const ADMIN_MENU: MenuGroup[] = [
         items: [
             // หน้าแยกตามกลุ่ม กดเข้าได้จากเมนูตรง ๆ (components/features/admin/product-list.tsx)
             { href: "/admin/products/apps", icon: "tv", label: "สินค้าแอปพรีเมียม", permission: "products.manage" },
-            { href: "/admin/products/wepay", icon: "smartphone", label: "สินค้า wePAY", permission: "products.manage" },
+            { href: "/admin/products/wepay", icon: "smartphone", label: "สินค้า wePAY", permission: "products.manage", only: "topup" },
             {
                 icon: "package",
                 label: "สินค้าทั้งหมด · หมวดหมู่",
@@ -153,12 +155,13 @@ export const ADMIN_MENU: MenuGroup[] = [
             { href: "/admin/line-stickers", label: "สติกเกอร์ LINE", icon: "gift", permission: "settings.manage" },
             { href: "/admin/discord-gifts", icon: "gift", label: "Discord Gift", permission: "settings.manage" },
             // ส่ง Robux อัตโนมัติผ่าน FluxGate (app/admin/robux)
-            { href: "/admin/robux", icon: "gamepad-2", label: "Robux (FluxGate)", permission: "settings.manage" },
+            { href: "/admin/robux", icon: "gamepad-2", label: "Robux (FluxGate)", permission: "settings.manage", only: "topup" },
             // เติมเกมผ่าน wePAY: คิวงาน (app/admin/game-delivery) + เชื่อมต่อ/ยอดเงิน/นำเข้าเกม (app/admin/game-topup)
             {
                 icon: "gamepad-2",
                 label: "เติมเกม · มือถือ · บัตร",
                 channels: ["games", "mobile", "cards"],
+                only: "topup",
                 tabs: [
                     {
                         href: "/admin/game-delivery",
@@ -298,7 +301,7 @@ export const ADMIN_MENU: MenuGroup[] = [
             // สถานะระบบ + ความพร้อมก่อนเปิดขาย (app/admin/system ← API /admin/system/status)
             { href: "/admin/system", icon: "activity", label: "สถานะระบบ", permission: "settings.manage" },
             // ออกคีย์ให้เว็บเช่าสั่งเติมเกมจากร้านนี้ (app/admin/partners ← ROADMAP หัวข้อ 9)
-            { href: "/admin/partners", icon: "link", label: "API เว็บเช่า", permission: "settings.manage" },
+            { href: "/admin/partners", icon: "link", label: "API เว็บเช่า", permission: "settings.manage", only: "main" },
             // ระบบอนาคต (ROADMAP หัวข้อ 8)
             { icon: "shield", label: "สำรองข้อมูล", permission: "settings.manage", soon: true },
         ],
@@ -321,15 +324,17 @@ export type ResolvedGroup = { label: string; icon: string; items: ResolvedItem[]
 
 /**
  * กรองเมนูตามสิทธิ์ + ช่องทางที่เปิด และรวมตัวเลขงานค้าง → ใช้ใน layout (ฝั่งเซิร์ฟเวอร์)
- * can = มีสิทธิ์ไหม · channelOn = ช่องทางเปิดไหม · badge = รวมตัวเลขของคิว
+ * can = มีสิทธิ์ไหม · channelOn = ช่องทางเปิดไหม · badge = รวมตัวเลขของคิว · has = ร้านนี้มีระบบนั้นไหม (เว็บเช่าไม่มี wePAY)
  */
 export function resolveMenu(
     can: (p: Permission) => boolean,
     channelOn: (k: ChannelKey) => boolean,
     badge: (keys?: CountKey[]) => number,
+    has: (only: NonNullable<MenuItem["only"]>) => boolean,
 ): ResolvedGroup[] {
     return ADMIN_MENU.flatMap(({ group, icon, items }) => {
         const visible = items.flatMap((item): ResolvedItem[] => {
+            if (item.only && !has(item.only)) return [];
             if (item.channels && !item.channels.some(channelOn)) return [];
             if (item.soon)
                 return item.permission && !can(item.permission)

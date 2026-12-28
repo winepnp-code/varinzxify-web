@@ -1,7 +1,7 @@
 import type { OrderGroup } from "@api/modules/orders/order-groups";
 import type { StoreSettings } from "@api/modules/settings/types/settings.type";
 
-import { channelDef, channelOn, robuxOn } from "@/lib/channels";
+import { channelDef, channelOn, robuxOn, topupClosed } from "@/lib/channels";
 
 export type { OrderGroup };
 
@@ -27,7 +27,7 @@ export type OrderTab = "" | OrderGroup;
 export type OrderTabItem = { key: OrderTab; label: string; /** หน้าเลือกซื้อของหมวดนี้ (ปุ่มตอนยังไม่มีรายการ) */ shop: string };
 
 /** แท็บหลังบ้าน: ครบทุกหมวดเสมอ (ช่องทางที่ปิดแล้วยังมีคำสั่งซื้อเก่า) */
-export const ADMIN_ORDER_TABS: { key: OrderTab; label: string }[] = [
+const ADMIN_ORDER_TABS: { key: OrderTab; label: string }[] = [
     { key: "", label: "ทั้งหมด" },
     ...KEYS.map((key) => ({ key, label: ORDER_GROUPS[key].admin ?? ORDER_GROUPS[key].label })),
 ];
@@ -53,6 +53,10 @@ export function customerOrderTabs(settings: Settings): OrderTabItem[] {
         ...KEYS.flatMap((key) => (shop[key] ? [{ key, label: ORDER_GROUPS[key].label, shop: shop[key] }] : [])),
     ];
 }
+
+/** แท็บหลังบ้านของร้านนี้: เว็บเช่าไม่เคยขายเติมเกม/Robux จึงไม่มีแท็บ */
+export const adminOrderTabs = (settings: Parameters<typeof topupClosed>[0]) =>
+    ADMIN_ORDER_TABS.filter((t) => !(topupClosed(settings) && (t.key === "topup" || t.key === "robux")));
 
 /** ?tab= จาก URL → แท็บที่มีจริง (ไม่รู้จัก = ทั้งหมด · game = ชื่อเดิมของ topup เผื่อลิงก์เก่า) */
 export const pickOrderTab = (tabs: OrderTabItem[], tab?: string) =>

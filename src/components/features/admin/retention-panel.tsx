@@ -25,7 +25,7 @@ const ROWS: { key: keyof Counts; label: string; days: "slip_days" | "audit_days"
     { key: "outbox", label: "คิวงานที่ทำเสร็จแล้ว", days: "log_days" },
     { key: "notifications", label: "แจ้งเตือนที่ลูกค้าอ่านแล้ว", days: "log_days" },
     { key: "mail_code_lookups", label: "ประวัติค้นรหัสยืนยันจากอีเมล", days: "log_days" },
-    { key: "price_sync_log", label: "ประวัติดึงราคา wePAY", days: "log_days" },
+    { key: "price_sync_log", label: "ประวัติดึงราคาสินค้า", days: "log_days" },
 ];
 
 const total = (c: Counts) => ROWS.reduce((n, r) => n + c[r.key], 0);

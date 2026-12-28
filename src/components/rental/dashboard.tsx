@@ -446,7 +446,6 @@ export function RentalDashboard({ data, manage }: { data: RentalOverview; manage
                             "shop",
                             "fonts",
                             "topup",
-                            ...(plan.features.includes("games") ? ["games", "mobile", "cards"] : []),
                             ...(plan.features.includes("line") ? ["line-stickers"] : []),
                         ].map((c) => (
                             <label key={c}>

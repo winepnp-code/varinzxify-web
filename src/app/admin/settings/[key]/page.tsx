@@ -21,7 +21,7 @@ import { AdminHeader } from "@/components/features/admin/ui";
 import { adminApi, premiumApi } from "@/lib/api/endpoints";
 import { getContent, getSections, getSettings } from "@/lib/data";
 import { publicImageUrl } from "@/lib/storage-url";
-import { homeChannel } from "@/lib/channels";
+import { homeChannel, topupClosed } from "@/lib/channels";
 import { isOn } from "@/lib/features";
 import { requireStaff } from "@/lib/auth";
 import { connectedProviders } from "@/lib/supabase/providers";
@@ -29,14 +29,23 @@ import { parseHomeDesign } from "@/lib/home-design";
 import { normalizeTheme } from "@/lib/theme";
 import { isSettingKey, settingPermission } from "@/lib/validators/access";
 
+/** เว็บเช่า: ตัดช่องแจ้งเตือนเรื่องเติมเกม/wePAY ออกจากฟอร์ม Telegram */
+const WEPAY_ALERTS = ["on_order_game", "on_game_review", "on_wepay_balance"];
+function withoutWepay(meta: (typeof SETTING_META)[string], closed: boolean) {
+    if (!closed || !meta.fields.on_wepay_balance) return meta;
+    return { ...meta, fields: Object.fromEntries(Object.entries(meta.fields).filter(([k]) => !WEPAY_ALERTS.includes(k))) };
+}
+
 export default async function AdminSettingKey({ params }: { params: Promise<{ key: string }> }) {
     const { key } = await params;
     if (!isSettingKey(key) || !SETTING_META[key]) notFound();
     // เรื่องเงินรวมอยู่ที่ศูนย์การเงินหน้าเดียว (ลิงก์เดิมยังใช้ได้)
     if (key === "payment_info") redirect("/admin/money#accounts");
     const actor = await requireStaff(settingPermission(key));
+    const closed = topupClosed(await getSettings()); // เว็บเช่าไม่มี wePAY
+    if (closed && key === "game_topup") notFound();
     const value = (await adminApi.setting(key)) as Record<string, unknown>;
-    const meta = SETTING_META[key]!;
+    const meta = withoutWepay(SETTING_META[key]!, closed);
     const home = key === "home_text" ? await loadHomeContext() : undefined;
     const [telegram, discord] =
         key === "telegram" ? await Promise.all([premiumApi.telegramToken(), premiumApi.discordAlert()]) : [];
@@ -62,6 +71,7 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
                 value={value}
                 walletOn={isOn((await getSettings()).features, "wallet")}
                 features={(await getSettings()).features}
+                closed={(await getSettings()).closed_channels}
             />
         ) : key === "music" ? (
             // เพลงประจำร้าน: ไฟล์เสียง (เครื่องดนตรี 6 แบบ) หรือ YouTube + พรีวิวกดเล่นได้ (components/features/admin/music-editor.tsx)
