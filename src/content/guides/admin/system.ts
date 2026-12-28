@@ -158,14 +158,18 @@ export const SYSTEM_GUIDES: Guide[] = [
         slug: "settings-payment-info",
         audience: "admin",
         topic: "system",
-        title: "ข้อมูลชำระเงิน (บัญชีรับโอน)",
-        summary: "เพิ่มบัญชีรับโอน/พร้อมเพย์",
-        pages: ["/admin/settings/payment_info"],
+        title: "ศูนย์การเงิน (QR · บัญชี · คีย์ · wePAY)",
+        summary: "ตั้งค่าเรื่องเงินทั้งหมดในหน้าเดียว",
+        pages: ["/admin/money"],
         blocks: [
             {
                 type: "step",
+                text: "เลือกผู้ให้บริการ QR เติมเครดิต แล้วกด «สลับมาใช้» ถ้ายังไม่มีคีย์ให้ใส่คีย์ในหน้าเดียวกันก่อน",
+                href: "/admin/money",
+            },
+            {
+                type: "step",
                 text: "เพิ่มบัญชีรับโอน/พร้อมเพย์",
-                href: "/admin/settings/payment_info",
             },
             {
                 type: "step",

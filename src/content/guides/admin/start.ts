@@ -11,7 +11,7 @@ export const START_GUIDES: Guide[] = [
         keywords: ["เปิดร้าน", "เริ่มต้น", "ตั้งค่าครั้งแรก"],
         blocks: [
             { type: "step", text: "ใส่ชื่อร้าน คำโปรย และโลโก้ แล้วดูพรีวิวด้านบน", href: "/admin/settings/store" },
-            { type: "step", text: "ใส่บัญชีรับเงินและพร้อมเพย์ ตรวจเลขบัญชีให้ถูกทุกหลัก", href: "/admin/settings/payment_info" },
+            { type: "step", text: "ใส่บัญชีรับเงินและพร้อมเพย์ ตรวจเลขบัญชีให้ถูกทุกหลัก", href: "/admin/money" },
             { type: "step", text: "เปิดเฉพาะช่องทางขายที่ใช้จริง", href: "/admin/settings/channels" },
             { type: "step", text: "เพิ่มสินค้า แพ็กเกจ และราคา แล้วนำเข้าสต๊อก", href: "/admin/products" },
             { type: "step", text: "ตั้งแจ้งเตือน Telegram เพื่อรู้ทันทีเมื่อมีออเดอร์", href: "/admin/settings/telegram" },

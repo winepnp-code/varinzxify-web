@@ -132,7 +132,7 @@ export default function CreditTopup({ enabled, rules, balance, accounts, slipNot
                     <p className="text-muted-foreground">หากชำระเงินแล้ว ให้ตรวจสอบรายการเดิมในประวัติการเติมเงินก่อนทำรายการใหม่</p>
                     <div className="flex flex-wrap items-center gap-3">
                         <Button variant="outline" loading={pending} onClick={() => start(() => router.refresh())}>ตรวจสอบช่องทางอีกครั้ง</Button>
-                        {canConfigure && <Link href="/admin/settings/payment_info" className="text-primary hover:underline">ตรวจการตั้งค่า QR เติมเครดิต</Link>}
+                        {canConfigure && <Link href="/admin/money" className="text-primary hover:underline">ตรวจการตั้งค่า QR เติมเครดิต</Link>}
                     </div>
                 </div>
             )}

@@ -35,7 +35,7 @@ const when = (s: string | null) =>
     s ? new Date(s).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short" }) : "-";
 
 /**
- * การ์ด "เชื่อมต่อ wePAY" ในหน้า /admin/game-topup — เจ้าของร้านตั้ง ชื่อผู้ใช้ / รหัสผ่าน / IP เซิร์ฟเวอร์ เอง
+ * การ์ด "เชื่อมต่อ wePAY" ในหน้า /admin/money — เจ้าของร้านตั้ง ชื่อผู้ใช้ / รหัสผ่าน / IP เซิร์ฟเวอร์ เอง
  *   บันทึกแล้วล็อกทันที (แก้ไม่ได้จนกว่า super_admin จะปลดล็อก + พิมพ์ "ปลดล็อก")
  *   แสดง IP ขาออกของเซิร์ฟเวอร์ตอนนี้ เทียบกับ IP ที่ลงทะเบียนกับ wePAY (ไม่ตรง = wePAY ปฏิเสธ รหัส 20005)
  * ส่ง → app/actions/admin.ts (saveWepayConnection / unlockWepayConnection / testWepayConnection)
@@ -104,7 +104,7 @@ export default function WepayConnection({ c }: { c: WepayConnectionView }) {
     }
 
     return (
-        <section aria-labelledby="wepay-conn" className="mb-6 space-y-4 rounded-2xl border border-border bg-card shadow-sm p-4">
+        <section aria-labelledby="wepay-conn" className="space-y-4 rounded-2xl border border-border bg-card shadow-sm p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 id="wepay-conn" className="flex items-center gap-2 font-medium">
                     <PlugZap className="size-4 text-primary" aria-hidden />

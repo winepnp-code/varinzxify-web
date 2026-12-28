@@ -37,8 +37,8 @@ export const CHANNELS_GUIDES: Guide[] = [
         blocks: [
             {
                 type: "step",
-                text: "ใส่รหัส wePAY แล้วกดทดสอบการเชื่อมต่อ",
-                href: "/admin/game-topup",
+                text: "ใส่รหัส wePAY แล้วกดทดสอบการเชื่อมต่อ ที่ศูนย์การเงิน",
+                href: "/admin/money",
             },
             {
                 type: "step",
