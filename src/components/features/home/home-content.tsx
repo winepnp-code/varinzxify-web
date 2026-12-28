@@ -2,7 +2,9 @@ import { Suspense } from "react";
 
 import DesignedHome, { DesignedSignup } from "@/components/features/home/designed-home";
 import { HOME_REGISTRY, RenderSection, SectionFallback } from "@/components/features/home/registry";
+import { RobuxSpotlight } from "@/components/features/game-topup/robux-spotlight";
 import { ShelfSection } from "@/components/features/home/sections";
+import { robuxOn } from "@/lib/channels";
 import type { getSections, getSettings } from "@/lib/data";
 import { hiddenHomeSections } from "@/lib/features";
 import { parseHomeDesign, resolveHomeDesign } from "@/lib/home-design";
@@ -12,6 +14,7 @@ import type { HomeDesign } from "@/lib/validators/home-design";
 const intro = new Set(["announcement", "hero", "promo_banner"]);
 const customBlocks = new Set(["quick_actions", "popular_categories"]);
 const shelfKeys = new Set(["featured", "best_sellers"]);
+const productShelves = new Set(["featured", "best_sellers", "new_arrivals", "special_offers", "clearance"]);
 const tabShelves = {
     featured: "featured",
     best_sellers: "bestSellers",
@@ -47,7 +50,13 @@ export default function HomeContent({
         return <RenderSection key={key} k={key} />;
     };
 
-    if (design.template === "original") return ordered.map(render);
+    // แบนเนอร์ Robux อยู่ด้านล่าง ต่อจากชั้นสินค้า ไม่อยู่บนสุดของหน้าแรก (เจ้าของร้านสั่ง) · แสดงเฉพาะตอนเปิดขาย
+    //   แบบเดิม = หลังชั้นสินค้าสุดท้าย · showcase/market = ใต้แท็บสินค้า (store-showcase.tsx) · เทมเพลตอื่น = ใต้ DesignedHome
+    const robux = robuxOn(settings) ? <RobuxSpotlight key="robux" className="container-page py-6" /> : null;
+    if (design.template === "original") {
+        const at = ordered.findLastIndex(({ key }) => productShelves.has(key)) + 1 || ordered.length;
+        return [...ordered.slice(0, at).map(render), robux, ...ordered.slice(at).map(render)];
+    }
 
     // market (ร้านแน่น) ใช้ชั้นสินค้า/โปรโมชันแบบเดียวกับ showcase → store-market.tsx
     const showcase = design.template === "showcase" || design.template === "market";
@@ -74,6 +83,7 @@ export default function HomeContent({
                     showHero={ordered.some(({ key }) => key === "hero")}
                 />
             </Suspense>
+            {!showcase && robux}
             {/* ร้านแน่น: ส่วนท้าย (สถิติ รีวิว FAQ ฯลฯ) ระยะชิดเท่าส่วนบน → [data-home-dense] ใน styles/globals.css */}
             <div data-home-dense={design.template === "market" || undefined}>
                 {ordered

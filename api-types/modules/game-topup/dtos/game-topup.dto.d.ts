@@ -73,6 +73,14 @@ export declare const topupRateInput: z.ZodObject<{
     company_id: z.ZodString;
     discount_percent: z.ZodNullable<z.ZodNumber>;
 }, z.core.$strip>;
+/** PUT /admin/game-topup/route — สลับช่องทางเติมของเกมที่นำเข้าแล้ว (เฉพาะประเภทเติมเกม) */
+export declare const topupRouteInput: z.ZodObject<{
+    company_ids: z.ZodArray<z.ZodString>;
+    route: z.ZodEnum<{
+        seller: "seller";
+        wepay: "wepay";
+    }>;
+}, z.core.$strip>;
 /** POST /admin/game-topup/jobs/:item — แอดมินจัดการงานที่ค้างตรวจ */
 export declare const gameTopupJobAction: z.ZodObject<{
     action: z.ZodEnum<{
@@ -81,6 +89,7 @@ export declare const gameTopupJobAction: z.ZodObject<{
         succeed: "succeed";
     }>;
     note: z.ZodOptional<z.ZodString>;
+    cost_baht: z.ZodOptional<z.ZodNumber>;
 }, z.core.$strip>;
 export type GameTopupOrderInput = z.infer<typeof gameTopupOrderInput>;
 export type GameTopupImportInput = z.input<typeof gameTopupImportInput>;

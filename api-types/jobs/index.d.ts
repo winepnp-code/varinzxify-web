@@ -1,5 +1,4 @@
 import { rentalCycle } from '../modules/rental/billing';
-import { runGameDelivery } from '../modules/orders/game-delivery';
 import { runCreditWorker } from '../modules/wallet/credit-worker';
 /**
  * Background jobs — เรียกที่ /api/cron/<job> (ต้องส่ง Authorization: Bearer <CRON_SECRET>)
@@ -12,7 +11,9 @@ export declare const jobs: {
     readonly 'discord-gift-catalog': () => Promise<number>;
     readonly 'discord-gift-delivery': () => Promise<number>;
     readonly 'wallet-credit': typeof runCreditWorker;
-    readonly 'deliver-game': typeof runGameDelivery;
+    readonly 'deliver-game': () => Promise<{
+        processed: number;
+    }>;
     readonly 'line-sticker-rates': () => Promise<{
         updated: number;
         telegramRef?: undefined;
@@ -34,12 +35,32 @@ export declare const jobs: {
     readonly 'wepay-balance': () => Promise<{
         checked: boolean;
         reason: string;
+        error?: undefined;
         balance?: undefined;
         alerted?: undefined;
     } | {
+        checked: boolean;
+        reason: string;
+        error: string;
+        alerted: boolean;
+        balance?: undefined;
+    } | {
         reason?: undefined;
+        error?: undefined;
         checked: boolean;
         balance: number;
+        alerted: boolean;
+    }>;
+    /** เครื่อง IP คงที่ของ wePAY ใกล้หมดอายุ → Telegram — วันละครั้ง 09:00 เวลาไทย (game-topup/wepay-expiry.ts) */
+    readonly 'wepay-expiry': () => Promise<{
+        alerted?: undefined;
+        checked: boolean;
+        reason: string;
+        days_left?: undefined;
+    } | {
+        reason?: undefined;
+        checked: boolean;
+        days_left: number | null;
         alerted: boolean;
     }>;
     /** คืนสต๊อกของคำสั่งซื้อที่หมดเวลาจ่าย — ทุก 1 นาที */
@@ -179,12 +200,30 @@ export declare function runJob(name: string): Promise<number | {
 } | {
     checked: boolean;
     reason: string;
+    error?: undefined;
     balance?: undefined;
     alerted?: undefined;
 } | {
+    checked: boolean;
+    reason: string;
+    error: string;
+    alerted: boolean;
+    balance?: undefined;
+} | {
     reason?: undefined;
+    error?: undefined;
     checked: boolean;
     balance: number;
+    alerted: boolean;
+} | {
+    alerted?: undefined;
+    checked: boolean;
+    reason: string;
+    days_left?: undefined;
+} | {
+    reason?: undefined;
+    checked: boolean;
+    days_left: number | null;
     alerted: boolean;
 } | {
     checked: number;

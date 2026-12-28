@@ -20,32 +20,50 @@ const JOB_PREVIEWS = {
  *   ลองใหม่: ส่ง wePAY ซ้ำด้วย dest_ref เดิม (ถ้า wePAY เคยรับแล้วจะตอบซ้ำ ไม่ตัดเงินซ้ำ)
  *   ยืนยันสำเร็จ: ตรวจในเกม/ใน wePAY แล้วว่าเข้าจริง → ส่งมอบ
  *   คืนเงิน: คืนยอดของรายการนี้เข้ากระเป๋าลูกค้า (ทำได้ครั้งเดียว)
+ * รายการของเซลล์ Garena (seller): ไม่มีปุ่มลองใหม่ (ไม่ส่ง wePAY) · ใส่ทุนจริงได้ตอนยืนยัน → รายงานกำไรถูกต้อง
  * ส่ง → gameTopupJobAction (app/actions/admin.ts) → API POST /admin/game-topup/jobs/:item
  */
-export default function GameJobActions({ item }: { item: string }) {
+export default function GameJobActions({ item, seller = false }: { item: string; seller?: boolean }) {
     const router = useRouter();
     const [note, setNote] = useState("");
+    const [cost, setCost] = useState("");
     const [pending, start] = useTransition();
 
     function act(action: "retry" | "succeed" | "refund") {
         start(async () => {
             if (action !== "retry" && note.trim().length < 3) {
-                toast.error("กรุณาใส่หมายเหตุ เช่น ตรวจใน wePAY แล้ว");
+                toast.error(`กรุณาใส่หมายเหตุ เช่น ${seller ? "เซลล์เติมให้แล้ว" : "ตรวจใน wePAY แล้ว"}`);
+                return;
+            }
+            // ช่องทุนใช้เฉพาะตอนยืนยันสำเร็จของรายการเซลล์ · เว้นว่าง = ใช้ทุนเดิมของแพ็กเกจ
+            const costBaht = seller && action === "succeed" && cost.trim() ? Number(cost) : undefined;
+            if (costBaht !== undefined && !(costBaht >= 0)) {
+                toast.error("ทุนต้องเป็นตัวเลข");
                 return;
             }
             const preview = JOB_PREVIEWS[action];
             if (
                 !(await confirm({
                     title: `พรีวิวก่อน${preview.label}`,
-                    description: preview.result,
+                    description:
+                        seller && action === "refund"
+                            ? "ระบบคืนยอดของรายการนี้เข้ากระเป๋าลูกค้า ตรวจกับเซลล์ว่ายังไม่ได้เติมก่อนยืนยัน"
+                            : preview.result,
                     confirmText: preview.label,
                     cancelText: "กลับไปแก้ไข",
                     danger: action === "refund",
-                    body: <PreviewRows rows={[{ label: "หมายเหตุ", value: note.trim() || "—" }]} />,
+                    body: (
+                        <PreviewRows
+                            rows={[
+                                { label: "หมายเหตุ", value: note.trim() || "—" },
+                                ...(costBaht !== undefined ? [{ label: "ทุนที่จ่ายเซลล์", value: `฿${costBaht}` }] : []),
+                            ]}
+                        />
+                    ),
                 }))
             )
                 return;
-            const r = await gameTopupJobAction(item, action, note.trim() || undefined);
+            const r = await gameTopupJobAction(item, action, note.trim() || undefined, costBaht);
             toast.result(
                 r,
                 action === "retry" ? "ส่งเข้าคิวใหม่แล้ว" : action === "succeed" ? "บันทึกว่าเติมสำเร็จแล้ว" : "คืนเงินแล้ว",
@@ -64,9 +82,22 @@ export default function GameJobActions({ item }: { item: string }) {
                 className="h-9 max-w-xs"
                 maxLength={300}
             />
-            <Button size="sm" variant="soft" loading={pending} onClick={() => act("retry")}>
-                ลองใหม่
-            </Button>
+            {seller ? (
+                <Input
+                    aria-label="ทุนที่จ่ายเซลล์ (บาท)"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={cost}
+                    onChange={(e) => setCost(e.target.value)}
+                    placeholder="ทุนที่จ่ายเซลล์ (บาท)"
+                    className="h-9 w-48"
+                />
+            ) : (
+                <Button size="sm" variant="soft" loading={pending} onClick={() => act("retry")}>
+                    ลองใหม่
+                </Button>
+            )}
             <Button size="sm" variant="soft" disabled={pending} onClick={() => act("succeed")}>
                 ยืนยันสำเร็จ
             </Button>

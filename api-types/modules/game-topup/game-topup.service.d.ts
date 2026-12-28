@@ -8,6 +8,7 @@
  */
 import { type Actor } from '../../common/guards/actor.guard';
 import { gameTopupReport } from './game-topup.report';
+import { type TopupRoute } from './game-topup.rules';
 import { type WepayType } from './topup-pricing';
 import { type BillMeta } from './wepay.client';
 export declare function typeOfKind(kind: string | undefined): WepayType;
@@ -33,6 +34,7 @@ export declare const gameTopupService: {
     /** GET /game-topup/games/:slug — แพ็กเกจ + เซิร์ฟเวอร์ + คำแนะนำการกรอก UID */
     game(slug: string, actor?: Actor | null): Promise<{
         live: boolean;
+        by_staff: boolean;
         type: "billpay" | "cashcard" | "gtopup" | "mtopup";
         input: "bill" | "none" | "phone" | "uid";
         company_id: string;
@@ -60,8 +62,34 @@ export declare const gameTopupService: {
             original_price_satang: number | null;
         }[];
     }>;
+    /** เกม + แพ็กเกจที่พาร์ทเนอร์สั่งได้ (modules/partner) · ราคา = ที่บัญชีนี้จ่ายจริง */
+    partnerCatalog(actor: Actor): Promise<{
+        live: boolean;
+        items: {
+            product: string;
+            name: string;
+            needs_server: boolean;
+            servers: {
+                value: string;
+                name: string;
+            }[];
+            uid_hint: string;
+            packages: {
+                package: string;
+                name: string;
+                price_satang: number;
+            }[];
+        }[];
+    }>;
+    /** รหัสแพ็กเกจของพาร์ทเนอร์ → variant ที่ขายอยู่ */
+    partnerVariant(code: string): Promise<string>;
     /** POST /game-topup/orders — สั่ง + จ่ายด้วยยอดเงิน + ส่งเข้าคิวเติมทันที */
-    order(actor: Actor | null, input: unknown, ip: string): Promise<{
+    order(actor: Actor | null, input: unknown, ip: string, 
+    /** สั่งผ่าน API พาร์ทเนอร์ (modules/partner) · จำกัดความถี่ต่อคีย์มาแล้ว */
+    partner?: {
+        merchantId: string;
+        reference?: string;
+    }): Promise<{
         order_id: string;
         order_no: string;
         amount_satang: number;
@@ -79,6 +107,7 @@ export declare const gameTopupService: {
             player_server: string | null | undefined;
             bill_amount_satang: number | null;
             status: string;
+            by_staff: boolean;
             refunded_satang: number | null;
         }[];
     }>;
@@ -88,6 +117,7 @@ export declare const gameTopupService: {
         source: "admin" | "env" | null;
         enabled: boolean;
         live: boolean;
+        main_shop: boolean;
         settings: import("./game-topup.rules").GameTopupSettings;
         balance_baht: number | null;
         balance_error: string | null;
@@ -176,6 +206,17 @@ export declare const gameTopupService: {
             enabled: number;
             errors: number;
         };
+    }>;
+    /** GET /admin/game-topup/routes — เกมที่นำเข้าแล้ว + ช่องทางเติมตอนนี้ (อ่านจากฐานข้อมูล wePAY ล่มก็สลับได้) */
+    routes(actor: Actor | null): Promise<{
+        company_id: string;
+        name: string;
+        route: TopupRoute;
+    }[]>;
+    /** PUT /admin/game-topup/route — สลับช่องทางเติม มีผลกับรายการที่จ่ายเงินหลังจากนี้เท่านั้น */
+    saveRoute(actor: Actor | null, input: unknown): Promise<{
+        updated: number;
+        route: "seller" | "wepay";
     }>;
     /** PUT /admin/game-topup/rates — แอดมินกรอกส่วนลดเอง (null = ล้างค่าที่กรอก ให้ซิงก์เรียนรู้ใหม่) */
     saveRate(actor: Actor | null, input: unknown): Promise<{

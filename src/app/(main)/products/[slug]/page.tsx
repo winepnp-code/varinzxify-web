@@ -71,6 +71,8 @@ export default async function ProductPage({ params }: { params: Params }) {
     if (!product) notFound();
     // ฟอนต์มีหน้าของตัวเอง (ทดลองพิมพ์ + ใบอนุญาต) เมื่อเปิดช่องทางฟอนต์ → app/(main)/fonts/[slug]
     if (product.kind === "font" && channelOn(settings, "fonts")) redirect(`/fonts/${product.slug}`);
+    // Robux ต้องตรวจชื่อผู้รับก่อนจ่าย จึงซื้อที่หน้าของตัวเองเท่านั้น → app/(main)/games/robux
+    if (product.slug === "topup-robux") redirect("/games/robux");
     // แพ็กเกจแบบพรีเมียม (ซื้อทันทีด้วยยอดเงิน) + ยอดเงินของคนที่ล็อกอิน → API premium/*, /wallet
     const [premiumBase, actor] = demoMode
         ? [[], null]

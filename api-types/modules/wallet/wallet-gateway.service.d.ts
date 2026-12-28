@@ -26,6 +26,7 @@ export declare const walletGatewayService: {
         expires_at: string | null;
         receiver_name: string | null;
         sandbox: boolean;
+        exact_amount: boolean;
         status: Status;
         qr_url: string | null;
         authorize_uri: string | null;
@@ -41,6 +42,7 @@ export declare const walletGatewayService: {
         expires_at: string | null;
         receiver_name: string | null;
         sandbox: boolean;
+        exact_amount: boolean;
         status: Status;
         qr_url: string | null;
         authorize_uri: string | null;

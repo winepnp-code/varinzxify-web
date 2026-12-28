@@ -251,3 +251,16 @@ export async function chooseTelegramChat(chatId: string) {
         return result;
     });
 }
+
+/** การ์ด "แจ้งเตือนเข้า Discord" (components/features/admin/discord-alert.tsx) */
+export async function saveDiscordAlert(input: { webhook_url?: string; enabled?: boolean }) {
+    return run(() => premiumApi.saveDiscordAlert(input));
+}
+
+export async function removeDiscordAlert() {
+    return run(() => premiumApi.removeDiscordAlert());
+}
+
+export async function testDiscordAlert() {
+    return run(() => premiumApi.testDiscordAlert());
+}

@@ -252,8 +252,8 @@ export const SETTING_META: Record<
         options: { report_frequency: ["daily", "weekly"] },
     },
     telegram: {
-        title: "แจ้งร้านผ่าน Telegram",
-        hint: "ใส่ Bot Token จาก BotFather เพิ่มบอตเข้ากลุ่มหรือช่อง แล้วบันทึก Chat ID เพื่อส่งทดสอบ",
+        title: "แจ้งเตือนร้าน (Telegram / Discord)",
+        hint: "เชื่อมช่องทางที่ต้องการ แล้วเลือกเรื่องที่จะแจ้งในฟอร์มด้านล่าง ใช้ร่วมกันทั้งสองช่องทาง",
         fields: {
             enabled: "เปิดแจ้งเตือน Telegram",
             chat_id: "Chat id (ตัวเลข เช่น -100123… หรือ @ชื่อช่อง)",
@@ -271,7 +271,7 @@ export const SETTING_META: Record<
             on_topup: "เติมเงิน: สลิปรอตรวจ เงินเข้ากระเป๋า ทีมงานเพิ่ม/หักเงิน",
             on_storage: "พื้นที่เก็บข้อมูลใกล้เต็ม (≥ 80%)",
             on_game_review: "เติมเกม/มือถือ/บัตร รอทีมงานตรวจ",
-            on_wepay_balance: "ยอดเงิน wePAY ต่ำกว่าที่ตั้ง",
+            on_wepay_balance: "ยอดเงิน wePAY ต่ำกว่าที่ตั้ง / เช็กยอดไม่ได้",
             on_nethinat_balance: "เครดิต Nethinat ใกล้หมด",
             nethinat_low_balance_baht: "เตือนเมื่อเครดิต Nethinat เหลือไม่เกิน (บาท · 0 = ปิด)",
             on_line_order_paid: "ออเดอร์ LINE ใหม่ที่ชำระแล้ว",

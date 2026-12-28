@@ -9,7 +9,11 @@ const brands: Record<string, [string,string,string?]> = {
  RIOT:["Riot Games","from-red-400 to-rose-800","riotgames"], MOL:["Razer Gold","from-lime-500 to-neutral-900","razer"],
  ROBLOX:["Roblox","from-zinc-500 to-black","roblox"], STEAM:["Steam","from-sky-600 to-slate-900","steam"],
  STARBUCKS:["Starbucks","from-teal-500 to-emerald-900","starbucks"], PSN:["PlayStation","from-blue-500 to-blue-900","playstation"],
- LINE:["LINE","from-green-400 to-emerald-700","line"], BNET:["Battle.net","from-cyan-500 to-indigo-900","battledotnet"]
+ LINE:["LINE","from-green-400 to-emerald-700","line"], BNET:["Battle.net","from-cyan-500 to-indigo-900","battledotnet"],
+ // เกมที่ยังไม่มีไอคอนแอป (app-icons.ts) → ภาพชื่อเกม + โลโก้ (Simple Icons, CC0) หรือรูปเหรียญ/เพชร
+ VALORANT:["Valorant","from-rose-500 to-slate-900","valorant"], LOL:["League of Legends","from-sky-700 to-slate-950","leagueoflegends"],
+ RAINBOW6:["Rainbow Six","from-amber-500 to-slate-900","ubisoft"], MARVEL:["Marvel Rivals","from-red-500 to-indigo-950","token:diamond"],
+ CTSIDE:["Counter:Side","from-cyan-500 to-slate-900","token:coin"], MUAA:["MU Archangel","from-amber-400 to-red-900","token:diamond"]
 };
 
 /** ชื่อแบรนด์ภาษาอังกฤษของค่าย (AIS, dtac, true…) → ช่องค้นหาใน game-grid.tsx ใช้หาคู่กับชื่อไทย */
@@ -36,8 +40,9 @@ export function ProviderArt({company="",name}:{company?:string;name:string}){
  const addon=company.endsWith("-AOP");
  return <div aria-hidden className={`absolute inset-0 flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br @container ${brand?.[1]??"from-pastel-pink to-pastel-lavender"}`}>
  {brand?<><span className="absolute -right-1/4 -top-1/4 size-4/5 rounded-full border-[6cqw] border-white/15"/>
- {brand[2]&&<Image alt="" src={`/topup/${brand[2]}.svg`} width={72} height={72} unoptimized className="mb-2 w-[32%] invert"/>}
- <strong className="z-10 text-[13cqw] font-bold tracking-tight text-white drop-shadow">{brand[0]}</strong>
+ {brand[2]?.startsWith("token:")?<Image alt="" src={`/topup/${brand[2].slice(6)}.webp`} width={256} height={256} className="z-10 w-[48%] drop-shadow-lg"/>
+ :brand[2]&&<Image alt="" src={`/topup/${brand[2]}.svg`} width={72} height={72} unoptimized className="mb-2 w-[32%] invert"/>}
+ <strong className={`z-10 max-w-[92%] text-center leading-tight ${brand[0].length>10?"text-[11cqw]":"text-[13cqw]"} font-bold tracking-tight text-white drop-shadow`}>{brand[0]}</strong>
  {!brand[2]&&<span className="mt-1 rounded-full bg-white px-[5cqw] py-1 text-[8cqw] font-semibold text-slate-800">{addon?"แพ็กเสริม":company==="TMN"||company==="ASIASOFT"?"บัตรเติมเงิน":"เติมเงิน"}</span>}</>
  :<><TokenArt name={name} large/><span className="max-w-[90%] truncate rounded-full bg-white/80 px-[5cqw] text-[7cqw] font-bold text-violet-900">{name.replace(/^เติมเกม\s*/,"")}</span></>}
  </div>

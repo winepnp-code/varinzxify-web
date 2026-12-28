@@ -165,7 +165,7 @@ export default function PaymentInfoEditor({ value, qrReady, gatewayIssues, canMa
                 <legend className="px-1 text-sm font-semibold">ตั้งค่าเติมเครดิต</legend>
                 <label className="grid gap-1.5 text-sm">ผู้ให้บริการ QR เติมเครดิต
                     <select value={credit.mode} onChange={(e) => setCredit({ ...credit, mode: e.target.value as CreditRules["qr_provider"] })} className="h-11 rounded-md border border-border bg-card px-3">
-                        <option value="omise">Omise</option><option value="feelfreepay">FeelFreePay · เรียกเก็บจริง</option><option value="feelfreepay_sandbox">FeelFreePay UAT</option>
+                        <option value="omise">Omise</option><option value="feelfreepay">FeelFreePay · เรียกเก็บจริง</option><option value="fluxgate">FluxGate · บัญชีกรุงไทย</option><option value="feelfreepay_sandbox">FeelFreePay UAT</option>
                     </select>
                 </label>
                 <label className="grid gap-1.5 text-sm">ชื่อผู้รับตามบัญชีร้านค้าที่อนุมัติ
@@ -194,6 +194,12 @@ export default function PaymentInfoEditor({ value, qrReady, gatewayIssues, canMa
                     <Link href="/admin/payments#feelfreepay-title" className="inline-block text-primary hover:underline">
                         ตั้งค่าคีย์และดู URL รับผลของ FeelFreePay
                     </Link>
+                )}
+                {credit.mode === "fluxgate" && (
+                    <>
+                        <p>รองรับบัญชีรับเงินกรุงไทยที่เชื่อมไว้ใน FluxGate ลูกค้าจะเห็นยอดที่มีเศษสตางค์ และได้เครดิตตามยอดที่โอนจริง</p>
+                        <Link href="/admin/robux" className="inline-block text-primary hover:underline">ตั้งคีย์และ Webhook ของ FluxGate</Link>
+                    </>
                 )}
                 {credit.mode === "feelfreepay_sandbox" && <p>UAT ใช้ได้กับฐานข้อมูลจำลองที่ตั้งค่า Token, Query Key และ Query URL สำหรับทดสอบแล้วเท่านั้น</p>}
                 {credit.mode === "omise" && !qrReady && <p>ตรวจสอบการตั้งค่า Omise Secret Key ฝั่ง API</p>}

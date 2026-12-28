@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
+import { GAME_HERO, GameHeroArt } from "@/components/features/game-topup/game-hero";
 import { GameTopupForm } from "@/components/features/game-topup/game-topup-form";
-import { ProviderArt } from "@/components/features/game-topup/provider-art";
 import { ApiError } from "@/lib/api/client";
 import { accountApi, gameTopupApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
@@ -46,16 +46,19 @@ export default async function GameTopupPage({ params }: P) {
     return (
         <div className="container-page max-w-4xl pb-12">
             {/* ไอคอนแอปของเกม (app-icons.ts) · ไม่มีไอคอน = ภาพแบบเดิม */}
-            <header className="flex items-center gap-4 py-6">
-                <div className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-2xl sm:w-24">
-                    <ProviderArt company={game.company_id} name={game.name} />
-                </div>
+            <header className={GAME_HERO}>
+                <GameHeroArt company={game.company_id} name={game.name} image={game.image} />
                 <div className="space-y-1">
                     <p className="text-sm font-medium text-primary">เติมเกม</p>
-                    <h1 className="text-3xl">{game.name}</h1>
+                    <h1 className="text-2xl sm:text-3xl">{game.name.replace(/^เติมเกม\s*/, "")}</h1>
                     {game.description && <p className="text-sm text-muted-foreground">{game.description}</p>}
                 </div>
             </header>
+            {game.by_staff && (
+                <p role="status" className="mb-5 rounded-xl bg-pastel-peach px-4 py-2 text-sm text-warning">
+                    เกมนี้ทีมงานเติมให้เอง อาจใช้เวลานานกว่าการเติมอัตโนมัติ
+                </p>
+            )}
             <GameTopupForm
                 game={{
                     slug: game.slug,
@@ -65,6 +68,7 @@ export default async function GameTopupPage({ params }: P) {
                     servers: game.servers,
                     needsServer: game.needs_server,
                     uidHint: game.uid_hint,
+                    byStaff: game.by_staff,
                     packages: game.packages,
                 }}
                 signedIn={Boolean(actor)}

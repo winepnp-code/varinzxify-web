@@ -31,6 +31,7 @@ import type { centralPrices, fontAdmin, fontService } from "@api/modules/fonts";
 import type { inventoryService } from "@api/modules/inventory";
 import type { InventoryImportInput } from "@api/modules/inventory/dtos/inventory.dto";
 import type { gameTopupService, wepayConnection } from "@api/modules/game-topup";
+import type { partnerAdmin } from "@api/modules/partner";
 import type { getLineStickerImages } from "@api/modules/line-stickers/line-store.catalog";
 import type { nethinatConnection } from "@api/modules/line-stickers/nethinat.connection";
 import type { lineStickers } from "@api/modules/line-stickers/line-stickers.service";
@@ -43,6 +44,7 @@ import type { orderService } from "@api/modules/orders";
 import type { feelFreePaySettings, paymentService } from "@api/modules/payments";
 import type { premiumItems, premiumOps, premiumService, providerService } from "@api/modules/premium";
 import type { ProductListQuery, productService } from "@api/modules/products";
+import type { robuxService } from "@api/modules/robux/robux.service";
 import type { reviewService } from "@api/modules/reviews";
 import type { siteUpdateService } from "@api/modules/site-updates";
 import type { HelpArticleInput, helpService } from "@api/modules/help";
@@ -247,6 +249,10 @@ export const gameTopupApi = {
     pricing: () => api.get<R<typeof gameTopupService.pricing>>("/admin/game-topup/pricing"),
     savePricing: (input: unknown) =>
         api.put<R<typeof gameTopupService.savePricing>>("/admin/game-topup/pricing", input),
+    /* ช่องทางเติมรายเกม wePAY ↔ เซลล์ Garena → topup-route-card.tsx */
+    routes: () => api.get<R<typeof gameTopupService.routes>>("/admin/game-topup/routes"),
+    saveRoute: (input: { company_ids: string[]; route: "wepay" | "seller" }) =>
+        api.put<R<typeof gameTopupService.saveRoute>>("/admin/game-topup/route", input),
     saveRate: (input: { type: WepayTab; company_id: string; discount_percent: number | null }) =>
         api.put<R<typeof gameTopupService.saveRate>>("/admin/game-topup/rates", input),
     sync: () => api.post<R<typeof gameTopupService.sync>>("/admin/game-topup/sync", {}),
@@ -255,7 +261,7 @@ export const gameTopupApi = {
     report: (days: number) => api.get<R<typeof gameTopupService.report>>(`/admin/game-topup/report?days=${days}`),
     importBatch: (input: unknown) => api.post<R<typeof gameTopupService.importBatch>>("/admin/game-topup/import-batch", input),
     importGame: (input: unknown) => api.post<R<typeof gameTopupService.importGame>>("/admin/game-topup/import", input),
-    jobAction: (item: string, input: { action: "retry" | "succeed" | "refund"; note?: string }) =>
+    jobAction: (item: string, input: { action: "retry" | "succeed" | "refund"; note?: string; cost_baht?: number }) =>
         api.post<R<typeof gameTopupService.jobAction>>(`/admin/game-topup/jobs/${seg(item)}`, input),
     /* ตั้งค่าเชื่อม wePAY ในหลังบ้าน (บันทึกแล้วล็อก) → varinzxify-api/src/modules/game-topup/game-topup.connection.ts */
     connection: () => api.get<R<typeof wepayConnection.status>>("/admin/game-topup/connection"),
@@ -380,7 +386,19 @@ export const premiumApi = {
     telegramChats: () => api.get<{ id: string; title: string; type: string }[]>("/admin/telegram/chats"),
     useTelegramChat: (chatId: string) =>
         api.post<{ chat_id: string; enabled: boolean }>("/admin/telegram/chat", { chat_id: chatId }),
+    // แจ้งเตือนร้านเข้า Discord → varinzxify-api/src/shared/notify/discord.ts
+    discordAlert: () => api.get<DiscordAlertStatus>("/admin/discord-alert"),
+    saveDiscordAlert: (input: { webhook_url?: string; enabled?: boolean }) =>
+        api.put<DiscordAlertStatus>("/admin/discord-alert", input),
+    removeDiscordAlert: async () => {
+        await api.delete("/admin/discord-alert");
+        return api.get<DiscordAlertStatus>("/admin/discord-alert");
+    },
+    testDiscordAlert: () => api.post<{ ok: boolean }>("/admin/discord-alert/test", {}),
 };
+
+/** สถานะแจ้งเตือน Discord ของร้าน (ไม่มีลิงก์จริง) */
+export type DiscordAlertStatus = { configured: boolean; enabled: boolean; name: string | null; canStore: boolean };
 
 /** สถานะบอต Telegram ของร้าน (ไม่มีโทเคนจริง) */
 export type TelegramStatus = { source: "admin" | "environment" | "none"; canStore: boolean; bot: string | null };
@@ -438,6 +456,17 @@ export const fontApi = {
 };
 
 /** ร้านของตกแต่ง Discord → varinzxify-api/src/modules/discord-gifts (README.md) */
+/** คีย์ API ของเว็บเช่า (หลังบ้าน /admin/partners) */
+export const partnerApi = {
+    list: () => api.get<R<typeof partnerAdmin.list>>("/admin/partners"),
+    create: (input: { name: string; email: string }) =>
+        api.post<R<typeof partnerAdmin.create>>("/admin/partners", input),
+    addKey: (id: string) => api.post<R<typeof partnerAdmin.addKey>>(`/admin/partners/${seg(id)}/keys`),
+    setActive: (id: string, active: boolean) =>
+        api.post<R<typeof partnerAdmin.setActive>>(`/admin/partners/${seg(id)}/active`, { active }),
+    revokeKey: (id: string) => api.post<R<typeof partnerAdmin.revokeKey>>(`/admin/partner-keys/${seg(id)}/revoke`),
+};
+
 export const discordGiftApi = {
     catalog: (query: { kind?: string; category?: string; q?: string; sort?: string; page?: string; skus?: string }) =>
         api.get<R<typeof listDiscordGifts>>("/discord-gifts", query),
@@ -454,6 +483,22 @@ export const discordGiftApi = {
         api.put<{ ok: boolean }>("/admin/discord-gifts/products", input),
     recheck: (id: string) => api.post<{ updated: boolean }>(`/admin/discord-gifts/orders/${seg(id)}/recheck`),
     refund: (id: string) => api.post<{ refunded: boolean }>(`/admin/discord-gifts/orders/${seg(id)}/refund`),
+};
+
+/** ขาย Robux ส่งอัตโนมัติผ่าน FluxGate → varinzxify-api/src/modules/robux (README.md) */
+export const robuxApi = {
+    shop: () => api.get<R<typeof robuxService.shop>>("/robux"),
+    check: (input: { variant_id: string; username: string }) =>
+        api.post<R<typeof robuxService.check>>("/robux/check", input),
+    order: (input: { variant_id: string; username: string; idempotency_key: string }) =>
+        api.post<R<typeof robuxService.order>>("/robux/orders", input),
+    admin: () => api.get<R<typeof robuxService.overview>>("/admin/robux"),
+    saveConnection: (input: { api_key?: string; webhook_secret?: string; enabled?: boolean }) =>
+        api.put<{ ok: boolean }>("/admin/robux/connection", input),
+    savePackages: (input: {
+        category_id?: string;
+        packages: { robux: number; price_satang: number; cost_satang: number; active: boolean }[];
+    }) => api.put<R<typeof robuxService.savePackages>>("/admin/robux/packages", input),
 };
 
 export const lineStickerApi = {
