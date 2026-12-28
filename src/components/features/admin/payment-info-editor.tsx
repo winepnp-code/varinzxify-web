@@ -142,261 +142,192 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
 
     return (
         <div className="space-y-5">
-            <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_23rem]">
-                <div className="min-w-0 space-y-5">
-                    <section aria-labelledby="pay-methods" className={CARD}>
-                        <h2 id="pay-methods" className="mb-3 text-base font-semibold">
-                            ช่องทางที่เปิดให้ลูกค้าเลือก
-                        </h2>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                            {METHODS.map(([k, label, hint, Icon]) => (
-                                <label
-                                    key={k}
-                                    className={cn(
-                                        "flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition",
-                                        methods[k]
-                                            ? "border-primary/50 bg-primary/8"
-                                            : "border-border hover:border-primary/50",
-                                    )}
-                                >
-                                    <Icon
-                                        className={cn(
-                                            "size-5 shrink-0",
-                                            methods[k] ? "text-primary" : "text-muted-foreground",
-                                        )}
-                                        aria-hidden="true"
-                                    />
-                                    <span className="min-w-0 flex-1">
-                                        <span className="block text-sm font-medium">{label}</span>
-                                        <span className="block text-xs text-muted-foreground">{hint}</span>
-                                    </span>
-                                    <Switch
-                                        label={label}
-                                        checked={methods[k]}
-                                        onChange={(on) => setMethods((m) => ({ ...m, [k]: on }))}
-                                    />
-                                </label>
-                            ))}
-                        </div>
-                    </section>
+            {/* ทุกแถวกว้างเท่ากัน: เต็มแถว หรือแบ่งครึ่งเท่ากัน ขอบตรงกับแถบบันทึก */}
+            <section aria-labelledby="pay-methods" className={CARD}>
+                <h2 id="pay-methods" className="mb-3 text-base font-semibold">
+                    ช่องทางที่เปิดให้ลูกค้าเลือก
+                </h2>
+                <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+                    {METHODS.map(([k, label, hint, Icon]) => (
+                        <label
+                            key={k}
+                            className={cn(
+                                "flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition",
+                                methods[k] ? "border-primary/50 bg-primary/8" : "border-border hover:border-primary/50",
+                            )}
+                        >
+                            <Icon
+                                className={cn("size-5 shrink-0", methods[k] ? "text-primary" : "text-muted-foreground")}
+                                aria-hidden="true"
+                            />
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-medium">{label}</span>
+                                <span className="block text-xs text-muted-foreground">{hint}</span>
+                            </span>
+                            <Switch
+                                label={label}
+                                checked={methods[k]}
+                                onChange={(on) => setMethods((m) => ({ ...m, [k]: on }))}
+                            />
+                        </label>
+                    ))}
+                </div>
+            </section>
 
-                    <section aria-labelledby="pay-accounts" className={cn(CARD, "flex flex-col gap-3")}>
-                        <div>
-                            <h2 id="pay-accounts" className="text-base font-semibold">
-                                บัญชีรับโอน ({rows.length}/{MAX_ACCOUNTS})
-                            </h2>
-                            <p className="text-xs text-muted-foreground">บนสุดแสดงก่อน และใช้ตรวจบัญชีผู้รับในสลิปด้วย</p>
-                        </div>
-                        {rows.map((row, i) => {
-                            const meta = BANKS[row.bank];
-                            return (
-                                <div key={i} className="flex flex-col gap-3 rounded-xl border border-border p-3 sm:p-4">
-                                    <div className="flex flex-wrap items-center gap-3">
-                                        <button
+            <div className="grid gap-5 lg:grid-cols-2">
+                <section aria-labelledby="pay-accounts" className={cn(CARD, "flex flex-col gap-3")}>
+                    <div>
+                        <h2 id="pay-accounts" className="text-base font-semibold">
+                            บัญชีรับโอน ({rows.length}/{MAX_ACCOUNTS})
+                        </h2>
+                        <p className="text-xs text-muted-foreground">บนสุดแสดงก่อน และใช้ตรวจบัญชีผู้รับในสลิปด้วย</p>
+                    </div>
+                    {rows.map((row, i) => {
+                        const meta = BANKS[row.bank];
+                        return (
+                            <div key={i} className="flex flex-col gap-3 rounded-xl border border-border p-3 sm:p-4">
+                                <div className="flex flex-wrap items-center gap-3">
+                                    <button
+                                        type="button"
+                                        onClick={() => setPicker(picker === i ? null : i)}
+                                        aria-expanded={picker === i}
+                                        aria-label={`เปลี่ยนธนาคาร (ตอนนี้: ${meta.name})`}
+                                        className="flex items-center gap-2 rounded-full border border-input py-1 pe-4 ps-1 text-sm hover:bg-muted"
+                                    >
+                                        <BankBadge bank={row.bank} />
+                                        {meta.name}
+                                    </button>
+                                    <div className="ms-auto flex items-center gap-1">
+                                        <label className="me-2 flex items-center gap-2 text-sm">
+                                            แสดง
+                                            <Switch
+                                                label={`แสดงบัญชี ${meta.name}`}
+                                                checked={row.enabled}
+                                                onChange={(enabled) => setRow(i, { enabled })}
+                                            />
+                                        </label>
+                                        <Button
                                             type="button"
-                                            onClick={() => setPicker(picker === i ? null : i)}
-                                            aria-expanded={picker === i}
-                                            aria-label={`เปลี่ยนธนาคาร (ตอนนี้: ${meta.name})`}
-                                            className="flex items-center gap-2 rounded-full border border-input py-1 pe-4 ps-1 text-sm hover:bg-muted"
+                                            variant="ghost"
+                                            size="sm"
+                                            aria-label="เลื่อนขึ้น"
+                                            onClick={() => move(i, -1)}
                                         >
-                                            <BankBadge bank={row.bank} />
-                                            {meta.name}
-                                        </button>
-                                        <div className="ms-auto flex items-center gap-1">
-                                            <label className="me-2 flex items-center gap-2 text-sm">
-                                                แสดง
-                                                <Switch
-                                                    label={`แสดงบัญชี ${meta.name}`}
-                                                    checked={row.enabled}
-                                                    onChange={(enabled) => setRow(i, { enabled })}
-                                                />
-                                            </label>
-                                            <Button
+                                            <ArrowUp aria-hidden="true" />
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            aria-label="เลื่อนลง"
+                                            onClick={() => move(i, 1)}
+                                        >
+                                            <ArrowDown aria-hidden="true" />
+                                        </Button>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            size="sm"
+                                            aria-label={`ลบบัญชี ${meta.name}`}
+                                            onClick={() => {
+                                                setRows((r) => r.filter((_, j) => j !== i));
+                                                setPicker(null);
+                                            }}
+                                        >
+                                            <Trash2 aria-hidden="true" />
+                                        </Button>
+                                    </div>
+                                </div>
+
+                                {picker === i && (
+                                    <div
+                                        className="grid grid-cols-4 gap-2 sm:grid-cols-5"
+                                        role="group"
+                                        aria-label="เลือกธนาคาร"
+                                    >
+                                        {BANK_CODES.map((code: BankCode) => (
+                                            <button
+                                                key={code}
                                                 type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                aria-label="เลื่อนขึ้น"
-                                                onClick={() => move(i, -1)}
-                                            >
-                                                <ArrowUp aria-hidden="true" />
-                                            </Button>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                aria-label="เลื่อนลง"
-                                                onClick={() => move(i, 1)}
-                                            >
-                                                <ArrowDown aria-hidden="true" />
-                                            </Button>
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="sm"
-                                                aria-label={`ลบบัญชี ${meta.name}`}
+                                                aria-pressed={row.bank === code}
                                                 onClick={() => {
-                                                    setRows((r) => r.filter((_, j) => j !== i));
+                                                    setRow(i, { bank: code });
                                                     setPicker(null);
                                                 }}
+                                                className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] leading-tight hover:bg-muted ${
+                                                    row.bank === code ? "border-primary bg-muted" : "border-transparent"
+                                                }`}
                                             >
-                                                <Trash2 aria-hidden="true" />
-                                            </Button>
-                                        </div>
+                                                <BankBadge bank={code} />
+                                                <span className="text-center">{BANKS[code].short}</span>
+                                            </button>
+                                        ))}
                                     </div>
+                                )}
 
-                                    {picker === i && (
-                                        <div
-                                            className="grid grid-cols-4 gap-2 sm:grid-cols-5"
-                                            role="group"
-                                            aria-label="เลือกธนาคาร"
-                                        >
-                                            {BANK_CODES.map((code: BankCode) => (
-                                                <button
-                                                    key={code}
-                                                    type="button"
-                                                    aria-pressed={row.bank === code}
-                                                    onClick={() => {
-                                                        setRow(i, { bank: code });
-                                                        setPicker(null);
-                                                    }}
-                                                    className={`flex flex-col items-center gap-1 rounded-lg border p-2 text-[11px] leading-tight hover:bg-muted ${
-                                                        row.bank === code
-                                                            ? "border-primary bg-muted"
-                                                            : "border-transparent"
-                                                    }`}
-                                                >
-                                                    <BankBadge bank={code} />
-                                                    <span className="text-center">{BANKS[code].short}</span>
-                                                </button>
-                                            ))}
-                                        </div>
-                                    )}
-
-                                    <div className="grid gap-2 sm:grid-cols-2">
-                                        <label className="flex flex-col gap-1 text-xs">
-                                            {row.bank === "truemoney"
-                                                ? "เบอร์มือถือ / เลขบัตรประชาชน / ชุดตัวเลข"
-                                                : meta.wallet
-                                                  ? "เบอร์มือถือ / เลขบัตรประชาชน"
-                                                  : "เลขบัญชี"}
-                                            <Input
-                                                inputMode="numeric"
-                                                value={row.account_no}
-                                                placeholder={meta.wallet ? "0812345678" : "เลขบัญชี 10–12 หลัก"}
-                                                onChange={(e) => {
-                                                    const input = e.target.value;
-                                                    setRow(i, {
-                                                        account_no:
-                                                            row.bank === "truemoney"
-                                                                ? normalizeAccountNo(input, row.bank)
-                                                                : input.replace(/\D/g, ""),
-                                                    });
-                                                }}
-                                            />
-                                        </label>
-                                        <label className="flex flex-col gap-1 text-xs">
-                                            ชื่อบัญชี
-                                            <Input
-                                                value={row.account_name}
-                                                placeholder="ชื่อ-นามสกุล ตามบัญชี"
-                                                onChange={(e) => setRow(i, { account_name: e.target.value })}
-                                            />
-                                        </label>
-                                        <label className="flex flex-col gap-1 text-xs sm:col-span-2">
-                                            หมายเหตุใต้บัญชี (ไม่ใส่ก็ได้)
-                                            <Input
-                                                value={row.note}
-                                                maxLength={120}
-                                                placeholder="เช่น บัญชีหลัก โอนได้ตลอด 24 ชม."
-                                                onChange={(e) => setRow(i, { note: e.target.value })}
-                                            />
-                                        </label>
-                                    </div>
-                                    {errors[i] && <p className="text-xs text-destructive">{errors[i]}</p>}
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    <label className="flex flex-col gap-1 text-xs">
+                                        {row.bank === "truemoney"
+                                            ? "เบอร์มือถือ / เลขบัตรประชาชน / ชุดตัวเลข"
+                                            : meta.wallet
+                                              ? "เบอร์มือถือ / เลขบัตรประชาชน"
+                                              : "เลขบัญชี"}
+                                        <Input
+                                            inputMode="numeric"
+                                            value={row.account_no}
+                                            placeholder={meta.wallet ? "0812345678" : "เลขบัญชี 10–12 หลัก"}
+                                            onChange={(e) => {
+                                                const input = e.target.value;
+                                                setRow(i, {
+                                                    account_no:
+                                                        row.bank === "truemoney"
+                                                            ? normalizeAccountNo(input, row.bank)
+                                                            : input.replace(/\D/g, ""),
+                                                });
+                                            }}
+                                        />
+                                    </label>
+                                    <label className="flex flex-col gap-1 text-xs">
+                                        ชื่อบัญชี
+                                        <Input
+                                            value={row.account_name}
+                                            placeholder="ชื่อ-นามสกุล ตามบัญชี"
+                                            onChange={(e) => setRow(i, { account_name: e.target.value })}
+                                        />
+                                    </label>
+                                    <label className="flex flex-col gap-1 text-xs sm:col-span-2">
+                                        หมายเหตุใต้บัญชี (ไม่ใส่ก็ได้)
+                                        <Input
+                                            value={row.note}
+                                            maxLength={120}
+                                            placeholder="เช่น บัญชีหลัก โอนได้ตลอด 24 ชม."
+                                            onChange={(e) => setRow(i, { note: e.target.value })}
+                                        />
+                                    </label>
                                 </div>
-                            );
-                        })}
-                        <Button
-                            type="button"
-                            variant="soft"
-                            size="sm"
-                            className="w-fit"
-                            disabled={rows.length >= MAX_ACCOUNTS}
-                            onClick={() => {
-                                setRows((r) => [
-                                    ...r,
-                                    { bank: "kbank", account_name: "", account_no: "", note: "", enabled: true },
-                                ]);
-                                setPicker(rows.length);
-                            }}
-                        >
-                            <Plus aria-hidden="true" /> เพิ่มบัญชี
-                        </Button>
-                    </section>
+                                {errors[i] && <p className="text-xs text-destructive">{errors[i]}</p>}
+                            </div>
+                        );
+                    })}
+                    <Button
+                        type="button"
+                        variant="soft"
+                        size="sm"
+                        className="w-fit"
+                        disabled={rows.length >= MAX_ACCOUNTS}
+                        onClick={() => {
+                            setRows((r) => [
+                                ...r,
+                                { bank: "kbank", account_name: "", account_no: "", note: "", enabled: true },
+                            ]);
+                            setPicker(rows.length);
+                        }}
+                    >
+                        <Plus aria-hidden="true" /> เพิ่มบัญชี
+                    </Button>
+                </section>
 
-                    <section aria-labelledby="pay-limits" className={CARD}>
-                        <h2 id="pay-limits" className="text-base font-semibold">
-                            วงเงินและค่าธรรมเนียมเติมเครดิต
-                        </h2>
-                        <p className="mb-3 text-xs text-muted-foreground">
-                            ตั้งขั้นต่ำได้ตั้งแต่ 1 บาท ช่องทางที่ผ่าน Omise รับไม่ต่ำกว่า 20 บาทเสมอ
-                        </p>
-                        <div className="grid grid-cols-2 gap-3">
-                            {(
-                                [
-                                    ["min", "ขั้นต่ำ (บาท)"],
-                                    ["max", "สูงสุด (บาท)"],
-                                    ["qr", "ค่าธรรมเนียม PromptPay (%)"],
-                                    ["bank", "ค่าธรรมเนียมโอน (%)"],
-                                    ...(methods.wallet_gift ? [["gift", "ค่าธรรมเนียมอั่งเปาในเดโม (%)"] as const] : []),
-                                ] as const
-                            ).map(([field, label]) => (
-                                <label key={field} className="flex flex-col justify-between gap-1.5 text-sm">
-                                    {label}
-                                    <Input
-                                        inputMode="decimal"
-                                        type="number"
-                                        min={0}
-                                        step="0.01"
-                                        value={credit[field]}
-                                        onChange={(e) => setCredit({ ...credit, [field]: e.target.value })}
-                                    />
-                                </label>
-                            ))}
-                            <label className="col-span-2 grid gap-1.5 text-sm">
-                                ยอดแนะนำ (บาท คั่นด้วยจุลภาค)
-                                <Input
-                                    value={credit.presets}
-                                    onChange={(e) => setCredit({ ...credit, presets: e.target.value })}
-                                />
-                            </label>
-                        </div>
-                    </section>
-
-                    <section aria-labelledby="pay-note" className={cn(CARD, "flex flex-col gap-3")}>
-                        <div>
-                            <h2 id="pay-note" className="text-base font-semibold">
-                                โน้ตกำกับสลิป
-                            </h2>
-                            <p className="text-xs text-muted-foreground">
-                                ลูกค้าเห็นปุ่ม &ldquo;คัดลอกโน้ต&rdquo; ไว้วางในช่องบันทึกตอนโอน เว้นว่าง = ไม่แสดง
-                            </p>
-                        </div>
-                        <Input
-                            aria-labelledby="pay-note"
-                            value={slipNote}
-                            maxLength={200}
-                            placeholder="เช่น ซื้อแอปพรีเมียม varinzxify"
-                            onChange={(e) => setSlipNote(e.target.value)}
-                        />
-                        <label className="flex items-center justify-between gap-3 text-sm">
-                            ต่อท้ายโน้ตด้วยเลขคำสั่งซื้ออัตโนมัติ
-                            <Switch label="ต่อท้ายโน้ตด้วยเลขคำสั่งซื้อ" checked={withOrderNo} onChange={setWithOrderNo} />
-                        </label>
-                    </section>
-                </div>
-
-                <aside aria-labelledby="pay-preview" className={cn(CARD, "flex flex-col gap-3 lg:sticky lg:top-6")}>
+                <aside aria-labelledby="pay-preview" className={cn(CARD, "flex flex-col gap-3")}>
                     <div>
                         <h2 id="pay-preview" className="text-base font-semibold">
                             ตัวอย่างที่ลูกค้าเห็น
@@ -418,6 +349,69 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                         />
                     )}
                 </aside>
+            </div>
+
+            <div className="grid gap-5 lg:grid-cols-2">
+                <section aria-labelledby="pay-limits" className={CARD}>
+                    <h2 id="pay-limits" className="text-base font-semibold">
+                        วงเงินและค่าธรรมเนียมเติมเครดิต
+                    </h2>
+                    <p className="mb-3 text-xs text-muted-foreground">
+                        ตั้งขั้นต่ำได้ตั้งแต่ 1 บาท ช่องทางที่ผ่าน Omise รับไม่ต่ำกว่า 20 บาทเสมอ
+                    </p>
+                    <div className="grid grid-cols-2 gap-3">
+                        {(
+                            [
+                                ["min", "ขั้นต่ำ (บาท)"],
+                                ["max", "สูงสุด (บาท)"],
+                                ["qr", "ค่าธรรมเนียม PromptPay (%)"],
+                                ["bank", "ค่าธรรมเนียมโอน (%)"],
+                                ...(methods.wallet_gift ? [["gift", "ค่าธรรมเนียมอั่งเปาในเดโม (%)"] as const] : []),
+                            ] as const
+                        ).map(([field, label]) => (
+                            <label key={field} className="flex flex-col justify-between gap-1.5 text-sm">
+                                {label}
+                                <Input
+                                    inputMode="decimal"
+                                    type="number"
+                                    min={0}
+                                    step="0.01"
+                                    value={credit[field]}
+                                    onChange={(e) => setCredit({ ...credit, [field]: e.target.value })}
+                                />
+                            </label>
+                        ))}
+                        <label className="col-span-2 grid gap-1.5 text-sm">
+                            ยอดแนะนำ (บาท คั่นด้วยจุลภาค)
+                            <Input
+                                value={credit.presets}
+                                onChange={(e) => setCredit({ ...credit, presets: e.target.value })}
+                            />
+                        </label>
+                    </div>
+                </section>
+
+                <section aria-labelledby="pay-note" className={cn(CARD, "flex flex-col gap-3")}>
+                    <div>
+                        <h2 id="pay-note" className="text-base font-semibold">
+                            โน้ตกำกับสลิป
+                        </h2>
+                        <p className="text-xs text-muted-foreground">
+                            ลูกค้าเห็นปุ่ม &ldquo;คัดลอกโน้ต&rdquo; ไว้วางในช่องบันทึกตอนโอน เว้นว่าง = ไม่แสดง
+                        </p>
+                    </div>
+                    <Input
+                        aria-labelledby="pay-note"
+                        value={slipNote}
+                        maxLength={200}
+                        placeholder="เช่น ซื้อแอปพรีเมียม varinzxify"
+                        onChange={(e) => setSlipNote(e.target.value)}
+                    />
+                    <label className="flex items-center justify-between gap-3 text-sm">
+                        ต่อท้ายโน้ตด้วยเลขคำสั่งซื้ออัตโนมัติ
+                        <Switch label="ต่อท้ายโน้ตด้วยเลขคำสั่งซื้อ" checked={withOrderNo} onChange={setWithOrderNo} />
+                    </label>
+                </section>
             </div>
 
             {/* แถบบันทึกติดขอบล่าง ไม่ต้องเลื่อนหาปุ่ม */}
