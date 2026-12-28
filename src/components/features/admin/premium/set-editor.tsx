@@ -19,7 +19,7 @@ interface Values {
 }
 
 /**
- * แก้ข้อมูลของ 1 บัญชี (ทุกจอที่ยังไม่ขาย) → API GET/PUT /admin/premium/sets/:id
+ * แก้ข้อมูลของ 1 บัญชี (ทุกจอ รวมที่ขายแล้ว: ลูกค้าเห็นค่าใหม่ในประวัติการสั่งซื้อทันที) → API GET/PUT /admin/premium/sets/:id
  * ใช้ที่ stock-table.tsx · เปิดเมื่อถูกวาง ปิดด้วย onClose
  */
 export function SetEditor({
@@ -40,6 +40,8 @@ export function SetEditor({
 }) {
     const [edit, setEdit] = useState<Values | null>(null);
     const [pending, start] = useTransition();
+    /** จำนวนจอของบัญชีนี้ที่ลูกค้าซื้อไปแล้ว */
+    const [sold, setSold] = useState(0);
     // ใช้ช่องที่บันทึกไว้กับบัญชีนี้ (ของเดิมที่ย้ายมามีช่อง «ข้อมูลบัญชี» ช่องเดียว ไม่ตรงกับแม่แบบปัจจุบัน)
     const [fields, setFields] = useState(packFields);
     const stock = fields.filter((f) => f.audience === "stock" && f.kind !== "slot");
@@ -55,6 +57,7 @@ export function SetEditor({
             }
             const d = res.data.data as Partial<Values>;
             setFields((res.data as { fields?: TemplateField[] }).fields ?? packFields);
+            setSold(res.data.sold);
             setEdit({ values: d.values ?? {}, pins: d.pins ?? {}, slots: d.slots ?? [], note: d.note ?? "" });
         });
         return () => {
@@ -68,7 +71,11 @@ export function SetEditor({
         if (!edit) return;
         start(async () => {
             const res = await updatePremiumSet(setId, { values: edit.values, pins: edit.pins, note: edit.note });
-            if (toast.result(res, "บันทึกแล้ว")) onSaved();
+            if (!res.ok) return void toast.error(res.message);
+            toast.success("บันทึกแล้ว", {
+                description: res.data.sold ? `ลูกค้า ${res.data.sold} จอเห็นข้อมูลใหม่ในประวัติแล้ว · กดกระดิ่งในแถวเพื่อแจ้งลูกค้า` : undefined,
+            });
+            onSaved();
         });
     }
 
@@ -78,7 +85,7 @@ export function SetEditor({
             onOpenChange={(o) => !o && onClose()}
             side="right"
             title="แก้ข้อมูลบัญชีนี้"
-            description="มีผลกับทุกจอของบัญชีนี้ที่ยังไม่ขาย · กรอกครบ = พร้อมขายอัตโนมัติ"
+            description="มีผลกับทุกจอของบัญชีนี้ · กรอกครบ = พร้อมขายอัตโนมัติ (ที่ซ่อนไว้ยังซ่อนต่อ)"
             footer={
                 <Button loading={pending} disabled={!edit} onClick={save}>
                     บันทึก
@@ -89,6 +96,11 @@ export function SetEditor({
                 <p className="text-sm text-muted-foreground">กำลังโหลด…</p>
             ) : (
                 <div className="flex flex-col gap-3">
+                    {sold > 0 && (
+                        <p className="rounded-xl bg-pastel-peach p-3 text-sm">
+                            บัญชีนี้ขายไปแล้ว {sold} จอ บันทึกแล้วลูกค้าจะเห็นข้อมูลใหม่ในประวัติการสั่งซื้อทันที
+                        </p>
+                    )}
                     {stock
                         .filter((x) => !(x === perSlotPin && edit.slots.length))
                         .map((x) => (
