@@ -351,8 +351,9 @@ export default async function AccountSectionPage({
                                                             : "font-medium text-destructive tabular-nums"
                                                     }
                                                 >
-                                                    {t.delta_satang > 0 ? "+" : ""}
-                                                    {formatTHB(t.delta_satang)}
+                                                    {/* formatTHB รับเฉพาะยอดไม่ติดลบ รายการหักเงินจึงใส่เครื่องหมายเอง */}
+                                                    {t.delta_satang > 0 ? "+" : "-"}
+                                                    {formatTHB(Math.abs(t.delta_satang))}
                                                 </span>
                                             </li>
                                         ))}
