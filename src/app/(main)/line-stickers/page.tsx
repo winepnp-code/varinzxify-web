@@ -47,7 +47,7 @@ export default async function LineStickersPage({ searchParams }: { searchParams:
             <header className="space-y-4 rounded-3xl border border-border bg-card p-4 sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                     <h1 className="text-3xl sm:text-4xl">สติกเกอร์ & ธีม LINE</h1>
-                    {catalog?.reseller && <span className="rounded-full bg-primary/8 px-3 py-1 text-sm font-medium text-primary">บัญชีตัวแทน</span>}
+                    {catalog?.reseller && <span className="rounded-full bg-primary/8 px-3 py-1 text-sm font-medium text-primary">ราคาส่ง</span>}
                 </div>
                 <nav aria-label="หมวดสติกเกอร์ & ธีม LINE" className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted/45 px-2">
                     {(Object.entries(tabs) as [Tab, string][]).map(([key, label]) => (
