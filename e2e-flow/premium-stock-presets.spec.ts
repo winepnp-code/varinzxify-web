@@ -70,7 +70,8 @@ test("uses the saved stock defaults and delivers every premium template to the b
             await page.getByRole("button", { name: "ซื้อทันทีด้วยยอดเงิน" }).click();
             await expect(page).toHaveURL(/\/account\/orders\//);
             await page.getByRole("button", { name: "ดูข้อมูลการใช้งาน" }).click();
-            await expect(page.getByText(sample, { exact: true })).toBeVisible();
+            await page.getByText("ดูแยกทีละชิ้น").click();
+            await expect(page.locator("dd").getByText(sample, { exact: true })).toBeVisible();
             await expect(page.getByRole("button", { name: /คัดลอกช่องนี้/ }).first()).toBeVisible();
             if (pack.invite && extraRule) {
                 await expect(page.getByText("รับคำเชิญภายใน", { exact: true })).toBeVisible();
@@ -81,6 +82,7 @@ test("uses the saved stock defaults and delivers every premium template to the b
                 expect(removed.ok()).toBeTruthy();
                 await page.reload();
                 await page.getByRole("button", { name: "ดูข้อมูลการใช้งาน" }).click();
+                await page.getByText("ดูแยกทีละชิ้น").click();
                 await page.getByText("วิธีใช้งานและกฎ", { exact: true }).click();
                 await expect(page.getByText(extraRuleTitle, { exact: true })).toBeVisible();
             }

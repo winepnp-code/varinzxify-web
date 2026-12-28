@@ -1,9 +1,11 @@
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
+import { canCopyOrder } from "@/lib/order-copy";
 import type { OrderView } from "@api/modules/orders";
 
 import { DeliveryBadge, WaitingNote } from "./delivery-status";
+import { CopyOrderButton, CopyOrdersSheet } from "./order-copy";
 import PremiumDelivery from "./premium-delivery";
 import RevealDelivery from "./reveal-delivery";
 
@@ -26,42 +28,48 @@ export function MyProducts({ orders }: { orders: OrderView[] }) {
     const paid = orders.filter((o) => PAID.includes(o.status) && o.paid_at);
     if (!paid.length) return null;
     return (
-        <ul className="flex flex-col gap-4">
-            {paid.map((o) => {
-                const premium = o.items.some((i) => i.variant.form_template_id && i.delivered_at);
-                return (
-                    <li key={o.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
-                        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                            <Link href={`/account/orders/${o.id}`} className="font-medium hover:underline">
-                                {o.order_no}
-                            </Link>
-                            <span className="text-muted-foreground">ซื้อเมื่อ {fmt(o.paid_at!)}</span>
-                        </div>
-                        {o.items.map((i) => (
-                            <div key={i.id} className="flex flex-col gap-2">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <p className="font-medium">
-                                        {i.variant.product.name} · {i.variant.name}
-                                    </p>
-                                    <Badge tone="lavender">× {i.quantity}</Badge>
-                                    <DeliveryBadge item={i} paidAt={o.paid_at} />
-                                </div>
-                                {/* แอปพรีเมียมแสดงการ์ดรวมด้านล่าง (1 ใบต่อออเดอร์) */}
-                                {i.variant.form_template_id ? null : i.delivered_at ? (
-                                    i.delivery_mode_snapshot !== "provider" || i.player_uid === "CARD" ? (
-                                        <RevealDelivery orderItemId={i.id} />
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">เติมสำเร็จ</p>
-                                    )
-                                ) : (
-                                    <WaitingNote item={i} paidAt={o.paid_at!} />
-                                )}
+        <div className="flex flex-col gap-4">
+            {paid.some(canCopyOrder) && <CopyOrdersSheet />}
+            <ul className="flex flex-col gap-4">
+                {paid.map((o) => {
+                    const premium = o.items.some((i) => i.variant.form_template_id && i.delivered_at);
+                    return (
+                        <li key={o.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-5">
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                                <Link href={`/account/orders/${o.id}`} className="font-medium hover:underline">
+                                    {o.order_no}
+                                </Link>
+                                <span className="text-muted-foreground">ซื้อเมื่อ {fmt(o.paid_at!)}</span>
                             </div>
-                        ))}
-                        {premium && <PremiumDelivery orderId={o.id} />}
-                    </li>
-                );
-            })}
-        </ul>
+                            {o.items.map((i) => (
+                                <div key={i.id} className="flex flex-col gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <p className="font-medium">
+                                            {i.variant.product.name} · {i.variant.name}
+                                        </p>
+                                        <Badge tone="lavender">× {i.quantity}</Badge>
+                                        <DeliveryBadge item={i} paidAt={o.paid_at} />
+                                    </div>
+                                    {/* แอปพรีเมียมแสดงการ์ดรวมด้านล่าง (1 ใบต่อออเดอร์) */}
+                                    {i.variant.form_template_id ? null : i.delivered_at ? (
+                                        i.delivery_mode_snapshot !== "provider" || i.player_uid === "CARD" ? (
+                                            <RevealDelivery orderItemId={i.id} />
+                                        ) : (
+                                            <p className="text-sm text-muted-foreground">เติมสำเร็จ</p>
+                                        )
+                                    ) : (
+                                        <WaitingNote item={i} paidAt={o.paid_at!} />
+                                    )}
+                                </div>
+                            ))}
+                            <div className="flex flex-wrap gap-2 empty:hidden">
+                                {premium && <PremiumDelivery orderId={o.id} />}
+                                <CopyOrderButton order={o} />
+                            </div>
+                        </li>
+                    );
+                })}
+            </ul>
+        </div>
     );
 }

@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 
 import { DeliveryBadge, WaitingNote } from "@/components/features/account/delivery-status";
 import { ORDER_STATUS } from "@/components/features/account/order-list";
+import { CopyOrderButton } from "@/components/features/account/order-copy";
 import PremiumDelivery from "@/components/features/account/premium-delivery";
 import RevealDelivery from "@/components/features/account/reveal-delivery";
 import ReviewForm from "@/components/features/account/review-form";
@@ -14,6 +15,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { demoMode } from "@/lib/data";
+import { canCopyOrder } from "@/lib/order-copy";
 import { playerRef } from "@/lib/player-ref";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
@@ -27,7 +29,7 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
     const order = await accountApi.order(id).catch(() => null);
     if (!order) notFound();
     const s = ORDER_STATUS[order.status] ?? { label: order.status, tone: "neutral" as const };
-    // แพ็กเกจแอปพรีเมียม: การ์ดรับสินค้ารวมทั้งออเดอร์ (คัดลอกรายช่อง/ชิ้น/ที่เลือก/ทั้งรอบ) → premium-delivery.tsx
+    // แพ็กเกจแอปพรีเมียม: การ์ดรับสินค้ารวมทั้งออเดอร์ (ดูข้อมูล/คัดลอกทั้งหมด/รายชิ้น) → premium-delivery.tsx
     const premium = order.items.some((i) => i.variant.form_template_id && i.delivered_at);
 
     return (
@@ -49,10 +51,14 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                     ชำระเงิน
                 </Link>
             )}
-            {premium && (
+            {(premium || canCopyOrder(order)) && (
                 <section aria-label="ข้อมูลการใช้งาน" className="flex flex-col gap-2">
                     <h2 className="text-lg">ข้อมูลการใช้งาน</h2>
-                    <PremiumDelivery orderId={order.id} />
+                    <div className="flex flex-wrap gap-2">
+                        {premium && <PremiumDelivery orderId={order.id} />}
+                        {/* ซื้อหลายอย่างพร้อมกัน → กดครั้งเดียวได้ข้อมูลทุกชิ้น + กฎ (order-copy.tsx) */}
+                        <CopyOrderButton order={order} />
+                    </div>
                 </section>
             )}
             <ul className="flex flex-col gap-3">
