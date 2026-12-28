@@ -27,6 +27,10 @@ export type Permission =
 
 export type RoleCode = "super_admin" | "admin" | "secretary" | "staff" | "customer" | "reseller";
 
+/** ได้ราคาส่งไหม: ตัวแทน และเจ้าของร้าน (super_admin) · ยอดตัดจริงใช้ is_reseller ในฐานข้อมูล เงื่อนไขต้องตรงกัน */
+export const paysWholesale = (viewer: { roles: readonly string[] } | null | undefined) =>
+    viewer?.roles.some((role) => role === "reseller" || role === "super_admin") ?? false;
+
 /** The signed-in user as the API reports it at GET /api/v1/me */
 export interface MeView {
     ownerInvitePending?: boolean;

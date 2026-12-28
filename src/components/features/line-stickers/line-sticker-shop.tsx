@@ -161,7 +161,7 @@ export function LineStickerShop({ products, signedIn, reseller, query, canManage
                 if (!await confirm({
                     title: "ยืนยันชำระเงิน",
                     description: ["ส่ง", selected.name, "ให้", recipient, "และชำระ", formatTHB(price), "จากกระเป๋าเงิน",
-                        atDelivery ? "Nethinat จะตรวจผู้รับตอนส่ง" : ""].filter(Boolean).join(" "),
+                        atDelivery ? "ระบบจะตรวจผู้รับตอนส่ง" : ""].filter(Boolean).join(" "),
                     confirmText: "ชำระ " + formatTHB(price),
                 })) return;
 
