@@ -167,7 +167,7 @@ export declare const stockSaveInput: z.ZodObject<{
     allow_duplicates: z.ZodDefault<z.ZodBoolean>;
 }, z.core.$strip>;
 export type StockSaveInput = z.input<typeof stockSaveInput>;
-/** PUT /admin/premium/sets/:id — แก้ข้อมูลชุด (หน่วยที่ยังไม่ขาย) */
+/** PUT /admin/premium/sets/:id — แก้ข้อมูลชุด (ทุกจอ รวมที่ขายแล้ว) */
 export declare const setUpdateInput: z.ZodObject<{
     values: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;
     pins: z.ZodDefault<z.ZodRecord<z.ZodString, z.ZodString>>;

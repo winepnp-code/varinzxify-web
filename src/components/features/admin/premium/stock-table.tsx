@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRing, CheckCheck, Columns3, Download, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
+import { BellRing, CheckCheck, Columns3, Download, Eye, EyeOff, Pencil, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { type TemplateField, UNIT_STATUS } from "@/lib/premium";
 import { cn } from "@/lib/utils";
 
+import { LocalStatusToggle } from "../status-toggle";
 import type { RuleForm } from "./rule-note";
 import { SetEditor, SetNotify } from "./set-editor";
 
@@ -31,8 +32,8 @@ type ColumnKey = (typeof COLUMNS)[number]["key"];
 
 /** ปุ่มอัปเดตหลายชิ้น → API POST /admin/premium/units/bulk */
 const BULK = [
-    { action: "pause", label: "พักขาย", icon: Pause, hint: "หยุดขายชั่วคราว" },
-    { action: "resume", label: "เปิดขาย", icon: Play, hint: "ชิ้นที่พักไว้กลับมาขาย" },
+    { action: "pause", label: "ซ่อน", icon: EyeOff, hint: "ไม่ขายจนกว่าจะเปิดอีกครั้ง" },
+    { action: "resume", label: "เปิดขาย", icon: Eye, hint: "ชิ้นที่ซ่อนไว้กลับมาพร้อมขาย" },
     { action: "reviewed", label: "ตรวจแล้ว ขายต่อได้", icon: CheckCheck, hint: "ชิ้นที่รอตรวจสอบกลับมาขาย" },
     { action: "void", label: "ลบ", icon: Trash2, hint: "ไม่ขายอีก" },
 ] as const;
@@ -164,6 +165,28 @@ export default function StockTable({
             toast.success(`${label} ${res.data.changed} ชิ้น`, {
                 description: res.data.skipped ? `ข้าม ${res.data.skipped} ชิ้น (สถานะไม่ตรงเงื่อนไข)` : undefined,
             });
+            done();
+        });
+    }
+
+    /** ปุ่มในแถว: ซ่อน / เปิดขาย / ลบ ทีละชิ้น (API เดียวกับแบบหลายชิ้น) */
+    async function runOne(id: string, ref: string, action: "pause" | "resume" | "void") {
+        if (
+            action === "void" &&
+            !(await confirm({
+                title: `ลบสต๊อก ${ref}?`,
+                description: "ชิ้นนี้จะไม่ถูกขายอีก ดูย้อนหลังได้ที่สถานะ «ลบ/ดึงออกแล้ว»",
+                confirmText: "ลบ",
+                danger: true,
+            }))
+        )
+            return;
+        start(async () => {
+            const res = await bulkPremiumUnits({ ids: [id], action });
+            if (!res.ok) return void toast.error(res.message);
+            // สถานะเปลี่ยนไปก่อนแล้ว เช่น ลูกค้าเพิ่งซื้อตัดหน้า → โหลดตารางใหม่ให้เห็นสถานะจริง
+            if (!res.data.changed) toast.error("ทำรายการไม่ได้ สถานะของชิ้นนี้เพิ่งเปลี่ยน (ลูกค้าอาจเพิ่งซื้อไป)");
+            else toast.success(action === "void" ? "ลบแล้ว 1 ชิ้น" : action === "pause" ? "ซ่อนแล้ว ชิ้นนี้จะไม่ถูกขาย" : "พร้อมขายแล้ว");
             done();
         });
     }
@@ -392,7 +415,18 @@ export default function StockTable({
                                         )}
                                         {show("status") && (
                                             <td className={cell}>
-                                                <Badge tone={st.tone}>{st.label}</Badge>
+                                                {r.status === "available" || r.status === "paused" ? (
+                                                    <LocalStatusToggle
+                                                        size="sm"
+                                                        checked={r.status === "available"}
+                                                        onLabel="พร้อมขาย"
+                                                        offLabel="ซ่อน (ไม่พร้อมขาย)"
+                                                        disabled={pending}
+                                                        onChange={(on) => void runOne(r.id, r.ref, on ? "resume" : "pause")}
+                                                    />
+                                                ) : (
+                                                    <Badge tone={st.tone}>{st.label}</Badge>
+                                                )}
                                                 {r.status === "draft" && r.missing.length > 0 && (
                                                     <p className="mt-1 text-xs text-warning">ขาด {r.missing.join(", ")}</p>
                                                 )}
@@ -415,8 +449,14 @@ export default function StockTable({
                                                     done="คัดลอกข้อมูลแล้ว"
                                                     variant="outline"
                                                 />
-                                                {fields.length > 0 && UNSOLD.includes(r.status) && (
-                                                    <Tip content="แก้ข้อมูลบัญชีนี้">
+                                                {fields.length > 0 && (UNSOLD.includes(r.status) || r.status === "delivered") && (
+                                                    <Tip
+                                                        content={
+                                                            r.status === "delivered"
+                                                                ? "แก้ข้อมูล ลูกค้าเห็นค่าใหม่ในประวัติทันที"
+                                                                : "แก้ข้อมูลบัญชีนี้"
+                                                        }
+                                                    >
                                                         <Button
                                                             size="sm"
                                                             variant="ghost"
@@ -424,6 +464,20 @@ export default function StockTable({
                                                             onClick={() => setEditing(r.set_id)}
                                                         >
                                                             <Pencil aria-hidden="true" />
+                                                        </Button>
+                                                    </Tip>
+                                                )}
+                                                {UNSOLD.includes(r.status) && (
+                                                    <Tip content="ลบชิ้นนี้">
+                                                        <Button
+                                                            size="sm"
+                                                            variant="ghost"
+                                                            className="text-destructive"
+                                                            aria-label={`ลบ ${r.ref}`}
+                                                            disabled={pending}
+                                                            onClick={() => void runOne(r.id, r.ref, "void")}
+                                                        >
+                                                            <Trash2 aria-hidden="true" />
                                                         </Button>
                                                     </Tip>
                                                 )}
