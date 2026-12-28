@@ -20,7 +20,7 @@ export async function WepayBalanceValue() {
             เช็กยอดไม่ได้
             {/* บอกสาเหตุจาก API ทันที ไม่ต้องกดเข้าไปดูข้างใน */}
             {p?.balance_error && (
-                <span className="block text-xs font-normal leading-snug text-destructive">{p.balance_error}</span>
+                <span className="block whitespace-normal break-words text-xs font-normal leading-snug text-destructive">{p.balance_error}</span>
             )}
         </>
     );
