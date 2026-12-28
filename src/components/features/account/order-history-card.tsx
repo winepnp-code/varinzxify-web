@@ -2,14 +2,14 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
+import { OrderGroupBadges, OrderGroupTabs } from "@/components/ui/order-group-tabs";
 import { EmptyState } from "@/components/ui/states";
+import type { OrderTab, OrderTabItem } from "@/lib/order-groups";
 import { formatTHB } from "@/lib/validators";
 import { cn } from "@/lib/utils";
 
 import { ORDER_STATUS } from "./order-list";
 import type { OrderView } from "@api/modules/orders";
-
-export type OrderTab = "" | "app" | "game" | "font";
 
 /**
  * การ์ด "ประวัติสั่งซื้อ" ในหน้าบัญชี: แท็บกรองประเภท + ตาราง + แบ่งหน้า
@@ -27,8 +27,8 @@ export function OrderHistoryCard({
     total: number;
     page: number;
     totalPages: number;
-    tab: OrderTab;
-    tabs: { key: OrderTab; label: string }[];
+    tab: OrderTabItem;
+    tabs: OrderTabItem[];
 }) {
     const href = (t: OrderTab, p = 1) => {
         const q = new URLSearchParams();
@@ -53,28 +53,11 @@ export function OrderHistoryCard({
                     </h2>
                     <p className="text-sm text-muted-foreground">ทั้งหมด {total} รายการ</p>
                 </div>
-                <nav aria-label="กรองประเภทสินค้า" className="flex flex-wrap gap-1.5">
-                    {tabs.map((t) => (
-                        <Link
-                            key={t.key || "all"}
-                            href={href(t.key)}
-                            scroll={false}
-                            aria-current={t.key === tab ? "page" : undefined}
-                            className={cn(
-                                "rounded-full px-4 py-1.5 text-sm transition-colors",
-                                t.key === tab
-                                    ? "bg-primary/12 font-medium text-primary"
-                                    : "bg-muted/60 text-muted-foreground hover:bg-muted",
-                            )}
-                        >
-                            {t.label}
-                        </Link>
-                    ))}
-                </nav>
+                <OrderGroupTabs tabs={tabs} active={tab.key} href={(t) => href(t)} />
             </header>
 
             {orders.length === 0 ? (
-                <EmptyState title="ยังไม่มีคำสั่งซื้อในหมวดนี้" action={{ href: "/products", label: "เลือกซื้อสินค้า" }} />
+                <EmptyState title="ยังไม่มีคำสั่งซื้อในหมวดนี้" action={{ href: tab.shop, label: "เลือกซื้อสินค้า" }} />
             ) : (
                 <div className="-mx-1 overflow-x-auto">
                     <table className="w-full min-w-[40rem] text-sm">
@@ -117,8 +100,13 @@ export function OrderHistoryCard({
                                                       : "—"}
                                             </span>
                                             {more > 0 && (
-                                                <span className="text-xs text-muted-foreground">และอีก {more} รายการ</span>
+                                                <span className="block text-xs text-muted-foreground">
+                                                    และอีก {more} รายการ
+                                                </span>
                                             )}
+                                            <span className="mt-1 flex flex-wrap gap-1 empty:hidden">
+                                                <OrderGroupBadges items={o.items} />
+                                            </span>
                                         </td>
                                         <td className="whitespace-nowrap px-3 py-3.5">
                                             {new Date(o.created_at).toLocaleDateString("th-TH", {
@@ -154,7 +142,7 @@ export function OrderHistoryCard({
                     </p>
                     {totalPages > 1 && (
                         <nav aria-label="หน้าประวัติสั่งซื้อ" className="flex items-center gap-1.5">
-                            <PageLink href={href(tab, page - 1)} disabled={page <= 1} label="หน้าก่อน">
+                            <PageLink href={href(tab.key, page - 1)} disabled={page <= 1} label="หน้าก่อน">
                                 <ChevronLeft aria-hidden="true" className="size-4" />
                             </PageLink>
                             {pageNumbers(page, totalPages).map((n, i) =>
@@ -163,12 +151,12 @@ export function OrderHistoryCard({
                                         …
                                     </span>
                                 ) : (
-                                    <PageLink key={n} href={href(tab, n)} active={n === page} label={`หน้า ${n}`}>
+                                    <PageLink key={n} href={href(tab.key, n)} active={n === page} label={`หน้า ${n}`}>
                                         {n}
                                     </PageLink>
                                 ),
                             )}
-                            <PageLink href={href(tab, page + 1)} disabled={page >= totalPages} label="หน้าถัดไป">
+                            <PageLink href={href(tab.key, page + 1)} disabled={page >= totalPages} label="หน้าถัดไป">
                                 <ChevronRight aria-hidden="true" className="size-4" />
                             </PageLink>
                         </nav>

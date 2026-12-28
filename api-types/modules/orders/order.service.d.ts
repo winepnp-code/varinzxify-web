@@ -37,15 +37,21 @@ export declare const orderService: {
     }>;
     listAdmin(actor: Actor | null, params: Record<string, unknown>): Promise<{
         items: {
-            amount_satang: any;
-            cost_satang: any;
-            created_at: any;
-            email: any;
-            id: any;
-            order_no: any;
-            paid_at: any;
-            payment_method: any;
-            status: any;
+            id: string;
+            order_no: string;
+            kind: OrderView['kind'];
+            email: string;
+            status: OrderView['status'];
+            amount_satang: number;
+            cost_satang: number;
+            payment_method: string;
+            created_at: string;
+            paid_at: string | null;
+            items: {
+                name: string;
+                quantity: number;
+                group: "app" | "discord" | "font" | "line" | "robux" | "topup";
+            }[];
         }[];
         meta: {
             page: number;

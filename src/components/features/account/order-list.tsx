@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
+import { OrderGroupBadges } from "@/components/ui/order-group-tabs";
 import { EmptyState } from "@/components/ui/states";
 import { formatTHB } from "@/lib/validators";
 
@@ -23,8 +24,19 @@ export const ORDER_STATUS: Record<string, { label: string; tone: "pink" | "laven
     };
 
 /** lookup = ค้นด้วยเลขคำสั่งซื้อโดยไม่ล็อกอิน (order-lookup.tsx) → ไม่มีปุ่มคัดลอก เพราะ API ให้เฉพาะเจ้าของบัญชี */
-export function OrderList({ orders, lookup = false }: { orders: OrderView[]; lookup?: boolean }) {
-    if (!orders.length) return <EmptyState title="ยังไม่มีคำสั่งซื้อ" action={{ href: "/products", label: "เลือกซื้อสินค้า" }} />;
+export function OrderList({
+    orders,
+    lookup = false,
+    empty = "ยังไม่มีคำสั่งซื้อ",
+    shop = "/products",
+}: {
+    orders: OrderView[];
+    lookup?: boolean;
+    /** ข้อความ + หน้าเลือกซื้อตอนไม่มีรายการ (แท็บหมวดใน /account/orders) */
+    empty?: string;
+    shop?: string;
+}) {
+    if (!orders.length) return <EmptyState title={empty} action={{ href: shop, label: "เลือกซื้อสินค้า" }} />;
     return (
         <div className="flex flex-col gap-3">
             {!lookup && orders.some(canCopyOrder) && <CopyOrdersSheet />}
@@ -34,7 +46,10 @@ export function OrderList({ orders, lookup = false }: { orders: OrderView[]; loo
                     return (
                         <li key={o.id} className="flex flex-col gap-3 rounded-xl border border-border bg-card p-5">
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="font-medium">{o.order_no}</p>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <p className="font-medium">{o.order_no}</p>
+                                    <OrderGroupBadges items={o.items} />
+                                </div>
                                 <Badge tone={s.tone}>{s.label}</Badge>
                             </div>
                             <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">

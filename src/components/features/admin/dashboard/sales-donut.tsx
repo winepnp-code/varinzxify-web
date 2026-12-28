@@ -20,8 +20,12 @@ const KIND: Record<string, string> = {
     mobile: "เติมเงินมือถือ",
     card: "บัตรเติมเงิน",
     membership: "สมาชิก VIP",
+    line: "LINE", // สั้นไว้ ไม่ให้คำอธิบายล้นการ์ด
+    robux: "Robux",
+    discord: "Discord",
+    bill: "จ่ายบิล",
 };
-/** ลำดับสีตายตัวของแต่ละ key (ตำแหน่งในลิสต์ = สีที่ 1–6 ใน dashboard.css) */
+/** ลำดับสีตายตัวของแต่ละ key (ตำแหน่งในลิสต์ = สีที่ 1–10 ใน dashboard.css) */
 const KIND_ORDER = Object.keys(KIND);
 const PAYMENT: Record<string, string> = {
     promptpay: "พร้อมเพย์",

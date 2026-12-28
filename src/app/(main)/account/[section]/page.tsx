@@ -11,13 +11,16 @@ import { ProfileHistoryList } from "@/components/features/account/profile-histor
 import { ReceiptList } from "@/components/features/account/receipt-list";
 import { AccountDeleteForm } from "@/components/features/account/account-delete";
 import { EmailChangeForm, PasswordChangeForm } from "@/components/features/account/security-forms";
+import { Pager } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
+import { OrderGroupTabs } from "@/components/ui/order-group-tabs";
 import { EmptyState } from "@/components/ui/states";
 import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { demoMode, getSettings } from "@/lib/data";
 import { hiddenAccountSections } from "@/lib/features";
+import { customerOrderTabs, pickOrderTab } from "@/lib/order-groups";
 import { formatTHB } from "@/lib/validators";
 
 type Params = Promise<{ section: string }>;
@@ -35,7 +38,7 @@ export default async function AccountSectionPage({
     searchParams,
 }: {
     params: Params;
-    searchParams: Promise<{ mfa?: string }>;
+    searchParams: Promise<{ mfa?: string; tab?: string; page?: string }>;
 }) {
     const { section } = await params;
     const meta = ACCOUNT_SECTIONS.find((s) => s.slug === section);
@@ -71,11 +74,30 @@ export default async function AccountSectionPage({
             );
         }
         case "orders": {
-            const { items } = await accountApi.orders({ pageSize: 20 });
+            // แท็บหมวด (ทั้งหมด / แอปพรีเมียม / สติกเกอร์ LINE / ...) ← lib/order-groups.ts
+            const sp = await searchParams;
+            const tabs = customerOrderTabs(await getSettings());
+            const tab = pickOrderTab(tabs, sp.tab);
+            const { items, meta: paging } = await accountApi.orders({
+                pageSize: 20,
+                page: Math.max(1, Math.floor(Number(sp.page) || 1)),
+                ...(tab.key ? { kind: tab.key } : {}),
+            });
             return (
                 <>
                     {title}
-                    <OrderList orders={items} />
+                    <OrderGroupTabs
+                        tabs={tabs}
+                        active={tab.key}
+                        href={(t) => `/account/orders${t ? `?tab=${t}` : ""}`}
+                        className="mb-4"
+                    />
+                    <OrderList
+                        orders={items}
+                        empty={tab.key ? "ยังไม่มีคำสั่งซื้อในหมวดนี้" : undefined}
+                        shop={tab.shop}
+                    />
+                    <Pager meta={paging} params={{ tab: tab.key }} />
                 </>
             );
         }

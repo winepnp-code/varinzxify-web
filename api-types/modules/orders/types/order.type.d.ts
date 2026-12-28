@@ -1,4 +1,5 @@
 import type { OrderStatus } from '../../../database';
+import type { OrderGroup } from '../order-groups';
 export interface OrderItemView {
     id: string;
     quantity: number;
@@ -17,6 +18,8 @@ export interface OrderItemView {
     } | null;
     delivered_at: string | null;
     delivery_note: string | null;
+    /** หมวดของสินค้า (order-groups.ts) → แท็บและป้ายหมวดในหน้าเว็บ */
+    group: OrderGroup;
     variant: {
         name: string;
         duration_days: number | null;

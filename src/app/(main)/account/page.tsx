@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { OrderHistoryCard, type OrderTab } from "@/components/features/account/order-history-card";
+import { OrderHistoryCard } from "@/components/features/account/order-history-card";
 import ProfileForm from "@/components/features/account/profile-form";
 import { UsernameSetup } from "@/components/features/account/username-setup";
 import { CopyButton } from "@/components/ui/copy-button";
 import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
-import { channelOn } from "@/lib/channels";
 import { demoMode, getSettings } from "@/lib/data";
 import { publicEnv } from "@/lib/env";
 import { isOn } from "@/lib/features";
+import { customerOrderTabs, pickOrderTab } from "@/lib/order-groups";
 
 export const metadata: Metadata = { title: "บัญชีของฉัน", robots: { index: false } };
 
@@ -28,20 +28,15 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
     const settings = await getSettings();
     const { features } = settings;
 
-    // แท็บประวัติสั่งซื้อ: แสดงเฉพาะช่องทางที่เปิด (lib/channels.ts)
-    const tabs: { key: OrderTab; label: string }[] = [
-        { key: "", label: "ทั้งหมด" },
-        { key: "app", label: "แอพพรีเมียม" },
-        ...(channelOn(settings, "games") ? [{ key: "game" as const, label: "เติมเกม" }] : []),
-        ...(channelOn(settings, "fonts") ? [{ key: "font" as const, label: "ฟอนต์" }] : []),
-    ];
-    const tab = tabs.find((t) => t.key === sp.tab)?.key ?? "";
+    // แท็บประวัติสั่งซื้อ: แสดงเฉพาะหมวดที่เปิดขาย (lib/order-groups.ts)
+    const tabs = customerOrderTabs(settings);
+    const tab = pickOrderTab(tabs, sp.tab);
     const page = Math.max(1, Math.floor(Number(sp.page) || 1));
 
     const [p, vip, orders] = await Promise.all([
         accountApi.profile(),
         isOn(features, "membership") ? accountApi.membership() : Promise.resolve(null),
-        accountApi.orders({ pageSize: 5, page, ...(tab ? { kind: tab } : {}) }),
+        accountApi.orders({ pageSize: 5, page, ...(tab.key ? { kind: tab.key } : {}) }),
     ]);
 
     const referralLink = `${publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")}/register?ref=${p.referral_code}`;
