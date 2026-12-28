@@ -60,7 +60,7 @@ export async function TopupPanel({
                 </header>
                 {available.some(({ id }) => id === option.id) ? (
                     option.id === "bank" ? (
-                        <WalletTopup accounts={accounts} slipNote={pay?.slip_note?.trim()} presets={methods.rules.presets.map((n) => n / 100)} />
+                        <WalletTopup accounts={accounts} slipNote={pay?.slip_note?.trim()} presets={methods.rules.presets.map((n) => n / 100)} minBaht={methods.rules.min_satang / 100} />
                     ) : option.id === "gift" ? (
                         <WalletGiftTopup feeBps={methods.rules.gift_fee_bps} />
                     ) : (

@@ -21,8 +21,8 @@ const MAX = 5 * 1024 * 1024;
 const QUICK = [100, 300, 500, 1000];
 
 /** เติมเงิน: โอนตามยอด → แนบสลิป → รอแอดมินอนุมัติ (ยอดเข้ากระเป๋าอัตโนมัติเมื่ออนุมัติ) */
-export default function WalletTopup({ accounts, slipNote, quote, presets = QUICK }: {
-    accounts: PaymentAccount[]; slipNote?: string; quote?: CreditQuote; presets?: number[];
+export default function WalletTopup({ accounts, slipNote, quote, presets = QUICK, minBaht = 5 }: {
+    accounts: PaymentAccount[]; slipNote?: string; quote?: CreditQuote; presets?: number[]; minBaht?: number;
 }) {
     const router = useRouter();
     const fileInput = useRef<HTMLInputElement>(null);
@@ -43,7 +43,8 @@ export default function WalletTopup({ accounts, slipNote, quote, presets = QUICK
 
     async function send() {
         const baht = quote ? quote.amount_satang / 100 : Number(amount);
-        if (!Number.isFinite(baht) || baht < 20) return setError("เติมขั้นต่ำ 20 บาท");
+        // มีสรุปยอดแล้ว = API ตรวจขั้นต่ำให้แล้ว · ขั้นต่ำมาจากค่าที่ร้านตั้ง (methods.rules)
+        if (!Number.isFinite(baht) || (!quote && baht < minBaht)) return setError(`เติมขั้นต่ำ ${minBaht} บาท`);
         if (baht > 100_000) return setError("เติมได้สูงสุด 100,000 บาทต่อครั้ง");
         if (!file) return setError("กรุณาแนบสลิปการโอน");
         if (!TYPES.includes(file.type)) return setError("รองรับเฉพาะ PNG, JPG, WEBP");
@@ -104,7 +105,7 @@ export default function WalletTopup({ accounts, slipNote, quote, presets = QUICK
                         id="topup-amount"
                         type="number"
                         inputMode="decimal"
-                        min={20}
+                        min={minBaht}
                         step="0.01"
                         value={amount}
                         onChange={(e) => setAmount(e.target.value)}
