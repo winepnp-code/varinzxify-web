@@ -164,6 +164,14 @@ export declare const settingsService: {
         blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
     } | {
         enabled: boolean;
+        min_units: number;
+        discount_percent: number;
+        title: string;
+        subtitle: string;
+        badge: string;
+        max_items: number;
+    } | {
+        enabled: boolean;
         allow_customer: boolean;
         manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
         floating?: {
@@ -248,14 +256,6 @@ export declare const settingsService: {
                 title: string;
             }[];
         }[];
-    } | {
-        enabled: boolean;
-        min_units: number;
-        discount_percent: number;
-        title: string;
-        subtitle: string;
-        badge: string;
-        max_items: number;
     } | {
         home: "bills" | "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup";
         shop: boolean;

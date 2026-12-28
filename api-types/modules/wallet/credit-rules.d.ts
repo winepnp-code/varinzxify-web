@@ -16,8 +16,12 @@ export declare const creditRules: z.ZodObject<{
     receiver_name: z.ZodDefault<z.ZodString>;
 }, z.core.$strip>;
 export type CreditRules = z.infer<typeof creditRules>;
-/** แอดมินที่จัดการการชำระเงินได้ ทดสอบ QR FluxGate ได้ตั้งแต่ 1 บาท · ลูกค้าใช้ขั้นต่ำที่ร้านตั้งเหมือนเดิม */
-export declare const topupRulesFor: (actor: Actor | null, rules: CreditRules) => CreditRules;
+/**
+ * กติกายอดเติมที่ใช้จริงกับช่องทางออนไลน์ (ใช้ทั้งตอนแสดง คิดค่าธรรมเนียม และสร้างรายการ)
+ *   ผ่าน Omise (QR Omise หรือ TrueMoney) = ไม่ต่ำกว่า 20 บาทเสมอ แม้ร้านตั้งต่ำกว่า
+ *   QR FluxGate = แอดมินที่จัดการการชำระเงินได้ ทดสอบได้ตั้งแต่ 1 บาท · ลูกค้าใช้ขั้นต่ำที่ร้านตั้ง
+ */
+export declare function topupRulesFor(actor: Actor | null, rules: CreditRules, method?: 'promptpay' | 'truemoney'): CreditRules;
 export declare function walletTopupQrOnly(): boolean;
 export declare function creditQuote(rules: CreditRules, method: 'bank' | 'promptpay' | 'gift', amount: number): {
     amount_satang: number;
