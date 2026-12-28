@@ -91,7 +91,7 @@ export default async function AdminMoney() {
     const channels = [info?.promptpay, info?.truemoney, info?.bank_transfer].filter(Boolean).length;
     const ready = methods?.promptpay;
     const keys = (fluxgate || feelfree) && (
-        <div className="grid items-start gap-5 lg:grid-cols-2">
+        <div className="grid gap-5 lg:grid-cols-2">
             {fluxgate && <FluxgateCard data={fluxgate} owner={actor.roles.includes("super_admin")} />}
             {feelfree && <FeelFreePayCard gateway={feelfree} />}
         </div>
