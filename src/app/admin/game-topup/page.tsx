@@ -6,7 +6,6 @@ import { TAB_TEXT } from "@/components/features/admin/game-topup-text";
 import TopupPricingCard from "@/components/features/admin/topup-pricing-card";
 import TopupRouteCard from "@/components/features/admin/topup-route-card";
 import { AdminHeader } from "@/components/features/admin/ui";
-import WepayConnection from "@/components/features/admin/wepay-connection";
 import { Badge } from "@/components/ui/badge";
 import { gameTopupApi, type WepayTab } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
@@ -26,7 +25,7 @@ const TABS: { key: WepayTab; label: string; kind: string }[] = [
 /**
  * หลังบ้านเติมเกมผ่าน wePAY (สิทธิ์ orders.manage + products.manage สำหรับนำเข้า)
  *   สถานะเชื่อมต่อ/ยอดเงิน: API GET /admin/game-topup/provider
- *   ตั้ง ชื่อผู้ใช้/รหัสผ่าน/IP wePAY เอง (บันทึกแล้วล็อก): GET/PUT /admin/game-topup/connection → wepay-connection.tsx
+ *   ตั้ง ชื่อผู้ใช้/รหัสผ่าน/IP wePAY เอง → ย้ายไป /admin/money
  *   แท็บ ?tab=gtopup|mtopup|cashcard|billpay: รายชื่อจาก wePAY + นำเข้าเป็นสินค้า: GET /admin/game-topup/catalog?type= · POST /admin/game-topup/import
  *   กฎกำไร/ส่วนลด/ซิงก์ราคา: GET/PUT /admin/game-topup/pricing, PUT /rates, POST /sync, GET /sync-log → topup-pricing-card.tsx
  *   ช่องทางเติมรายเกม wePAY ↔ เซลล์ Garena: GET /admin/game-topup/routes, PUT /route → topup-route-card.tsx
@@ -45,9 +44,8 @@ export default async function AdminGameTopup({
     const tab = TABS.find((t) => t.key === sp.tab) ?? TABS[0]!;
     const canSeeProfit = actor.permissions.has("reports.financial");
     const days = [7, 30, 90].includes(Number(sp.days)) ? Number(sp.days) : 30;
-    const [p, conn, catalog, categories, pricing, log, report, routes] = await Promise.all([
+    const [p, catalog, categories, pricing, log, report, routes] = await Promise.all([
         gameTopupApi.provider(),
-        gameTopupApi.connection(),
         canImport ? gameTopupApi.catalog(tab.key).catch(() => null) : Promise.resolve(null),
         getCategories(),
         canImport ? gameTopupApi.pricing().catch(() => null) : Promise.resolve(null),
@@ -81,10 +79,13 @@ export default async function AdminGameTopup({
                         <>
                             <Badge tone="peach">ยังตั้งค่าไม่ครบ</Badge>
                             <p className="text-sm text-muted-foreground">
-                                กรอกชื่อผู้ใช้/รหัสผ่าน/IP ในการ์ด “เชื่อมต่อ wePAY” ด้านล่าง
+                                กรอกชื่อผู้ใช้/รหัสผ่าน/IP ที่ศูนย์การเงิน
                             </p>
                         </>
                     )}
+                    <Link href="/admin/money#wepay" className="block w-fit text-sm text-primary hover:underline">
+                        ตั้งค่าการเชื่อมต่อ wePAY →
+                    </Link>
                     {p.main_shop && (
                         <p className="text-sm">งานเติมเกมของเว็บนี้ส่งให้ร้านหลัก ไม่ต้องมี wePAY ของตัวเอง</p>
                     )}
@@ -124,8 +125,6 @@ export default async function AdminGameTopup({
                     </p>
                 </div>
             </section>
-
-            <WepayConnection c={conn} />
 
             {report && <GameTopupReport report={report} days={days} tab={tab.key} />}
 

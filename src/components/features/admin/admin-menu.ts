@@ -68,6 +68,12 @@ export const ADMIN_MENU: MenuGroup[] = [
                 icon: "credit-card",
                 label: "การเงิน",
                 tabs: [
+                    // รวมการตั้งค่าเรื่องเงินทั้งหมด: QR · บัญชีรับโอน · คีย์ FluxGate/FeelFreePay · wePAY (app/admin/money)
+                    {
+                        href: "/admin/money",
+                        label: "ศูนย์การเงิน",
+                        permission: ["settings.manage", "payments.manage", "orders.manage"],
+                    },
                     { href: "/admin/payments", label: "ตรวจสลิป", permission: "payments.manage", count: ["slips"] },
                     {
                         href: "/admin/wallet",
@@ -160,7 +166,7 @@ export const ADMIN_MENU: MenuGroup[] = [
                         permission: "orders.manage",
                         count: ["game_review"],
                     },
-                    { href: "/admin/game-topup", label: "เชื่อม wePAY", permission: "orders.manage" },
+                    { href: "/admin/game-topup", label: "เกมและราคา wePAY", permission: "orders.manage" },
                 ],
             },
             // ร้านฟอนต์: ทุกอย่างที่เกี่ยวกับฟอนต์ที่เดียว · ฟอนต์ทั้งหมด/เพิ่ม/อัปไฟล์/ราคา (app/admin/fonts) + ใบอนุญาตที่ออก + ประเภทสิทธิ์กลาง

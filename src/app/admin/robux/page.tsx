@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import { saveRobuxKeys, setRobuxOpen } from "@/app/actions/robux";
-import { ActionButton, ActionForm } from "@/components/features/admin/controls";
+import { setRobuxOpen } from "@/app/actions/robux";
+import { ActionButton } from "@/components/features/admin/controls";
 import { RobuxPackages } from "@/components/features/admin/robux-packages";
 import { ADMIN_CARD, AdminHeader } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
@@ -12,7 +12,7 @@ import { getCategories } from "@/lib/data";
 
 export const metadata = { title: "Robux (FluxGate)" };
 
-/** หลังบ้านขาย Robux ผ่าน FluxGate → API /admin/robux (varinzxify-api/src/modules/robux/robux.service.ts) */
+/** หลังบ้านขาย Robux ผ่าน FluxGate (คีย์/Webhook อยู่ที่ /admin/money) → API /admin/robux (varinzxify-api/src/modules/robux/robux.service.ts) */
 export default async function AdminRobuxPage() {
     const actor = await requireStaff("settings.manage");
     const [data, categories] = await Promise.all([robuxApi.admin(), getCategories()]);
@@ -36,21 +36,8 @@ export default async function AdminRobuxPage() {
                     {owner && data.configured && (data.enabled
                         ? <ActionButton action={setRobuxOpen.bind(null, false)} label="ปิดขาย" done="ปิดขายแล้ว" />
                         : <ActionButton action={setRobuxOpen.bind(null, true)} label="เปิดขาย" variant="default" done="เปิดขายแล้ว" />)}
-                    <a href="https://fluxgate.online/guide" target="_blank" rel="noreferrer" className={buttonVariants({ size: "sm", variant: "ghost" })}>คู่มือ FluxGate</a>
+                    <Link href="/admin/money#fluxgate" className={buttonVariants({ size: "sm", variant: "ghost" })}>ตั้งคีย์ FluxGate ที่ศูนย์การเงิน</Link>
                 </div>
-                {owner && (
-                    <details className="rounded-xl border border-border p-3" open={!data.configured}>
-                        <summary className="cursor-pointer text-sm font-medium">{data.configured ? "เปลี่ยน API Key / Webhook" : "ใส่ API Key"}</summary>
-                        <div className="mt-3 space-y-2">
-                            <ActionForm formAction={saveRobuxKeys} submit="บันทึกการเชื่อมต่อ" fields={[
-                                { name: "api_key", label: "API Key (fg_live_…) เว้นว่าง = ใช้คีย์เดิม", type: "password", required: !data.configured },
-                                { name: "webhook_secret", label: "Signing Secret ของ Webhook เว้นว่าง = ใช้ค่าเดิม", type: "password" },
-                            ]} />
-                            <p className="text-xs text-muted-foreground">ตอนสร้างคีย์ที่ FluxGate ให้เว้น IP Allowlist ว่างไว้ เพราะ IP ของร้านเปลี่ยนตลอด</p>
-                            <p className="text-xs break-all text-muted-foreground">Webhook URL ที่ใส่ใน FluxGate: <code>{data.webhook_url}</code></p>
-                        </div>
-                    </details>
-                )}
                 <p className="rounded-xl bg-pastel-peach p-3 text-sm text-warning">
                     FluxGate ใช้คุกกี้ล็อกอินของบัญชีผู้ส่ง ใช้บัญชี Roblox แยกสำหรับร้าน ใส่ Robux เท่าที่จะขาย และไม่ผูกบัตร
                 </p>

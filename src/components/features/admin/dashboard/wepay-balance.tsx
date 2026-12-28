@@ -11,7 +11,7 @@ import { gameTopupApi } from "@/lib/api/endpoints";
  *   wePAY อาจตอบช้า → page.tsx ครอบด้วย <Suspense> ให้ส่วนอื่นของหน้าขึ้นก่อน
  *   แจ้งเตือน Telegram เมื่อยอดต่ำ/เช็กไม่ได้: cron ฝั่ง API (game-topup/wepay-balance.ts)
  */
-export default async function WepayBalance() {
+export default async function WepayBalance({ href = "/admin/money#wepay", label = "จัดการ wePAY" }: { href?: string; label?: string }) {
     const p = await gameTopupApi.provider().catch(() => null);
     const balance = p?.balance_baht ?? null;
     const limit = p?.settings.low_balance_baht ?? 0;
@@ -40,8 +40,8 @@ export default async function WepayBalance() {
                     เช็กยอดไม่ได้{p?.balance_error ? `: ${p.balance_error}` : " กรุณากดรีเฟรชอีกครั้ง"}
                 </span>
             )}
-            <Link href="/admin/game-topup" className="ms-auto text-xs text-primary hover:underline">
-                จัดการ wePAY →
+            <Link href={href} className="ms-auto text-xs text-primary hover:underline">
+                {label} →
             </Link>
         </section>
     );

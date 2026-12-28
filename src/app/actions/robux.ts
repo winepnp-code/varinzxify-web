@@ -9,6 +9,7 @@ import { run } from "./result";
 /** Server Action ของร้าน Robux → API varinzxify-api/src/modules/robux */
 const refresh = () => {
     revalidatePath("/admin/robux");
+    revalidatePath("/admin/money");
     revalidatePath("/games", "layout");
 };
 

@@ -5,6 +5,8 @@ import { z } from "zod";
 
 import { adminApi, fontApi, gameTopupApi, mailCodeApi, taxApi, type WepayTab } from "@/lib/api/endpoints";
 
+import type { CreditRules } from "@api/modules/wallet/credit-rules";
+
 import { run } from "./result";
 
 /**
@@ -53,6 +55,22 @@ export async function readNethinatCredit() {
     return run(() => adminApi.nethinatBalance());
 }
 
+/**
+ * สลับผู้ให้บริการ QR เติมเครดิต (การ์ด money/qr-switch.tsx)
+ * อ่านค่าล่าสุดจาก API ก่อน แล้วเปลี่ยนเฉพาะผู้ให้บริการกับชื่อผู้รับ ค่าอื่นใน payment_info คงเดิม
+ */
+export async function switchCreditQr(provider: CreditRules["qr_provider"], receiverName: string) {
+    return run(async () => {
+        const current = (await adminApi.setting("payment_info")) as { wallet_credit?: Partial<CreditRules> };
+        await adminApi.saveSetting("payment_info", {
+            ...current,
+            wallet_credit: { ...current.wallet_credit, qr_provider: provider, receiver_name: receiverName.trim() },
+        });
+        revalidatePath("/", "layout");
+        return undefined;
+    });
+}
+
 export async function saveFeelFreePay(form: FormData) {
     return run(async () => {
         const token = form.get("token");
@@ -61,15 +79,14 @@ export async function saveFeelFreePay(form: FormData) {
             token: typeof token === "string" ? token.trim() || undefined : undefined,
             query_key: typeof queryKey === "string" ? queryKey.trim() || undefined : undefined,
         });
-        revalidatePath("/admin/settings/payment_info");
-        return done("/admin/payments");
+        return done("/admin/money");
     });
 }
 
 export async function setFeelFreePayEnabled(enabled: boolean) {
     return run(async () => {
         await adminApi.saveFeelFreePay({ enabled });
-        return done("/admin/payments");
+        return done("/admin/money");
     });
 }
 
@@ -599,6 +616,7 @@ export async function saveWepayConnection(input: { username: string; password: s
     return run(async () => {
         const r = await gameTopupApi.saveConnection(input);
         revalidatePath("/admin/game-topup");
+        revalidatePath("/admin/money");
         return r;
     });
 }
@@ -607,6 +625,7 @@ export async function unlockWepayConnection(confirm: string) {
     return run(async () => {
         const r = await gameTopupApi.unlockConnection(confirm);
         revalidatePath("/admin/game-topup");
+        revalidatePath("/admin/money");
         return r;
     });
 }
