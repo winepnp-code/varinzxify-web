@@ -50,7 +50,7 @@ export declare const adminService: {
     }[]>;
     /**
      * สัดส่วนยอดขาย N วัน (กราฟวงกลม Dashboard) ← GET /admin/sales-mix?days=
-     * by_payment = ตามวิธีชำระเงิน · by_kind = ตามประเภทสินค้า (app/game/font/...) · ออเดอร์สมาชิก = membership
+     * by_payment = ตามวิธีชำระเงิน · by_kind = ตามประเภทสินค้า (app/line/robux/discord/game/font/...) · ออเดอร์สมาชิก = membership
      * นับเฉพาะออเดอร์ที่ชำระแล้วและไม่ใช่ออเดอร์ทดสอบ
      */
     salesMix(actor: Actor | null, days?: number): Promise<{

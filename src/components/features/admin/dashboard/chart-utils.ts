@@ -5,8 +5,8 @@ import { formatTHB } from "@/lib/validators";
  * กราฟทั้งหมดเป็น SVG ล้วน ไม่ใช้ไลบรารีกราฟ (เบา + เรนเดอร์ฝั่งเซิร์ฟเวอร์)
  */
 
-/** สีกราฟ 1–6 (ผสมจาก token ธีมใน dashboard.css → เปลี่ยนตามธีม/โหมดมืด) */
-export const chartColor = (i: number) => `var(--vz-c${(i % 6) + 1})`;
+/** สีกราฟ 1–10 (ผสมจาก token ธีมใน dashboard.css → เปลี่ยนตามธีม/โหมดมืด) */
+export const chartColor = (i: number) => `var(--vz-c${(i % 10) + 1})`;
 
 /** เงินสตางค์ → "฿1,234" (รองรับค่าติดลบ เช่น กำไรขาดทุน) */
 export const money = (satang: number) => (satang < 0 ? `-${formatTHB(-satang)}` : formatTHB(satang));

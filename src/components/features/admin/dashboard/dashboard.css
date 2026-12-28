@@ -16,6 +16,10 @@
         --vz-c4: var(--muted-foreground);
         --vz-c5: var(--accent-foreground);
         --vz-c6: var(--secondary-foreground);
+        --vz-c7: var(--primary);
+        --vz-c8: var(--accent-foreground);
+        --vz-c9: var(--secondary-foreground);
+        --vz-c10: var(--muted-foreground);
         --vz-line-end: var(--accent-foreground);
         /* เส้นช่วงก่อนหน้า (เทียบ) + เส้นตาราง */
         --vz-prev: color-mix(in oklab, var(--muted-foreground) 70%, transparent);
@@ -30,6 +34,11 @@
             --vz-c4: oklch(from var(--primary) var(--vz-l) var(--vz-ch) calc(h + 180));
             --vz-c5: oklch(from var(--primary) var(--vz-l) var(--vz-ch) calc(h + 300));
             --vz-c6: oklch(from var(--primary) var(--vz-l) var(--vz-ch) calc(h + 120));
+            /* สีที่ 7–10: hue คั่นกลางระหว่าง 6 สีแรก และเข้มกว่า ให้แยกจากกันได้ */
+            --vz-c7: oklch(from var(--primary) calc(var(--vz-l) - 0.14) var(--vz-ch) calc(h + 150));
+            --vz-c8: oklch(from var(--primary) calc(var(--vz-l) - 0.14) var(--vz-ch) calc(h + 30));
+            --vz-c9: oklch(from var(--primary) calc(var(--vz-l) - 0.14) var(--vz-ch) calc(h + 270));
+            --vz-c10: oklch(from var(--primary) calc(var(--vz-l) - 0.14) var(--vz-ch) calc(h + 90));
             /* ปลายเส้นกราฟไล่สี = hue ข้างเคียงของสีหลัก */
             --vz-line-end: oklch(from var(--primary) l c calc(h - 40));
         }

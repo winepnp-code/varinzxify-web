@@ -15,6 +15,12 @@ export const SALES_GUIDES: Guide[] = [
             { type: "text", text: "หน้านี้รวมทุกคำสั่งซื้อของร้าน ออเดอร์ที่ระบบส่งของอัตโนมัติไม่ต้องทำอะไร ให้ดูเฉพาะรายการที่ค้างอยู่" },
             {
                 type: "step",
+                text: "กดแท็บด้านบนเพื่อดูทีละหมวด เช่น แอปพรีเมียม สติกเกอร์ LINE Robux สินค้า wePAY ฟอนต์ หรือ «ทั้งหมด» เพื่อดูรวม",
+                href: "/admin/orders",
+                target: "orders.groups",
+            },
+            {
+                type: "step",
                 text: "ค้นหาด้วยเลขคำสั่งซื้อหรืออีเมลลูกค้า",
                 href: "/admin/orders",
                 target: "orders.search",
