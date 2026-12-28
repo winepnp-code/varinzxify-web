@@ -61,10 +61,7 @@ export default function StockDefaults({ setup, canEdit }: { setup: Setup; canEdi
         }}>
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-lg font-semibold">แม่แบบและกฎของแพ็กเกจ</h2>
-                <div className="flex gap-3 text-sm text-primary">
-                    <Link href="/admin/r/rule_sets" className="hover:underline">คลังกฎ</Link>
-                    <Link href="/admin/r/rule_sets/new" className="hover:underline">สร้างชุดกฎ</Link>
-                </div>
+                <Link href="/admin/premium?tab=rules" className="text-sm text-primary hover:underline">เพิ่ม/แก้กฎ</Link>
             </div>
             <label className="block space-y-1 text-sm font-medium">
                 <span>แม่แบบฟอร์ม</span>

@@ -3,12 +3,13 @@ import Link from "next/link";
 import { AdminHeader } from "@/components/features/admin/ui";
 import PremiumProviders, { type Provider } from "@/components/features/admin/premium/providers";
 import PremiumReport, { type ReportData } from "@/components/features/admin/premium/report";
+import RuleEditor, { type RuleSet } from "@/components/features/admin/premium/rule-editor";
 import StockIntake from "@/components/features/admin/premium/stock-intake";
 import StockDefaults from "@/components/features/admin/premium/stock-defaults";
 import TemplateEditor, { type Template } from "@/components/features/admin/premium/template-editor";
 import StockTable from "@/components/features/admin/premium/stock-table";
 import PremiumWorklist, { type WorkData } from "@/components/features/admin/premium/worklist";
-import { premiumApi } from "@/lib/api/endpoints";
+import { adminApi, premiumApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 import type { TemplateField } from "@/lib/premium";
 import { stockPackages, type StockTemplate } from "@/lib/stock-packages";
@@ -21,22 +22,25 @@ const TABS = [
     { key: "stock", label: "เพิ่มสต๊อก" },
     { key: "units", label: "รายการสต๊อก" },
     { key: "templates", label: "แม่แบบฟอร์ม" },
+    { key: "rules", label: "กฎการใช้งาน", permission: "products.manage" },
     { key: "report", label: "รายงาน" },
     { key: "providers", label: "ผู้ให้บริการ" },
-] as const;
+] as const satisfies { key: string; label: string; permission?: string }[];
 
 type Search = Promise<Record<string, string | undefined>>;
 
 /**
  * หลังบ้านแอปพรีเมียม → API /admin/premium/* (varinzxify-api/src/modules/premium/README.md)
  *   ตั้งแม่แบบ/กฎของตัวเลือกสินค้าที่หน้าสินค้า /admin/products/[id] (product-editor.tsx)
+ *   ?tab=rules = คลังชุดกฎการใช้งาน (rule-editor.tsx) เลือกใช้ตอนลงสต๊อก · เห็นเฉพาะผู้มีสิทธิ์จัดการสินค้า
  *   ?tab=report&from=&to= (ระยะ 3: ต้นทุน/กำไรตามรอบรับเข้า) · ?tab=providers (ตัวเชื่อมผู้ให้บริการ)
  *   ?tab=work|stock|units|templates (work = งานค้าง: เคลมรอตรวจ · ส่งมีปัญหา · สต๊อกใกล้หมด · ชุดใกล้หมดอายุ)  &variant=<แพ็กเกจ>
  */
 export default async function AdminPremium({ searchParams }: { searchParams: Search }) {
     const staff = await requireStaff("inventory.manage");
     const q = await searchParams;
-    const tab = TABS.some((t) => t.key === q.tab) ? q.tab! : "work";
+    const tabs = TABS.filter((t) => !("permission" in t) || staff.permissions.has(t.permission));
+    const tab = tabs.some((t) => t.key === q.tab) ? q.tab! : "work";
     const [variants, templates] = await Promise.all([
         premiumApi.variants(),
         premiumApi.templates().catch(() => [] as Template[]),
@@ -54,9 +58,12 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
     const report =
         tab === "report" ? ((await premiumApi.report({ from: q.from, to: q.to })) as unknown as ReportData) : null;
     const providers = tab === "providers" ? ((await premiumApi.providers()) as Provider[]) : null;
+    // คลังชุดกฎ (รวมชุดที่ปิดอยู่ เพื่อเปิดกลับมาใช้ได้)
+    const ruleSets =
+        tab === "rules" ? (await adminApi.resources("rule_sets", { pageSize: 100 })).items as unknown as RuleSet[] : null;
     // ข้อมูลตามแท็บ (ต้องเลือกแพ็กเกจก่อน ยกเว้นแท็บแม่แบบ/งานค้าง)
     const setup =
-        variant && !["templates", "work", "report", "providers"].includes(tab)
+        variant && !["templates", "rules", "work", "report", "providers"].includes(tab)
             ? await premiumApi.variantSetup(variant.id).catch(() => null)
             : null;
     const fields = ((setup?.templates ?? templates) as Template[]).find((t) => t.id === setup?.variant.form_template_id)
@@ -67,14 +74,9 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
             <AdminHeader
                 title="สต๊อกแอปพรีเมียม (รายจอ)"
                 subtitle="ลูกค้าซื้อทันทีด้วยยอดเงิน (หรือจ่ายตรง QR/บัตร) ไม่มีการจองสต๊อก · ค่าความลับเข้ารหัสก่อนบันทึก แสดงเฉพาะเจ้าของออเดอร์และแอดมิน"
-                actions={
-                    <Link href="/admin/r/rule_sets" className="text-sm text-primary hover:underline">
-                        คลังกฎและวิธีใช้งาน →
-                    </Link>
-                }
             />
             <nav aria-label="แท็บ" className="mb-4 flex flex-wrap gap-2">
-                {TABS.map((t) => (
+                {tabs.map((t) => (
                     <Link
                         key={t.key}
                         href={href({ tab: t.key })}
@@ -95,6 +97,8 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                 <PremiumReport data={report} />
             ) : providers ? (
                 <PremiumProviders providers={providers} />
+            ) : ruleSets ? (
+                <RuleEditor rules={ruleSets} />
             ) : tab === "templates" ? (
                 <TemplateEditor templates={templates as Template[]} />
             ) : (
