@@ -76,7 +76,7 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang, initial }: 
         <form onSubmit={submit} className="grid gap-6 lg:grid-cols-[1fr_320px]">
             <section className="space-y-3" aria-labelledby="pack-title">
                 <h2 id="pack-title" className="text-lg font-medium">1. เลือกจำนวน Robux</h2>
-                {packages.some((p) => p.price_satang < p.retail_satang) && <p className="text-sm text-primary">แสดงราคาส่งสำหรับตัวแทน</p>}
+                {packages.some((p) => p.price_satang < p.retail_satang) && <p className="text-sm text-primary">แสดงราคาส่งแล้ว</p>}
                 <PackPicker
                     packages={packages.map((p) => ({ ...p, name: `ได้รับ ${p.robux.toLocaleString("en-US")} Robux` }))}
                     value={pack.variant_id} labelledBy="pack-title" disabled={pending}

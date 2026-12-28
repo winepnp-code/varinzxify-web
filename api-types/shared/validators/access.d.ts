@@ -4,6 +4,10 @@
  */
 export type Permission = 'products.manage' | 'inventory.manage' | 'orders.manage' | 'payments.manage' | 'wallet.manage' | 'customers.read' | 'customers.manage' | 'memberships.manage' | 'rewards.manage' | 'reviews.moderate' | 'coupons.manage' | 'promotions.manage' | 'support.manage' | 'content.manage' | 'notifications.manage' | 'reports.read' | 'reports.financial' | 'staff.manage' | 'audit.read' | 'settings.manage';
 export type RoleCode = 'super_admin' | 'admin' | 'secretary' | 'staff' | 'customer' | 'reseller';
+/** ได้ราคาส่งไหม: ตัวแทน และเจ้าของร้าน (super_admin) · ยอดตัดจริงใช้ is_reseller ในฐานข้อมูล เงื่อนไขต้องตรงกัน */
+export declare const paysWholesale: (viewer: {
+    roles: readonly string[];
+} | null | undefined) => boolean;
 /** The signed-in user as the API reports it at GET /api/v1/me */
 export interface MeView {
     ownerInvitePending?: boolean;
