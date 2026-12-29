@@ -5,6 +5,7 @@ import { adminToken, api, hideAnnouncement, loginUi, signUp, tinyPng, uniq } fro
 
 /**
  * ใบเสร็จ + ใบกำกับภาษี: เงินเข้า = มีใบเสร็จเลขที่เรียงลำดับ · ≥ 1,000 บาทออกใบเต็มรูปทันที · ต่ำกว่านั้นรอทีมงานตรวจ
+ * ขอผ่านเว็บได้เฉพาะตัวแทนจำหน่าย · ลูกค้าปลีกไม่เห็นเรื่องใบกำกับ ทีมงานออกให้จากหลังบ้าน
  * VARINZXIFY_SHOT_DIR = โฟลเดอร์เก็บภาพหน้าจอ (ไม่ตั้ง = ไม่ถ่าย)
  */
 test("ลูกค้าดูใบเสร็จและขอใบกำกับภาษีตามยอด", async ({ page, request }) => {
@@ -65,6 +66,20 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
     await expect(page.getByRole("heading", { name: "ใบเสร็จรับเงิน", exact: true })).toBeVisible();
     await expect(page.getByText("เอกสารนี้ไม่ใช่ใบกำกับภาษี")).toBeVisible();
     await shot("1-ใบเสร็จ-มือถือ");
+
+    // ลูกค้าปลีก: ไม่เห็นเมนู ปุ่ม ข้อมูลภาษี หรือหมายเหตุตอนเติมเงิน · เปิดลิงก์ตรงก็กลับไปหน้าใบเสร็จ
+    const taxLink = page.locator('a[href="/account/tax-invoices"]');
+    for (const path of ["/account", "/account/receipts", "/account/wallet"]) {
+        await page.goto(path);
+        await expect(page.getByRole("main").first()).toBeVisible();
+        await expect(taxLink).toHaveCount(0);
+        await expect(page.getByText(/ใบกำกับภาษี/)).toHaveCount(0);
+    }
+    await page.goto("/account/tax-invoices");
+    await expect(page).toHaveURL(/\/account\/receipts$/);
+
+    // เป็นตัวแทนจำหน่ายแล้วจึงเห็นหน้าขอใบกำกับ
+    await api(request, admin, "POST", `/admin/customers/${member.id}/reseller`, { reseller: true });
 
     // บันทึกข้อมูลใบกำกับภาษีในหน้าข้อมูลส่วนตัว → ฟอร์มขอใบกำกับเติมให้เอง
     await page.goto("/account");
@@ -143,6 +158,19 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
     expect(sum.receipt.count).toBeGreaterThan(0);
     expect(sum).toMatchObject({ receipt: { vat_satang: 0 }, abbreviated: { count: 0 } });
     await shot("7-หน้าภาษี-คำขอ");
+    // ลูกค้าปลีกติดต่อร้าน: ทีมงานค้นใบเสร็จ กรอกข้อมูลผู้ซื้อ แล้วออกใบให้ (ใบ 10 บาท)
+    await api(request, admin, "POST", `/admin/customers/${member.id}/reseller`, { reseller: false });
+    const receipts = await api<{ receipt_no: string; amount_satang: number }[]>(request, member.token, "GET", "/receipts");
+    await page.getByRole("button", { name: "ออกใบกำกับให้ลูกค้า" }).click();
+    await page.getByLabel("เลขที่ใบเสร็จของลูกค้า").fill(receipts.find((r) => r.amount_satang === 1_000)!.receipt_no);
+    await page.getByRole("button", { name: "ค้นใบเสร็จ" }).click();
+    await expect(page.getByLabel("อีเมลสำหรับรับเอกสาร")).toHaveValue(email);
+    await page.getByLabel("ชื่อ–นามสกุล").fill("สมชาย ลูกค้าปลีก");
+    await page.getByLabel("ที่อยู่สำหรับออกใบกำกับภาษี").fill("5 ถนนทดสอบ กรุงเทพฯ 10110");
+    await shot("9-ออกใบกำกับให้ลูกค้า");
+    await page.getByRole("button", { name: "ออกใบกำกับภาษี", exact: true }).click();
+    await page.getByRole("button", { name: "ออกใบกำกับ", exact: true }).click();
+    await expect(page.getByText("ออกใบกำกับภาษีแล้ว").first()).toBeVisible();
     await page.getByRole("link", { name: "ใบที่ออกแล้ว" }).click();
     await page.getByPlaceholder("ค้นชื่อผู้ซื้อ เลขผู้เสียภาษี หรือเลขที่ใบ").fill("สมหญิง ถูกต้อง");
     await page.getByRole("button", { name: "ค้นหา", exact: true }).click();

@@ -18,6 +18,7 @@ import { OrderGroupTabs } from "@/components/ui/order-group-tabs";
 import { EmptyState } from "@/components/ui/states";
 import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
+import { paysWholesale } from "@/lib/validators/access";
 import { demoMode, getSettings } from "@/lib/data";
 import { hiddenAccountSections } from "@/lib/features";
 import { customerOrderTabs, pickOrderTab } from "@/lib/order-groups";
@@ -43,8 +44,8 @@ export default async function AccountSectionPage({
     const { section } = await params;
     const meta = ACCOUNT_SECTIONS.find((s) => s.slug === section);
     if (!meta || !section) notFound();
-    if (hiddenAccountSections((await getSettings()).features).includes(section)) notFound();
     const actor = await requireActor(`/account/${section}`);
+    if (hiddenAccountSections((await getSettings()).features, actor).includes(section)) notFound();
     if (section === "settings" && actor.ownerInvitePending && (await searchParams).mfa === "required") {
         redirect("/auth/owner-setup");
     }
@@ -64,10 +65,15 @@ export default async function AccountSectionPage({
                 <>
                     {title}
                     <p className="mb-4 text-sm text-muted-foreground">
-                        ออกให้ทุกครั้งที่ชำระเงิน (คำสั่งซื้อที่จ่ายด้วยยอดเงินในกระเป๋า ดูใบเสร็จของรายการเติมเงิน) ·{" "}
-                        <Link href="/account/tax-invoices" className="text-primary hover:underline">
-                            ขอใบกำกับภาษี
-                        </Link>
+                        ออกให้ทุกครั้งที่ชำระเงิน (คำสั่งซื้อที่จ่ายด้วยยอดเงินในกระเป๋า ดูใบเสร็จของรายการเติมเงิน)
+                        {paysWholesale(actor) && (
+                            <>
+                                {" · "}
+                                <Link href="/account/tax-invoices" className="text-primary hover:underline">
+                                    ขอใบกำกับภาษี
+                                </Link>
+                            </>
+                        )}
                     </p>
                     <ReceiptList items={receipts} />
                 </>

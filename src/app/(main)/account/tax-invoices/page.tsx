@@ -1,22 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 
 import TaxRequestForm from "@/components/features/account/tax-request-form";
 import TaxRequestList from "@/components/features/account/tax-request-list";
 import { taxApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { formatTHB } from "@/lib/validators";
+import { paysWholesale } from "@/lib/validators/access";
 
 export const metadata: Metadata = { title: "ขอใบกำกับภาษี", robots: { index: false } };
 
 /**
- * หน้าขอใบกำกับภาษี (บัญชีลูกค้า) — ขอได้จากใบเสร็จทุกใบ (เติมเงิน/จ่ายตรง) · บริษัทที่ชื่อผู้โอนตรงออกทันที นอกนั้นทีมงานตรวจก่อน
+ * หน้าขอใบกำกับภาษี (เฉพาะบัญชีตัวแทนจำหน่าย) — ขอได้จากใบเสร็จทุกใบ (เติมเงิน/จ่ายตรง) · บริษัทที่ชื่อผู้โอนตรงออกทันที นอกนั้นทีมงานตรวจก่อน
  *   ข้อมูล: API GET /tax/eligible, /tax/requests, /tax/profiles (varinzxify-api/src/modules/invoices/tax.service.ts)
  *   ฟอร์ม: components/features/account/tax-request-form.tsx · รายการคำขอ: tax-request-list.tsx
  *   เอกสาร: /account/tax-invoices/[id] (พิมพ์/บันทึกเป็น PDF)
  */
 export default async function TaxInvoicesPage() {
     const actor = await requireActor("/account/tax-invoices");
+    // ลูกค้าปลีกไม่มีหน้านี้ (ใบที่ร้านออกให้ เปิดจากหน้าใบเสร็จ)
+    if (!paysWholesale(actor)) redirect("/account/receipts");
     const [eligible, requests, profiles] = await Promise.all([taxApi.eligible(), taxApi.requests(), taxApi.profiles()]);
     const available = eligible.topups.filter((t) => !t.request_status);
 

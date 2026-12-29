@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { taxApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
+import { paysWholesale } from "@/lib/validators/access";
 import { getSettings } from "@/lib/data";
 import { bahtText } from "@/lib/tax";
 
@@ -24,7 +25,7 @@ const money = (satang: number) =>
  */
 export default async function TaxInvoiceDocument({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    await requireActor(`/account/tax-invoices/${id}`);
+    const actor = await requireActor(`/account/tax-invoices/${id}`);
     let inv: Awaited<ReturnType<typeof taxApi.invoice>>;
     try {
         inv = await taxApi.invoice(id);
@@ -49,8 +50,11 @@ export default async function TaxInvoiceDocument({ params }: { params: Promise<{
                 @page { size: A4; margin: 12mm; }
             }`}</style>
             <div className="flex flex-wrap items-center gap-3">
-                <Link href="/account/tax-invoices" className="text-sm text-primary hover:underline">
-                    กลับรายการคำขอ
+                <Link
+                    href={paysWholesale(actor) ? "/account/tax-invoices" : "/account/receipts"}
+                    className="text-sm text-primary hover:underline"
+                >
+                    {paysWholesale(actor) ? "กลับรายการคำขอ" : "กลับรายการใบเสร็จ"}
                 </Link>
                 <span className="ms-auto flex flex-wrap gap-2">
                     {/* ไฟล์ PDF ต้นฉบับจากระบบ (ตัวเดียวกับที่แนบอีเมล) */}

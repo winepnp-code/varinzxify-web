@@ -187,7 +187,7 @@ export function VoidTaxInvoice({ id, buyer, amountText }: { id: string; buyer: s
                 aria-label="เหตุผลการยกเลิก"
                 maxLength={500}
             />
-            <p className="text-xs text-muted-foreground">ลูกค้าจะเห็นเหตุผลนี้ในหน้าคำขอใบกำกับภาษี</p>
+            <p className="text-xs text-muted-foreground">ลูกค้าจะเห็นเหตุผลนี้ในอีเมล (ตัวแทนเห็นในหน้าคำขอด้วย)</p>
             <div className="flex flex-wrap gap-2">
                 <Button
                     size="sm"

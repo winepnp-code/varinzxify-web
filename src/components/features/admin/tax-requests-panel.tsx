@@ -4,6 +4,7 @@ import { taxApi } from "@/lib/api/endpoints";
 import { TAX_STATUS } from "@/lib/tax";
 
 import TaxRequestCard from "./tax-request-card";
+import { TaxIssue } from "./tax-issue";
 import { TaxLateRequest } from "./tax-late-request";
 import { SearchBar, Select } from "./ui";
 
@@ -12,7 +13,7 @@ const TABS = ["pending", "needs_changes", "approved", "emailed", "voided", "reje
 /**
  * แท็บ "คำขอ" ของหน้าภาษี (app/admin/tax/page.tsx) — ทุกสถานะ เริ่มที่รอตรวจ (= ที่ระบบออกให้เองไม่ได้ การ์ดบอกเหตุผล)
  *   ข้อมูล: API GET /admin/tax/requests?status= (varinzxify-api/src/modules/invoices/tax.service.ts queue)
- *   การ์ด: tax-request-card.tsx · ปุ่มตรวจ: tax-review.tsx · เปิดให้ขอย้อนหลัง: tax-late-request.tsx
+ *   การ์ด: tax-request-card.tsx · ปุ่มตรวจ: tax-review.tsx · ออกให้ลูกค้าที่ติดต่อร้าน: tax-issue.tsx · เปิดให้ตัวแทนขอย้อนหลัง: tax-late-request.tsx
  */
 export default async function TaxRequestsPanel({ sp }: { sp: Record<string, string | undefined> }) {
     const status = TABS.find((t) => t === sp.status) ?? "pending";
@@ -25,6 +26,9 @@ export default async function TaxRequestsPanel({ sp }: { sp: Record<string, stri
                 บริษัทที่ชื่อผู้โอนตรงและยอดถึงขั้นต่ำ ระบบออกให้เอง นอกนั้นตรวจที่นี่ · ปฏิเสธเพราะยอดน้อยหรือเป็นบุคคลธรรมดาไม่ได้
                 (ประมวลรัษฎากร ม.86)
             </p>
+            <div className="mb-4">
+                <TaxIssue />
+            </div>
             <nav aria-label="สถานะ" className="mb-4 flex flex-wrap gap-2">
                 {TABS.map((t) => (
                     <Link

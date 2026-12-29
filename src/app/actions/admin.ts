@@ -488,6 +488,18 @@ export async function reviewTaxRequest(
         return r;
     });
 }
+/** ค้นใบเสร็จก่อนออกใบกำกับให้ลูกค้า → API GET /admin/tax/receipt */
+export async function findTaxReceipt(receiptNo: string) {
+    return run(() => taxApi.receiptForStaff(receiptNo));
+}
+/** ทีมงานออกใบกำกับเต็มรูปให้ลูกค้า → API POST /admin/tax/issue */
+export async function issueTaxInvoice(receiptNo: string, buyer: unknown) {
+    return run(async () => {
+        const r = await taxApi.issueForCustomer({ ...(buyer as object), receipt_no: receiptNo });
+        revalidatePath("/admin/tax");
+        return r;
+    });
+}
 /** เปิดให้ลูกค้าขอใบกำกับย้อนหลังเฉพาะใบเสร็จนี้ → API POST /admin/tax/late-requests */
 export async function allowLateTaxRequest(receiptNo: string) {
     return run(() => taxApi.allowLate(receiptNo));

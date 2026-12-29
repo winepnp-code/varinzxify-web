@@ -9,6 +9,7 @@ import { ApiError } from "@/lib/api/client";
 import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { bahtText } from "@/lib/tax";
+import { paysWholesale } from "@/lib/validators/access";
 
 export const metadata: Metadata = { title: "ใบเสร็จ", robots: { index: false } };
 
@@ -23,7 +24,7 @@ const CARD = "space-y-2 rounded-2xl border border-border bg-card p-5";
  */
 export default async function ReceiptPage({ params }: { params: Promise<{ source: string; id: string }> }) {
     const { source, id } = await params;
-    await requireActor(`/account/receipts/${source}/${id}`);
+    const actor = await requireActor(`/account/receipts/${source}/${id}`);
     let r: Awaited<ReturnType<typeof accountApi.receipt>>;
     try {
         r = await accountApi.receipt(source, id);
@@ -68,9 +69,12 @@ export default async function ReceiptPage({ params }: { params: Promise<{ source
                                 ดาวน์โหลด PDF
                             </a>
                         </Button>
-                        <Button asChild size="sm" variant="soft">
-                            <Link href="/account/tax-invoices">ขอใบกำกับภาษีเต็มรูป</Link>
-                        </Button>
+                        {/* ขอเองได้เฉพาะตัวแทนจำหน่าย */}
+                        {paysWholesale(actor) && (
+                            <Button asChild size="sm" variant="soft">
+                                <Link href="/account/tax-invoices">ขอใบกำกับภาษีเต็มรูป</Link>
+                            </Button>
+                        )}
                     </div>
                 )}
             </header>

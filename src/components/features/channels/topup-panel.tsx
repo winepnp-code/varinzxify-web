@@ -54,7 +54,7 @@ export async function TopupPanel({
         getActor(),
         taxApi.eligible().catch(() => null), // โหลดไม่ได้ = ไม่แสดงหมายเหตุภาษี ไม่ขวางการเติมเงิน
     ]);
-    const taxNote = tax?.enabled && <TaxBeforePay sameMonth={tax.same_month_only} days={tax.request_days} />;
+    const taxNote = tax?.allowed && tax.enabled && <TaxBeforePay sameMonth={tax.same_month_only} days={tax.request_days} />;
     const pay = settings.payment_info;
     const accounts = methods.bank === true && pay ? visibleAccounts(pay)
         .filter((row) => row.bank !== "promptpay" && row.bank !== "truemoney" && row.account_no.replace(/\D/g, "").length >= 6) : [];

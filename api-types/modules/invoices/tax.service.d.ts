@@ -73,6 +73,7 @@ export interface IssuedInvoice {
 export declare const taxService: {
     /** ใบเสร็จที่ขอใบกำกับเต็มรูปได้ (ยังอยู่ในระยะเวลาขอ) + สถานะคำขอล่าสุด · auto = ออกให้ทันที */
     eligible(actor: Actor | null): Promise<{
+        allowed: boolean;
         enabled: boolean;
         vat_rate: number;
         min_topup_satang: number;
@@ -205,6 +206,33 @@ export declare const taxService: {
             vat_satang: number;
             total_satang: number;
         };
+    }>;
+    /** ทีมงานค้นใบเสร็จก่อนออกใบกำกับให้ลูกค้า: ของใคร ยอดเท่าไร ออกใบไปแล้วหรือยัง */
+    receiptForStaff(actor: Actor | null, receiptNo: unknown): Promise<{
+        receipt_no: string;
+        source_id: string;
+        amount_satang: number;
+        issued_at: string;
+        customer: {
+            customer_code: string;
+            display_name: string | null;
+            email: string | null;
+        };
+        /** เลขที่ใบเต็มรูปที่ใช้งานอยู่ (มีค่า = ออกซ้ำไม่ได้) */
+        invoice_no: string | null;
+        /** เลขที่ใบเดิมที่ยกเลิก (มีค่า = เป็นการออกใบแทน) */
+        replaces: string | null;
+    }>;
+    /**
+     * ทีมงานออกใบเต็มรูปให้ลูกค้าที่ติดต่อร้าน (ลูกค้าปลีกไม่มีฟอร์มบนเว็บ) ได้ทุกยอด ทุกเดือน และออกใบแทนได้
+     *   บันทึกเป็นคำขอแล้วอนุมัติทันที จึงได้เลขที่ PDF อีเมล และประวัติแบบเดียวกับคำขอปกติ
+     */
+    issueForCustomer(actor: Actor | null, input: unknown): Promise<{
+        status: string;
+        invoice_id: string;
+    } | {
+        status: string;
+        invoice_id: null;
     }>;
     /** ทีมงานเปิดให้ขอใบกำกับย้อนหลังเป็นรายใบ (ลูกค้าติดต่อร้านหลังพ้นเดือน) */
     allowLate(actor: Actor | null, input: unknown): Promise<{

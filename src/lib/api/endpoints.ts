@@ -228,6 +228,9 @@ export const taxApi = {
     queue: (status: string, q?: string, type?: string) => api.get<R<typeof taxService.queue>>("/admin/tax/requests", { status, q, type }),
     /** ยอดสรุปรายเดือน แยกบริษัท/บุคคล/ใบอย่างย่อ */
     summary: (month?: string) => api.get<R<typeof taxService.summary>>("/admin/tax/summary", { month }),
+    /** ค้นใบเสร็จตามเลขที่ + ออกใบเต็มรูปให้ลูกค้าที่ติดต่อร้าน (components/features/admin/tax-issue.tsx) */
+    receiptForStaff: (no: string) => api.get<R<typeof taxService.receiptForStaff>>("/admin/tax/receipt", { no }),
+    issueForCustomer: (input: unknown) => api.post<R<typeof taxService.issueForCustomer>>("/admin/tax/issue", input),
     /** เปิดให้ขอใบกำกับย้อนหลังเฉพาะใบเสร็จนี้ */
     allowLate: (receiptNo: string) =>
         api.post<R<typeof taxService.allowLate>>("/admin/tax/late-requests", { receipt_no: receiptNo }),

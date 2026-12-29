@@ -64,6 +64,8 @@ export declare function sendTaxInvoiceVoidedEmail(input: {
     buyerName: string;
     amountSatang: number;
     reason: string;
+    /** true = ตัวแทนจำหน่าย ส่งข้อมูลใหม่ผ่านเว็บเองได้ · false = ลูกค้าปลีก ให้ติดต่อร้าน */
+    selfService: boolean;
 }): Promise<boolean>;
 /**
  * แจ้งลูกค้าว่าสิทธิ์แอปพรีเมียมใกล้หมด (คิว outbox 'unit_expiring' → premium/premium.outbox.ts)
