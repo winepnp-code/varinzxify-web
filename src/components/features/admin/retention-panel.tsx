@@ -18,7 +18,6 @@ type Counts = {
     price_sync_log: number;
     provider_callbacks: number;
     unlinked_files: number;
-    receipt_pdfs: number;
 };
 
 /** ชื่อรายการที่ลบ (ตรงกับ retention_logs() ← varinzxify-api/supabase/migrations/20270131000000_storage_saving.sql) · days เป็นตัวเลข = ระบบกำหนดตายตัว */
@@ -31,7 +30,6 @@ const ROWS: { key: keyof Counts; label: string; days: "slip_days" | "audit_days"
     { key: "price_sync_log", label: "ประวัติดึงราคา wePAY", days: "log_days" },
     { key: "provider_callbacks", label: "บันทึกที่ wePAY แจ้งผลกลับมา", days: "log_days" },
     { key: "unlinked_files", label: "รูปที่อัปโหลดแล้วไม่ได้ใช้", days: 30 },
-    { key: "receipt_pdfs", label: "สำเนาใบเสร็จ PDF (กดโหลดใหม่ได้เสมอ)", days: 1 },
 ];
 
 const total = (c: Counts) => ROWS.reduce((n, r) => n + c[r.key], 0);
@@ -55,7 +53,7 @@ export default function RetentionPanel({
     const [busy, start] = useTransition();
     const count = total(due);
     // retention_slips() และ storage_junk() นับได้สูงสุด 1000 ต่อครั้ง
-    const fmt = (k: keyof Counts, n: number) => (["slips", "unlinked_files", "receipt_pdfs"].includes(k) && n >= 1000 ? "1,000+" : n.toLocaleString("th-TH"));
+    const fmt = (k: keyof Counts, n: number) => (["slips", "unlinked_files"].includes(k) && n >= 1000 ? "1,000+" : n.toLocaleString("th-TH"));
 
     async function runNow() {
         if (
@@ -116,7 +114,7 @@ export default function RetentionPanel({
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-muted-foreground">
-                    ไม่ลบเด็ดขาด: คำสั่งซื้อ การชำระเงิน กระเป๋าเงิน ใบกำกับภาษี · สลิปเติมเงินที่ขอใบกำกับภาษีเก็บไว้เสมอ ·
+                    ไม่ลบเด็ดขาด: คำสั่งซื้อ การชำระเงิน กระเป๋าเงิน ใบเสร็จ ใบกำกับภาษี · สลิปเติมเงินที่ขอใบกำกับภาษีเก็บไว้เสมอ ·
                     สลิปที่ยังรอตรวจไม่ลบ
                 </p>
                 <Button variant="outline" loading={busy} disabled={count === 0} onClick={runNow}>

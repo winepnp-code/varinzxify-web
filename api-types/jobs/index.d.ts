@@ -129,7 +129,6 @@ export declare const jobs: {
         price_sync_log: number;
         provider_callbacks: number;
         unlinked_files: number;
-        receipt_pdfs: number;
         slips: number;
     }>;
     /** ตรวจระบบและหน้าร้าน แจ้งผู้ดูแล และช่วยระบายคิวค้าง — ทุก 5 นาที */
@@ -177,7 +176,6 @@ export declare function runJob(name: string): Promise<number | {
     price_sync_log: number;
     provider_callbacks: number;
     unlinked_files: number;
-    receipt_pdfs: number;
     slips: number;
 } | {
     rates_checked: number;
