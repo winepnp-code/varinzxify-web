@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { buyDiscordGift } from "@/app/actions/discord-gifts";
+import { celebrate } from "@/components/effects/celebrate";
 import { confirm, toast } from "@/components/ui/overlay";
 import { formatTHB } from "@/lib/validators";
 
@@ -72,7 +73,10 @@ export function useDiscordSet(onPriceChanged: () => Promise<void>) {
                 }
                 done++;
             }
-            if (done === items.length) toast.success(`สั่งซื้อครบ ${done} ชิ้นแล้ว`);
+            if (done === items.length) {
+                toast.success(`สั่งซื้อครบ ${done} ชิ้นแล้ว`);
+                celebrate("purchase"); // ฉลองครั้งเดียวทั้งชุด · ซื้อได้ไม่ครบไม่ฉลอง เพราะมีข้อความผิดพลาดให้อ่าน
+            }
             if (done) router.refresh(); // ยอดกระเป๋าล่าสุด
         } finally {
             lock.current = false;
