@@ -34,12 +34,12 @@ export default function SectionTabs({ groups }: { groups: ResolvedGroup[] }) {
                     key={t.href}
                     href={t.href}
                     aria-current={t.href === current.active ? "page" : undefined}
-                    className="flex shrink-0 items-center gap-1.5 rounded-full bg-muted px-4 py-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:bg-primary aria-[current=page]:font-medium aria-[current=page]:text-primary-foreground"
+                    className="flex shrink-0 items-center gap-1.5 rounded-full border border-input bg-card px-4 py-2 text-sm hover:bg-muted aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:font-medium aria-[current=page]:text-primary-foreground"
                 >
                     {t.label}
                     {t.badge > 0 && (
                         <span
-                            className="min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-semibold leading-5 text-white tabular-nums"
+                            className="min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-semibold leading-5 text-destructive-foreground tabular-nums"
                             aria-label={`งานค้าง ${t.badge} รายการ`}
                         >
                             {t.badge > 99 ? "99+" : t.badge}

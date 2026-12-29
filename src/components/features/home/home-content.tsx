@@ -8,7 +8,7 @@ import { robuxOn } from "@/lib/channels";
 import type { getSections, getSettings } from "@/lib/data";
 import { hiddenHomeSections } from "@/lib/features";
 import { parseHomeDesign, resolveHomeDesign } from "@/lib/home-design";
-import { normalizeTheme } from "@/lib/theme";
+import { surfaceTheme } from "@/lib/theme";
 import type { HomeDesign } from "@/lib/validators/home-design";
 
 const intro = new Set(["announcement", "hero", "promo_banner"]);
@@ -68,7 +68,7 @@ export default function HomeContent({
             else if (key in tabShelves) tabs.add(tabShelves[key as keyof typeof tabShelves]);
         }
     }
-    const resolved = resolveHomeDesign(design, normalizeTheme(settings.theme));
+    const resolved = resolveHomeDesign(design, surfaceTheme(settings.theme, "store"));
     return (
         <>
             {ordered

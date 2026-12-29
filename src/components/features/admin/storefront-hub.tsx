@@ -16,7 +16,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { homeChannel } from "@/lib/channels";
 import { getContent, getSections, getSettings } from "@/lib/data";
 import { publicImageUrl } from "@/lib/storage-url";
-import { themeVars } from "@/lib/theme";
+import { surfaceTheme, themeVars } from "@/lib/theme";
 import { settingPermission, type Permission } from "@/lib/validators/access";
 
 /* ศูนย์จัดการหน้าร้าน ที่ /admin/settings/store (app/admin/settings/[key]/page.tsx)
@@ -105,7 +105,7 @@ export default async function StorefrontHub({ permissions }: { permissions: Read
             <div className="grid items-start gap-4 lg:grid-cols-[1.35fr_1fr]">
                 <AdminPreview title="ตัวอย่างหน้าร้านที่บันทึกแล้ว" caption="ดูชื่อร้าน สีธีม ข้อความ และปลายทางปุ่มหลัก">
                     <div
-                        style={themeVars(settings.theme) as CSSProperties}
+                        style={themeVars(surfaceTheme(settings.theme, "store")) as CSSProperties}
                         className="overflow-hidden rounded-xl border border-border bg-background text-foreground"
                     >
                         <div className="flex items-center gap-3 border-b border-border bg-card p-3">

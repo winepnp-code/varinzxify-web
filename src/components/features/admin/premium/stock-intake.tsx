@@ -568,7 +568,7 @@ export default function StockIntake({
                 <div className="flex gap-3">
                     <Button
                         size="icon"
-                        className="bg-success text-white hover:bg-success/90"
+                        className="bg-success text-success-foreground hover:bg-success/90"
                         aria-label="เพิ่มบัญชี (คัดลอกฟอร์มบน)"
                         disabled={forms.length >= MAX_FORMS}
                         onClick={addForm}
@@ -577,7 +577,7 @@ export default function StockIntake({
                     </Button>
                     <Button
                         size="icon"
-                        className="bg-destructive text-white hover:bg-destructive/90"
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         aria-label="ลบฟอร์มล่าสุด"
                         disabled={forms.length === 1}
                         onClick={() => void removeForm(forms.length - 1)}

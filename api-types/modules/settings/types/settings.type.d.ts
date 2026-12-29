@@ -138,6 +138,9 @@ export interface StoreSettings {
         accent?: string;
         background: string;
         mode: 'light' | 'dark';
+        /** พื้นหลังขาวล้วนของหน้าร้าน / หลังบ้าน (ไม่มี = ปิด) */
+        white_store?: boolean;
+        white_admin?: boolean;
         radius?: number;
         heading_font?: ThemeFont;
         body_font?: ThemeFont;

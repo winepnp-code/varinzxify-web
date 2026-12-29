@@ -184,7 +184,7 @@ export function ConfirmHost() {
                     <Button
                         autoFocus={!shown?.body}
                         onClick={() => answer(true)}
-                        className={shown?.danger ? "bg-destructive text-white hover:bg-destructive/90" : undefined}
+                        className={shown?.danger ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}
                     >
                         {shown?.confirmText ?? "ยืนยัน"}
                     </Button>

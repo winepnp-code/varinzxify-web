@@ -112,7 +112,8 @@ export function resolveHomeDesign(design: CustomDesign, storeTheme: ThemeValue):
         // สี: ไม่ได้ตั้งเฉพาะหน้าแรก → ใช้สีธีมเว็บ (setting theme ← lib/theme.ts) ให้หน้าบ้าน/หลังบ้านสีเดียวกัน
         primary: design.primary ?? storeTheme.primary,
         accent: design.accent ?? storeTheme.accent ?? preset.accent,
-        background: design.background ?? storeTheme.background,
+        // เลือกพื้นหน้าร้านขาวล้วนไว้ → ชนะสีพื้นเฉพาะหน้าแรก (storeTheme มาจาก surfaceTheme จึงเป็นขาวแล้ว)
+        background: storeTheme.white_store ? storeTheme.background : (design.background ?? storeTheme.background),
         font: design.font ?? "store",
         card: design.card ?? preset.card,
         blocks: design.blocks ?? preset.blocks,

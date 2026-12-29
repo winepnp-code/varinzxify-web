@@ -24,7 +24,7 @@ import { channelHref, contactChannels } from "@/lib/contact";
 import { demoMode, getActivity, getContent, getSections, getSettings } from "@/lib/data";
 import { hiddenAccountSections, isOn } from "@/lib/features";
 import { parseHomeDesign, resolveHomeDesign, signupImageUrl } from "@/lib/home-design";
-import { normalizeTheme } from "@/lib/theme";
+import { surfaceTheme } from "@/lib/theme";
 import { avatarUrl } from "@/lib/storage-url";
 import { normalizeUi } from "@/lib/ui-settings";
 
@@ -97,7 +97,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
     // หน้าแรกแบบ market (ร้านแน่น) → หัวเว็บ/ลิ้นชัก/แถบล่างแบบร้านแน่น
     const homeDesign = parseHomeDesign(settings.home_design);
     const marketDesign = homeDesign.template === "market"
-        ? resolveHomeDesign(homeDesign, normalizeTheme(settings.theme))
+        ? resolveHomeDesign(homeDesign, surfaceTheme(settings.theme, "store"))
         : null;
     // แถบเมนูล่างแบบ matte/glass มีวงกลมลอยสูงขึ้นมา → เว้นที่ด้านล่างเพิ่ม (components/layout/mobile-bottom-nav.tsx)
     const tabBubble = normalizeUi(settings.ui).tab_bar !== "classic";
@@ -149,7 +149,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
     return (
         <>
             {maintenance?.enabled && (
-                <p className="bg-destructive px-4 py-1.5 text-center text-xs font-medium text-white">
+                <p className="bg-destructive px-4 py-1.5 text-center text-xs font-medium text-destructive-foreground">
                     โหมดปิดปรับปรุงเปิดอยู่ — ลูกค้าเห็นหน้าปิดปรับปรุง (คุณเห็นเว็บปกติเพราะเป็นทีมงาน)
                 </p>
             )}

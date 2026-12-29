@@ -233,6 +233,8 @@ export declare const settingSchemas: {
             dark: "dark";
             light: "light";
         }>;
+        white_store: z.ZodDefault<z.ZodBoolean>;
+        white_admin: z.ZodDefault<z.ZodBoolean>;
         radius: z.ZodDefault<z.ZodNumber>;
         heading_font: z.ZodDefault<z.ZodEnum<{
             anuphan: "anuphan";

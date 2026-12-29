@@ -26,7 +26,7 @@ import { isOn } from "@/lib/features";
 import { requireStaff } from "@/lib/auth";
 import { connectedProviders } from "@/lib/supabase/providers";
 import { parseHomeDesign } from "@/lib/home-design";
-import { normalizeTheme } from "@/lib/theme";
+import { surfaceTheme } from "@/lib/theme";
 import { isSettingKey, settingPermission } from "@/lib/validators/access";
 
 export default async function AdminSettingKey({ params }: { params: Promise<{ key: string }> }) {
@@ -135,7 +135,7 @@ async function homeDesignEditor(value: unknown) {
     return (
         <HomeDesignEditor
             initial={parseHomeDesign(value)}
-            theme={normalizeTheme(settings.theme)}
+            theme={surfaceTheme(settings.theme, "store")}
             redirectLabel={homeChannel(settings)?.label}
         />
     );

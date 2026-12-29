@@ -16,7 +16,7 @@ export function MaintenanceScreen({
     channels: ContactChannel[];
 }) {
     return (
-        <main id="main" className="grid min-h-dvh place-items-center bg-pastel-lavender/40 p-6">
+        <main id="main" className="grid min-h-dvh vz-page-tint place-items-center bg-pastel-lavender/40 p-6">
             <div className="flex max-w-md flex-col items-center gap-4 rounded-3xl border border-border bg-card p-8 text-center shadow-lg">
                 <span className="grid size-16 place-items-center rounded-full bg-pastel-peach text-warning">
                     <Wrench className="size-8" aria-hidden="true" />

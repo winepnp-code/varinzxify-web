@@ -9,7 +9,7 @@ import { LogoAnimFields } from "@/components/features/admin/logo-anim-fields";
 import { AnimatedLogo } from "@/components/ui/animated-logo";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
-import { DEFAULT_THEME, GLASS_CUSTOM, isGlassTheme, type LogoAnimSettings, normalizeTheme, THEME_FONT_OPTIONS, THEME_PRESETS, type ThemeValue, themeVars } from "@/lib/theme";
+import { DEFAULT_THEME, GLASS_CUSTOM, isGlassTheme, type LogoAnimSettings, normalizeTheme, surfaceTheme, THEME_FONT_OPTIONS, THEME_PRESETS, type ThemeValue, themeVars } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { DEFAULT_BODY_FONT, DEFAULT_HEADING_FONT, THEME_FONTS, type ThemeFont } from "@/lib/validators/theme-fonts";
 
@@ -36,7 +36,9 @@ export default function ThemeEditor({
     const [pending, start] = useTransition();
     // กด "เล่นอีกครั้ง" ในตัวอย่าง → เพิ่มเลขนี้ → AnimatedLogo เล่นใหม่
     const [replay, setReplay] = useState(0);
-    const preview = useMemo(() => themeVars(theme) as CSSProperties, [theme]);
+    // ตัวอย่างหน้าร้าน: รวมค่าพื้นหลังขาวของหน้าร้านแล้ว
+    const storeLook = useMemo(() => surfaceTheme(theme, "store"), [theme]);
+    const preview = useMemo(() => themeVars(storeLook) as CSSProperties, [storeLook]);
     // ปรับสีจากธีมกลาส → ยังเป็นกระจกใสอยู่ (GLASS_CUSTOM)
     const set = (patch: Partial<ThemeValue>) =>
         setTheme((t) => ({ ...t, ...patch, preset: patch.preset ?? (isGlassTheme(t) ? GLASS_CUSTOM : "custom") }));
@@ -68,6 +70,29 @@ export default function ThemeEditor({
                         <p className="font-display text-xl font-medium">ร้านของคุณ</p>
                         <p className="text-sm">ค้นหาสินค้าและโปรโมชันที่คุณชอบ</p>
                     </div>
+                </section>
+                {/* พื้นหลังขาวล้วน แยกหน้าร้าน/หลังบ้าน (theme.white_store / white_admin → lib/theme.ts surfaceTheme) · ไม่เปลี่ยนชุดสี */}
+                <section className="flex flex-col gap-3">
+                    <h2 className="text-lg">พื้นหลังเว็บ</h2>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                        <BackgroundField
+                            label="หน้าร้าน"
+                            white={theme.white_store}
+                            themeColor={theme.background}
+                            onChange={(white_store) => setTheme((t) => ({ ...t, white_store }))}
+                        />
+                        <BackgroundField
+                            label="หลังบ้าน"
+                            white={theme.white_admin}
+                            themeColor={theme.background}
+                            onChange={(white_admin) => setTheme((t) => ({ ...t, white_admin }))}
+                        />
+                    </div>
+                    {theme.mode === "dark" && (theme.white_store || theme.white_admin) && (
+                        <p className="text-sm text-muted-foreground">
+                            ชุดสีนี้เป็นโหมดมืด ฝั่งที่เลือกพื้นขาวจะเปลี่ยนเป็นตัวอักษรเข้มให้อ่านออก
+                        </p>
+                    )}
                 </section>
                 <section>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -237,9 +262,10 @@ export default function ThemeEditor({
                 aria-label="ตัวอย่างหน้าร้าน"
                 style={preview}
                 data-glass-preview={isGlassTheme(theme) || undefined}
+                data-white={theme.white_store || undefined}
                 className={cn(
                     "flex h-fit scroll-mt-16 flex-col gap-4 overflow-hidden rounded-[var(--radius)] border border-border bg-background p-5 font-sans text-foreground shadow-sm lg:sticky lg:top-6",
-                    theme.mode === "dark" && "dark",
+                    storeLook.mode === "dark" && "dark",
                 )}
             >
                 <div className="flex items-center justify-between gap-2">
@@ -281,6 +307,43 @@ export default function ThemeEditor({
                     <span className="rounded-full bg-accent px-4 py-2 text-sm text-accent-foreground">ดูโปรโมชั่น</span>
                     <span className="rounded-full border border-input px-4 py-2 text-sm">ย้อนกลับ</span>
                 </div>
+            </div>
+        </div>
+    );
+}
+
+/** เลือกพื้นหลังของฝั่งเดียว: ตามชุดสี หรือ ขาวล้วน */
+function BackgroundField({
+    label,
+    white,
+    themeColor,
+    onChange,
+}: {
+    label: string;
+    white: boolean;
+    themeColor: string;
+    onChange: (white: boolean) => void;
+}) {
+    return (
+        <div role="group" aria-label={`พื้นหลัง${label}`} className="flex flex-col gap-1.5 text-sm">
+            <span className="font-medium">{label}</span>
+            <div className="grid grid-cols-2 gap-2">
+                {[false, true].map((value) => (
+                    <button
+                        key={String(value)}
+                        type="button"
+                        aria-pressed={white === value}
+                        onClick={() => onChange(value)}
+                        className="flex min-h-11 items-center gap-2 rounded-xl border border-input bg-card px-3 text-left aria-pressed:border-primary aria-pressed:bg-primary/10 aria-pressed:font-medium aria-pressed:text-primary aria-pressed:ring-1 aria-pressed:ring-primary"
+                    >
+                        <span
+                            aria-hidden="true"
+                            className="size-5 shrink-0 rounded-full border border-input"
+                            style={{ background: value ? "#ffffff" : themeColor }}
+                        />
+                        {value ? "ขาวล้วน" : "ตามชุดสี"}
+                    </button>
+                ))}
             </div>
         </div>
     );

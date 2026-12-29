@@ -21,6 +21,8 @@ export declare const settingsService: {
             accent?: string;
             background: string;
             mode: 'light' | 'dark';
+            white_store?: boolean;
+            white_admin?: boolean;
             radius?: number;
             heading_font?: import("../../shared/validators/theme-fonts").ThemeFont;
             body_font?: import("../../shared/validators/theme-fonts").ThemeFont;
@@ -305,6 +307,8 @@ export declare const settingsService: {
         accent?: string | undefined;
         background: string;
         mode: "dark" | "light";
+        white_store: boolean;
+        white_admin: boolean;
         radius: number;
         heading_font: "anuphan" | "bai-jamjuree" | "ibm-plex-sans-thai" | "kanit" | "noto-sans-thai" | "prompt" | "sarabun";
         body_font: "anuphan" | "bai-jamjuree" | "ibm-plex-sans-thai" | "kanit" | "noto-sans-thai" | "prompt" | "sarabun";

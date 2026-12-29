@@ -243,7 +243,7 @@ export default function StockTable({
                 </Button>
                 <Button
                     size="sm"
-                    className="bg-destructive text-white hover:bg-destructive/90"
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     disabled={pending || !unsold}
                     onClick={() => setClearWord("")}
                 >
@@ -591,7 +591,7 @@ export default function StockTable({
                             ยกเลิก
                         </Button>
                         <Button
-                            className="bg-destructive text-white hover:bg-destructive/90"
+                            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                             loading={pending}
                             disabled={clearWord?.trim() !== CLEAR_WORD}
                             onClick={clearAll}
