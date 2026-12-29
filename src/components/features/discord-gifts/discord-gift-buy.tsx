@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
+import { celebrate } from "@/components/effects/celebrate";
 import { buyDiscordGift } from "@/app/actions/discord-gifts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { confirm } from "@/components/ui/overlay";
@@ -43,7 +44,10 @@ export function DiscordGiftBuy({ sku, name, price, balance, loginHref }: {
         start(async () => {
             try {
                 const result = await buyDiscordGift(sku, price, id);
-                if (result.ok) return router.push(`/discord-gifts/orders/${result.data.order_id}`);
+                if (result.ok) {
+                    celebrate("purchase", result.data.order_id);
+                    return router.push(`/discord-gifts/orders/${result.data.order_id}`);
+                }
                 setError(result.message);
                 if (result.code === "discord_gift_price_changed") router.refresh();
             } catch {

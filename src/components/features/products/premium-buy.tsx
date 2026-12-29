@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { useRef, useState, useTransition } from "react";
 
+import { celebrate } from "@/components/effects/celebrate";
 import { premiumBuy, premiumBuyDirect, premiumStock } from "@/app/actions/premium";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -156,6 +157,7 @@ export default function PremiumBuy({
             else if (next.type === "qr") router.push(`/payment?order=${res.data.order_id}`);
             else {
                 toast.success("ชำระเงินสำเร็จ");
+                celebrate("purchase", res.data.order_id);
                 router.push(`/account/orders/${res.data.order_id}`);
             }
         });
@@ -199,6 +201,7 @@ export default function PremiumBuy({
                     description: "ระบบส่งข้อมูลให้อัตโนมัติเมื่อร้านเติมของ",
                 });
             else toast.success(res.data.existing ? "คำสั่งซื้อนี้สำเร็จแล้ว" : "ซื้อสำเร็จ รับข้อมูลได้ทันที");
+            celebrate("purchase", res.data.order_id);
             router.push(`/account/orders/${res.data.order_id}`);
         });
     }

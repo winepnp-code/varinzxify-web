@@ -8,7 +8,16 @@ import { useState, useSyncExternalStore } from "react";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 
-import { DEFAULT_EFFECTS, EFFECT_LIST, type EffectKey, type EffectsConfig, scheduledEffect } from "./effects-data";
+import CelebrateLayer from "./celebrate-layer";
+import {
+    DEFAULT_EFFECTS,
+    EFFECT_LIST,
+    type EffectKey,
+    type EffectsConfig,
+    hasAnyEffect,
+    scheduledEffect,
+} from "./effects-data";
+import StorePattern from "./store-pattern";
 
 // โหลดตัววาดเฉพาะเมื่อมีเอฟเฟคที่ต้องแสดง (หน้าเว็บปกติไม่ต้องโหลดโค้ดนี้)
 const FestiveCanvas = dynamic(() => import("./festive-canvas"), { ssr: false });
@@ -52,8 +61,7 @@ function useEffectsView(config: EffectsConfig | null | undefined, homePath: stri
     const minute = useSyncExternalStore(subscribeClock, readMinute, () => null);
     const today = minute === null ? null : scheduledEffect(cfg, new Date(minute * 60_000));
 
-    const hasEffects = cfg.enabled || cfg.floating?.enabled || cfg.click?.enabled || cfg.trail?.enabled;
-    const visible = Boolean(hasEffects) && !(cfg.scope === "home" && path !== homePath);
+    const visible = hasAnyEffect(cfg) && !(cfg.scope === "home" && path !== homePath);
     const fallback = cfg.floating?.enabled ? cfg.floating.effect : null;
     const storeEffect = (cfg.enabled ? (cfg.manual_effect ?? today?.effect) : null) ?? fallback;
     const off = cfg.allow_customer && choice === "off";
@@ -62,13 +70,23 @@ function useEffectsView(config: EffectsConfig | null | undefined, homePath: stri
 }
 
 /**
- * เอฟเฟคเทศกาล (ตัววาดบนจอ): เปิดเองตามปฏิทินที่แอดมินตั้ง (หลังบ้าน → ตั้งค่า → เอฟเฟคเทศกาล)
+ * ของตกแต่งหน้าร้านทั้งหมด (หลังบ้าน → หน้าเว็บ → ตกแต่งร้าน)
+ *   ลายพื้นหลัง (store-pattern.tsx) + ลายลอย/เทศกาล/คลิก/ตามเมาส์ (festive-canvas.tsx) + ฉลองตอนซื้อสำเร็จ (celebrate-layer.tsx)
  * ลูกค้าเลือกเอฟเฟคอื่นหรือปิดได้จาก EffectsButton (จำไว้ในเบราว์เซอร์)
  */
 export default function FestiveEffects({ config, homePath }: { config?: EffectsConfig | null; homePath: string }) {
     const { cfg, visible, off, active } = useEffectsView(config, homePath);
-    if (!visible || off || !(active || cfg.click?.enabled || cfg.trail?.enabled)) return null;
-    return <FestiveCanvas effect={active} style={cfg.style} click={cfg.click} trail={cfg.trail} />;
+    if (off) return null;
+    return (
+        <>
+            {visible && cfg.background?.enabled && <StorePattern background={cfg.background} style={cfg.style} />}
+            {visible && (active || cfg.click?.enabled || cfg.trail?.enabled) && (
+                <FestiveCanvas effect={active} style={cfg.style} click={cfg.click} trail={cfg.trail} />
+            )}
+            {/* ฉลองได้ทุกหน้า แม้ตั้งให้ลายลอยแสดงเฉพาะหน้าแรก (หน้าชำระเงิน/กระเป๋าเงินไม่ใช่หน้าแรก) */}
+            {cfg.celebrate && <CelebrateLayer config={cfg.celebrate} style={cfg.style} />}
+        </>
+    );
 }
 
 /**

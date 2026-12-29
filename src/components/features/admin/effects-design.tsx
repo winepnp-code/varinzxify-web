@@ -47,7 +47,7 @@ export default function EffectsDesign({
     const listed = expanded ? EFFECT_LIST : presets.map((key) => EFFECT_LIST.find((effect) => effect.key === key)!);
 
     return (
-        <div className="grid gap-5 border-y border-border py-5">
+        <div className="grid gap-5 border-t border-border pt-5">
             <section className="space-y-3">
                 <h2 className="flex items-center gap-2 font-medium">
                     <SparkleIcon aria-hidden size={18} /> ลายเส้นลอยและเอฟเฟกต์โต้ตอบ

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
+import { celebrate } from "@/components/effects/celebrate";
 import { checkRobuxUser, orderRobux } from "@/app/actions/robux";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -68,6 +69,7 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang, initial }: 
             }
             key.current = null;
             toast.success("ชำระเงินแล้ว กำลังส่ง Robux");
+            celebrate("purchase", result.data.order_id);
             router.push(`/games/orders/${result.data.order_id}`);
         });
     }
