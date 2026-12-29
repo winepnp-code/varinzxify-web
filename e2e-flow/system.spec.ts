@@ -46,9 +46,9 @@ test("theme presets can be filtered, customized and published", async ({ page, r
         const filters = page.getByRole("group", { name: "กรองชุดสี" });
         const presets = page.getByRole("group", { name: "ชุดสีให้เลือก" });
         const preview = page.getByRole("region", { name: "ตัวอย่างหน้าร้าน" });
-        await expect(presets.getByRole("button")).toHaveCount(38);
+        await expect(presets.getByRole("button")).toHaveCount(39);
         await filters.getByRole("button", { name: "พาสเทล", exact: true }).click();
-        await expect(presets.getByRole("button")).toHaveCount(15);
+        await expect(presets.getByRole("button")).toHaveCount(16);
         await expect(presets.getByRole("button", { name: "ชมพูพาสเทล", exact: true })).toBeVisible();
         await presets.getByRole("button", { name: "ฟ้าน้ำแข็ง", exact: true }).click();
         await expect(preview).toHaveCSS("background-color", "rgb(240, 252, 252)");
@@ -68,11 +68,17 @@ test("theme presets can be filtered, customized and published", async ({ page, r
             "true",
         );
 
+        // ธีมกระจกใส: บันทึกแล้วหน้าเว็บได้ data-surface="glass" (styles/glass.css)
+        await filters.getByRole("button", { name: "พาสเทล", exact: true }).click();
+        await presets.getByRole("button", { name: "จิ้งจอกกลาส", exact: true }).click();
+        await page.getByRole("button", { name: "บันทึกธีม" }).click();
+        await expect(page.locator("html")).toHaveAttribute("data-surface", "glass");
+
         await page.setViewportSize({ width: 320, height: 750 });
         await page.getByRole("link", { name: "ดูตัวอย่าง", exact: true }).click();
         await expect(preview).toBeInViewport();
         await filters.getByRole("button", { name: "สว่าง", exact: true }).click();
-        await expect(presets.getByRole("button")).toHaveCount(27);
+        await expect(presets.getByRole("button")).toHaveCount(28);
         await filters.getByRole("button", { name: "มืด", exact: true }).click();
         await expect(presets.getByRole("button")).toHaveCount(11);
         await expect(page.getByRole("button", { name: "มัทฉะ", exact: true })).toHaveCount(0);

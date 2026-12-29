@@ -9,7 +9,7 @@ import { LogoAnimFields } from "@/components/features/admin/logo-anim-fields";
 import { AnimatedLogo } from "@/components/ui/animated-logo";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
-import { DEFAULT_THEME, type LogoAnimSettings, normalizeTheme, THEME_FONT_OPTIONS, THEME_PRESETS, type ThemeValue, themeVars } from "@/lib/theme";
+import { DEFAULT_THEME, GLASS_CUSTOM, isGlassTheme, type LogoAnimSettings, normalizeTheme, THEME_FONT_OPTIONS, THEME_PRESETS, type ThemeValue, themeVars } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import { DEFAULT_BODY_FONT, DEFAULT_HEADING_FONT, THEME_FONTS, type ThemeFont } from "@/lib/validators/theme-fonts";
 
@@ -37,7 +37,9 @@ export default function ThemeEditor({
     // กด "เล่นอีกครั้ง" ในตัวอย่าง → เพิ่มเลขนี้ → AnimatedLogo เล่นใหม่
     const [replay, setReplay] = useState(0);
     const preview = useMemo(() => themeVars(theme) as CSSProperties, [theme]);
-    const set = (patch: Partial<ThemeValue>) => setTheme((t) => ({ ...t, ...patch, preset: patch.preset ?? "custom" }));
+    // ปรับสีจากธีมกลาส → ยังเป็นกระจกใสอยู่ (GLASS_CUSTOM)
+    const set = (patch: Partial<ThemeValue>) =>
+        setTheme((t) => ({ ...t, ...patch, preset: patch.preset ?? (isGlassTheme(t) ? GLASS_CUSTOM : "custom") }));
     // ค่าแอนิเมชันโลโก้ไม่เกี่ยวกับชุดสี → ไม่เปลี่ยน preset เป็น custom
     const setAnim = (patch: Partial<LogoAnimSettings>) =>
         setTheme((t) => ({ ...t, logo_anim: { ...t.logo_anim, ...patch } }));
@@ -143,7 +145,7 @@ export default function ThemeEditor({
 
                 <section className="flex flex-col gap-4">
                     <h2 className="text-lg">
-                        ปรับสีเอง {theme.preset === "custom" && <span className="text-xs text-primary">(คัสตอม)</span>}
+                        ปรับสีเอง {(theme.preset === "custom" || theme.preset === GLASS_CUSTOM) && <span className="text-xs text-primary">(คัสตอม)</span>}
                     </h2>
                     <div className="grid gap-4 sm:grid-cols-3">
                         <ColorField label="สีหลัก" value={theme.primary} onChange={(primary) => set({ primary })} />
@@ -234,6 +236,7 @@ export default function ThemeEditor({
                 role="region"
                 aria-label="ตัวอย่างหน้าร้าน"
                 style={preview}
+                data-glass-preview={isGlassTheme(theme) || undefined}
                 className={cn(
                     "flex h-fit scroll-mt-16 flex-col gap-4 overflow-hidden rounded-[var(--radius)] border border-border bg-background p-5 font-sans text-foreground shadow-sm lg:sticky lg:top-6",
                     theme.mode === "dark" && "dark",
