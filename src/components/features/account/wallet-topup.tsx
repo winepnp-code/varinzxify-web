@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
 import type { PaymentAccount } from "@/lib/banks";
+import { shrinkSlip } from "@/lib/image-compress";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { formatTHB } from "@/lib/validators";
 
@@ -54,11 +55,13 @@ export default function WalletTopup({ accounts, slipNote, quote, presets = QUICK
         try {
             // ปัญหาฝั่งระบบ (ขอลิงก์อัปโหลด/อัปโหลด/บันทึก) แจ้งเป็น toast; ส่วนกรอกผิดข้างบนแสดงใต้ฟอร์ม
             if (upload.current?.file !== file) {
-                const signed = await requestTopupUpload(file.type);
+                // ย่อสลิปก่อนส่ง (เหมือนหน้าจ่ายคำสั่งซื้อ) ไฟล์เล็กลงมาก
+                const slip = await shrinkSlip(file);
+                const signed = await requestTopupUpload(slip.type);
                 if (!signed.ok) return void toast.error(signed.message);
                 const { error: upErr } = await getBrowserClient()
                     .storage.from("payment-slips")
-                    .uploadToSignedUrl(signed.data.path, signed.data.token, file, { contentType: file.type });
+                    .uploadToSignedUrl(signed.data.path, signed.data.token, slip.body, { contentType: slip.type });
                 if (upErr) return void toast.error("อัปโหลดสลิปไม่สำเร็จ กรุณาลองใหม่");
                 upload.current = { file, path: signed.data.path, requestId: crypto.randomUUID() };
             }

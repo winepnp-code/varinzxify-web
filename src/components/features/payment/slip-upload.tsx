@@ -8,31 +8,12 @@ import { requestSlipUpload, submitSlip } from "@/app/actions/shop";
 import { Button } from "@/components/ui/button";
 import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
-import { compressImage, fmtBytes, IMAGE_PRESETS } from "@/lib/image-compress";
+import { shrinkSlip } from "@/lib/image-compress";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 
 const TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX = 5 * 1024 * 1024;
-
-/**
- * ย่อสลิปเป็น WebP ในเครื่องลูกค้าก่อนส่ง (ตัด EXIF ด้วย) → ประหยัดพื้นที่ storage และอัปโหลดเร็วขึ้น
- * ย่อไม่ได้ (เบราว์เซอร์เก่า) → ส่งไฟล์เดิมตามเพดาน 5MB · ตัวย่อรูปอยู่ที่ lib/image-compress.ts
- */
-async function shrinkSlip(file: File): Promise<{ body: Blob; type: string; note: string | null }> {
-    try {
-        const out = await compressImage(file, IMAGE_PRESETS.slip);
-        if (out.after < file.size && TYPES.includes(out.type))
-            return {
-                body: out.blob,
-                type: out.type,
-                note: `ย่อไฟล์จาก ${fmtBytes(out.before)} เหลือ ${fmtBytes(out.after)}`,
-            };
-    } catch {
-        // ย่อไม่สำเร็จ: ใช้ไฟล์เดิม
-    }
-    return { body: file, type: file.type, note: null };
-}
 
 /** อัปโหลดสลิปไปที่ bucket ส่วนตัว → ระบบตรวจสลิปอัตโนมัติทันที (ผ่าน = ส่งของเลย) */
 export default function SlipUpload({

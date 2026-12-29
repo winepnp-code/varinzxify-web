@@ -14,6 +14,14 @@ const PARTS: Record<string, { label: string; icon: ComponentType<{ className?: s
     products: { label: "รูปสินค้า", icon: ImageIcon },
     branding: { label: "โลโก้ · แบนเนอร์", icon: Palette },
     slips: { label: "สลิปลูกค้า", icon: Receipt },
+    receipts: { label: "ใบเสร็จ PDF", icon: Receipt },
+    "tax-invoices": { label: "ใบกำกับภาษี PDF", icon: Receipt },
+    avatars: { label: "รูปโปรไฟล์ลูกค้า", icon: ImageIcon },
+    "review-images": { label: "รูปรีวิว", icon: ImageIcon },
+    "support-attachments": { label: "ไฟล์แนบแจ้งปัญหา", icon: Cloud },
+    "font-files": { label: "ไฟล์ฟอนต์", icon: Cloud },
+    "font-previews": { label: "ฟอนต์ตัวอย่าง", icon: Cloud },
+    "font-licenses": { label: "ใบอนุญาตฟอนต์ PDF", icon: Receipt },
 };
 
 /** ไบต์ → ข้อความอ่านง่าย */

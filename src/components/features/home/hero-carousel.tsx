@@ -33,7 +33,10 @@ export type HeroSlide = {
 };
 
 const heroImageUrl = (path: string | null | undefined) =>
-    path?.startsWith("/") ? path : publicImageUrl(path);
+    path?.startsWith("/")
+        ? // ร้านบันทึกแบนเนอร์ชุดแรกไว้เป็น .png แต่ไฟล์จริงย่อเป็น .webp แล้ว (public/home-banners)
+          path.replace(/^(\/home-banners\/.+)\.png$/, "$1.webp")
+        : publicImageUrl(path);
 
 export default function HeroCarousel({
     slides,
