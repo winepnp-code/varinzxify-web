@@ -2,7 +2,7 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 
 import { deleteTaxProfile, submitTaxRequest } from "@/app/actions/account";
@@ -63,6 +63,7 @@ export default function TaxRequestForm({
         watch,
         reset,
         getValues,
+        setValue,
         formState: { errors },
     } = useForm<TaxRequestInput>({
         resolver: zodResolver(taxRequestInput),
@@ -79,6 +80,12 @@ export default function TaxRequestForm({
     const type = watch("buyer_type");
     const branch = watch("branch_type");
     const topupId = watch("topup_id");
+    // บุคคลธรรมดาไม่มีสาขา: ล้างค่าในช่องที่ซ่อนไว้ ไม่งั้นติด error ที่ลูกค้ามองไม่เห็น
+    useEffect(() => {
+        if (type !== "person" || branch !== "branch") return;
+        setValue("branch_type", "head");
+        setValue("branch_no", "");
+    }, [type, branch, setValue]);
     const chosen = editing?.topup ?? topups.find((t) => t.id === topupId);
 
     // เลือกข้อมูลภาษีที่บันทึกไว้ → เติมฟอร์มให้ (แก้ต่อได้)

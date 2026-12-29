@@ -67,6 +67,10 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
 
     // บุคคลธรรมดาไม่กรอกเลขภาษีก็ขอได้ · 1,500 บาทออกทันที · 10 บาทรอตรวจ
     await page.goto("/account/tax-invoices");
+    // เลือกสาขาค้างไว้โดยไม่กรอกเลข แล้วกลับมาเป็นบุคคลธรรมดา ต้องส่งต่อได้
+    await page.getByLabel("นิติบุคคล").check();
+    await page.locator("#tx-branch").selectOption("branch");
+    await page.getByLabel("บุคคลธรรมดา").check();
     for (const [amount, done] of [
         [/1,500/, "ออกใบกำกับภาษีแล้ว"],
         [/฿10(\.00)?\D/, "ส่งคำขอแล้ว"],
