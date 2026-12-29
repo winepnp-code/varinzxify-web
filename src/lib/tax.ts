@@ -1,5 +1,5 @@
 /**
- * ตัวช่วยหน้าเว็บของระบบใบกำกับภาษี (ใช้ทั้งหน้าลูกค้า /account/tax-invoices และหลังบ้าน /admin/tax-requests)
+ * ตัวช่วยหน้าเว็บของระบบใบกำกับภาษี (ใช้ทั้งหน้าลูกค้า /account/tax-invoices และหลังบ้าน /admin/tax)
  * ข้อมูลจริงและกติกาทั้งหมดอยู่ที่ API: varinzxify-api/src/modules/invoices/ (README.md)
  */
 

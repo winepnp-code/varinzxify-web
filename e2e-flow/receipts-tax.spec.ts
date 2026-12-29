@@ -135,14 +135,22 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
     // หลังบ้าน: ยอดสรุปแยกบริษัท/บุคคล + ค้นรายชื่อ
     await page.context().clearCookies();
     await page.setViewportSize({ width: 1280, height: 900 });
-    await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin/tax-invoices");
+    await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin/tax");
     await expect(page.getByRole("heading", { name: /ยอดสรุป/ })).toBeVisible();
+    await shot("7-หน้าภาษี-คำขอ");
+    await page.getByRole("link", { name: "ใบที่ออกแล้ว" }).click();
     await page.getByPlaceholder("ค้นชื่อผู้ซื้อ เลขผู้เสียภาษี หรือเลขที่ใบ").fill("สมหญิง ถูกต้อง");
     await page.getByRole("button", { name: "ค้นหา", exact: true }).click();
     await expect(page.getByRole("cell", { name: /สมหญิง ถูกต้อง/ }).first()).toBeVisible();
     await expect(page.getByText(old.invoice_no!, { exact: true })).toHaveCount(0);
+    // ลิงก์เดิมพามาหน้าภาษีรวม
     await page.goto("/admin/tax-invoices");
+    await expect(page).toHaveURL(/\/admin\/tax\?.*tab=invoices/);
     await expect(page.getByText(old.invoice_no!, { exact: true })).toBeVisible();
     await shot("6-ยอดสรุป-หลังบ้าน");
+    await page.goto("/admin/settings/tax");
+    await expect(page).toHaveURL(/\/admin\/tax\?tab=settings/);
+    await expect(page.getByLabel("ชื่อผู้ขาย")).toBeVisible();
+    await shot("8-ตั้งค่าภาษี");
     await api(request, admin, "PUT", "/admin/settings/tax", { ...tax, seller_tax_id: "" }); // คืนค่าให้เทสต์อื่น (เลขตัวอย่างใน seed ยาวเกินกว่าจะบันทึกกลับ)
 });

@@ -17,7 +17,7 @@ const TAX_PREVIEWS = {
 };
 
 /**
- * ตรวจคำขอใบกำกับภาษี (หลังบ้าน /admin/tax-requests)
+ * ตรวจคำขอใบกำกับภาษี (หลังบ้าน /admin/tax)
  *   อนุมัติ: เลือกชื่อรายการ (ระบบแนะนำจากสิ่งที่ลูกค้าใช้ยอดเติมซื้อ) → ออกเลขที่ + ส่งอีเมล
  *   ขอแก้ไข / ปฏิเสธ: ต้องใส่เหตุผล (ลูกค้าเห็นในหน้าคำขอ)
  * ส่ง → reviewTaxRequest (app/actions/admin.ts) → API POST /admin/tax/requests/:id/review

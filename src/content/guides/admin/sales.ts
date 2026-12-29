@@ -105,12 +105,12 @@ export const SALES_GUIDES: Guide[] = [
         title: "ใบกำกับภาษี",
         summary: "เปิดคำขอ ตรวจชื่อ เลขภาษี และที่อยู่",
         permission: "payments.manage",
-        pages: ["/admin/tax-requests", "/admin/tax-invoices"],
+        pages: ["/admin/tax"],
         blocks: [
             {
                 type: "step",
                 text: "เปิดคำขอ ตรวจชื่อ เลขภาษี และที่อยู่",
-                href: "/admin/tax-requests",
+                href: "/admin/tax",
             },
             {
                 type: "step",
@@ -123,11 +123,11 @@ export const SALES_GUIDES: Guide[] = [
             {
                 type: "step",
                 text: "ดูยอดสรุปรายเดือน แยกบริษัทกับบุคคล ดูว่าใคร เลขผู้เสียภาษีอะไร ได้ใบไหน และส่งออก CSV ให้ผู้ทำบัญชี",
-                href: "/admin/tax-invoices",
+                href: "/admin/tax?tab=invoices",
             },
             {
                 type: "warning",
-                text: "ตั้งข้อมูลผู้ขายและเงื่อนไขขอใบกำกับที่ ตั้งค่า → ใบกำกับภาษี",
+                text: "ตั้งข้อมูลผู้ขายและเงื่อนไขขอใบกำกับที่ งานขาย → ภาษี → ตั้งค่าภาษี",
             },
         ],
     },

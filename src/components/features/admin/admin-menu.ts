@@ -38,7 +38,7 @@ export const ADMIN_MENU: MenuGroup[] = [
         group: "ภาพรวม",
         icon: "layout-dashboard",
         items: [
-            // ป้ายตัวเลข = คำขอใบกำกับภาษีรอตรวจ (ตรวจได้ใน Dashboard · ทุกสถานะที่ การเงิน → ใบกำกับภาษี)
+            // ป้ายตัวเลข = คำขอใบกำกับภาษีรอตรวจ (ตรวจได้ใน Dashboard · ทุกสถานะที่ งานขาย → ภาษี)
             {
                 href: "/admin",
                 icon: "layout-dashboard",
@@ -81,9 +81,15 @@ export const ADMIN_MENU: MenuGroup[] = [
                         permission: ["payments.manage", "wallet.manage"],
                         count: ["topups"],
                     },
-                    // ตัวเลขคำขอรอตรวจอยู่ที่ Dashboard แล้ว (เจ้าของสั่งย้ายไปตรวจที่ Dashboard) แท็บนี้ = ดูทุกสถานะ
-                    { href: "/admin/tax-requests", label: "ใบกำกับภาษี", permission: "payments.manage" },
                 ],
+            },
+            // ภาษีหน้าเดียว: ยอดสรุป · คำขอ · ใบที่ออก · ตั้งค่า (app/admin/tax) · คำขอรอตรวจกดตรวจได้ที่ Dashboard ด้วย
+            {
+                href: "/admin/tax",
+                icon: "file-text",
+                label: "ภาษี",
+                permission: "payments.manage",
+                count: ["tax_requests"],
             },
             {
                 icon: "shield-check",

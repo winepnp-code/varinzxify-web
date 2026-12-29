@@ -162,7 +162,7 @@ export declare const taxService: {
     deleteProfile(actor: Actor | null, id: string): Promise<{
         ok: boolean;
     }>;
-    /** ใบเต็มรูปที่ออกแล้วทุกใบ รวมที่ยกเลิก: ใคร เลขภาษีอะไร ได้ใบไหน (หน้า /admin/tax-invoices) */
+    /** ใบเต็มรูปที่ออกแล้วทุกใบ รวมที่ยกเลิก: ใคร เลขภาษีอะไร ได้ใบไหน (หน้า /admin/tax?tab=invoices) */
     issued(actor: Actor | null, params: Record<string, unknown>): Promise<{
         items: IssuedInvoice[];
         meta: {
@@ -282,7 +282,7 @@ export declare const taxService: {
         invoice_id: null;
     }>;
     /**
-     * ยกเลิกใบกำกับที่ออกแล้ว (ปุ่ม "ยกเลิกใบกำกับ" ที่ /admin/tax-requests)
+     * ยกเลิกใบกำกับที่ออกแล้ว (ปุ่ม "ยกเลิกใบกำกับ" ที่ /admin/tax)
      *   ใบเดิมไม่ลบ: เก็บเลขที่ + ผู้ยกเลิก + เหตุผล (DB void_tax_invoice) · ลูกค้าดูใบเดิมไม่ได้แล้ว
      *   คำขอ → voided · ลูกค้าส่งข้อมูลที่ถูกต้องจากใบเสร็จเดิม ทีมงานตรวจแล้วออกใบแทน
      *   ใบแทน: เลขที่ใหม่ วันที่ตรงใบเดิม + หมายเหตุเลขที่ใบเดิม (trigger tax_invoices_reissue)

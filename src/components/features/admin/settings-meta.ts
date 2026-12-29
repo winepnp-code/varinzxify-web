@@ -190,7 +190,7 @@ export const SETTING_META: Record<
     },
     tax: {
         title: "ใบกำกับภาษี",
-        hint: "ข้อมูลผู้ขายที่พิมพ์บนใบกำกับภาษี · ลูกค้าขอใบเต็มรูปที่ /account/tax-invoices · ยอดต่ำกว่าขั้นต่ำรอตรวจที่ /admin/tax-requests · ไม่แสดงหน้าร้าน",
+        hint: "ข้อมูลผู้ขายที่พิมพ์บนใบกำกับภาษี · ลูกค้าขอใบเต็มรูปที่ /account/tax-invoices · ยอดต่ำกว่าขั้นต่ำทีมงานตรวจก่อน · ไม่แสดงหน้าร้าน",
         fields: {
             vat_registered: "จดทะเบียน VAT",
             vat_rate: "อัตรา VAT (%)",

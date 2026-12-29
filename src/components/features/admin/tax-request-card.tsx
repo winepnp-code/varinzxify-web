@@ -12,7 +12,7 @@ export type TaxItemNames = Queue["item_names"];
 
 /**
  * การ์ดคำขอใบกำกับภาษี 1 รายการ (ข้อมูลผู้ขอ + ปุ่มตามสถานะ)
- *   ใช้ที่: Dashboard (app/admin/page.tsx — คำขอรอตรวจ) และหน้าประวัติ app/admin/tax-requests/page.tsx
+ *   ใช้ที่: Dashboard (app/admin/page.tsx — คำขอรอตรวจ) และหน้าภาษี (tax-requests-panel.tsx)
  *   ปุ่มตรวจ/ส่งซ้ำ/ยกเลิกใบ: tax-review.tsx → app/actions/admin.ts → API /admin/tax/requests/:id/*
  */
 export default function TaxRequestCard({ r, itemNames }: { r: TaxQueueItem; itemNames: TaxItemNames }) {

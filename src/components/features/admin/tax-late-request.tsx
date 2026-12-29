@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { confirm, toast } from "@/components/ui/overlay";
 
 /**
- * เปิดให้ลูกค้าขอใบกำกับภาษีย้อนหลังเป็นรายใบ (พ้นเดือนที่จ่ายแล้ว) — ใช้ที่ /admin/tax-requests
+ * เปิดให้ลูกค้าขอใบกำกับภาษีย้อนหลังเป็นรายใบ (พ้นเดือนที่จ่ายแล้ว) — ใช้ที่ /admin/tax
  * ลูกค้าจะเห็นใบเสร็จนั้นในหน้าขอใบกำกับอีกครั้ง → API allowLate (varinzxify-api/src/modules/invoices/tax.service.ts)
  */
 export function TaxLateRequest() {
