@@ -8,7 +8,7 @@ export const monthLabel = (month: string) =>
     new Date(`${month}-01T00:00:00+07:00`).toLocaleDateString("th-TH", { month: "long", year: "numeric", timeZone: "Asia/Bangkok" });
 
 /**
- * ยอดสรุปภาษีของเดือน (ไม่เลือก = เดือนนี้) แยกบริษัท/บุคคล/ใบอย่างย่อ ไม่นับซ้ำ — บนสุดของหน้าภาษี (app/admin/tax/page.tsx)
+ * ยอดสรุปภาษีของเดือน (ไม่เลือก = เดือนนี้) แยกบริษัท/บุคคล/ใบเสร็จที่ยังไม่มีใบกำกับ ไม่นับซ้ำ — บนสุดของหน้าภาษี (app/admin/tax/page.tsx)
  *   ข้อมูล: API GET /admin/tax/summary (varinzxify-api/src/modules/invoices/tax.service.ts summary)
  */
 export default async function TaxSummary({ month, tab }: { month?: string; tab: string }) {
@@ -38,7 +38,10 @@ export default async function TaxSummary({ month, tab }: { month?: string; tab: 
                 rows={[
                     { name: "ใบเต็มรูป · บริษัท", ...sum.company },
                     { name: "ใบเต็มรูป · บุคคลธรรมดา", ...sum.person },
-                    { name: "ใบอย่างย่อ (ไม่ได้ขอเต็มรูป)", ...sum.abbreviated },
+                    // ร้านไม่ออกใบอย่างย่อ แสดงเฉพาะเดือนที่เคยมี
+                    ...(sum.abbreviated.count ? [{ name: "ใบอย่างย่อ (ไม่ได้ขอเต็มรูป)", ...sum.abbreviated }] : []),
+                    // ใบเสร็จธรรมดาไม่ใช่ใบกำกับ จึงไม่แยก VAT
+                    { name: "ใบเสร็จธรรมดา (ยังไม่มีใบกำกับ)", ...sum.receipt, subtotal_satang: null, vat_satang: null },
                     { name: "ใบที่ยกเลิก (ไม่รวมใน VAT)", ...sum.voided },
                 ]}
                 columns={[
@@ -50,9 +53,9 @@ export default async function TaxSummary({ month, tab }: { month?: string; tab: 
                 ]}
             />
             <p className="mt-3 text-sm">
-                VAT จากใบที่ใช้งานในเดือนนี้ <strong>{thb(vatTotal)}</strong>{" "}
+                VAT จากใบกำกับที่ใช้งานในเดือนนี้ <strong>{thb(vatTotal)}</strong>{" "}
                 <span className="text-muted-foreground">
-                    · ไม่รวมใบเสร็จธรรมดาที่ออกก่อนเปิดใบอย่างย่อ ให้ผู้ทำบัญชีตรวจก่อนยื่นภาษี
+                    · ยังไม่รวม VAT ของยอดใบเสร็จธรรมดา ให้ผู้ทำบัญชีตรวจก่อนยื่นภาษี
                 </span>
             </p>
         </section>

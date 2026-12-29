@@ -172,7 +172,7 @@ export declare const taxService: {
             totalPages: number;
         };
     }>;
-    /** ยอดสรุปรายเดือน แยกบริษัท/บุคคล/ใบอย่างย่อ/ใบที่ยกเลิก (ไม่ส่งเดือน = เดือนนี้) */
+    /** ยอดสรุปรายเดือน แยกบริษัท/บุคคล/ใบอย่างย่อ/ใบเสร็จที่ยังไม่มีใบกำกับ/ใบที่ยกเลิก (ไม่ส่งเดือน = เดือนนี้) */
     summary(actor: Actor | null, params: Record<string, unknown>): Promise<{
         month: string;
         company: {
@@ -188,6 +188,12 @@ export declare const taxService: {
             total_satang: number;
         };
         abbreviated: {
+            count: number;
+            subtotal_satang: number;
+            vat_satang: number;
+            total_satang: number;
+        };
+        receipt: {
             count: number;
             subtotal_satang: number;
             vat_satang: number;

@@ -22,7 +22,7 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
     await api(request, admin, "PUT", "/admin/settings/tax", {
         ...tax,
         vat_registered: true,
-        abbreviated_auto: true,
+        abbreviated_auto: false,
         seller_name: "บริษัท ตัวอย่าง จำกัด",
         seller_tax_id: "0105567051084",
         seller_branch: "สำนักงานใหญ่",
@@ -62,8 +62,8 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
     await loginUi(page, email, "E2ePass8", "/account/receipts");
     await expect(page.getByText(/RT-\d{6}-\d{4}/)).toHaveCount(2);
     await page.getByRole("link", { name: "ดูใบเสร็จ" }).last().click();
-    await expect(page.getByRole("heading", { name: "ใบเสร็จรับเงิน/ใบกำกับภาษีอย่างย่อ" })).toBeVisible();
-    await expect(page.getByText("ราคารวมภาษีมูลค่าเพิ่มแล้ว")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "ใบเสร็จรับเงิน", exact: true })).toBeVisible();
+    await expect(page.getByText("เอกสารนี้ไม่ใช่ใบกำกับภาษี")).toBeVisible();
     await shot("1-ใบเสร็จ-มือถือ");
 
     // บันทึกข้อมูลใบกำกับภาษีในหน้าข้อมูลส่วนตัว → ฟอร์มขอใบกำกับเติมให้เอง
@@ -109,7 +109,7 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
     await api(request, admin, "POST", `/admin/tax/requests/${first.id}/review`, { decision: "approve" });
     await page.reload();
     await page.getByRole("link", { name: "ดู / ดาวน์โหลด PDF" }).click();
-    await expect(page.getByText(/ยกเลิกใบกำกับภาษีอย่างย่อเลขที่ RT-/)).toBeVisible();
+    await expect(page.getByText(/ออกแทนใบเสร็จรับเงินเลขที่ RT-/)).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 900 });
     await shot("3-ใบกำกับเต็มรูป-คอม");
 
@@ -137,6 +137,11 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
     await page.setViewportSize({ width: 1280, height: 900 });
     await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin/tax");
     await expect(page.getByRole("heading", { name: /ยอดสรุป/ })).toBeVisible();
+    // ยอด 10 บาทยังไม่ได้ออกใบกำกับ → นับเป็นใบเสร็จธรรมดา ไม่แยก VAT
+    await expect(page.getByRole("row", { name: /ใบเสร็จธรรมดา/ })).toContainText("—");
+    const sum = await api<{ receipt: { count: number; vat_satang: number }; abbreviated: { count: number } }>(request, admin, "GET", "/admin/tax/summary");
+    expect(sum.receipt.count).toBeGreaterThan(0);
+    expect(sum).toMatchObject({ receipt: { vat_satang: 0 }, abbreviated: { count: 0 } });
     await shot("7-หน้าภาษี-คำขอ");
     await page.getByRole("link", { name: "ใบที่ออกแล้ว" }).click();
     await page.getByPlaceholder("ค้นชื่อผู้ซื้อ เลขผู้เสียภาษี หรือเลขที่ใบ").fill("สมหญิง ถูกต้อง");
