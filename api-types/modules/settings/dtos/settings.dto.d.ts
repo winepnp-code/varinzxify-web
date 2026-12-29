@@ -625,6 +625,7 @@ export declare const settingSchemas: {
         vat_registered: z.ZodBoolean;
         vat_rate: z.ZodNumber;
         request_days: z.ZodNumber;
+        same_month_only: z.ZodDefault<z.ZodBoolean>;
         prefix: z.ZodString;
         seller_name: z.ZodString;
         seller_tax_id: z.ZodString;

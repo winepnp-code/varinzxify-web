@@ -488,6 +488,10 @@ export async function reviewTaxRequest(
         return r;
     });
 }
+/** เปิดให้ลูกค้าขอใบกำกับย้อนหลังเฉพาะใบเสร็จนี้ → API POST /admin/tax/late-requests */
+export async function allowLateTaxRequest(receiptNo: string) {
+    return run(() => taxApi.allowLate(receiptNo));
+}
 /** ยกเลิกใบกำกับที่ออกแล้ว (ใบเดิมเก็บไว้ ลูกค้าขอใหม่ได้) → API POST /admin/tax/requests/:id/void */
 export async function voidTaxInvoice(id: string, reason: string) {
     return run(async () => {

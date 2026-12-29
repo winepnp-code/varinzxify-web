@@ -10,6 +10,8 @@ export interface NormalizedSlip {
     amountSatang: number;
     transferredAt: Date | null;
     sendingBank: string | null;
+    /** ชื่อผู้โอน (ธนาคารอาจตัดท้ายหรือปิดบางตัว) ใช้เทียบชื่อบริษัทตอนขอใบกำกับภาษี */
+    senderName?: string | null;
     receiver: {
         name: string | null;
         account: string | null;

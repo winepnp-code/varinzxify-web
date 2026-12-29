@@ -22,6 +22,8 @@ export declare const receiptService: {
             id: string;
             invoice_no: string;
         } | null;
+        /** ทีมงานเปิดให้ขอใบกำกับย้อนหลัง */
+        late_request: boolean;
     }[]>;
     /** ใบเสร็จ 1 ใบ (หน้า /account/receipts/[source]/[id]) */
     detail(actor: Actor | null, source: string, id: string): Promise<{

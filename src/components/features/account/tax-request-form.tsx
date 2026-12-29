@@ -2,38 +2,29 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useState, useTransition } from "react";
+import { useForm, type UseFormReturn } from "react-hook-form";
 
 import { deleteTaxProfile, submitTaxRequest } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
-import { type TaxRequestInput, taxRequestInput } from "@/lib/validators/forms";
+import { type TaxProfileInput, type TaxRequestInput, taxRequestInput } from "@/lib/validators/forms";
 
-/** ใบเสร็จที่ขอใบกำกับได้ · auto = ยอดถึงขั้นต่ำ ออกให้ทันที (false = ทีมงานตรวจก่อน) */
-type Topup = { id: string; amount_satang: number; created_at: string; label?: string; auto?: boolean };
-export type TaxProfile = {
-    id: string;
-    buyer_type: "person" | "company";
-    buyer_name: string;
-    buyer_tax_id: string | null;
-    branch_type: "head" | "branch";
-    branch_no: string | null;
-    buyer_address: string;
-    email: string;
-    phone: string | null;
-};
+import { profileValues, TaxBuyerFields, type TaxProfile } from "./tax-buyer-fields";
+
+/** ใบเสร็จที่ขอใบกำกับได้ · auto = ยอดถึงขั้นต่ำ ออกทันทีได้ถ้าเป็นบริษัทและชื่อผู้โอนตรง (false = ทีมงานตรวจก่อน) · replaces = เลขที่ใบเดิมที่ร้านยกเลิก */
+type Topup = { id: string; amount_satang: number; created_at: string; label?: string; auto?: boolean; replaces?: string | null };
 
 const dateTH = (iso: string) =>
     new Date(iso).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
 
 /**
  * ฟอร์มขอใบกำกับภาษีเต็มรูปจากใบเสร็จ (เติมเงินหรือคำสั่งซื้อที่จ่ายตรง)
- *   1) เลือกรายการ  2) เลือกข้อมูลภาษีที่บันทึกไว้ หรือกรอกใหม่  3) ดูตัวอย่าง  4) ส่งคำขอ → ยอดถึงขั้นต่ำออกทันที · ต่ำกว่านั้นทีมงานตรวจแล้วออกให้
+ *   1) เลือกรายการ  2) เลือกข้อมูลภาษีที่บันทึกไว้ หรือกรอกใหม่  3) ดูตัวอย่าง  4) ส่งคำขอ → บริษัทที่ชื่อผู้โอนตรงออกทันที · นอกนั้นทีมงานตรวจแล้วออกให้
  * ตรวจข้อมูลด้วย taxRequestInput (lib/validators/forms.ts — ชุดเดียวกับ API)
  * ส่ง → submitTaxRequest (app/actions/account.ts) → API POST /tax/requests (หรือ PATCH เมื่อแก้คำขอเดิม)
  * ใช้ใน: app/(main)/account/tax-invoices/page.tsx
@@ -51,21 +42,14 @@ export default function TaxRequestForm({
     defaultEmail: string;
     vatRate?: number;
     /** แก้คำขอที่แอดมินขอให้แก้ (ล็อกรายการเติมเงินเดิม) */
-    editing?: { id: string; topup: Topup; values: Omit<TaxProfile, "id"> & { note: string | null } };
+    editing?: { id: string; topup: Topup; values: TaxProfileInput & { note: string | null } };
     onDone?: () => void;
 }) {
     const router = useRouter();
     const [preview, setPreview] = useState<TaxRequestInput | null>(null);
+    const [checked, setChecked] = useState(false); // ลูกค้าติ๊กว่าตรวจข้อมูลแล้ว จึงกดยืนยันได้
     const [pending, start] = useTransition();
-    const {
-        register,
-        handleSubmit,
-        watch,
-        reset,
-        getValues,
-        setValue,
-        formState: { errors },
-    } = useForm<TaxRequestInput>({
+    const form = useForm<TaxRequestInput>({
         resolver: zodResolver(taxRequestInput),
         defaultValues: editing
             ? { ...editing.values, topup_id: editing.topup.id, save_profile: false }
@@ -75,23 +59,24 @@ export default function TaxRequestForm({
                   branch_type: "head",
                   email: defaultEmail,
                   save_profile: true,
+                  // มีข้อมูลที่บันทึกไว้ → เติมชุดล่าสุดให้เลย
+                  ...(profiles[0] && { ...profileValues(profiles[0]), save_profile: false }),
               },
     });
-    const type = watch("buyer_type");
-    const branch = watch("branch_type");
+    const {
+        register,
+        handleSubmit,
+        watch,
+        reset,
+        getValues,
+        formState: { errors },
+    } = form;
     const topupId = watch("topup_id");
-    // บุคคลธรรมดาไม่มีสาขา: ล้างค่าในช่องที่ซ่อนไว้ ไม่งั้นติด error ที่ลูกค้ามองไม่เห็น
-    useEffect(() => {
-        if (type !== "person" || branch !== "branch") return;
-        setValue("branch_type", "head");
-        setValue("branch_no", "");
-    }, [type, branch, setValue]);
     const chosen = editing?.topup ?? topups.find((t) => t.id === topupId);
 
     // เลือกข้อมูลภาษีที่บันทึกไว้ → เติมฟอร์มให้ (แก้ต่อได้)
     function applyProfile(p: TaxProfile) {
-        const { id: _id, ...v } = p;
-        reset({ ...getValues(), ...v, buyer_tax_id: v.buyer_tax_id ?? "", branch_no: v.branch_no ?? "", phone: v.phone ?? "", save_profile: false });
+        reset({ ...getValues(), ...profileValues(p), save_profile: false });
     }
 
     async function removeProfile(p: TaxProfile) {
@@ -107,7 +92,7 @@ export default function TaxRequestForm({
             const r = await submitTaxRequest(preview, editing?.id);
             toast.result(r, editing
                     ? "บันทึกข้อมูลที่แก้ไขแล้ว"
-                    : chosen?.auto === false
+                    : r.ok && r.data === "pending"
                       ? "ส่งคำขอแล้ว ทีมงานจะตรวจและออกใบกำกับภาษีให้"
                       : "ออกใบกำกับภาษีแล้ว ดาวน์โหลดได้จากรายการด้านล่าง");
             if (r.ok) {
@@ -164,15 +149,24 @@ export default function TaxRequestForm({
                         {formatTHB(chosen.amount_satang)}
                     </dd>
                 </dl>
+                <label className="flex items-start gap-2 rounded-lg bg-pastel-peach px-3 py-2 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => setChecked(e.target.checked)}
+                        className="mt-1 accent-primary"
+                    />
+                    ตรวจชื่อ ที่อยู่ และเลขผู้เสียภาษีแล้ว ข้อมูลถูกต้อง และเข้าใจว่าออกใบแล้วแก้เองไม่ได้
+                </label>
                 <p className="text-xs text-muted-foreground">
                     ชื่อรายการในเอกสารระบบเลือกจากสินค้าที่ซื้อ ·{" "}
-                    {chosen.auto === false
-                        ? "ยอดนี้ทีมงานจะตรวจข้อมูลก่อนออกใบให้"
-                        : "ระบบจะออกใบกำกับภาษีเมื่อยืนยันข้อมูล"}{" "}
+                    {chosen.auto && preview.buyer_type === "company"
+                        ? "ชื่อบริษัทตรงกับชื่อผู้โอน ออกให้ทันที ถ้าไม่ตรงหรือระบบไม่ทราบชื่อ ทีมงานตรวจก่อน"
+                        : "ทีมงานจะตรวจข้อมูลก่อนออกใบให้"}{" "}
                     · ออกแล้วใช้แทนใบเสร็จเดิม
                 </p>
                 <div className="flex flex-wrap gap-2">
-                    <Button type="button" loading={pending} onClick={send}>
+                    <Button type="button" loading={pending} disabled={!checked} onClick={send}>
                         ยืนยันส่งคำขอ
                     </Button>
                     <Button type="button" variant="outline" onClick={() => setPreview(null)} disabled={pending}>
@@ -184,7 +178,10 @@ export default function TaxRequestForm({
     }
 
     return (
-        <form onSubmit={handleSubmit((v) => setPreview(v as TaxRequestInput))} className="space-y-5" noValidate>
+        <form onSubmit={handleSubmit((v) => {
+                setChecked(false);
+                setPreview(v as TaxRequestInput);
+            })} className="space-y-5" noValidate>
             {/* 1) รายการเติมเงิน */}
             {editing ? (
                 <p className="text-sm">
@@ -211,7 +208,11 @@ export default function TaxRequestForm({
                                         {dateTH(t.created_at)}
                                     </span>
                                     <span className={cn("text-xs", t.auto ? "text-success" : "text-warning")}>
-                                        {t.auto ? "ออกให้ทันที" : "ทีมงานตรวจก่อนออกให้"}
+                                        {t.auto
+                                            ? "บริษัทที่ชื่อผู้โอนตรง ออกให้ทันที"
+                                            : t.replaces
+                                              ? `ออกแทนใบเดิม ${t.replaces} · ทีมงานตรวจก่อน`
+                                              : "ทีมงานตรวจก่อนออกให้"}
                                     </span>
                                 </span>
                             </label>
@@ -254,76 +255,9 @@ export default function TaxRequestForm({
             )}
 
             {/* 3) ข้อมูลผู้ขอ */}
-            <fieldset className="space-y-2">
-                <legend className="mb-2 text-sm font-medium">ประเภทผู้ขอ</legend>
-                <div className="flex gap-4 text-sm">
-                    <label className="flex items-center gap-2">
-                        <input type="radio" value="person" {...register("buyer_type")} className="accent-primary" />
-                        บุคคลธรรมดา
-                    </label>
-                    <label className="flex items-center gap-2">
-                        <input type="radio" value="company" {...register("buyer_type")} className="accent-primary" />
-                        นิติบุคคล
-                    </label>
-                </div>
-            </fieldset>
-            <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2 sm:col-span-2">
-                    <Label htmlFor="tx-name">{type === "company" ? "ชื่อบริษัท" : "ชื่อ–นามสกุล"}</Label>
-                    <Input
-                        id="tx-name"
-                        autoComplete={type === "company" ? "organization" : "name"}
-                        {...register("buyer_name")}
-                    />
-                    <FieldError>{errors.buyer_name?.message}</FieldError>
-                </div>
+            <TaxBuyerFields form={form as unknown as UseFormReturn<TaxProfileInput>} />
+            <div>
                 <div className="space-y-2">
-                    <Label htmlFor="tx-id">
-                        เลขประจำตัวผู้เสียภาษี (13 หลัก){type === "person" && " · ไม่บังคับ"}
-                    </Label>
-                    <Input id="tx-id" inputMode="numeric" {...register("buyer_tax_id")} />
-                    <FieldError>{errors.buyer_tax_id?.message}</FieldError>
-                </div>
-                <div className={cn("space-y-2", type === "person" && "hidden")}>
-                    <Label htmlFor="tx-branch">สำนักงาน</Label>
-                    <div className="flex gap-2">
-                        <select
-                            id="tx-branch"
-                            {...register("branch_type")}
-                            className="h-12 flex-1 rounded-md border border-input bg-card px-3"
-                        >
-                            <option value="head">สำนักงานใหญ่</option>
-                            <option value="branch">สาขา</option>
-                        </select>
-                        {branch === "branch" && (
-                            <Input
-                                aria-label="เลขที่สาขา"
-                                placeholder="00001"
-                                inputMode="numeric"
-                                maxLength={5}
-                                className="w-28"
-                                {...register("branch_no")}
-                            />
-                        )}
-                    </div>
-                    <FieldError>{errors.branch_no?.message}</FieldError>
-                </div>
-                <div className="space-y-2 sm:col-span-2">
-                    <Label htmlFor="tx-addr">ที่อยู่สำหรับออกใบกำกับภาษี</Label>
-                    <Textarea id="tx-addr" rows={3} autoComplete="street-address" {...register("buyer_address")} />
-                    <FieldError>{errors.buyer_address?.message}</FieldError>
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="tx-email">อีเมลสำหรับรับเอกสาร</Label>
-                    <Input id="tx-email" type="email" autoComplete="email" {...register("email")} />
-                    <FieldError>{errors.email?.message}</FieldError>
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="tx-phone">เบอร์โทรศัพท์ (ไม่บังคับ)</Label>
-                    <Input id="tx-phone" type="tel" autoComplete="tel" {...register("phone")} />
-                    <FieldError>{errors.phone?.message}</FieldError>
-                </div>
-                <div className="space-y-2 sm:col-span-2">
                     <Label htmlFor="tx-note">หมายเหตุเพิ่มเติม (ไม่บังคับ)</Label>
                     <Input id="tx-note" {...register("note")} />
                 </div>

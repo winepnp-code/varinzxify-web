@@ -49,6 +49,7 @@ export declare const taxProfileInput: z.ZodObject<{
     email: z.ZodEmail;
     phone: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodTransform<string | null, string | null | undefined>>;
 }, z.core.$strip>;
+export type TaxProfileInput = z.input<typeof taxProfileInput>;
 /** ส่งคำขอใบกำกับภาษี (ตาราง tax_requests) · topup_id = id ของรายการที่ชำระเงิน: เติมเงินหรือคำสั่งซื้อ (receipts.source_id) */
 export declare const taxRequestInput: z.ZodObject<{
     buyer_type: z.ZodEnum<{

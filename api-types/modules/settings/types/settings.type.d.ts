@@ -245,6 +245,8 @@ export interface PrivateSettings {
         vat_registered: boolean;
         vat_rate: number;
         request_days: number;
+        /** ขอใบเต็มรูปผ่านเว็บได้เฉพาะเดือนที่จ่าย (ไม่มี = เปิด) */
+        same_month_only?: boolean;
         prefix: string;
         seller_name: string;
         seller_tax_id: string;

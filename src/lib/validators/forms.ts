@@ -102,6 +102,7 @@ const buyerCheck = (v: { buyer_type: string; buyer_tax_id: string | null; branch
 
 /** ข้อมูลภาษีที่บันทึกไว้ใช้ครั้งถัดไป (ตาราง tax_profiles) */
 export const taxProfileInput = taxBuyerBase.superRefine(buyerCheck);
+export type TaxProfileInput = z.input<typeof taxProfileInput>;
 
 /** ส่งคำขอใบกำกับภาษี (ตาราง tax_requests) · topup_id = id ของรายการที่ชำระเงิน: เติมเงินหรือคำสั่งซื้อ (receipts.source_id) */
 export const taxRequestInput = taxBuyerBase

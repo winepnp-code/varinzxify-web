@@ -5,13 +5,26 @@ import CreditTopup from "@/components/features/account/credit-topup";
 import WalletOnlineTopup from "@/components/features/account/wallet-online-topup";
 import WalletGiftTopup from "@/components/features/account/wallet-gift-topup";
 import WalletTopup from "@/components/features/account/wallet-topup";
-import { accountApi } from "@/lib/api/endpoints";
+import { accountApi, taxApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { visibleAccounts } from "@/lib/banks";
 import { getSettings } from "@/lib/data";
 import { formatTHB } from "@/lib/validators";
 
 import { availableTopupOptions, topupOptions } from "./topup-methods";
+
+/** แจ้งก่อนจ่าย: เงื่อนไขขอใบกำกับภาษีเต็มรูป (กติกาอยู่ที่ API modules/invoices/tax.service.ts) */
+function TaxBeforePay({ sameMonth, days }: { sameMonth: boolean; days: number }) {
+    return (
+        <p className="rounded-xl bg-pastel-lavender px-4 py-3 text-sm">
+            <strong>ต้องการใบกำกับภาษีเต็มรูปในนามบริษัท:</strong> โอนจากบัญชีชื่อบริษัท แล้ว
+            {sameMonth ? "ขอภายในเดือนที่จ่าย" : `ขอภายใน ${days} วันหลังจ่าย`} ที่{" "}
+            <Link href="/account/tax-invoices" className="text-primary hover:underline">
+                หน้าใบกำกับภาษี
+            </Link>
+        </p>
+    );
+}
 
 type TopupPath = "/topup" | "/account/wallet/topup";
 
@@ -34,12 +47,14 @@ export async function TopupPanel({
 }) {
     const option = topupOptions.find(({ id }) => id === method);
     if (method !== undefined && !option) notFound();
-    const [settings, wallet, methods, actor] = await Promise.all([
+    const [settings, wallet, methods, actor, tax] = await Promise.all([
         getSettings(),
         accountApi.wallet(),
         accountApi.topupMethods(),
         getActor(),
+        taxApi.eligible().catch(() => null), // โหลดไม่ได้ = ไม่แสดงหมายเหตุภาษี ไม่ขวางการเติมเงิน
     ]);
+    const taxNote = tax?.enabled && <TaxBeforePay sameMonth={tax.same_month_only} days={tax.request_days} />;
     const pay = settings.payment_info;
     const accounts = methods.bank === true && pay ? visibleAccounts(pay)
         .filter((row) => row.bank !== "promptpay" && row.bank !== "truemoney" && row.account_no.replace(/\D/g, "").length >= 6) : [];
@@ -58,6 +73,7 @@ export async function TopupPanel({
                         ยอดคงเหลือ <strong className="text-foreground">{formatTHB(wallet.balance_satang)}</strong>
                     </p>
                 </header>
+                {taxNote}
                 {available.some(({ id }) => id === option.id) ? (
                     option.id === "bank" ? (
                         <WalletTopup accounts={accounts} slipNote={pay?.slip_note?.trim()} presets={methods.rules.presets.map((n) => n / 100)} minBaht={methods.rules.min_satang / 100} />
@@ -78,6 +94,7 @@ export async function TopupPanel({
     return (
         <div className="space-y-5">
             {option && <Link href={basePath} className="text-sm text-primary hover:underline">กลับไปเลือกช่องทาง</Link>}
+            {taxNote}
             <CreditTopup key={activeCharge ?? "new"} enabled={{ bank: !option && accounts.length > 0, promptpay: methods.promptpay, gift: !option && methods.gift }}
                 canConfigure={actor?.permissions.has("settings.manage")}
                 rules={methods.rules} balance={wallet.balance_satang} accounts={accounts} slipNote={pay?.slip_note?.trim()}

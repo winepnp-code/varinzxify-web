@@ -6,6 +6,7 @@ export interface TaxRequestRow {
     id: string;
     /** ใบเสร็จที่ขอ · source_id = id รายการเติมเงิน/คำสั่งซื้อ (ค่าที่ฟอร์มส่งเป็น topup_id) */
     receipt: {
+        source: string;
         source_id: string;
         receipt_no: string;
     };
@@ -48,6 +49,27 @@ export declare const taxReview: z.ZodObject<{
 export declare const taxVoid: z.ZodObject<{
     reason: z.ZodString;
 }, z.core.$strip>;
+/** ใบกำกับเต็มรูป 1 แถวในหน้าหลังบ้าน */
+export interface IssuedInvoice {
+    id: string;
+    invoice_no: string;
+    issued_at: string;
+    buyer_type: 'person' | 'company' | null;
+    buyer_name: string;
+    buyer_tax_id: string | null;
+    buyer_branch: string;
+    subtotal_satang: number;
+    vat_satang: number;
+    total_satang: number;
+    reference: string | null;
+    voided_at: string | null;
+    void_reason: string | null;
+    user: {
+        id: string;
+        customer_code: string;
+        display_name: string | null;
+    } | null;
+}
 export declare const taxService: {
     /** ใบเสร็จที่ขอใบกำกับเต็มรูปได้ (ยังอยู่ในระยะเวลาขอ) + สถานะคำขอล่าสุด · auto = ออกให้ทันที */
     eligible(actor: Actor | null): Promise<{
@@ -55,6 +77,7 @@ export declare const taxService: {
         vat_rate: number;
         min_topup_satang: number;
         request_days: number;
+        same_month_only: boolean;
         topups: {
             id: string;
             label: string;
@@ -62,6 +85,8 @@ export declare const taxService: {
             amount_satang: number;
             created_at: string;
             auto: boolean;
+            /** มีค่า = ขอใบแทนใบที่ร้านยกเลิก */
+            replaces: string | null;
             request_status: string | null;
         }[];
     }>;
@@ -72,6 +97,7 @@ export declare const taxService: {
         id: string;
         /** ใบเสร็จที่ขอ · source_id = id รายการเติมเงิน/คำสั่งซื้อ (ค่าที่ฟอร์มส่งเป็น topup_id) */
         receipt: {
+            source: string;
             source_id: string;
             receipt_no: string;
         };
@@ -131,19 +157,96 @@ export declare const taxService: {
     })[]>;
     /** บันทึกข้อมูลภาษี: เลขผู้เสียภาษี + สาขาเดิม = อัปเดตชุดเดิม (ไม่ซ้ำ) · สูงสุด 10 ชุด */
     saveProfile(actor: Actor | null, input: unknown): Promise<null>;
+    /** แก้ชุดที่บันทึกไว้ (หน้าข้อมูลส่วนตัว) · ใบที่ออกแล้วเก็บข้อมูลผู้ซื้อแยกในใบ จึงไม่เปลี่ยนตาม */
+    updateProfile(actor: Actor | null, id: string, input: unknown): Promise<null>;
     deleteProfile(actor: Actor | null, id: string): Promise<{
         ok: boolean;
     }>;
-    /** คิวคำขอตามสถานะ + ชื่อรายการทั้ง 6 แบบให้เลือกตอนอนุมัติ */
-    queue(actor: Actor | null, status: string): Promise<{
-        items: (TaxRequestRow & {
+    /** ใบเต็มรูปที่ออกแล้วทุกใบ รวมที่ยกเลิก: ใคร เลขภาษีอะไร ได้ใบไหน (หน้า /admin/tax-invoices) */
+    issued(actor: Actor | null, params: Record<string, unknown>): Promise<{
+        items: IssuedInvoice[];
+        meta: {
+            page: number;
+            pageSize: number;
+            total: number;
+            totalPages: number;
+        };
+    }>;
+    /** ยอดสรุปรายเดือน แยกบริษัท/บุคคล/ใบอย่างย่อ/ใบที่ยกเลิก (ไม่ส่งเดือน = เดือนนี้) */
+    summary(actor: Actor | null, params: Record<string, unknown>): Promise<{
+        month: string;
+        company: {
+            count: number;
+            subtotal_satang: number;
+            vat_satang: number;
+            total_satang: number;
+        };
+        person: {
+            count: number;
+            subtotal_satang: number;
+            vat_satang: number;
+            total_satang: number;
+        };
+        abbreviated: {
+            count: number;
+            subtotal_satang: number;
+            vat_satang: number;
+            total_satang: number;
+        };
+        voided: {
+            count: number;
+            subtotal_satang: number;
+            vat_satang: number;
+            total_satang: number;
+        };
+    }>;
+    /** ทีมงานเปิดให้ขอใบกำกับย้อนหลังเป็นรายใบ (ลูกค้าติดต่อร้านหลังพ้นเดือน) */
+    allowLate(actor: Actor | null, input: unknown): Promise<{
+        receipt_no: string;
+    }>;
+    /** ไฟล์ CSV ของรายการเดียวกัน (ทุกหน้า) ← /admin/export/tax-invoices */
+    exportIssued(actor: Actor | null, params: Record<string, unknown>): Promise<string>;
+    /** คิวคำขอตามสถานะ + ชื่อรายการทั้ง 6 แบบให้เลือกตอนอนุมัติ · q = ค้นชื่อ/เลขผู้เสียภาษี */
+    queue(actor: Actor | null, status: string, q?: string, type?: string): Promise<{
+        items: {
+            id: string;
+            /** ใบเสร็จที่ขอ · source_id = id รายการเติมเงิน/คำสั่งซื้อ (ค่าที่ฟอร์มส่งเป็น topup_id) */
+            receipt: {
+                source: string;
+                source_id: string;
+                receipt_no: string;
+            };
+            amount_satang: number;
+            buyer_type: 'person' | 'company';
+            buyer_name: string;
+            buyer_tax_id: string | null;
+            branch_type: 'head' | 'branch';
+            branch_no: string | null;
+            buyer_address: string;
+            email: string;
+            phone: string | null;
+            note: string | null;
+            suggested_item: TaxItemCode;
+            item: TaxItemCode | null;
+            status: TaxRequestStatus;
+            admin_note: string | null;
+            invoice_id: string | null;
+            reviewed_at: string | null;
+            created_at: string;
+            updated_at: string;
+            /** ทำไมต้องให้ทีมงานตรวจ */
+            review_reason: string | null;
             user: {
                 id: string;
                 customer_code: string;
                 display_name: string | null;
                 email: string | null;
             };
-        })[];
+            replaces: {
+                readonly invoice_no: string;
+                readonly buyer_name: string;
+            } | null;
+        }[];
         item_names: readonly [{
             readonly code: 'entertainment';
             readonly th: 'แอปดูหนัง ฟังเพลง';
@@ -181,7 +284,8 @@ export declare const taxService: {
     /**
      * ยกเลิกใบกำกับที่ออกแล้ว (ปุ่ม "ยกเลิกใบกำกับ" ที่ /admin/tax-requests)
      *   ใบเดิมไม่ลบ: เก็บเลขที่ + ผู้ยกเลิก + เหตุผล (DB void_tax_invoice) · ลูกค้าดูใบเดิมไม่ได้แล้ว
-     *   คำขอ → voided · ลูกค้าขอใบใหม่จากรายการเติมเงินเดิมได้ (ได้เลขที่ใหม่)
+     *   คำขอ → voided · ลูกค้าส่งข้อมูลที่ถูกต้องจากใบเสร็จเดิม ทีมงานตรวจแล้วออกใบแทน
+     *   ใบแทน: เลขที่ใหม่ วันที่ตรงใบเดิม + หมายเหตุเลขที่ใบเดิม (trigger tax_invoices_reissue)
      */
     void(actor: Actor | null, id: string, input: unknown): Promise<{
         status: 'voided';

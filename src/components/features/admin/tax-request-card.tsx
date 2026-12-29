@@ -44,6 +44,20 @@ export default function TaxRequestCard({ r, itemNames }: { r: TaxQueueItem; item
                 </dd>
                 <dt className="text-muted-foreground">ใบเสร็จ</dt>
                 <dd>{r.receipt.receipt_no}</dd>
+                {r.review_reason && (
+                    <>
+                        <dt className="text-muted-foreground">ต้องตรวจเพราะ</dt>
+                        <dd className="text-warning">{r.review_reason}</dd>
+                    </>
+                )}
+                {r.replaces && (
+                    <>
+                        <dt className="text-muted-foreground">ออกแทนใบเดิม</dt>
+                        <dd className="text-warning">
+                            {r.replaces.invoice_no} (ชื่อเดิม: {r.replaces.buyer_name})
+                        </dd>
+                    </>
+                )}
                 <dt className="text-muted-foreground">ส่งเมื่อ</dt>
                 <dd>{dt(r.created_at)}</dd>
                 {r.note && (

@@ -11,7 +11,8 @@ import { confirm, Modal, toast } from "@/components/ui/overlay";
 import { hasDocument, TAX_STATUS } from "@/lib/tax";
 import { formatTHB } from "@/lib/validators";
 
-import TaxRequestForm, { type TaxProfile } from "./tax-request-form";
+import { profileValues, type TaxProfile } from "./tax-buyer-fields";
+import TaxRequestForm from "./tax-request-form";
 
 export type TaxRequestView = {
     id: string;
@@ -144,17 +145,7 @@ export default function TaxRequestList({
                                 amount_satang: editing.amount_satang,
                                 created_at: editing.created_at,
                             },
-                            values: {
-                                buyer_type: editing.buyer_type,
-                                buyer_name: editing.buyer_name,
-                                buyer_tax_id: editing.buyer_tax_id ?? "",
-                                branch_type: editing.branch_type,
-                                branch_no: editing.branch_no ?? "",
-                                buyer_address: editing.buyer_address,
-                                email: editing.email,
-                                phone: editing.phone ?? "",
-                                note: editing.note,
-                            },
+                            values: { ...profileValues(editing), note: editing.note },
                         }}
                         onDone={() => setEditing(null)}
                     />

@@ -157,8 +157,9 @@ const taxDone = () => {
 /** ส่งคำขอใหม่ (ถ้ามี id = แก้คำขอที่แอดมินขอให้แก้ แล้วส่งตรวจใหม่) — API ตรวจสิทธิ์/ยอดขั้นต่ำ/ขอซ้ำเอง */
 export async function submitTaxRequest(input: unknown, id?: string) {
     return run(async () => {
-        await (id ? taxApi.update(id, input) : taxApi.create(input));
-        return taxDone();
+        const r = await (id ? taxApi.update(id, input) : taxApi.create(input));
+        taxDone();
+        return r.status; // pending = ทีมงานตรวจก่อน
     });
 }
 export async function cancelTaxRequest(id: string) {
@@ -172,6 +173,14 @@ export async function emailTaxInvoice(id: string) {
         const result = await taxApi.sendInvoiceEmail(id);
         revalidatePath("/account/tax-invoices");
         return result;
+    });
+}
+/** บันทึกข้อมูลภาษีจากหน้าข้อมูลส่วนตัว (มี id = แก้ชุดเดิม) */
+export async function saveTaxProfile(input: unknown, id?: string) {
+    return run(async () => {
+        await taxApi.saveProfile(input, id);
+        revalidatePath("/account");
+        return taxDone();
     });
 }
 export async function deleteTaxProfile(id: string) {

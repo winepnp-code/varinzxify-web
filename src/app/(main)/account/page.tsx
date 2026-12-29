@@ -3,9 +3,10 @@ import { redirect } from "next/navigation";
 
 import { OrderHistoryCard } from "@/components/features/account/order-history-card";
 import ProfileForm from "@/components/features/account/profile-form";
+import { TaxProfiles } from "@/components/features/account/tax-profiles";
 import { UsernameSetup } from "@/components/features/account/username-setup";
 import { CopyButton } from "@/components/ui/copy-button";
-import { accountApi } from "@/lib/api/endpoints";
+import { accountApi, taxApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { demoMode, getSettings } from "@/lib/data";
 import { publicEnv } from "@/lib/env";
@@ -17,7 +18,7 @@ export const metadata: Metadata = { title: "บัญชีของฉัน", 
 type Search = Promise<{ tab?: string; page?: string }>;
 
 /**
- * หน้า "บัญชีของฉัน": ตั้งชื่อผู้ใช้ (ถ้ายังไม่มี) → ข้อมูลบัญชี → ประวัติสั่งซื้อ (แท็บ + แบ่งหน้า) → แก้ไขโปรไฟล์
+ * หน้า "บัญชีของฉัน": ตั้งชื่อผู้ใช้ (ถ้ายังไม่มี) → ข้อมูลบัญชี → ประวัติสั่งซื้อ (แท็บ + แบ่งหน้า) → แก้ไขโปรไฟล์ → ข้อมูลใบกำกับภาษี
  * การ์ดโปรไฟล์/เมนูซ้ายอยู่ใน layout.tsx · API: /me/profile, /orders?kind= (varinzxify-api/src/modules/users, orders)
  */
 export default async function AccountPage({ searchParams }: { searchParams: Search }) {
@@ -33,10 +34,11 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
     const tab = pickOrderTab(tabs, sp.tab);
     const page = Math.max(1, Math.floor(Number(sp.page) || 1));
 
-    const [p, vip, orders] = await Promise.all([
+    const [p, vip, orders, taxProfiles] = await Promise.all([
         accountApi.profile(),
         isOn(features, "membership") ? accountApi.membership() : Promise.resolve(null),
         accountApi.orders({ pageSize: 5, page, ...(tab.key ? { kind: tab.key } : {}) }),
+        taxApi.profiles().catch(() => []), // โหลดไม่ได้ไม่ขวางหน้าบัญชี
     ]);
 
     const referralLink = `${publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")}/register?ref=${p.referral_code}`;
@@ -101,6 +103,9 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
                     avatar_path: p.avatar_path,
                 }}
             />
+
+            {/* ข้อมูลผู้ซื้อในใบกำกับภาษี → เติมในฟอร์ม /account/tax-invoices ให้เอง (API /tax/profiles) */}
+            <TaxProfiles items={taxProfiles} defaultEmail={p.email ?? ""} />
         </div>
     );
 }

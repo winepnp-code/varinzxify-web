@@ -408,6 +408,7 @@ export declare const settingsService: {
         vat_registered: boolean;
         vat_rate: number;
         request_days: number;
+        same_month_only: boolean;
         prefix: string;
         seller_name: string;
         seller_tax_id: string;

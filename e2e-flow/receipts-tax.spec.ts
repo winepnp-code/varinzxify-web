@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { FLOW } from "../playwright.flow.config";
 import { adminToken, api, hideAnnouncement, loginUi, signUp, tinyPng, uniq } from "./helpers";
 
 /**
@@ -65,25 +66,48 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
     await expect(page.getByText("ราคารวมภาษีมูลค่าเพิ่มแล้ว")).toBeVisible();
     await shot("1-ใบเสร็จ-มือถือ");
 
-    // บุคคลธรรมดาไม่กรอกเลขภาษีก็ขอได้ · 1,500 บาทออกทันที · 10 บาทรอตรวจ
+    // บันทึกข้อมูลใบกำกับภาษีในหน้าข้อมูลส่วนตัว → ฟอร์มขอใบกำกับเติมให้เอง
+    await page.goto("/account");
+    await page.getByRole("button", { name: "เพิ่มข้อมูล" }).click();
+    await page.getByLabel("ชื่อ–นามสกุล").last().fill("สมหญิง บันทึกไว้");
+    await page.getByLabel("ที่อยู่สำหรับออกใบกำกับภาษี").fill("99/1 ถนนทดสอบ กรุงเทพฯ 10110");
+    await page.getByRole("button", { name: "บันทึก", exact: true }).last().click();
+    await expect(page.getByText("บันทึกข้อมูลใบกำกับภาษีแล้ว").first()).toBeVisible();
+    await expect(page.locator("#tax-profiles")).toContainText("สมหญิง บันทึกไว้");
+    await page.locator("#tax-profiles").scrollIntoViewIfNeeded();
+    await shot("4-ข้อมูลใบกำกับ-หน้าส่วนตัว");
+
+    // บุคคลธรรมดาไม่กรอกเลขภาษีก็ขอได้ · บุคคลรอทีมงานตรวจทุกยอด
     await page.goto("/account/tax-invoices");
+    await expect(page.getByLabel("ชื่อ–นามสกุล")).toHaveValue("สมหญิง บันทึกไว้");
     // เลือกสาขาค้างไว้โดยไม่กรอกเลข แล้วกลับมาเป็นบุคคลธรรมดา ต้องส่งต่อได้
     await page.getByLabel("นิติบุคคล").check();
     await page.locator("#tx-branch").selectOption("branch");
     await page.getByLabel("บุคคลธรรมดา").check();
     for (const [amount, done] of [
-        [/1,500/, "ออกใบกำกับภาษีแล้ว"],
+        [/1,500/, "ส่งคำขอแล้ว"],
         [/฿10(\.00)?\D/, "ส่งคำขอแล้ว"],
     ] as const) {
         await page.locator("label").filter({ hasText: amount }).first().click();
         await page.getByLabel("ชื่อ–นามสกุล").fill("สมหญิง ทดสอบ");
         await page.getByLabel("ที่อยู่สำหรับออกใบกำกับภาษี").fill("99/1 ถนนทดสอบ กรุงเทพฯ 10110");
-        if (done === "ออกใบกำกับภาษีแล้ว") await shot("2-ขอใบกำกับ-มือถือ");
+        if (String(amount).includes("1,500")) await shot("2-ขอใบกำกับ-มือถือ");
         await page.getByRole("button", { name: "ดูตัวอย่างก่อนส่ง" }).click();
-        await page.getByRole("button", { name: "ยืนยันส่งคำขอ" }).click();
+        // ต้องติ๊กว่าตรวจข้อมูลแล้วก่อน จึงกดยืนยันได้
+        const send = page.getByRole("button", { name: "ยืนยันส่งคำขอ" });
+        await expect(send).toBeDisabled();
+        await page.getByRole("checkbox", { name: /ข้อมูลถูกต้อง/ }).check();
+        if (String(amount).includes("1,500")) await shot("5-ยืนยันก่อนส่ง-มือถือ");
+        await send.click();
         await expect(page.getByText(done).first()).toBeVisible();
     }
-    await expect(page.getByText("รอตรวจสอบ")).toBeVisible();
+    await expect(page.getByText("รอตรวจสอบ").first()).toBeVisible();
+    // ทีมงานอนุมัติใบ 1,500 บาท (แยกคิวบุคคลธรรมดา) → ลูกค้าดาวน์โหลดได้
+    const people = await api<{ items: { id: string; amount_satang: number; review_reason: string }[] }>(request, admin, "GET", "/admin/tax/requests?status=pending&type=person");
+    const first = people.items.find((r) => r.amount_satang === 150_000)!;
+    expect(first.review_reason).toBe("ผู้ขอเป็นบุคคลธรรมดา");
+    await api(request, admin, "POST", `/admin/tax/requests/${first.id}/review`, { decision: "approve" });
+    await page.reload();
     await page.getByRole("link", { name: "ดู / ดาวน์โหลด PDF" }).click();
     await expect(page.getByText(/ยกเลิกใบกำกับภาษีอย่างย่อเลขที่ RT-/)).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 900 });
@@ -91,5 +115,34 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
 
     const queue = await api<{ items: { amount_satang: number; buyer_name: string }[] }>(request, admin, "GET", "/admin/tax/requests?status=pending");
     expect(queue.items.some((r) => r.amount_satang === 1_000)).toBe(true);
+    // ข้อมูลผิดหลังออกใบ: ทีมงานยกเลิก → ลูกค้าส่งใหม่ → รอตรวจแม้ยอดถึงขั้นต่ำ → ใบแทนอ้างเลขที่ใบเดิม
+    const issued = await api<{ id: string; status: string; invoice_no: string | null; amount_satang: number }[]>(request, member.token, "GET", "/tax/requests");
+    const old = issued.find((r) => r.amount_satang === 150_000)!;
+    await api(request, admin, "POST", `/admin/tax/requests/${old.id}/void`, { reason: "ชื่อผู้ซื้อผิด" });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/account/tax-invoices");
+    await page.locator("label").filter({ hasText: `ออกแทนใบเดิม ${old.invoice_no}` }).click();
+    await page.getByLabel("ชื่อ–นามสกุล").fill("สมหญิง ถูกต้อง");
+    await page.getByRole("button", { name: "ดูตัวอย่างก่อนส่ง" }).click();
+    await page.getByRole("checkbox", { name: /ข้อมูลถูกต้อง/ }).check();
+    await page.getByRole("button", { name: "ยืนยันส่งคำขอ" }).click();
+    await expect(page.getByText("ส่งคำขอแล้ว").first()).toBeVisible();
+    const again = await api<{ items: { id: string; replaces: { invoice_no: string } | null }[] }>(request, admin, "GET", "/admin/tax/requests?status=pending");
+    const waiting = again.items.find((r) => r.replaces?.invoice_no === old.invoice_no)!;
+    const done = await api<{ invoice_id: string }>(request, admin, "POST", `/admin/tax/requests/${waiting.id}/review`, { decision: "approve" });
+    await page.goto(`/account/tax-invoices/${done.invoice_id}`);
+    await expect(page.getByText(`แทนฉบับเดิมเลขที่ ${old.invoice_no}`)).toBeVisible();
+    // หลังบ้าน: ยอดสรุปแยกบริษัท/บุคคล + ค้นรายชื่อ
+    await page.context().clearCookies();
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin/tax-invoices");
+    await expect(page.getByRole("heading", { name: /ยอดสรุป/ })).toBeVisible();
+    await page.getByPlaceholder("ค้นชื่อผู้ซื้อ เลขผู้เสียภาษี หรือเลขที่ใบ").fill("สมหญิง ถูกต้อง");
+    await page.getByRole("button", { name: "ค้นหา", exact: true }).click();
+    await expect(page.getByRole("cell", { name: /สมหญิง ถูกต้อง/ }).first()).toBeVisible();
+    await expect(page.getByText(old.invoice_no!, { exact: true })).toHaveCount(0);
+    await page.goto("/admin/tax-invoices");
+    await expect(page.getByText(old.invoice_no!, { exact: true })).toBeVisible();
+    await shot("6-ยอดสรุป-หลังบ้าน");
     await api(request, admin, "PUT", "/admin/settings/tax", { ...tax, seller_tax_id: "" }); // คืนค่าให้เทสต์อื่น (เลขตัวอย่างใน seed ยาวเกินกว่าจะบันทึกกลับ)
 });
