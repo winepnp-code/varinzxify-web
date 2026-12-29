@@ -625,12 +625,14 @@ export declare const settingSchemas: {
         vat_registered: z.ZodBoolean;
         vat_rate: z.ZodNumber;
         request_days: z.ZodNumber;
+        same_month_only: z.ZodDefault<z.ZodBoolean>;
         prefix: z.ZodString;
         seller_name: z.ZodString;
         seller_tax_id: z.ZodString;
         seller_branch: z.ZodString;
         seller_address: z.ZodString;
         min_topup_satang: z.ZodDefault<z.ZodNumber>;
+        abbreviated_auto: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly game_topup: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;

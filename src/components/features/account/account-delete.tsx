@@ -55,7 +55,7 @@ export function AccountDeleteForm({ hasPassword }: { hasPassword: boolean }) {
                 <Trash2 aria-hidden="true" className="size-5" /> ลบบัญชี
             </h2>
             <p className="text-sm text-muted-foreground">
-                ลบข้อมูลส่วนตัว (ชื่อ อีเมล เบอร์ รูป ข้อมูลใบกำกับภาษี) และปิดบัญชีถาวร ก่อนลบต้องใช้เงินในกระเป๋าให้หมด
+                ลบข้อมูลส่วนตัว เช่น ชื่อ อีเมล เบอร์ รูป และปิดบัญชีถาวร ก่อนลบต้องใช้เงินในกระเป๋าให้หมด
                 และไม่มีคำสั่งซื้อที่ยังดำเนินการอยู่
             </p>
             <div className="grid gap-4 sm:grid-cols-2">

@@ -334,7 +334,7 @@ export default async function AdminDashboard({
                                         </p>
                                     </div>
                                     <a
-                                        href="/admin/tax-requests?status=approved"
+                                        href="/admin/tax?tab=requests&status=approved"
                                         className="text-xs text-primary hover:underline"
                                     >
                                         ดูทั้งหมด / ประวัติ →
@@ -347,7 +347,7 @@ export default async function AdminDashboard({
                                 </ul>
                                 {taxCount > TAX_SHOW && (
                                     <a
-                                        href="/admin/tax-requests?status=pending"
+                                        href="/admin/tax?tab=requests&status=pending"
                                         className="self-start text-sm text-primary hover:underline"
                                     >
                                         ดูอีก {taxCount - TAX_SHOW} รายการที่รอตรวจ →

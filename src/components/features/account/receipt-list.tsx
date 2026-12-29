@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
 import { emailReceipt } from "@/app/actions/account";
@@ -17,6 +18,9 @@ type Receipt = {
     created_at: string;
     email: string;
     label: string;
+    kind: "receipt" | "abbreviated";
+    /** ออกใบกำกับเต็มรูปแทนแล้ว */
+    replaced_by: { id: string; invoice_no: string } | null;
 };
 
 export function ReceiptList({ items }: { items: Receipt[] }) {
@@ -44,7 +48,13 @@ export function ReceiptList({ items }: { items: Receipt[] }) {
                             <p className="font-medium">{item.label}</p>
                             <p className="text-sm text-muted-foreground">เลขที่ {item.receipt_no}</p>
                         </div>
-                        <Badge tone="mint">ชำระแล้ว</Badge>
+                        <Badge tone={item.replaced_by ? "neutral" : "mint"}>
+                            {item.replaced_by
+                                ? "แทนด้วยใบเต็มรูปแล้ว"
+                                : item.kind === "abbreviated"
+                                  ? "ใบกำกับภาษีอย่างย่อ"
+                                  : "ใบเสร็จรับเงิน"}
+                        </Badge>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
                         <span className="text-muted-foreground">
@@ -56,25 +66,39 @@ export function ReceiptList({ items }: { items: Receipt[] }) {
                         </span>
                         <b>{formatTHB(item.amount_satang)}</b>
                     </div>
-                    <div className="flex flex-wrap gap-2">
-                        <Button asChild size="sm">
-                            <a href={`/account/receipts/${item.source}/${encodeURIComponent(item.id)}/pdf`}>
-                                ดาวน์โหลด PDF
-                            </a>
-                        </Button>
-                        <Button
-                            size="sm"
-                            variant="soft"
-                            loading={sending === item.id}
-                            disabled={!item.email || sending !== null}
-                            onClick={() => send(item)}
+                    {item.replaced_by ? (
+                        <Link
+                            href={`/account/tax-invoices/${item.replaced_by.id}`}
+                            className="text-sm text-primary hover:underline"
                         >
-                            ส่งเข้าอีเมล
-                        </Button>
-                        <span className="self-center text-xs text-muted-foreground">
-                            {item.email || "ยังไม่มีอีเมลในบัญชี"}
-                        </span>
-                    </div>
+                            ดูใบกำกับภาษีเลขที่ {item.replaced_by.invoice_no}
+                        </Link>
+                    ) : (
+                        <div className="flex flex-wrap gap-2">
+                            <Button asChild size="sm">
+                                <Link href={`/account/receipts/${item.source}/${encodeURIComponent(item.id)}`}>
+                                    ดูใบเสร็จ
+                                </Link>
+                            </Button>
+                            <Button asChild size="sm" variant="soft">
+                                <a href={`/account/receipts/${item.source}/${encodeURIComponent(item.id)}/pdf`}>
+                                    ดาวน์โหลด PDF
+                                </a>
+                            </Button>
+                            <Button
+                                size="sm"
+                                variant="soft"
+                                loading={sending === item.id}
+                                disabled={!item.email || sending !== null}
+                                onClick={() => send(item)}
+                            >
+                                ส่งเข้าอีเมล
+                            </Button>
+                            <span className="self-center text-xs text-muted-foreground">
+                                {item.email || "ยังไม่มีอีเมลในบัญชี"}
+                            </span>
+                        </div>
+                    )}
                 </li>
             ))}
         </ul>

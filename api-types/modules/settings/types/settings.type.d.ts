@@ -245,13 +245,17 @@ export interface PrivateSettings {
         vat_registered: boolean;
         vat_rate: number;
         request_days: number;
+        /** ขอใบเต็มรูปผ่านเว็บได้เฉพาะเดือนที่จ่าย (ไม่มี = เปิด) */
+        same_month_only?: boolean;
         prefix: string;
         seller_name: string;
         seller_tax_id: string;
         seller_branch: string;
         seller_address: string;
-        /** ยอดเติมขั้นต่ำต่อรายการที่ขอใบกำกับได้ (ไม่มี = 100000 สตางค์) */
+        /** ยอดที่ระบบออกใบกำกับเต็มรูปให้ทันที (ไม่มี = 100000 สตางค์) · ต่ำกว่านี้แอดมินตรวจ */
         min_topup_satang?: number;
+        /** ออกใบเสร็จใหม่เป็นใบกำกับภาษีอย่างย่ออัตโนมัติ */
+        abbreviated_auto?: boolean;
     };
     /** เติมเกมผ่าน wePAY → modules/game-topup */
     game_topup: {

@@ -165,6 +165,10 @@ export declare function runJob(name: string): Promise<number | {
     alerted: boolean;
     recovery_attempted: boolean;
 } | {
+    reset: number;
+    pdf_only: number;
+    failed: number;
+} | {
     skipped: 'disabled';
 } | {
     audit_logs: number;
@@ -179,10 +183,6 @@ export declare function runJob(name: string): Promise<number | {
     disabled: number;
     enabled: number;
     errors: number;
-} | {
-    reset: number;
-    pdf_only: number;
-    failed: number;
 } | {
     reminded: number;
 } | {

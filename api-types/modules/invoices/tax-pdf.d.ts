@@ -8,7 +8,7 @@ import type { TaxInvoice } from './types/invoice.type';
  * ไม่ดึงข้อมูลเอง (รับข้อมูลเข้ามา) → ทดสอบได้ใน tax-pdf.spec.ts
  */
 /** ข้อมูลที่ใช้วาดใบ (ส่วนหนึ่งของ TaxInvoice) */
-export type TaxPdfInput = Pick<TaxInvoice, 'invoice_no' | 'buyer_name' | 'buyer_tax_id' | 'buyer_branch' | 'buyer_address' | 'buyer_phone' | 'seller' | 'lines' | 'subtotal_satang' | 'vat_rate' | 'vat_satang' | 'total_satang' | 'issued_at'>;
+export type TaxPdfInput = Pick<TaxInvoice, 'invoice_no' | 'buyer_type' | 'reference' | 'buyer_name' | 'buyer_tax_id' | 'buyer_branch' | 'buyer_address' | 'buyer_phone' | 'seller' | 'lines' | 'subtotal_satang' | 'vat_rate' | 'vat_satang' | 'total_satang' | 'issued_at'>;
 /** สตางค์ → ตัวอักษร เช่น 100000 → "หนึ่งพันบาทถ้วน" (ตรงกับ bahtText ฝั่งหน้าเว็บ lib/tax.ts) */
 export declare function bahtText(satang: number): string;
 /** ตัดบรรทัดให้พอดีความกว้าง: ภาษาไทยไม่มีเว้นวรรค จึงตัดตามคำ (Intl.Segmenter) */

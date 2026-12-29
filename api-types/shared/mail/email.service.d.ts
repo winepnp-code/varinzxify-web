@@ -30,7 +30,8 @@ export declare function sendTaxInvoiceEmail(inv: {
     id: string;
     invoice_no: string;
     buyer_name: string;
-    buyer_tax_id: string;
+    buyer_type?: 'person' | 'company' | null;
+    buyer_tax_id: string | null;
     buyer_branch: string;
     buyer_address: string;
     email: string;
@@ -63,6 +64,8 @@ export declare function sendTaxInvoiceVoidedEmail(input: {
     buyerName: string;
     amountSatang: number;
     reason: string;
+    /** true = ตัวแทนจำหน่าย ส่งข้อมูลใหม่ผ่านเว็บเองได้ · false = ลูกค้าปลีก ให้ติดต่อร้าน */
+    selfService: boolean;
 }): Promise<boolean>;
 /**
  * แจ้งลูกค้าว่าสิทธิ์แอปพรีเมียมใกล้หมด (คิว outbox 'unit_expiring' → premium/premium.outbox.ts)
