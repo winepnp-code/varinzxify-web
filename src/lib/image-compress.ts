@@ -31,7 +31,7 @@ export const IMAGE_PRESETS = {
     favicon: { maxWidth: 128, maxHeight: 128, quality: 0.9, targetKB: 20, label: "128×128px (สี่เหลี่ยมจัตุรัส)" },
     // รูปโปรไฟล์ลูกค้า (components/features/account/avatar-upload.tsx)
     avatar: { maxWidth: 256, maxHeight: 256, quality: 0.82, targetKB: 35, label: "256×256px (สี่เหลี่ยมจัตุรัส)" },
-    // สลิปโอนเงิน: ด้านยาวไม่เกิน 1280px ยังอ่าน QR บนสลิปได้ชัด แต่ไฟล์เล็กลงมาก (components/features/payment/slip-upload.tsx)
+    // สลิปโอนเงิน: ด้านยาวไม่เกิน 1280px ยังอ่าน QR บนสลิปได้ชัด แต่ไฟล์เล็กลงมาก (shrinkSlip ด้านล่าง)
     slip: { maxWidth: 1280, maxHeight: 1280, quality: 0.8, label: "สลิป (ย่ออัตโนมัติ)" },
 } satisfies Record<string, ImagePreset>;
 
@@ -94,4 +94,27 @@ export async function compressImage(file: File, preset: ImagePreset): Promise<Co
     if (!blob) throw new Error("ย่อรูปไม่สำเร็จ");
     if (blob.size > IMAGE_OUTPUT_MAX) throw new Error("รูปยังใหญ่เกิน 2MB หลังย่อ กรุณาใช้รูปที่เล็กกว่านี้");
     return { blob, type: blob.type, width, height, before: file.size, after: blob.size };
+}
+
+/** ชนิดรูปที่ bucket payment-slips รับ */
+const SLIP_TYPES = ["image/png", "image/jpeg", "image/webp"];
+
+/**
+ * ย่อสลิปเป็น WebP ในเครื่องลูกค้าก่อนส่ง (ตัด EXIF ด้วย) → ประหยัดพื้นที่ storage และอัปโหลดเร็วขึ้น
+ * ย่อไม่ได้ (เบราว์เซอร์เก่า) → คืนไฟล์เดิม ผู้เรียกต้องเช็กเพดาน 5MB เอง
+ * ใช้ที่: payment/slip-upload.tsx (จ่ายคำสั่งซื้อ) · account/wallet-topup.tsx (เติมเงิน)
+ */
+export async function shrinkSlip(file: File): Promise<{ body: Blob; type: string; note: string | null }> {
+    try {
+        const out = await compressImage(file, IMAGE_PRESETS.slip);
+        if (out.after < file.size && SLIP_TYPES.includes(out.type))
+            return {
+                body: out.blob,
+                type: out.type,
+                note: `ย่อไฟล์จาก ${fmtBytes(out.before)} เหลือ ${fmtBytes(out.after)}`,
+            };
+    } catch {
+        // ย่อไม่สำเร็จ: ใช้ไฟล์เดิม
+    }
+    return { body: file, type: file.type, note: null };
 }
