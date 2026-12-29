@@ -2,6 +2,11 @@ import { type Actor } from '../../common/guards/actor.guard';
 export declare const RECEIPT_PDF_BUCKET = "receipts";
 /** เก็บตกใบที่ยังไม่ได้ออก (ปกติ trigger ออกให้ตอนเงินเข้าแล้ว) · พลาดไม่ขวางการเปิดหน้า */
 export declare function ensureReceipts(userId: string): Promise<void>;
+/** ใบกำกับเต็มรูปที่ออกแทนใบเสร็จแล้ว (receipt_id → ใบกำกับ) */
+export declare function replacedBy(receiptIds: string[]): Promise<Map<string, {
+    id: string;
+    invoice_no: string;
+}>>;
 export declare const receiptService: {
     /** ใบเสร็จของฉัน (ใหม่สุดก่อน 100 ใบ) · จ่ายด้วยยอดเงินในกระเป๋าไม่มีใบซ้ำ เพราะออกตอนเติมเงินแล้ว */
     mine(actor: Actor | null): Promise<{
