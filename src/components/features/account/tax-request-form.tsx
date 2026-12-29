@@ -14,12 +14,13 @@ import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
 import { type TaxRequestInput, taxRequestInput } from "@/lib/validators/forms";
 
-type Topup = { id: string; amount_satang: number; created_at: string };
+/** ใบเสร็จที่ขอใบกำกับได้ · auto = ยอดถึงขั้นต่ำ ออกให้ทันที (false = ทีมงานตรวจก่อน) */
+type Topup = { id: string; amount_satang: number; created_at: string; label?: string; auto?: boolean };
 export type TaxProfile = {
     id: string;
     buyer_type: "person" | "company";
     buyer_name: string;
-    buyer_tax_id: string;
+    buyer_tax_id: string | null;
     branch_type: "head" | "branch";
     branch_no: string | null;
     buyer_address: string;
@@ -31,8 +32,8 @@ const dateTH = (iso: string) =>
     new Date(iso).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
 
 /**
- * ฟอร์มขอใบกำกับภาษีจากรายการเติมเงิน (ยอด ≥ ขั้นต่ำที่ร้านตั้ง)
- *   1) เลือกรายการเติมเงิน  2) เลือกข้อมูลภาษีที่บันทึกไว้ หรือกรอกใหม่  3) ดูตัวอย่าง  4) ส่งคำขอ → รอเจ้าของร้านอนุมัติ
+ * ฟอร์มขอใบกำกับภาษีเต็มรูปจากใบเสร็จ (เติมเงินหรือคำสั่งซื้อที่จ่ายตรง)
+ *   1) เลือกรายการ  2) เลือกข้อมูลภาษีที่บันทึกไว้ หรือกรอกใหม่  3) ดูตัวอย่าง  4) ส่งคำขอ → ยอดถึงขั้นต่ำออกทันที · ต่ำกว่านั้นทีมงานตรวจแล้วออกให้
  * ตรวจข้อมูลด้วย taxRequestInput (lib/validators/forms.ts — ชุดเดียวกับ API)
  * ส่ง → submitTaxRequest (app/actions/account.ts) → API POST /tax/requests (หรือ PATCH เมื่อแก้คำขอเดิม)
  * ใช้ใน: app/(main)/account/tax-invoices/page.tsx
@@ -83,7 +84,7 @@ export default function TaxRequestForm({
     // เลือกข้อมูลภาษีที่บันทึกไว้ → เติมฟอร์มให้ (แก้ต่อได้)
     function applyProfile(p: TaxProfile) {
         const { id: _id, ...v } = p;
-        reset({ ...getValues(), ...v, branch_no: v.branch_no ?? "", phone: v.phone ?? "", save_profile: false });
+        reset({ ...getValues(), ...v, buyer_tax_id: v.buyer_tax_id ?? "", branch_no: v.branch_no ?? "", phone: v.phone ?? "", save_profile: false });
     }
 
     async function removeProfile(p: TaxProfile) {
@@ -97,7 +98,11 @@ export default function TaxRequestForm({
         if (!preview) return;
         start(async () => {
             const r = await submitTaxRequest(preview, editing?.id);
-            toast.result(r, editing ? "บันทึกข้อมูลที่แก้ไขแล้ว" : "ออกใบกำกับภาษีแล้ว ดาวน์โหลดได้จากรายการด้านล่าง");
+            toast.result(r, editing
+                    ? "บันทึกข้อมูลที่แก้ไขแล้ว"
+                    : chosen?.auto === false
+                      ? "ส่งคำขอแล้ว ทีมงานจะตรวจและออกใบกำกับภาษีให้"
+                      : "ออกใบกำกับภาษีแล้ว ดาวน์โหลดได้จากรายการด้านล่าง");
             if (r.ok) {
                 setPreview(null);
                 onDone?.();
@@ -113,7 +118,7 @@ export default function TaxRequestForm({
             <div className="space-y-4">
                 <h3 className="text-lg">ตรวจสอบข้อมูลก่อนส่งคำขอ</h3>
                 <dl className="grid gap-x-6 gap-y-2 rounded-xl border border-border bg-muted/40 p-4 text-sm sm:grid-cols-[10rem_1fr]">
-                    <dt className="text-muted-foreground">รายการเติมเงิน</dt>
+                    <dt className="text-muted-foreground">รายการ</dt>
                     <dd>
                         {formatTHB(chosen.amount_satang)} · {dateTH(chosen.created_at)}
                     </dd>
@@ -122,9 +127,13 @@ export default function TaxRequestForm({
                     <dt className="text-muted-foreground">ชื่อ</dt>
                     <dd>{preview.buyer_name}</dd>
                     <dt className="text-muted-foreground">เลขประจำตัวผู้เสียภาษี</dt>
-                    <dd className="tabular-nums">{String(preview.buyer_tax_id).replace(/[\s-]/g, "")}</dd>
-                    <dt className="text-muted-foreground">สำนักงาน</dt>
-                    <dd>{preview.branch_type === "branch" ? `สาขาที่ ${preview.branch_no}` : "สำนักงานใหญ่"}</dd>
+                    <dd className="tabular-nums">{preview.buyer_tax_id?.replace(/[\s-]/g, "") || "ไม่ระบุ"}</dd>
+                    {preview.buyer_type === "company" && (
+                        <>
+                            <dt className="text-muted-foreground">สำนักงาน</dt>
+                            <dd>{preview.branch_type === "branch" ? `สาขาที่ ${preview.branch_no}` : "สำนักงานใหญ่"}</dd>
+                        </>
+                    )}
                     <dt className="text-muted-foreground">ที่อยู่</dt>
                     <dd className="whitespace-pre-line">{preview.buyer_address}</dd>
                     <dt className="text-muted-foreground">อีเมลรับเอกสาร</dt>
@@ -149,8 +158,11 @@ export default function TaxRequestForm({
                     </dd>
                 </dl>
                 <p className="text-xs text-muted-foreground">
-                    ชื่อรายการในเอกสารระบบเลือกจากรายการที่ใช้ยอดเติมนี้ซื้อ ·
-                    ระบบจะออกใบกำกับภาษีเมื่อยืนยันข้อมูล
+                    ชื่อรายการในเอกสารระบบเลือกจากสินค้าที่ซื้อ ·{" "}
+                    {chosen.auto === false
+                        ? "ยอดนี้ทีมงานจะตรวจข้อมูลก่อนออกใบให้"
+                        : "ระบบจะออกใบกำกับภาษีเมื่อยืนยันข้อมูล"}{" "}
+                    · ออกแล้วใช้แทนใบเสร็จเดิม
                 </p>
                 <div className="flex flex-wrap gap-2">
                     <Button type="button" loading={pending} onClick={send}>
@@ -169,12 +181,12 @@ export default function TaxRequestForm({
             {/* 1) รายการเติมเงิน */}
             {editing ? (
                 <p className="text-sm">
-                    รายการเติมเงิน <strong>{formatTHB(editing.topup.amount_satang)}</strong> ·{" "}
+                    รายการ <strong>{formatTHB(editing.topup.amount_satang)}</strong> ·{" "}
                     {dateTH(editing.topup.created_at)}
                 </p>
             ) : (
                 <fieldset className="space-y-2">
-                    <legend className="mb-2 text-sm font-medium">เลือกรายการเติมเงิน</legend>
+                    <legend className="mb-2 text-sm font-medium">เลือกรายการที่ชำระเงินแล้ว</legend>
                     <div className="grid gap-2 sm:grid-cols-2">
                         {topups.map((t) => (
                             <label
@@ -187,7 +199,13 @@ export default function TaxRequestForm({
                                 <input type="radio" value={t.id} {...register("topup_id")} className="accent-primary" />
                                 <span>
                                     <strong className="block tabular-nums">{formatTHB(t.amount_satang)}</strong>
-                                    <span className="text-xs text-muted-foreground">{dateTH(t.created_at)}</span>
+                                    <span className="block text-xs text-muted-foreground">
+                                        {t.label ? `${t.label} · ` : ""}
+                                        {dateTH(t.created_at)}
+                                    </span>
+                                    <span className={cn("text-xs", t.auto ? "text-success" : "text-warning")}>
+                                        {t.auto ? "ออกให้ทันที" : "ทีมงานตรวจก่อนออกให้"}
+                                    </span>
                                 </span>
                             </label>
                         ))}
@@ -211,7 +229,8 @@ export default function TaxRequestForm({
                                     onClick={() => applyProfile(p)}
                                     className="rounded-s-full px-3 py-1.5 hover:bg-muted"
                                 >
-                                    {p.buyer_name} · {p.buyer_tax_id.slice(-4).padStart(13, "•")}
+                                    {p.buyer_name}
+                                    {p.buyer_tax_id && ` · ${p.buyer_tax_id.slice(-4).padStart(13, "•")}`}
                                 </button>
                                 <button
                                     type="button"
@@ -252,11 +271,13 @@ export default function TaxRequestForm({
                     <FieldError>{errors.buyer_name?.message}</FieldError>
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="tx-id">เลขประจำตัวผู้เสียภาษี (13 หลัก)</Label>
+                    <Label htmlFor="tx-id">
+                        เลขประจำตัวผู้เสียภาษี (13 หลัก){type === "person" && " · ไม่บังคับ"}
+                    </Label>
                     <Input id="tx-id" inputMode="numeric" {...register("buyer_tax_id")} />
                     <FieldError>{errors.buyer_tax_id?.message}</FieldError>
                 </div>
-                <div className="space-y-2">
+                <div className={cn("space-y-2", type === "person" && "hidden")}>
                     <Label htmlFor="tx-branch">สำนักงาน</Label>
                     <div className="flex gap-2">
                         <select

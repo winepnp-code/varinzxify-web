@@ -15,7 +15,7 @@ import TaxRequestForm, { type TaxProfile } from "./tax-request-form";
 
 export type TaxRequestView = {
     id: string;
-    topup_id: string;
+    receipt: { source_id: string; receipt_no: string };
     amount_satang: number;
     status: string;
     admin_note: string | null;
@@ -47,7 +47,7 @@ export default function TaxRequestList({
         if (
             !(await confirm({
                 title: "ยกเลิกคำขอใบกำกับภาษีนี้?",
-                description: "ขอใหม่จากรายการเติมเงินเดิมได้ภายหลัง",
+                description: "ขอใหม่จากรายการเดิมได้ภายหลัง",
                 danger: true,
             }))
         )
@@ -83,7 +83,7 @@ export default function TaxRequestList({
                                     )}
                                 </p>
                                 <p className="text-sm text-muted-foreground">
-                                    {r.buyer_name} · ส่งเมื่อ{" "}
+                                    {r.buyer_name} · ใบเสร็จ {r.receipt.receipt_no} · ส่งเมื่อ{" "}
                                     {new Date(r.created_at).toLocaleString("th-TH", {
                                         dateStyle: "medium",
                                         timeStyle: "short",
@@ -140,14 +140,14 @@ export default function TaxRequestList({
                         editing={{
                             id: editing.id,
                             topup: {
-                                id: editing.topup_id,
+                                id: editing.receipt.source_id,
                                 amount_satang: editing.amount_satang,
                                 created_at: editing.created_at,
                             },
                             values: {
                                 buyer_type: editing.buyer_type,
                                 buyer_name: editing.buyer_name,
-                                buyer_tax_id: editing.buyer_tax_id,
+                                buyer_tax_id: editing.buyer_tax_id ?? "",
                                 branch_type: editing.branch_type,
                                 branch_no: editing.branch_no ?? "",
                                 buyer_address: editing.buyer_address,

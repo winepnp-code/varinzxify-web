@@ -64,7 +64,7 @@ export default async function AccountSectionPage({
                 <>
                     {title}
                     <p className="mb-4 text-sm text-muted-foreground">
-                        ใบเสร็จรับเงินสำหรับรายการที่ชำระแล้ว ดาวน์โหลดหรือส่งเข้าอีเมลได้ ·{" "}
+                        ออกให้ทุกครั้งที่ชำระเงิน (คำสั่งซื้อที่จ่ายด้วยยอดเงินในกระเป๋า ดูใบเสร็จของรายการเติมเงิน) ·{" "}
                         <Link href="/account/tax-invoices" className="text-primary hover:underline">
                             ขอใบกำกับภาษี
                         </Link>

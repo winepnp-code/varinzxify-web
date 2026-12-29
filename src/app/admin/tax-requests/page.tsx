@@ -10,7 +10,7 @@ export const metadata = { title: "คำขอใบกำกับภาษี"
 const TABS = ["pending", "needs_changes", "approved", "emailed", "voided", "rejected", "cancelled"] as const;
 
 /**
- * คำขอใบกำกับภาษีทุกสถานะ (สิทธิ์ payments.manage) — ลูกค้าขอจากยอดเติมเงินด้วยสลิป ≥ 1,000 บาท
+ * คำขอใบกำกับภาษีทุกสถานะ (สิทธิ์ payments.manage) — คำขอที่รอตรวจ = ยอดต่ำกว่าขั้นต่ำออกอัตโนมัติ
  *   คำขอรอตรวจแสดงและกดตรวจได้ที่ Dashboard (app/admin/page.tsx) · หน้านี้ = ดูทั้งหมด/ประวัติ
  *   ข้อมูล: API GET /admin/tax/requests?status= (varinzxify-api/src/modules/invoices/tax.service.ts)
  *   การ์ด: components/features/admin/tax-request-card.tsx · ปุ่มตรวจ: tax-review.tsx · เปลี่ยนยอดขั้นต่ำ/ข้อมูลผู้ขาย: /admin/settings/tax
@@ -24,7 +24,7 @@ export default async function AdminTaxRequests({ searchParams }: { searchParams:
         <>
             <AdminHeader
                 title="คำขอใบกำกับภาษี"
-                subtitle="ลูกค้าขอจากยอดเติมเงิน ≥ 1,000 บาท · ตรวจชื่อ เลขผู้เสียภาษี และที่อยู่ก่อนอนุมัติ — อนุมัติแล้วออกเลขที่จริงทันที"
+                subtitle="ยอดถึงขั้นต่ำระบบออกให้เอง ที่รอตรวจคือยอดต่ำกว่าขั้นต่ำ · ปฏิเสธได้เมื่อข้อมูลผิดหรือไม่ใช่การซื้อจริง ปฏิเสธเพราะยอดน้อยไม่ได้ (ประมวลรัษฎากร ม.86) · อนุมัติแล้วออกเลขที่จริงทันที"
             />
             <nav aria-label="สถานะ" className="mb-4 flex flex-wrap gap-2">
                 {TABS.map((t) => (

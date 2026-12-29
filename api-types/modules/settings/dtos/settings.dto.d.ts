@@ -631,6 +631,7 @@ export declare const settingSchemas: {
         seller_branch: z.ZodString;
         seller_address: z.ZodString;
         min_topup_satang: z.ZodDefault<z.ZodNumber>;
+        abbreviated_auto: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;
     readonly game_topup: z.ZodObject<{
         enabled: z.ZodDefault<z.ZodBoolean>;

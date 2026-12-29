@@ -91,9 +91,12 @@ export default async function TaxInvoiceDocument({ params }: { params: Promise<{
                     <h2 className="text-base font-semibold">ข้อมูลลูกค้า / Customer Information</h2>
                     <p>ชื่อผู้ซื้อ : {inv.buyer_name}</p>
                     <p>ที่อยู่ : {inv.buyer_address}</p>
-                    <p>
-                        เลขประจำตัวผู้เสียภาษี : {inv.buyer_tax_id} ({inv.buyer_branch})
-                    </p>
+                    {inv.buyer_tax_id && (
+                        <p>
+                            เลขประจำตัวผู้เสียภาษี : {inv.buyer_tax_id}
+                            {inv.buyer_type !== "person" && ` (${inv.buyer_branch})`}
+                        </p>
+                    )}
                     {inv.buyer_phone && <p>โทร. {inv.buyer_phone}</p>}
                 </section>
 
@@ -137,6 +140,7 @@ export default async function TaxInvoiceDocument({ params }: { params: Promise<{
                     </span>
                 </div>
                 <p>({bahtText(inv.total_satang)})</p>
+                {inv.reference && <p className="text-xs text-muted-foreground">{inv.reference}</p>}
 
                 <div className="grid grid-cols-2 gap-8 pt-10 text-center text-muted-foreground">
                     <p>

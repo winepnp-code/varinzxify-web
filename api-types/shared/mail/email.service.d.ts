@@ -30,7 +30,8 @@ export declare function sendTaxInvoiceEmail(inv: {
     id: string;
     invoice_no: string;
     buyer_name: string;
-    buyer_tax_id: string;
+    buyer_type?: 'person' | 'company' | null;
+    buyer_tax_id: string | null;
     buyer_branch: string;
     buyer_address: string;
     email: string;

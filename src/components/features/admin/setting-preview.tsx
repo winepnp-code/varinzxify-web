@@ -210,7 +210,7 @@ export default function SettingPreview({
                             },
                             {
                                 label: "เงื่อนไขขอเอกสาร",
-                                value: `ภายใน ${text("request_days")} วัน · ขั้นต่ำ ${formatTHB(Number(text("min_topup_satang", "0")))}`,
+                                value: `ภายใน ${text("request_days")} วัน · ออกทันทีตั้งแต่ ${formatTHB(Number(text("min_topup_satang", "0")))}`,
                             },
                         ]}
                     />

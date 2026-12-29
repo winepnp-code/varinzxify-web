@@ -62,11 +62,13 @@ export function isValidThaiTaxId(id: string): boolean {
 const taxBuyerBase = z.object({
     buyer_type: z.enum(["person", "company"]),
     buyer_name: z.string().trim().min(2, "กรุณากรอกชื่อ–นามสกุล หรือชื่อบริษัท").max(200),
+    // บุคคลธรรมดาไม่แจ้งก็ได้ (null) · นิติบุคคลต้องแจ้ง (ตรวจใน buyerCheck)
     buyer_tax_id: z
         .string()
         .trim()
-        .transform((s) => s.replace(/[\s-]/g, ""))
-        .refine(isValidThaiTaxId, "เลขประจำตัวผู้เสียภาษีไม่ถูกต้อง"),
+        .nullish()
+        .transform((v) => (v ? v.replace(/[\s-]/g, "") : null))
+        .refine((v) => v === null || isValidThaiTaxId(v), "เลขประจำตัวผู้เสียภาษีไม่ถูกต้อง"),
     branch_type: z.enum(["head", "branch"]).default("head"),
     branch_no: z
         .string()
@@ -83,19 +85,25 @@ const taxBuyerBase = z.object({
         .refine((v) => v === null || /^[0-9+]{9,15}$/.test(v), "เบอร์โทรศัพท์ไม่ถูกต้อง"),
 });
 
-const branchCheck = (v: { branch_type: string; branch_no: string | null }, ctx: z.RefinementCtx) => {
+const buyerCheck = (v: { buyer_type: string; buyer_tax_id: string | null; branch_type: string; branch_no: string | null }, ctx: z.RefinementCtx) => {
     if (v.branch_type === "branch" && !/^\d{5}$/.test(v.branch_no ?? ""))
         ctx.addIssue({
             code: "custom",
             path: ["branch_no"],
             message: "กรอกเลขสาขา 5 หลัก เช่น 00001",
         });
+    if (v.buyer_type === "company" && !v.buyer_tax_id)
+        ctx.addIssue({
+            code: "custom",
+            path: ["buyer_tax_id"],
+            message: "นิติบุคคลต้องกรอกเลขประจำตัวผู้เสียภาษี 13 หลัก",
+        });
 };
 
 /** ข้อมูลภาษีที่บันทึกไว้ใช้ครั้งถัดไป (ตาราง tax_profiles) */
-export const taxProfileInput = taxBuyerBase.superRefine(branchCheck);
+export const taxProfileInput = taxBuyerBase.superRefine(buyerCheck);
 
-/** ส่งคำขอใบกำกับภาษีจากรายการเติมเงิน (ตาราง tax_requests) */
+/** ส่งคำขอใบกำกับภาษี (ตาราง tax_requests) · topup_id = id ของรายการที่ชำระเงิน: เติมเงินหรือคำสั่งซื้อ (receipts.source_id) */
 export const taxRequestInput = taxBuyerBase
     .extend({
         topup_id: z.uuid(),
@@ -107,5 +115,5 @@ export const taxRequestInput = taxBuyerBase
             .transform((v) => (v ? v : null)),
         save_profile: z.boolean().default(false),
     })
-    .superRefine(branchCheck);
+    .superRefine(buyerCheck);
 export type TaxRequestInput = z.input<typeof taxRequestInput>;

@@ -25,7 +25,7 @@ export default function TaxRequestCard({ r, itemNames }: { r: TaxQueueItem; item
                 <Badge tone={TAX_STATUS[r.status]?.tone ?? "neutral"}>{TAX_STATUS[r.status]?.label ?? r.status}</Badge>
             </div>
             <dl className="grid grid-cols-[9rem_1fr] gap-1 text-sm">
-                <dt className="text-muted-foreground">ยอดเติมเงิน</dt>
+                <dt className="text-muted-foreground">ยอดชำระ</dt>
                 <dd className="text-lg font-semibold text-primary">{thb(r.amount_satang)}</dd>
                 <dt className="text-muted-foreground">ผู้ขอ</dt>
                 <dd>
@@ -33,7 +33,7 @@ export default function TaxRequestCard({ r, itemNames }: { r: TaxQueueItem; item
                 </dd>
                 <dt className="text-muted-foreground">เลขผู้เสียภาษี</dt>
                 <dd className="tabular-nums">
-                    {r.buyer_tax_id} · {r.branch_type === "branch" ? `สาขา ${r.branch_no}` : "สำนักงานใหญ่"}
+                    {r.buyer_tax_id ?? "ไม่ระบุ (บุคคลธรรมดา)"} · {r.branch_type === "branch" ? `สาขา ${r.branch_no}` : "สำนักงานใหญ่"}
                 </dd>
                 <dt className="text-muted-foreground">ที่อยู่</dt>
                 <dd className="whitespace-pre-line">{r.buyer_address}</dd>
@@ -42,6 +42,8 @@ export default function TaxRequestCard({ r, itemNames }: { r: TaxQueueItem; item
                     {r.email}
                     {r.phone ? ` · ${r.phone}` : ""}
                 </dd>
+                <dt className="text-muted-foreground">ใบเสร็จ</dt>
+                <dd>{r.receipt.receipt_no}</dd>
                 <dt className="text-muted-foreground">ส่งเมื่อ</dt>
                 <dd>{dt(r.created_at)}</dd>
                 {r.note && (

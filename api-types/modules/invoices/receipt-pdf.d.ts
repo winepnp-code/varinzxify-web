@@ -15,5 +15,9 @@ export type ReceiptPdfInput = {
         amount_satang: number;
     }[];
     total_satang: number;
+    /** abbreviated = ใบเสร็จรับเงิน/ใบกำกับภาษีอย่างย่อ (ม.86/6) · ไม่ใส่ = ใบเสร็จธรรมดา */
+    kind?: 'receipt' | 'abbreviated';
+    vat_rate?: number | null;
+    vat_satang?: number | null;
 };
 export declare function buildReceiptPdf(receipt: ReceiptPdfInput): Promise<Uint8Array>;

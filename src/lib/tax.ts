@@ -8,24 +8,24 @@ export const TAX_STATUS: Record<
     string,
     { label: string; tone: "pink" | "lavender" | "mint" | "peach" | "neutral"; hint: string }
 > = {
-    pending: { label: "รอตรวจสอบ", tone: "lavender", hint: "เจ้าของร้านกำลังตรวจสอบข้อมูล" },
+    pending: { label: "รอตรวจสอบ", tone: "lavender", hint: "ทีมงานกำลังตรวจข้อมูลก่อนออกใบกำกับภาษี" },
     needs_changes: { label: "ขอแก้ไขข้อมูล", tone: "peach", hint: "กรุณาแก้ไขตามหมายเหตุแล้วส่งใหม่" },
     approved: { label: "ออกเอกสารแล้ว", tone: "mint", hint: "ดาวน์โหลดหรือส่งเข้าอีเมลได้" },
     generating: { label: "กำลังสร้างเอกสาร", tone: "lavender", hint: "ระบบกำลังสร้างไฟล์เอกสาร" },
     emailed: { label: "ส่งอีเมลแล้ว", tone: "mint", hint: "ส่งเอกสารไปที่อีเมลแล้ว ดาวน์โหลดได้" },
     rejected: { label: "ปฏิเสธ", tone: "neutral", hint: "ไม่สามารถออกเอกสารได้ ดูเหตุผลในหมายเหตุ" },
     cancelled: { label: "ยกเลิก", tone: "neutral", hint: "ยกเลิกคำขอแล้ว" },
-    voided: { label: "ยกเลิกใบกำกับ", tone: "peach", hint: "ร้านยกเลิกใบกำกับใบนี้แล้ว (ใช้ไม่ได้) ขอใบใหม่จากรายการเติมเงินเดิมได้" },
+    voided: { label: "ยกเลิกใบกำกับ", tone: "peach", hint: "ร้านยกเลิกใบกำกับใบนี้แล้ว (ใช้ไม่ได้) ขอใบใหม่จากใบเสร็จเดิมได้" },
 };
 
 /** ชื่อรายการในใบกำกับ 6 แบบ (สำเนาจาก API modules/invoices/tax-items.ts — หน้าเว็บ import โค้ด API ตรงไม่ได้) */
 export const TAX_ITEM_LABEL: Record<string, string> = {
-    entertainment: "Digital Entertainment Services",
-    digital_subscription: "Digital Subscription Services",
-    game_topup: "Online Game Top-up Services",
-    software_subscription: "Software Subscription Services",
-    gift_card: "Digital Gift Card",
-    digital_services: "Digital Services",
+    entertainment: "บริการความบันเทิงดิจิทัล (Digital Entertainment Services)",
+    digital_subscription: "บริการสมาชิกแอปพลิเคชัน (Digital Subscription Services)",
+    game_topup: "บริการเติมเกมออนไลน์ (Online Game Top-up Services)",
+    software_subscription: "บริการใช้งานซอฟต์แวร์ (Software Subscription Services)",
+    gift_card: "บัตรของขวัญดิจิทัล (Digital Gift Card)",
+    digital_services: "บริการดิจิทัล (Digital Services)",
 };
 
 /** สถานะที่มีเอกสารให้ดู/ดาวน์โหลดแล้ว */

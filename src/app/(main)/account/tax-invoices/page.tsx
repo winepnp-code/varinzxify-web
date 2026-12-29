@@ -10,7 +10,7 @@ import { formatTHB } from "@/lib/validators";
 export const metadata: Metadata = { title: "ขอใบกำกับภาษี", robots: { index: false } };
 
 /**
- * หน้าขอใบกำกับภาษี (บัญชีลูกค้า) — ขอได้จาก "รายการเติมเงินด้วยสลิป" ที่อนุมัติแล้ว ยอดตั้งแต่ขั้นต่ำ (1,000 บาท)
+ * หน้าขอใบกำกับภาษี (บัญชีลูกค้า) — ขอได้จากใบเสร็จทุกใบ (เติมเงิน/จ่ายตรง) · ยอดถึงขั้นต่ำออกทันที ต่ำกว่านั้นทีมงานตรวจก่อน
  *   ข้อมูล: API GET /tax/eligible, /tax/requests, /tax/profiles (varinzxify-api/src/modules/invoices/tax.service.ts)
  *   ฟอร์ม: components/features/account/tax-request-form.tsx · รายการคำขอ: tax-request-list.tsx
  *   เอกสาร: /account/tax-invoices/[id] (พิมพ์/บันทึกเป็น PDF)
@@ -26,8 +26,8 @@ export default async function TaxInvoicesPage() {
                 <p className="text-sm font-medium text-primary">Tax Invoice</p>
                 <h1 className="text-3xl">ขอใบกำกับภาษี</h1>
                 <p className="text-sm text-muted-foreground">
-                    ขอได้จากการเติมเงินเข้ากระเป๋าครั้งละ {formatTHB(eligible.min_topup_satang)} ขึ้นไป ภายใน{" "}
-                    {eligible.request_days} วันหลังเติม · เมื่อข้อมูลครบ ระบบออกเอกสารให้อัตโนมัติ ดาวน์โหลดหรือกดส่งเข้าอีเมลได้ที่หน้านี้
+                    ยอดตั้งแต่ {formatTHB(eligible.min_topup_satang)} ต่อรายการ ระบบออกให้ทันที · ยอดต่ำกว่านั้นส่งคำขอได้
+                    ทีมงานจะตรวจแล้วออกให้ · ขอได้ภายใน {eligible.request_days} วันหลังชำระเงิน
                 </p>
             </header>
 
@@ -50,11 +50,7 @@ export default async function TaxInvoicesPage() {
                 </section>
             ) : (
                 <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-                    ยังไม่มีรายการเติมเงินที่ขอใบกำกับภาษีได้ (ต้องเติมด้วยสลิปครั้งละ {formatTHB(eligible.min_topup_satang)} ขึ้นไป
-                    และร้านอนุมัติแล้ว) ·{" "}
-                    <Link href="/topup" className="text-primary hover:underline">
-                        ไปเติมเงิน
-                    </Link>
+                    ยังไม่มีรายการชำระเงินที่ขอใบกำกับภาษีได้ใน {eligible.request_days} วันที่ผ่านมา
                 </p>
             )}
 

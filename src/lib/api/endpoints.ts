@@ -158,6 +158,8 @@ export const accountApi = {
     orders: (query: Query) => api.page<Item<typeof orderService.listMine>>("/orders", query),
     order: (id: string) => api.get<R<typeof orderService.getForActor>>(`/orders/${seg(id)}`),
     receipts: () => api.get<R<typeof receiptService.mine>>("/receipts"),
+    receipt: (source: string, id: string) =>
+        api.get<R<typeof receiptService.detail>>(`/receipts/${seg(source)}/${seg(id)}`),
     receiptPdf: (source: "order" | "topup" | "gateway", id: string) =>
         api.get<R<typeof receiptService.pdf>>(`/receipts/${source}/${seg(id)}/pdf`),
     emailReceipt: (source: "order" | "topup" | "gateway", id: string) =>

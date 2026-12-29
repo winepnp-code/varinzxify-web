@@ -39,7 +39,7 @@ export declare const taxProfileInput: z.ZodObject<{
         person: "person";
     }>;
     buyer_name: z.ZodString;
-    buyer_tax_id: z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>;
+    buyer_tax_id: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodTransform<string | null, string | null | undefined>>;
     branch_type: z.ZodDefault<z.ZodEnum<{
         branch: "branch";
         head: "head";
@@ -49,14 +49,14 @@ export declare const taxProfileInput: z.ZodObject<{
     email: z.ZodEmail;
     phone: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodTransform<string | null, string | null | undefined>>;
 }, z.core.$strip>;
-/** ส่งคำขอใบกำกับภาษีจากรายการเติมเงิน (ตาราง tax_requests) */
+/** ส่งคำขอใบกำกับภาษี (ตาราง tax_requests) · topup_id = id ของรายการที่ชำระเงิน: เติมเงินหรือคำสั่งซื้อ (receipts.source_id) */
 export declare const taxRequestInput: z.ZodObject<{
     buyer_type: z.ZodEnum<{
         company: "company";
         person: "person";
     }>;
     buyer_name: z.ZodString;
-    buyer_tax_id: z.ZodPipe<z.ZodString, z.ZodTransform<string, string>>;
+    buyer_tax_id: z.ZodPipe<z.ZodOptional<z.ZodNullable<z.ZodString>>, z.ZodTransform<string | null, string | null | undefined>>;
     branch_type: z.ZodDefault<z.ZodEnum<{
         branch: "branch";
         head: "head";

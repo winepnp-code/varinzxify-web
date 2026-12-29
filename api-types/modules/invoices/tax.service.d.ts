@@ -4,11 +4,15 @@ import { type TaxItemCode } from './tax-items';
 export type TaxRequestStatus = 'pending' | 'needs_changes' | 'approved' | 'generating' | 'emailed' | 'rejected' | 'cancelled' | 'voided';
 export interface TaxRequestRow {
     id: string;
-    topup_id: string;
+    /** ใบเสร็จที่ขอ · source_id = id รายการเติมเงิน/คำสั่งซื้อ (ค่าที่ฟอร์มส่งเป็น topup_id) */
+    receipt: {
+        source_id: string;
+        receipt_no: string;
+    };
     amount_satang: number;
     buyer_type: 'person' | 'company';
     buyer_name: string;
-    buyer_tax_id: string;
+    buyer_tax_id: string | null;
     branch_type: 'head' | 'branch';
     branch_no: string | null;
     buyer_address: string;
@@ -45,7 +49,7 @@ export declare const taxVoid: z.ZodObject<{
     reason: z.ZodString;
 }, z.core.$strip>;
 export declare const taxService: {
-    /** รายการเติมเงินที่ขอใบกำกับได้ (อนุมัติแล้ว · ยอดถึงขั้นต่ำ · ยังอยู่ในระยะเวลาขอ) + สถานะคำขอล่าสุด */
+    /** ใบเสร็จที่ขอใบกำกับเต็มรูปได้ (ยังอยู่ในระยะเวลาขอ) + สถานะคำขอล่าสุด · auto = ออกให้ทันที */
     eligible(actor: Actor | null): Promise<{
         enabled: boolean;
         vat_rate: number;
@@ -53,9 +57,11 @@ export declare const taxService: {
         request_days: number;
         topups: {
             id: string;
+            label: string;
+            receipt_no: string;
             amount_satang: number;
             created_at: string;
-            reviewed_at: string | null;
+            auto: boolean;
             request_status: string | null;
         }[];
     }>;
@@ -64,11 +70,15 @@ export declare const taxService: {
     /** คำขอของฉัน (ใหม่สุดก่อน) + เลขที่ใบกำกับเมื่อออกแล้ว */
     mine(actor: Actor | null): Promise<{
         id: string;
-        topup_id: string;
+        /** ใบเสร็จที่ขอ · source_id = id รายการเติมเงิน/คำสั่งซื้อ (ค่าที่ฟอร์มส่งเป็น topup_id) */
+        receipt: {
+            source_id: string;
+            receipt_no: string;
+        };
         amount_satang: number;
         buyer_type: 'person' | 'company';
         buyer_name: string;
-        buyer_tax_id: string;
+        buyer_tax_id: string | null;
         branch_type: 'head' | 'branch';
         branch_no: string | null;
         buyer_address: string;
@@ -109,7 +119,7 @@ export declare const taxService: {
     profiles(actor: Actor | null): Promise<({
         buyer_type: "company" | "person";
         buyer_name: string;
-        buyer_tax_id: string;
+        buyer_tax_id: string | null;
         branch_type: "branch" | "head";
         branch_no: string | null;
         buyer_address: string;
@@ -137,27 +147,27 @@ export declare const taxService: {
         item_names: readonly [{
             readonly code: 'entertainment';
             readonly th: 'แอปดูหนัง ฟังเพลง';
-            readonly label: 'Digital Entertainment Services';
+            readonly label: 'บริการความบันเทิงดิจิทัล (Digital Entertainment Services)';
         }, {
             readonly code: 'digital_subscription';
             readonly th: 'แอปพรีเมียมทั่วไป';
-            readonly label: 'Digital Subscription Services';
+            readonly label: 'บริการสมาชิกแอปพลิเคชัน (Digital Subscription Services)';
         }, {
             readonly code: 'game_topup';
             readonly th: 'เติมเกม';
-            readonly label: 'Online Game Top-up Services';
+            readonly label: 'บริการเติมเกมออนไลน์ (Online Game Top-up Services)';
         }, {
             readonly code: 'software_subscription';
             readonly th: 'โปรแกรมทำงาน';
-            readonly label: 'Software Subscription Services';
+            readonly label: 'บริการใช้งานซอฟต์แวร์ (Software Subscription Services)';
         }, {
             readonly code: 'gift_card';
             readonly th: 'บัตรของขวัญ';
-            readonly label: 'Digital Gift Card';
+            readonly label: 'บัตรของขวัญดิจิทัล (Digital Gift Card)';
         }, {
             readonly code: 'digital_services';
             readonly th: 'บริการดิจิทัลอื่น ๆ';
-            readonly label: 'Digital Services';
+            readonly label: 'บริการดิจิทัล (Digital Services)';
         }];
     }>;
     /** อนุมัติ (ออกเลขที่ + ส่งอีเมล) / ขอแก้ไข / ปฏิเสธ */
