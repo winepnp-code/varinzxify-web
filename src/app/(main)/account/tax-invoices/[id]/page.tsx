@@ -3,14 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Detail, documentDate, DocumentLogo, money, SellerDetails, VerifyQr } from "@/components/features/account/document-parts";
+import { Detail, documentDate, money, SellerDetails, VerifyQr } from "@/components/features/account/document-parts";
 import { PrintButton } from "@/components/features/account/print-button";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { taxApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { paysWholesale } from "@/lib/validators/access";
-import { getSettings } from "@/lib/data";
 import { bahtText } from "@/lib/tax";
 
 export const metadata: Metadata = { title: "ใบกำกับภาษี", robots: { index: false } };
@@ -31,7 +30,6 @@ export default async function TaxInvoiceDocument({ params }: { params: Promise<{
         if (err instanceof ApiError && err.status === 404) notFound();
         throw err;
     }
-    const { store } = await getSettings();
 
     return (
         <div className="space-y-4">
@@ -65,10 +63,7 @@ export default async function TaxInvoiceDocument({ params }: { params: Promise<{
                 className="mx-auto max-w-[210mm] space-y-6 rounded-2xl border border-border bg-card p-5 text-sm text-card-foreground sm:p-8"
             >
                 <header className="flex flex-wrap items-start justify-between gap-5">
-                    <div className="flex items-center gap-3">
-                        <DocumentLogo store={store} />
-                        <p className="font-display text-xl font-semibold text-primary">{store.name}</p>
-                    </div>
+                    <p className="font-display text-xl font-semibold text-primary">{inv.seller.seller_name}</p>
                     <div className="space-y-0.5 sm:text-end">
                         <h1 className="text-xl font-semibold text-primary">ใบเสร็จรับเงิน/ใบกำกับภาษี</h1>
                         <p className="text-xs text-muted-foreground">RECEIPT / TAX INVOICE · ต้นฉบับ / ORIGINAL</p>

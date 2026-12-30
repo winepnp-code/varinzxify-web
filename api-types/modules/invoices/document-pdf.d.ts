@@ -1,17 +1,14 @@
 import { type PDFFont } from 'pdf-lib';
 /**
  * แม่แบบ PDF (A4) ใช้ร่วมกันของใบเสร็จ (receipt-pdf.ts) และใบกำกับภาษี (tax-pdf.ts)
- *   โลโก้ + ชื่อเอกสาร → กล่องผู้ขาย/ลูกค้า → ตารางรายการ → ยอดรวม → QR ตรวจสอบเอกสาร
- *   โลโก้และสีมาจากค่าตั้งร้าน (document-brand.ts) · ฟอนต์ไทย Sarabun (OFL) อยู่ที่ assets/fonts/
+ *   ชื่อบริษัท + ชื่อเอกสาร → กล่องผู้ขาย/ลูกค้า → ตารางรายการ → ยอดรวม → QR ตรวจสอบเอกสาร
+ *   สีมาจากค่าตั้งร้าน (document-brand.ts) · ฟอนต์ไทย Sarabun (OFL) อยู่ที่ assets/fonts/
  * ไม่ดึงข้อมูลเอง (รับข้อมูลเข้ามา) → ทดสอบได้ใน receipt-pdf.spec.ts / tax-pdf.spec.ts
  */
 /** หน้าตาของร้านบนเอกสาร ← document-brand.ts */
 export type DocumentBrand = {
-    name: string;
     /** สีหลักของธีม เช่น #1b57c8 */
     color: string;
-    /** โลโก้ PNG ย่อแล้ว (ไม่มี = ใช้ชื่อร้านแทน) */
-    logo?: Uint8Array | null;
 };
 export type DocumentSeller = {
     seller_name: string;
