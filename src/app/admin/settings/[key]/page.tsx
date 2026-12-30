@@ -97,7 +97,7 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
                     <StorefrontHub permissions={actor.permissions} />
                     <section
                         id="store-identity"
-                        className="max-w-3xl scroll-mt-24"
+                        className="scroll-mt-24"
                         aria-labelledby="store-identity-title"
                     >
                         <h2 id="store-identity-title" className="mb-3 text-lg font-semibold">

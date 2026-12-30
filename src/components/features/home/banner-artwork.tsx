@@ -1,9 +1,9 @@
 import Image from "next/image";
 
-import { publicImageUrl } from "@/lib/storage-url";
+import { bannerImageUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 
-/* รูปแบนเนอร์ (Hero/Promo) จาก storage → ใช้ใน home/sections.tsx และพรีวิวที่ admin/storefront-hub.tsx
+/* รูปแบนเนอร์ (Hero/Promo) (รูปที่อัปโหลด หรือรูปที่มากับเว็บ) → ใช้ใน home/sections.tsx และพรีวิวที่ admin/storefront-hub.tsx
  * ไม่มีรูป = ไม่แสดงอะไร */
 export default function BannerArtwork({
     path,
@@ -14,7 +14,7 @@ export default function BannerArtwork({
     className?: string;
     sizes: string;
 }) {
-    const src = publicImageUrl(path);
+    const src = bannerImageUrl(path);
     if (!src) return null;
     return (
         <Image
