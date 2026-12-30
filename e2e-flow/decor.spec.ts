@@ -13,6 +13,7 @@ test("แอดมินเลือกชุดจิ้งจอก → หน
         await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin");
         // เมนูต้องกดได้ (เดิมเป็น "เร็ว ๆ นี้")
         await page.getByRole("button", { name: "หน้าร้าน", exact: true }).click();
+        await page.getByRole("link", { name: "สี ธีม ตกแต่ง และเพลง" }).click();
         await page.getByRole("link", { name: "ตกแต่งร้าน (เอฟเฟกต์)" }).click();
         const fox = page.getByRole("button", { name: /จิ้งจอกน้อย/ });
         await fox.click();

@@ -1,36 +1,4 @@
-/** ป้ายภาษาไทยของการตั้งค่าแต่ละคีย์/ฟิลด์ (ฟอร์มสร้างจากชนิดค่าที่เก็บอยู่) */
-export const SETTING_GROUPS = {
-    store: [
-        "store",
-        "auth_providers",
-        "features",
-        "channels",
-        "maintenance",
-        "theme",
-        "ui",
-        "effects",
-        "music",
-        "contact",
-        "payment_info",
-        "product_display",
-        "stock_push",
-        "home_text",
-        "home_design",
-        "legal",
-    ],
-    system: [
-        "slip_verify",
-        "tax",
-        "game_topup",
-        "mail_codes",
-        "premium",
-        "premium_ops",
-        "telegram",
-        "retention",
-        "star_rules",
-    ],
-} as const;
-
+/** ป้ายภาษาไทยของการตั้งค่าแต่ละคีย์/ฟิลด์ (ฟอร์มสร้างจากชนิดค่าที่เก็บอยู่) · คีย์ใหม่ต้องมีแท็บใน admin-menu.ts ด้วย */
 export const SETTING_META: Record<
     string,
     {
@@ -169,7 +137,7 @@ export const SETTING_META: Record<
         },
     },
     home_text: {
-        title: "แบนเนอร์หลัก & ข้อความหน้าแรก",
+        title: "แบบแบนเนอร์และข้อความหน้าแรก",
         hint: "เลือกแบบแบนเนอร์ (คลาสสิก / สไลด์เห็นภาพข้างๆ / เต็มกว้าง) พร้อมพรีวิว",
         fields: { hero_title: "หัวข้อหลัก", hero_subtitle: "ข้อความรอง" },
     },

@@ -20,10 +20,35 @@ test("เมนูหลังบ้านบนมือถือ เห็น�
     const store = menu.getByRole("button", { name: /^หน้าร้าน/ });
     await expect(store).toHaveAttribute("aria-expanded", "false");
     await store.click();
-    await menu.getByRole("link", { name: "สี ฟอนต์ และธีม" }).click();
+    await menu.getByRole("link", { name: "สี ธีม ตกแต่ง และเพลง" }).click();
     await expect(page).toHaveURL(/\/admin\/settings\/theme$/);
     await expect(menu).toBeHidden();
 
     await openMenu();
-    await expect(menu.locator('[aria-current="page"]')).toHaveText("สี ฟอนต์ และธีม");
+    await expect(menu.locator('[aria-current="page"]')).toHaveText("สี ธีม ตกแต่ง และเพลง");
+});
+
+/** เรื่องเดียวกันอยู่แถบแท็บเดียวกัน (section-tabs.tsx) · หน้ารวมลิงก์เดิมยังพาไปถูกที่ */
+test("หน้าแรกและแบนเนอร์สลับได้จากแถบเดียว ไม่ต้องย้อนหาหน้าอื่น", async ({ page }) => {
+    await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin/settings/home_design");
+    const tabs = page.getByRole("navigation", { name: "หน้าแรกและแบนเนอร์" });
+    for (const [name, url] of [
+        ["รูปแบนเนอร์และลิงก์", /\/admin\/r\/banners$/],
+        ["แบบแบนเนอร์และข้อความ", /\/admin\/settings\/home_text$/],
+        ["ลำดับส่วนต่าง ๆ", /\/admin\/sections$/],
+        ["การแสดงสินค้า", /\/admin\/settings\/product_display$/],
+        ["รูปแบบหน้าแรก", /\/admin\/settings\/home_design$/],
+    ] as const) {
+        await tabs.getByRole("link", { name }).click();
+        await expect(page).toHaveURL(url);
+        await expect(tabs.locator('[aria-current="page"]')).toHaveText(name);
+    }
+    await page.goto("/admin/content");
+    await expect(page).toHaveURL(/\/admin\/r\/faqs$/);
+    // ค่าตั้งแอปพรีเมียมอยู่ในแถบของแอปพรีเมียม
+    await page.goto("/admin/settings/premium");
+    const premium = page.getByRole("navigation", { name: "แอปพรีเมียม" });
+    await expect(premium.locator('[aria-current="page"]')).toHaveText("จ่ายตรง QR/บัตร");
+    await premium.getByRole("link", { name: "สินค้าและราคา" }).click();
+    await expect(page).toHaveURL(/\/admin\/products\/apps$/);
 });

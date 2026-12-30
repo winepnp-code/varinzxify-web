@@ -7,6 +7,7 @@ import EffectsEditor from "@/components/features/admin/effects-editor";
 import FeaturesEditor from "@/components/features/admin/features-editor";
 import HeroBannerEditor from "@/components/features/admin/hero-banner-editor";
 import HomeDesignEditor from "@/components/features/admin/home-design-editor";
+import PremiumTabs from "@/components/features/admin/premium/premium-tabs";
 import MusicEditor from "@/components/features/admin/music-editor";
 import SettingForm from "@/components/features/admin/setting-form";
 import StorefrontHub from "@/components/features/admin/storefront-hub";
@@ -91,10 +92,11 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
                       : "max-w-2xl"
             }
         >
-            <AdminHeader title={meta.title} subtitle={key === "store" ? "จัดการสิ่งที่ลูกค้าเห็นบนเว็บได้จากหน้านี้" : meta.hint} />
+            <AdminHeader title={meta.title} subtitle={key === "store" ? "ชื่อร้าน คำโปรย โลโก้ และไอคอนแท็บเบราว์เซอร์" : meta.hint} />
+            {(key === "premium" || key === "premium_ops") && <PremiumTabs active={key} permissions={actor.permissions} />}
             {key === "store" ? (
                 <>
-                    <StorefrontHub permissions={actor.permissions} />
+                    <StorefrontHub />
                     <section
                         id="store-identity"
                         className="max-w-3xl scroll-mt-24"

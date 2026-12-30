@@ -134,23 +134,19 @@ export const SYSTEM_GUIDES: Guide[] = [
         slug: "settings",
         audience: "admin",
         topic: "system",
-        title: "ตั้งค่าร้าน (ภาพรวม)",
-        summary: "เลือกหัวข้อที่ต้องการตั้งค่า",
+        title: "อีเมลและการเชื่อมต่อ",
+        summary: "ดูอีเมลที่ใช้ส่งถึงลูกค้าและการเชื่อมต่อภายนอก",
         permission: "settings.manage",
         pages: ["/admin/settings"],
         blocks: [
             {
                 type: "step",
-                text: "เลือกหัวข้อที่ต้องการตั้งค่า",
+                text: "ตรวจสถานะการส่งอีเมล แล้วส่งอีเมลทดสอบ",
                 href: "/admin/settings",
             },
             {
                 type: "step",
-                text: "แก้ค่าและดูพรีวิว",
-            },
-            {
-                type: "step",
-                text: "กดบันทึก แล้วเปิดหน้าร้านดูผล",
+                text: "ค่าตั้งของเรื่องอื่นอยู่เป็นแท็บในเมนูของเรื่องนั้น เช่น ตั้งค่าตรวจสลิป อยู่ใน การเงิน → ตรวจสลิป",
             },
         ],
     },

@@ -81,12 +81,6 @@ export default function HomeDesignEditor({
                     เผยแพร่อยู่ <strong>{templateName(published.template)}</strong>
                 </p>
                 <div className="flex flex-wrap gap-3 text-sm text-primary">
-                    <Link className="underline underline-offset-4" href="/admin/settings/home_text">
-                        ตั้งค่ารูปแบบแบนเนอร์
-                    </Link>
-                    <Link className="underline underline-offset-4" href="/admin/r/banners">
-                        จัดการภาพและลิงก์แบนเนอร์
-                    </Link>
                     <Link className="underline underline-offset-4" href="/" target="_blank" rel="noopener noreferrer">
                         เปิดหน้าร้านจริง
                     </Link>

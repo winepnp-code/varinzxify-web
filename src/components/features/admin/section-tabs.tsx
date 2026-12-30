@@ -28,7 +28,7 @@ export default function SectionTabs({ groups }: { groups: ResolvedGroup[] }) {
     if (!current || current.ownTabs) return null;
 
     return (
-        <nav aria-label={current.label} className="mb-5 flex gap-2 overflow-x-auto pb-1">
+        <nav aria-label={current.label} className="mb-5 flex flex-wrap gap-2">
             {current.tabs.map((t) => (
                 <Link
                     key={t.href}

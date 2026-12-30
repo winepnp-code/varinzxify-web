@@ -92,7 +92,14 @@ export const ADMIN_MENU: MenuGroup[] = [
                 ],
             },
             // รับรหัสยืนยันจากอีเมล: กล่องอีเมล + ประวัติค้น (app/admin/mail-codes) · หน้าร้าน /code
-            { href: "/admin/mail-codes", icon: "mail", label: "รับรหัสยืนยัน (อีเมล)", permission: "orders.manage" },
+            {
+                icon: "mail",
+                label: "รับรหัสยืนยัน (อีเมล)",
+                tabs: [
+                    { href: "/admin/mail-codes", label: "กล่องอีเมลและประวัติ", permission: "orders.manage" },
+                    { href: "/admin/settings/mail_codes", label: "เปิด/ปิด · บริการ · สิทธิ์", permission: "settings.manage" },
+                ],
+            },
         ],
     },
     {
@@ -100,11 +107,12 @@ export const ADMIN_MENU: MenuGroup[] = [
         icon: "wallet",
         items: [
             {
-                href: "/admin/payments",
                 icon: "receipt",
                 label: "ตรวจสลิป",
-                permission: "payments.manage",
-                count: ["slips"],
+                tabs: [
+                    { href: "/admin/payments", label: "สลิปรอตรวจ", permission: "payments.manage", count: ["slips"] },
+                    { href: "/admin/settings/slip_verify", label: "ตั้งค่าตรวจอัตโนมัติ", permission: "settings.manage" },
+                ],
             },
             {
                 href: "/admin/wallet",
@@ -149,6 +157,8 @@ export const ADMIN_MENU: MenuGroup[] = [
                         permission: "inventory.manage",
                         count: ["premium"],
                     },
+                    { href: "/admin/settings/premium", label: "จ่ายตรง QR/บัตร", permission: "settings.manage" },
+                    { href: "/admin/settings/premium_ops", label: "แจ้งหมดอายุและรายงาน", permission: "settings.manage" },
                 ],
             },
             { href: "/admin/products/wepay", icon: "smartphone", label: "สินค้า wePAY", permission: "products.manage" },
@@ -189,11 +199,13 @@ export const ADMIN_MENU: MenuGroup[] = [
         items: [
             // เชื่อมต่อ/ยอดเงิน/นำเข้าเกม wePAY (app/admin/game-topup) · คิวงานอยู่ที่ ออเดอร์
             {
-                href: "/admin/game-topup",
                 icon: "gamepad-2",
                 label: "เกมและราคา wePAY",
-                permission: "orders.manage",
                 channels: ["games", "mobile", "cards"],
+                tabs: [
+                    { href: "/admin/game-topup", label: "เกมและราคา", permission: "orders.manage" },
+                    { href: "/admin/settings/game_topup", label: "เปิดขาย · กำไร · แจ้งเตือน", permission: "settings.manage" },
+                ],
             },
             // ส่ง Robux อัตโนมัติผ่าน FluxGate (app/admin/robux)
             { href: "/admin/robux", icon: "coins", label: "Robux (FluxGate)", permission: "settings.manage" },
@@ -244,13 +256,6 @@ export const ADMIN_MENU: MenuGroup[] = [
                 permission: "reviews.moderate",
                 count: ["reviews"],
             },
-            // ข้อความในกระดิ่งของลูกค้า (app/admin/notifications)
-            {
-                href: "/admin/notifications",
-                icon: "bell",
-                label: "ส่งแจ้งเตือนถึงลูกค้า",
-                permission: "notifications.manage",
-            },
         ],
     },
     {
@@ -287,31 +292,47 @@ export const ADMIN_MENU: MenuGroup[] = [
                     { href: "/admin/settings/contact", label: "ช่องทางติดต่อ", permission: "settings.manage" },
                 ],
             },
+            // ทุกอย่างบนหน้าแรก: แบบหน้า → รูปแบนเนอร์ → ข้อความ → ลำดับ → ชั้นสินค้า
             {
                 icon: "house",
-                label: "หน้าแรก",
+                label: "หน้าแรกและแบนเนอร์",
                 tabs: [
-                    { href: "/admin/sections", label: "ลำดับ Section", permission: "content.manage" },
                     { href: "/admin/settings/home_design", label: "รูปแบบหน้าแรก", permission: "content.manage" },
-                    { href: "/admin/settings/home_text", label: "แบนเนอร์หลักและข้อความ", permission: "content.manage" },
-                    { href: "/admin/r/banners", label: "แบนเนอร์", permission: "content.manage" },
-                    { href: "/admin/r/announcements", label: "ประกาศร้าน", permission: "content.manage" },
-                    { href: "/admin/r/site_updates", label: "ประกาศและอัปเดตเว็บ", permission: "content.manage" },
+                    { href: "/admin/r/banners", label: "รูปแบนเนอร์และลิงก์", permission: "content.manage" },
+                    { href: "/admin/settings/home_text", label: "แบบแบนเนอร์และข้อความ", permission: "content.manage" },
+                    { href: "/admin/sections", label: "ลำดับส่วนต่าง ๆ", permission: "content.manage" },
+                    { href: "/admin/settings/product_display", label: "การแสดงสินค้า", permission: "settings.manage" },
                 ],
             },
-            // สี ฟอนต์ พื้นหลัง (theme-editor.tsx) · ปุ่มลอยและการเคลื่อนไหว (ui-editor.tsx)
+            // บอกข่าวลูกค้าได้ 3 ทาง อยู่แถบเดียวกัน · แจ้งเตือนรายคน/กลุ่ม = app/admin/notifications
+            {
+                icon: "megaphone",
+                label: "ประกาศและแจ้งเตือนลูกค้า",
+                tabs: [
+                    { href: "/admin/r/announcements", label: "ประกาศร้าน", permission: "content.manage" },
+                    { href: "/admin/r/site_updates", label: "ประกาศและอัปเดตเว็บ", permission: "content.manage" },
+                    { href: "/admin/notifications", label: "ส่งแจ้งเตือนถึงลูกค้า", permission: "notifications.manage" },
+                ],
+            },
+            {
+                icon: "file-text",
+                label: "คำถามที่พบบ่อยและข้อกำหนด",
+                tabs: [
+                    { href: "/admin/r/faqs", label: "คำถามที่พบบ่อย (FAQ)", permission: "content.manage" },
+                    { href: "/admin/settings/legal", label: "ข้อกำหนดและนโยบาย", permission: "content.manage" },
+                ],
+            },
+            // หน้าตาร้านทั้งหมด: theme-editor.tsx · effects-editor.tsx · music-editor.tsx · ui-editor.tsx (ROADMAP หัวข้อ 3, 4)
             {
                 icon: "palette",
-                label: "สี ฟอนต์ และธีม",
+                label: "สี ธีม ตกแต่ง และเพลง",
                 tabs: [
                     { href: "/admin/settings/theme", label: "สี ฟอนต์ และธีม", permission: "settings.manage" },
+                    { href: "/admin/settings/effects", label: "ตกแต่งร้าน (เอฟเฟกต์)", permission: "settings.manage" },
+                    { href: "/admin/settings/music", label: "เพลงประกอบหน้าร้าน", permission: "settings.manage" },
                     { href: "/admin/settings/ui", label: "ปุ่มและการเคลื่อนไหว", permission: "settings.manage" },
                 ],
             },
-            // ตกแต่งร้าน (ROADMAP หัวข้อ 3) → effects-editor.tsx · เพลงประจำร้าน (ROADMAP หัวข้อ 4) → /admin/settings/music
-            { href: "/admin/settings/effects", icon: "sparkles", label: "ตกแต่งร้าน (เอฟเฟกต์)", permission: "settings.manage" },
-            { href: "/admin/settings/music", icon: "music", label: "เพลงประกอบหน้าร้าน", permission: "settings.manage" },
-            { href: "/admin/content", icon: "file-text", label: "เนื้อหาเว็บไซต์ / FAQ", permission: "content.manage" },
             {
                 icon: "eye",
                 label: "เปิด/ปิดร้านและระบบ",
@@ -337,16 +358,24 @@ export const ADMIN_MENU: MenuGroup[] = [
                     { href: "/admin/audit-logs", label: "ประวัติการดำเนินการ", permission: "audit.read" },
                 ],
             },
+            // ค่าตั้งของแต่ละงานอยู่เป็นแท็บในเมนูของงานนั้น ไม่มีหน้ารวมลิงก์ตั้งค่าแล้ว
             {
-                icon: "settings",
-                label: "ตั้งค่าทั้งหมด",
+                icon: "bell",
+                label: "แจ้งเตือนร้านและอีเมล",
                 tabs: [
-                    { href: "/admin/settings", label: "หน้าร้าน", permission: "settings.manage" },
-                    { href: "/admin/settings?group=system", label: "ระบบ", permission: "settings.manage" },
+                    { href: "/admin/settings/telegram", label: "Telegram / Discord", permission: "settings.manage" },
+                    { href: "/admin/settings", label: "อีเมลและการเชื่อมต่อ", permission: "settings.manage" },
                 ],
             },
             // ใช้ไป/เหลือ/เพดานพื้นที่ (app/admin/storage/page.tsx)
-            { href: "/admin/storage", icon: "cloud", label: "พื้นที่เก็บข้อมูล", permission: "settings.manage" },
+            {
+                icon: "cloud",
+                label: "พื้นที่เก็บข้อมูล",
+                tabs: [
+                    { href: "/admin/storage", label: "พื้นที่ที่ใช้", permission: "settings.manage" },
+                    { href: "/admin/settings/retention", label: "ลบของเก่าอัตโนมัติ", permission: "settings.manage" },
+                ],
+            },
             // สถานะระบบ + ความพร้อมก่อนเปิดขาย (app/admin/system ← API /admin/system/status)
             { href: "/admin/system", icon: "activity", label: "สถานะระบบ", permission: "settings.manage" },
             // ออกคีย์ให้เว็บเช่าสั่งเติมเกมจากร้านนี้ (app/admin/partners ← ROADMAP หัวข้อ 9)

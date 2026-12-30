@@ -6,7 +6,7 @@ export const STOREFRONT_GUIDES: Guide[] = [
         slug: "sections",
         audience: "admin",
         topic: "storefront",
-        title: "ลำดับ Section",
+        title: "ลำดับส่วนต่าง ๆ บนหน้าแรก",
         summary: "ลากเพื่อเรียงลำดับส่วนบนหน้าแรก",
         permission: "content.manage",
         pages: ["/admin/sections"],
@@ -30,15 +30,15 @@ export const STOREFRONT_GUIDES: Guide[] = [
         slug: "content",
         audience: "admin",
         topic: "storefront",
-        title: "เนื้อหาเว็บไซต์ / FAQ",
-        summary: "เลือกเนื้อหาที่ต้องการแก้ (FAQ หน้าเกี่ยวกับเรา ฯลฯ)",
+        title: "คำถามที่พบบ่อย (FAQ)",
+        summary: "เพิ่ม แก้ และเรียงคำถามที่ลูกค้าถามบ่อย",
         permission: "content.manage",
-        pages: ["/admin/content"],
+        pages: ["/admin/r/faqs"],
         blocks: [
             {
                 type: "step",
-                text: "เลือกเนื้อหาที่ต้องการแก้ (FAQ หน้าเกี่ยวกับเรา ฯลฯ)",
-                href: "/admin/content",
+                text: "กด «เพิ่มใหม่» หรือเลือกคำถามที่ต้องการแก้",
+                href: "/admin/r/faqs",
             },
             {
                 type: "step",
@@ -98,7 +98,7 @@ export const STOREFRONT_GUIDES: Guide[] = [
             },
             {
                 type: "step",
-                text: "ใช้ลิงก์ด้านล่างไปตั้งแบนเนอร์ สี และช่องทางติดต่อ",
+                text: "ช่องทางติดต่ออยู่แท็บข้าง ๆ · แบนเนอร์และสีอยู่ในเมนูหมวดหน้าร้าน",
             },
         ],
     },
