@@ -18,13 +18,14 @@ import { demoMode } from "@/lib/data";
 import { canCopyOrder } from "@/lib/order-copy";
 import { playerRef } from "@/lib/player-ref";
 import { cn } from "@/lib/utils";
+import { paysWholesale } from "@/lib/validators/access";
 import { formatTHB } from "@/lib/validators";
 
 export const metadata: Metadata = { title: "รายละเอียดคำสั่งซื้อ", robots: { index: false } };
 
 export default async function OrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    await requireActor(`/account/orders/${id}`);
+    const actor = await requireActor(`/account/orders/${id}`);
     if (demoMode) notFound();
     const order = await accountApi.order(id).catch(() => null);
     if (!order) notFound();
@@ -143,10 +144,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                 <dt className="font-medium">ยอดชำระ</dt>
                 <dd className="text-right font-semibold">{formatTHB(order.amount_satang)}</dd>
             </dl>
-            {/* ใบกำกับภาษีออกจากยอดเติมเงิน (ไม่ใช่ต่อคำสั่งซื้อ) → หน้า /account/tax-invoices */}
-            {order.paid_at && (
+            {/* ใบเสร็จ/ใบกำกับภาษีออกต่อการชำระเงินจริง (เติมเงินหรือจ่ายตรง) → หน้า /account/tax-invoices */}
+            {order.paid_at && paysWholesale(actor) && (
                 <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">
-                    ต้องการใบกำกับภาษี? ขอได้จากยอดเติมเงินเข้ากระเป๋าครั้งละ 1,000 บาทขึ้นไป ที่หน้า{" "}
+                    ต้องการใบกำกับภาษีเต็มรูป? ถ้าจ่ายด้วยยอดเงินในกระเป๋า ให้เลือกรายการเติมเงินที่ใช้ ที่หน้า{" "}
                     <Link href="/account/tax-invoices" className="text-primary hover:underline">
                         ขอใบกำกับภาษี
                     </Link>

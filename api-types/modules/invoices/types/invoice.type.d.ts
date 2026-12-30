@@ -6,10 +6,15 @@ export interface TaxInvoice {
     /** ใบจากการเติมเงิน (wallet_topups) ← คำขอ tax_requests */
     topup_id?: string | null;
     request_id?: string | null;
+    /** ใบเสร็จที่ใบนี้ออกแทน (ตาราง receipts) */
+    receipt_id?: string | null;
+    /** ข้อความอ้างอิงใบเดิม เช่น "ออกแทนใบเสร็จรับเงินเลขที่ …" */
+    reference?: string | null;
     buyer_type?: 'person' | 'company' | null;
     buyer_phone?: string | null;
     buyer_name: string;
-    buyer_tax_id: string;
+    /** บุคคลธรรมดาไม่แจ้งก็ได้ = null */
+    buyer_tax_id: string | null;
     buyer_branch: string;
     buyer_address: string;
     email: string;

@@ -41,6 +41,8 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
     if (!isSettingKey(key) || !SETTING_META[key]) notFound();
     // เรื่องเงินรวมอยู่ที่ศูนย์การเงินหน้าเดียว (ลิงก์เดิมยังใช้ได้)
     if (key === "payment_info") redirect("/admin/money#accounts");
+    // ตั้งค่าใบกำกับภาษีอยู่ในหน้าภาษีหน้าเดียว
+    if (key === "tax") redirect("/admin/tax?tab=settings");
     const actor = await requireStaff(settingPermission(key));
     const closed = topupClosed(await getSettings()); // เว็บเช่าไม่มี wePAY
     if (closed && key === "game_topup") notFound();

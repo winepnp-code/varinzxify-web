@@ -87,7 +87,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
         ? {
               name: profile?.display_name || profile?.username || "บัญชีของฉัน",
               avatar: avatarUrl(profile?.avatar_path),
-              hidden: hiddenAccountSections(settings.features),
+              hidden: hiddenAccountSections(settings.features, actor),
               balance,
               showBackOffice: canAccessBackOffice(actor),
           }

@@ -16,7 +16,7 @@ export default async function AccountLayout({ children }: { children: ReactNode 
         <div className="container-page flex flex-wrap gap-6 pb-10 pt-8 lg:flex-nowrap lg:items-start">
             <AccountNav
                 hidden={[
-                    ...hiddenAccountSections(settings.features),
+                    ...hiddenAccountSections(settings.features, actor),
                     // คลังฟอนต์แสดงเมื่อเปิดช่องทางขายฟอนต์ (lib/channels.ts)
                     ...(channelOn(settings, "fonts") ? [] : ["fonts"]),
                 ]}

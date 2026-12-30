@@ -1,5 +1,7 @@
 import type { FeatureKey, StoreSettings } from "@api/modules/settings/types/settings.type";
 
+import { paysWholesale } from "@/lib/validators/access";
+
 export type { FeatureKey };
 
 /**
@@ -110,5 +112,9 @@ export function routeOff(features: Features, href: string) {
     const path = href.split("?")[0]!;
     return offList(features, (f) => f.routes).some((r) => path === r || path.startsWith(`${r}/`));
 }
-export const hiddenAccountSections = (features: Features) => offList(features, (f) => f.account);
+/** เมนูบัญชีที่ซ่อน: ระบบที่ปิด + ใบกำกับภาษี (ขอเองได้เฉพาะตัวแทนจำหน่าย กติกาเดียวกับ API invoices/tax.service.ts) */
+export const hiddenAccountSections = (features: Features, viewer: { roles: readonly string[] } | null) => [
+    ...offList(features, (f) => f.account),
+    ...(paysWholesale(viewer) ? [] : ["tax-invoices"]),
+];
 export const hiddenHomeSections = (features: Features) => offList(features, (f) => f.sections);

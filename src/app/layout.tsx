@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { getSettings } from "@/lib/data";
 import { publicEnv } from "@/lib/env";
 import { publicImageUrl } from "@/lib/storage-url";
-import { normalizeTheme, themeCss } from "@/lib/theme";
+import { isGlassTheme, normalizeTheme, themeCss } from "@/lib/theme";
 import { normalizeUi } from "@/lib/ui-settings";
 
 import { Providers } from "./providers";
@@ -55,6 +55,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             className={dark ? "dark" : undefined}
             // data-motion: CSS ใช้ปรับความเร็ว/ปิดแอนิเมชัน (loaders.css, overlay)
             data-motion={ui.motion}
+            // data-surface: ธีมจิ้งจอกกลาส = การ์ดกระจกใสบนพื้นไล่สี (styles/glass.css)
+            data-surface={isGlassTheme(theme) ? "glass" : undefined}
             data-button-effect={ui.button_effect}
             data-check-effect={ui.check_effect}
             // data-blur: ปิดเบลอกระจกของ overlay ได้จากหลังบ้าน (overlay.css)

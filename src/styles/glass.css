@@ -1,0 +1,96 @@
+/*
+ * ธีม "จิ้งจอกกลาส" (glass skin): การ์ดกระจกใสบนพื้นไล่สีฟ้า–ม่วง–ชมพู–ครีมตามไอคอนแอป
+ * - เปิดเมื่อเลือกชุดสี fox-glass ที่หลังบ้าน → ธีม (lib/theme.ts isGlassTheme → app/layout.tsx ใส่ data-surface="glass")
+ * - ใช้กับหน้าร้านเท่านั้น หลังบ้าน (.vz-dash) ได้แค่สี เพื่อให้ตารางข้อมูลอ่านง่าย
+ * - การ์ดใช้พื้นโปร่ง + ขอบแสง ไม่ใช้ backdrop-filter เพราะการ์ดมีหลายสิบใบต่อหน้า มือถือจะกระตุก
+ *   (เบลอจริงมีเฉพาะหัวเว็บ แถบล่าง และ overlay ที่มีของเลื่อนผ่านด้านหลัง)
+ * - อยู่นอก @layer เพราะต้องทับ CSS module ของหน้าแรก (designed-home / store-showcase)
+ */
+:root {
+    /* สีจากไอคอนจิ้งจอก */
+    --fox-sky: #63bdff;
+    --fox-violet: #a99bff;
+    --fox-pink: #ffa9ea;
+    --fox-cream: #ffe9a3;
+    --fox-deep: #8b45d6; /* ม่วงเข้ม ปลายไล่สีของปุ่ม */
+    --fox-glow: 34%; /* ความเข้มของแสงสีบนพื้น */
+}
+.dark {
+    --fox-glow: 20%;
+}
+
+html[data-surface="glass"]:not(:has(.vz-dash)),
+[data-glass-preview] {
+    --glass-fill: color-mix(in srgb, var(--popover) 62%, transparent);
+    --glass-edge: color-mix(in srgb, white 85%, transparent);
+    --glass-shadow:
+        inset 0 1px 0 0 var(--glass-edge), 0 10px 28px -14px color-mix(in srgb, var(--primary) 38%, transparent);
+    --fox-mesh:
+        radial-gradient(60% 50% at 8% 0%, color-mix(in srgb, var(--fox-sky) var(--fox-glow), transparent), transparent),
+        radial-gradient(55% 50% at 100% 22%, color-mix(in srgb, var(--fox-violet) var(--fox-glow), transparent), transparent),
+        radial-gradient(50% 45% at 96% 88%, color-mix(in srgb, var(--fox-pink) var(--fox-glow), transparent), transparent),
+        radial-gradient(45% 40% at 62% 62%, color-mix(in srgb, var(--fox-cream) var(--fox-glow), transparent), transparent),
+        radial-gradient(60% 55% at 0% 100%, color-mix(in srgb, var(--fox-sky) var(--fox-glow), transparent), transparent);
+}
+html.dark[data-surface="glass"]:not(:has(.vz-dash)),
+.dark[data-glass-preview] {
+    --glass-edge: color-mix(in srgb, white 14%, transparent);
+}
+
+/* พื้นไล่สีอยู่กับที่หลังเนื้อหา (element แยก ไม่ใช้ background-attachment: fixed ที่ iPhone ไม่รองรับ) */
+html[data-surface="glass"]:not(:has(.vz-dash)) body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--fox-mesh), var(--background);
+}
+[data-glass-preview] {
+    background: var(--fox-mesh), var(--background);
+}
+
+html[data-surface="glass"]:not(:has(.vz-dash)) {
+    /* กล่องพื้นทึบเต็มหน้า → โปร่ง ให้เห็นพื้นไล่สี */
+    [data-home-template],
+    main#main {
+        background: transparent;
+    }
+    /* หน้าแรก: สีการ์ดมาเป็น inline style (homePalette) → ต้อง !important จึงจะโปร่งทั้งหน้า */
+    [data-home-template],
+    [data-variant="market"] {
+        --card: var(--glass-fill) !important;
+    }
+    /* หัวเว็บกระจก + เส้นรุ้งบางๆ ใต้หัว */
+    [data-store-header] {
+        background: color-mix(in srgb, var(--popover) 58%, transparent);
+        border-bottom-color: transparent;
+        box-shadow: 0 8px 26px -18px color-mix(in srgb, var(--primary) 50%, transparent);
+    }
+    [data-store-header]::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0;
+        height: 1.5px;
+        pointer-events: none;
+        background: linear-gradient(90deg, var(--fox-sky), var(--fox-violet), var(--fox-pink), var(--fox-cream));
+    }
+}
+
+/* การ์ดทั่วเว็บ (bg-card + ขอบ) · ข้ามชิ้นที่ลอยทับเนื้อหา เพราะต้องทึบจึงจะอ่านออก */
+:is(html[data-surface="glass"]:not(:has(.vz-dash)) main, [data-glass-preview])
+    .bg-card.border:not(.fixed, .sticky, .absolute, [class*="z-"]) {
+    background-color: var(--glass-fill);
+    border-color: var(--glass-edge);
+    box-shadow: var(--glass-shadow);
+}
+
+/* ปุ่มหลัก: ไล่ฟ้า→ม่วงแบบตัวจิ้งจอก (ปลายสีเข้มพอให้ตัวอักษรขาวอ่านออก) */
+:is(html[data-surface="glass"]:not(:has(.vz-dash)), [data-glass-preview]) :is(.vz-action, .rounded-full).bg-primary {
+    background-image: linear-gradient(120deg, transparent, color-mix(in srgb, var(--fox-deep) 60%, transparent));
+}
+:is(html[data-surface="glass"]:not(:has(.vz-dash)), [data-glass-preview]) .vz-action.bg-primary {
+    box-shadow:
+        inset 0 1px 0 0 color-mix(in srgb, white 45%, transparent),
+        0 8px 20px -8px color-mix(in srgb, var(--primary) 60%, transparent);
+}

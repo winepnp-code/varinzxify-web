@@ -4,7 +4,7 @@ import { ApiError } from "@/lib/api/client";
 import { taxApi } from "@/lib/api/endpoints";
 
 /**
- * ปุ่ม "ดาวน์โหลด PDF ต้นฉบับ" (หน้า /account/tax-invoices/[id] และหลังบ้าน /admin/tax-requests)
+ * ปุ่ม "ดาวน์โหลด PDF ต้นฉบับ" (หน้า /account/tax-invoices/[id] และหลังบ้าน /admin/tax)
  *   ขอลิงก์ชั่วคราว 5 นาทีจาก API GET /tax/invoices/:id/pdf (varinzxify-api/src/modules/invoices/tax-document.ts)
  *   แล้วพาเบราว์เซอร์ไปดาวน์โหลดไฟล์ทันที (ลิงก์สร้างใหม่ทุกครั้งที่กด จึงไม่หมดอายุค้างในหน้า)
  *   ยังไม่เข้าระบบ → กลับไปหน้าเอกสาร (หน้านั้นพาไปเข้าระบบให้) · ไม่ใช่ของตัวเอง/ยกเลิกแล้ว → 404

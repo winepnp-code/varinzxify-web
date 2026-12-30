@@ -17,7 +17,7 @@ const TAX_PREVIEWS = {
 };
 
 /**
- * ตรวจคำขอใบกำกับภาษี (หลังบ้าน /admin/tax-requests)
+ * ตรวจคำขอใบกำกับภาษี (หลังบ้าน /admin/tax)
  *   อนุมัติ: เลือกชื่อรายการ (ระบบแนะนำจากสิ่งที่ลูกค้าใช้ยอดเติมซื้อ) → ออกเลขที่ + ส่งอีเมล
  *   ขอแก้ไข / ปฏิเสธ: ต้องใส่เหตุผล (ลูกค้าเห็นในหน้าคำขอ)
  * ส่ง → reviewTaxRequest (app/actions/admin.ts) → API POST /admin/tax/requests/:id/review
@@ -140,7 +140,7 @@ export function VoidTaxInvoice({ id, buyer, amountText }: { id: string; buyer: s
             if (
                 !(await confirm({
                     title: "ยกเลิกใบกำกับภาษีใบนี้?",
-                    description: "ใบนี้จะใช้ไม่ได้ทันที (เลขที่เดิมเก็บไว้ในระบบ ไม่นำกลับมาใช้) ระบบส่งอีเมลแจ้งลูกค้าพร้อมเหตุผล และลูกค้าขอใบใหม่ได้",
+                    description: "ใบนี้จะใช้ไม่ได้ทันที (เลขที่เดิมเก็บไว้ในระบบ ไม่นำกลับมาใช้) ระบบส่งอีเมลแจ้งลูกค้าให้ส่งข้อมูลที่ถูกต้อง แล้วคำขอจะกลับมาให้คุณตรวจก่อนออกใบแทน ถ้าเคยส่งใบเดิมเป็นกระดาษ ต้องเรียกคืนมาเก็บไว้",
                     confirmText: "ยกเลิกใบกำกับ",
                     cancelText: "กลับ",
                     danger: true,
@@ -187,7 +187,7 @@ export function VoidTaxInvoice({ id, buyer, amountText }: { id: string; buyer: s
                 aria-label="เหตุผลการยกเลิก"
                 maxLength={500}
             />
-            <p className="text-xs text-muted-foreground">ลูกค้าจะเห็นเหตุผลนี้ในหน้าคำขอใบกำกับภาษี</p>
+            <p className="text-xs text-muted-foreground">ลูกค้าจะเห็นเหตุผลนี้ในอีเมล (ตัวแทนเห็นในหน้าคำขอด้วย)</p>
             <div className="flex flex-wrap gap-2">
                 <Button
                     size="sm"

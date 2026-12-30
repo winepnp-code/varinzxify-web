@@ -158,6 +158,8 @@ export const accountApi = {
     orders: (query: Query) => api.page<Item<typeof orderService.listMine>>("/orders", query),
     order: (id: string) => api.get<R<typeof orderService.getForActor>>(`/orders/${seg(id)}`),
     receipts: () => api.get<R<typeof receiptService.mine>>("/receipts"),
+    receipt: (source: string, id: string) =>
+        api.get<R<typeof receiptService.detail>>(`/receipts/${seg(source)}/${seg(id)}`),
     receiptPdf: (source: "order" | "topup" | "gateway", id: string) =>
         api.get<R<typeof receiptService.pdf>>(`/receipts/${source}/${seg(id)}/pdf`),
     emailReceipt: (source: "order" | "topup" | "gateway", id: string) =>
@@ -212,13 +214,29 @@ export const taxApi = {
     update: (id: string, input: unknown) => api.patch<R<typeof taxService.update>>(`/tax/requests/${seg(id)}`, input),
     cancel: (id: string) => api.post<R<typeof taxService.cancel>>(`/tax/requests/${seg(id)}/cancel`, {}),
     profiles: () => api.get<R<typeof taxService.profiles>>("/tax/profiles"),
+    /** มี id = แก้ชุดเดิม · ไม่มี = เพิ่มชุดใหม่ */
+    saveProfile: (input: unknown, id?: string) =>
+        id
+            ? api.patch<R<typeof taxService.updateProfile>>(`/tax/profiles/${seg(id)}`, input)
+            : api.post<R<typeof taxService.saveProfile>>("/tax/profiles", input),
     deleteProfile: (id: string) => api.delete(`/tax/profiles/${seg(id)}`),
     invoice: (id: string) => api.get<R<typeof taxService.invoice>>(`/tax/invoices/${seg(id)}`),
     /** ลิงก์ดาวน์โหลด PDF ต้นฉบับ อายุ 5 นาที ← app/(main)/account/tax-invoices/[id]/pdf/route.ts */
     invoicePdf: (id: string) => api.get<R<typeof taxService.pdf>>(`/tax/invoices/${seg(id)}/pdf`),
     sendInvoiceEmail: (id: string) => api.post<R<typeof taxService.sendEmail>>(`/tax/invoices/${seg(id)}/email`, {}),
     /* หลังบ้าน (payments.manage) */
-    queue: (status: string) => api.get<R<typeof taxService.queue>>("/admin/tax/requests", { status }),
+    queue: (status: string, q?: string, type?: string) => api.get<R<typeof taxService.queue>>("/admin/tax/requests", { status, q, type }),
+    /** ยอดสรุปรายเดือน แยกบริษัท/บุคคล/ใบอย่างย่อ */
+    summary: (month?: string) => api.get<R<typeof taxService.summary>>("/admin/tax/summary", { month }),
+    /** ค้นใบเสร็จตามเลขที่ + ออกใบเต็มรูปให้ลูกค้าที่ติดต่อร้าน (components/features/admin/tax-issue.tsx) */
+    receiptForStaff: (no: string) => api.get<R<typeof taxService.receiptForStaff>>("/admin/tax/receipt", { no }),
+    issueForCustomer: (input: unknown) => api.post<R<typeof taxService.issueForCustomer>>("/admin/tax/issue", input),
+    /** เปิดให้ขอใบกำกับย้อนหลังเฉพาะใบเสร็จนี้ */
+    allowLate: (receiptNo: string) =>
+        api.post<R<typeof taxService.allowLate>>("/admin/tax/late-requests", { receipt_no: receiptNo }),
+    /** ใบเต็มรูปที่ออกแล้วทุกใบ (หน้า /admin/tax-invoices) */
+    issued: (query: Query) =>
+        api.page<Item<typeof taxService.issued>>("/admin/tax/invoices", query),
     review: (id: string, input: { decision: "approve" | "changes" | "reject"; item?: string; note?: string }) =>
         api.post<R<typeof taxService.review>>(`/admin/tax/requests/${seg(id)}/review`, input),
     resend: (id: string) => api.post<R<typeof taxService.resend>>(`/admin/tax/requests/${seg(id)}/resend`, {}),

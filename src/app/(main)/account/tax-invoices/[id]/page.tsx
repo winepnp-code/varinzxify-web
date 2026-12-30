@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { taxApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
+import { paysWholesale } from "@/lib/validators/access";
 import { getSettings } from "@/lib/data";
 import { bahtText } from "@/lib/tax";
 
@@ -24,7 +25,7 @@ const money = (satang: number) =>
  */
 export default async function TaxInvoiceDocument({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    await requireActor(`/account/tax-invoices/${id}`);
+    const actor = await requireActor(`/account/tax-invoices/${id}`);
     let inv: Awaited<ReturnType<typeof taxApi.invoice>>;
     try {
         inv = await taxApi.invoice(id);
@@ -49,8 +50,11 @@ export default async function TaxInvoiceDocument({ params }: { params: Promise<{
                 @page { size: A4; margin: 12mm; }
             }`}</style>
             <div className="flex flex-wrap items-center gap-3">
-                <Link href="/account/tax-invoices" className="text-sm text-primary hover:underline">
-                    กลับรายการคำขอ
+                <Link
+                    href={paysWholesale(actor) ? "/account/tax-invoices" : "/account/receipts"}
+                    className="text-sm text-primary hover:underline"
+                >
+                    {paysWholesale(actor) ? "กลับรายการคำขอ" : "กลับรายการใบเสร็จ"}
                 </Link>
                 <span className="ms-auto flex flex-wrap gap-2">
                     {/* ไฟล์ PDF ต้นฉบับจากระบบ (ตัวเดียวกับที่แนบอีเมล) */}
@@ -91,9 +95,12 @@ export default async function TaxInvoiceDocument({ params }: { params: Promise<{
                     <h2 className="text-base font-semibold">ข้อมูลลูกค้า / Customer Information</h2>
                     <p>ชื่อผู้ซื้อ : {inv.buyer_name}</p>
                     <p>ที่อยู่ : {inv.buyer_address}</p>
-                    <p>
-                        เลขประจำตัวผู้เสียภาษี : {inv.buyer_tax_id} ({inv.buyer_branch})
-                    </p>
+                    {inv.buyer_tax_id && (
+                        <p>
+                            เลขประจำตัวผู้เสียภาษี : {inv.buyer_tax_id}
+                            {inv.buyer_type !== "person" && ` (${inv.buyer_branch})`}
+                        </p>
+                    )}
                     {inv.buyer_phone && <p>โทร. {inv.buyer_phone}</p>}
                 </section>
 
@@ -137,6 +144,7 @@ export default async function TaxInvoiceDocument({ params }: { params: Promise<{
                     </span>
                 </div>
                 <p>({bahtText(inv.total_satang)})</p>
+                {inv.reference && <p className="text-xs text-muted-foreground">{inv.reference}</p>}
 
                 <div className="grid grid-cols-2 gap-8 pt-10 text-center text-muted-foreground">
                     <p>

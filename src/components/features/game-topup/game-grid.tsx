@@ -20,6 +20,8 @@ type Game = {
     image: { storage_path: string; alt: string | null } | null;
     from_satang: number | null;
     packages: number;
+    /** โชว์ก่อนเปิดขาย (Robux) → ป้าย "เร็ว ๆ นี้" บนการ์ด */
+    soon?: boolean;
 };
 
 // ไอคอน/คำค้นตัวอย่างของแต่ละหน้า: /games, /mobile, /cards, /bills
@@ -69,6 +71,7 @@ function CardList({ games, basePath, unit, className }: { games: Game[]; basePat
                                 ) : (
                                     <ProviderArt company={g.company_id} name={g.name}/>
                                 )}
+                                {g.soon && <span className="absolute left-2 top-2 rounded-full bg-card px-2.5 py-1 text-xs font-semibold text-primary shadow-sm">เร็ว ๆ นี้</span>}
                             </div>
                             <div className="space-y-0.5 p-3">
                                 <p className="line-clamp-2 font-medium group-hover:text-primary">{g.name.replace(/^(เติมเงินมือถือ|เติมเกม)\s*/, "")}</p>

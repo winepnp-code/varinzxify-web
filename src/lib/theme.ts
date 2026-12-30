@@ -74,6 +74,13 @@ export const THEME_PRESETS: {
     value: Omit<ThemeValue, "preset" | "heading_font" | "body_font">;
 }[] = [
     {
+        // สีจากไอคอนแอปจิ้งจอก + การ์ดกระจกใส (styles/glass.css)
+        key: "fox-glass",
+        name: "จิ้งจอกกลาส",
+        collection: "pastel",
+        value: { primary: "#1b57c8", accent: "#c25fd0", background: "#f3f8ff", mode: "light", radius: 1.5 },
+    },
+    {
         key: "sakura",
         name: "ชมพูพาสเทล",
         collection: "pastel",
@@ -292,9 +299,14 @@ export const THEME_PRESETS: {
     },
 ];
 
+/** ธีมกระจกใส: ชุด fox-glass หรือชุดนี้ที่แอดมินปรับสีต่อ → app/layout.tsx ใส่ data-surface="glass" */
+export const GLASS_CUSTOM = "fox-glass-custom";
+export const isGlassTheme = (theme: Partial<ThemeValue> | null | undefined) =>
+    theme?.preset === "fox-glass" || theme?.preset === GLASS_CUSTOM;
+
 export const DEFAULT_THEME: ThemeValue = {
     preset: "sakura",
-    ...THEME_PRESETS[0]!.value,
+    ...THEME_PRESETS.find((preset) => preset.key === "sakura")!.value,
     heading_font: DEFAULT_HEADING_FONT,
     body_font: DEFAULT_BODY_FONT,
     logo_anim: DEFAULT_LOGO_ANIM,

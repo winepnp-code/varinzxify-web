@@ -8,5 +8,5 @@ import type { ChannelKey } from '../channels/channel.registry';
 export declare const isRentalShop: () => boolean;
 /** ช่องทางที่ร้านเช่าเปิดเองไม่ได้ แม้ค่าตั้งในฐานข้อมูลจะเปิดไว้ */
 export declare function closedChannels(): ChannelKey[];
-/** ร้านนี้ไม่มีระบบเติมเกมเลย (รวม Robux ที่ขายอยู่ในหน้าเติมเกม) */
+/** ร้านนี้ไม่มีระบบเติมเกมเลย (Robux ปิดในร้านเช่าทุกกรณี ← tenant.ts, settings.service.ts) */
 export declare const topupClosed: () => boolean;
