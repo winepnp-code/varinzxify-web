@@ -760,6 +760,8 @@ export declare const settingSchemas: {
         seller_tax_id: z.ZodString;
         seller_branch: z.ZodString;
         seller_address: z.ZodString;
+        seller_phone: z.ZodDefault<z.ZodString>;
+        seller_email: z.ZodDefault<z.ZodString>;
         min_topup_satang: z.ZodDefault<z.ZodNumber>;
         abbreviated_auto: z.ZodDefault<z.ZodBoolean>;
     }, z.core.$strip>;

@@ -45,6 +45,7 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang, initial }: 
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
+        if (!live) return; // ยังไม่เปิดขาย: กด Enter ในช่องชื่อก็สั่งไม่ได้
         const username = name.trim();
         setError(null);
         if (!NAME.test(username)) return setError("กรอกชื่อผู้ใช้ Roblox (a-z 0-9 _ ยาว 3–20 ตัว) ไม่ใช่ชื่อที่แสดง");
@@ -91,7 +92,7 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang, initial }: 
                 <div className="space-y-1.5">
                     <Label htmlFor="roblox-name">ชื่อผู้ใช้ Roblox</Label>
                     <Input id="roblox-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off"
-                        autoCapitalize="none" spellCheck={false} maxLength={20} disabled={pending} aria-describedby="roblox-hint" />
+                        autoCapitalize="none" spellCheck={false} maxLength={20} disabled={pending || !live} aria-describedby="roblox-hint" />
                     <p id="roblox-hint" className="text-xs text-muted-foreground">ชื่อที่ขึ้นต้นด้วย @ ในโปรไฟล์ (ไม่ต้องใส่ @) ร้านไม่ขอรหัสผ่าน Roblox</p>
                 </div>
                 <dl className="space-y-1 border-t border-border pt-3 text-sm">

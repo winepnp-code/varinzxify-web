@@ -129,8 +129,46 @@ export declare const taxService: {
         ok: boolean;
     }>;
     /** เอกสารใบกำกับ (ใช้หน้าแสดง/พิมพ์ PDF) — เจ้าของหรือทีมงานที่มีสิทธิ์การเงินเท่านั้น */
-    invoice(actor: Actor | null, id: string): Promise<import(".").TaxInvoice & {
+    invoice(actor: Actor | null, id: string): Promise<{
+        id: string;
+        invoice_no: string;
+        order_id: string | null;
+        topup_id?: string | null;
+        request_id?: string | null;
+        receipt_id?: string | null;
+        reference?: string | null;
+        buyer_type?: 'person' | 'company' | null;
+        buyer_phone?: string | null;
+        buyer_name: string;
+        buyer_tax_id: string | null;
+        buyer_branch: string;
+        buyer_address: string;
+        email: string;
+        seller: {
+            seller_name: string;
+            seller_tax_id: string;
+            seller_branch: string;
+            seller_address: string;
+            seller_phone?: string;
+            seller_email?: string;
+            vat_rate?: number;
+        };
+        lines: {
+            name: string;
+            quantity: number;
+            unit_price_satang: number;
+        }[];
+        subtotal_satang: number;
+        vat_rate: number;
+        vat_satang: number;
+        total_satang: number;
+        issued_at: string;
+        emailed_at: string | null;
         user_id?: string;
+        verify: {
+            url: string;
+            qr: string;
+        };
     }>;
     /** ลิงก์ดาวน์โหลด PDF ต้นฉบับ (signed URL อายุ 5 นาที) — เจ้าของหรือทีมงานสิทธิ์การเงิน · ใบที่ยกเลิกแล้ว = ไม่พบ */
     pdf(actor: Actor | null, id: string): Promise<{

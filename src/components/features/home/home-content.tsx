@@ -4,7 +4,7 @@ import DesignedHome, { DesignedSignup } from "@/components/features/home/designe
 import { HOME_REGISTRY, RenderSection, SectionFallback } from "@/components/features/home/registry";
 import { RobuxSpotlight } from "@/components/features/game-topup/robux-spotlight";
 import { ShelfSection } from "@/components/features/home/sections";
-import { robuxOn } from "@/lib/channels";
+import { channelOn } from "@/lib/channels";
 import type { getSections, getSettings } from "@/lib/data";
 import { hiddenHomeSections } from "@/lib/features";
 import { parseHomeDesign, resolveHomeDesign } from "@/lib/home-design";
@@ -50,9 +50,9 @@ export default function HomeContent({
         return <RenderSection key={key} k={key} />;
     };
 
-    // แบนเนอร์ Robux อยู่ด้านล่าง ต่อจากชั้นสินค้า ไม่อยู่บนสุดของหน้าแรก (เจ้าของร้านสั่ง) · แสดงเฉพาะตอนเปิดขาย
+    // แบนเนอร์ Robux อยู่ด้านล่าง ต่อจากชั้นสินค้า ไม่อยู่บนสุดของหน้าแรก (เจ้าของร้านสั่ง) · ยังไม่เปิดขาย = ป้าย "เร็ว ๆ นี้"
     //   แบบเดิม = หลังชั้นสินค้าสุดท้าย · showcase/market = ใต้แท็บสินค้า (store-showcase.tsx) · เทมเพลตอื่น = ใต้ DesignedHome
-    const robux = robuxOn(settings) ? <RobuxSpotlight key="robux" className="container-page py-6" /> : null;
+    const robux = channelOn(settings, "games") ? <RobuxSpotlight key="robux" className="container-page py-6" /> : null;
     if (design.template === "original") {
         const at = ordered.findLastIndex(({ key }) => productShelves.has(key)) + 1 || ordered.length;
         return [...ordered.slice(0, at).map(render), robux, ...ordered.slice(at).map(render)];

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { Detail, documentDate, money, SellerDetails, VerifyQr } from "@/components/features/account/document-parts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
@@ -13,8 +14,6 @@ import { paysWholesale } from "@/lib/validators/access";
 
 export const metadata: Metadata = { title: "ใบเสร็จ", robots: { index: false } };
 
-const money = (satang: number) =>
-    (satang / 100).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const CARD = "space-y-2 rounded-2xl border border-border bg-card p-5";
 
 /**
@@ -41,15 +40,11 @@ export default async function ReceiptPage({ params }: { params: Promise<{ source
                 กลับรายการใบเสร็จ
             </Link>
             <header className={CARD}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
+                <div className="flex items-start gap-3">
+                    <div className="min-w-0 flex-1">
                         <h1 className="text-xl">{title}</h1>
                         <p className="text-sm text-muted-foreground">
-                            {r.receipt_no} ·{" "}
-                            {new Date(r.issued_at).toLocaleDateString("th-TH", {
-                                dateStyle: "medium",
-                                timeZone: "Asia/Bangkok",
-                            })}
+                            {r.receipt_no} · {documentDate(r.issued_at)}
                         </p>
                     </div>
                     <Badge tone={r.replaced_by ? "neutral" : "mint"}>{r.replaced_by ? "ยกเลิก" : "ใช้งาน"}</Badge>
@@ -82,18 +77,15 @@ export default async function ReceiptPage({ params }: { params: Promise<{ source
             <section className={CARD}>
                 <h2 className="text-sm text-muted-foreground">ผู้ขาย</h2>
                 <p className="font-medium">{r.seller.seller_name}</p>
-                <p className="text-sm">{r.seller.seller_address}</p>
-                {r.seller.seller_tax_id && (
-                    <p className="text-sm">
-                        เลขประจำตัวผู้เสียภาษี {r.seller.seller_tax_id} {r.seller.seller_branch}
-                    </p>
-                )}
+                <SellerDetails seller={r.seller} />
             </section>
 
             <section className={CARD}>
                 <h2 className="text-sm text-muted-foreground">ลูกค้า</h2>
                 <p className="font-medium">{r.buyer_name || "ลูกค้าทั่วไป"}</p>
-                <p className="text-sm break-all">{r.email}</p>
+                <dl className="text-sm">
+                    <Detail label="อีเมล">{r.email}</Detail>
+                </dl>
             </section>
 
             <section className={CARD}>
@@ -102,7 +94,7 @@ export default async function ReceiptPage({ params }: { params: Promise<{ source
                     {r.lines.map((l, i) => (
                         <li key={i} className="flex items-baseline justify-between gap-4 py-2">
                             <span>
-                                {l.name}
+                                {i + 1}. {l.name}
                                 {l.quantity > 1 && <span className="text-muted-foreground"> × {l.quantity}</span>}
                             </span>
                             <span className="shrink-0 tabular-nums">{money(l.amount_satang)}</span>
@@ -129,6 +121,10 @@ export default async function ReceiptPage({ params }: { params: Promise<{ source
                 <p className="text-xs text-muted-foreground">
                     {abbreviated ? "ราคารวมภาษีมูลค่าเพิ่มแล้ว" : "เอกสารนี้ไม่ใช่ใบกำกับภาษี"}
                 </p>
+            </section>
+
+            <section className={CARD}>
+                <VerifyQr verify={r.verify} />
             </section>
         </div>
     );

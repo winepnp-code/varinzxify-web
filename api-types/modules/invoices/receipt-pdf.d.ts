@@ -1,14 +1,10 @@
+import { type DocumentBrand, type DocumentSeller } from './document-pdf';
 export type ReceiptPdfInput = {
     receipt_no: string;
     issued_at: string;
     buyer_name: string;
     buyer_email: string;
-    seller: {
-        seller_name: string;
-        seller_tax_id: string;
-        seller_branch: string;
-        seller_address: string;
-    };
+    seller: DocumentSeller;
     lines: {
         name: string;
         quantity: number;
@@ -19,5 +15,8 @@ export type ReceiptPdfInput = {
     kind?: 'receipt' | 'abbreviated';
     vat_rate?: number | null;
     vat_satang?: number | null;
+    verify_url?: string;
+    brand?: DocumentBrand;
 };
-export declare function buildReceiptPdf(receipt: ReceiptPdfInput): Promise<Uint8Array>;
+/** PDF ใบเสร็จรับเงิน (แม่แบบ document-pdf.ts) ← receipt.service.ts */
+export declare function buildReceiptPdf(r: ReceiptPdfInput): Promise<Uint8Array>;

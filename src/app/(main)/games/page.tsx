@@ -5,10 +5,9 @@ import { ChannelCatalog } from "@/components/features/channels/channel-catalog";
 import { GameGrid } from "@/components/features/game-topup/game-grid";
 import { GamesBanner } from "@/components/features/game-topup/game-hero";
 import { GameTabs } from "@/components/features/game-topup/game-tabs";
-import { gameTopupApi, robuxApi } from "@/lib/api/endpoints";
-import { robuxOn } from "@/lib/channels";
-import { getSettings } from "@/lib/data";
+import { gameTopupApi } from "@/lib/api/endpoints";
 import { requireChannel } from "@/lib/feature-guard";
+import { robuxShop } from "@/lib/robux-shop";
 
 export const metadata: Metadata = { title: "เติมเกม", alternates: { canonical: "/games" } };
 
@@ -25,21 +24,20 @@ export default async function GamesPage({
 }) {
     await requireChannel("games");
     const sp = await searchParams;
-    const [games, settings] = await Promise.all([
+    const [games, robux] = await Promise.all([
         gameTopupApi.games().catch(() => ({ live: false, items: [] })),
-        getSettings(),
+        // Robux ส่งผ่าน FluxGate คนละระบบกับ wePAY → มีแท็บของตัวเอง และเป็นการ์ดแรกในเกมทั้งหมด (กดแล้วไป /games/robux)
+        robuxShop().catch(() => null),
     ]);
-    // Robux ส่งผ่าน FluxGate คนละระบบกับ wePAY → มีแท็บของตัวเอง และเป็นการ์ดแรกในเกมทั้งหมด (กดแล้วไป /games/robux) · เฉพาะตอนเปิดขาย
-    const robux = robuxOn(settings) ? await robuxApi.shop().catch(() => null) : null;
     const items = [
-        ...(robux?.live && robux.packages.length
+        ...(robux
             ? [{ company_id: "ROBLOX", slug: "robux", name: robux.name, image: null,
-                from_satang: Math.min(...robux.packages.map((p) => p.price_satang)), packages: robux.packages.length }]
+                from_satang: Math.min(...robux.packages.map((p) => p.price_satang)), packages: robux.packages.length, soon: robux.soon }]
             : []),
         // wePAY ส่งเกมที่ยังไม่มีเรทมาเป็นแพ็กเกจ "0 บาท" (ขายไม่ได้) → ไม่แสดงจนกว่าจะมีราคาจริง
         ...games.items.filter((g) => g.from_satang !== null && g.from_satang >= 100),
     ];
-    const tabs = robuxOn(settings) && <GameTabs current="games" />;
+    const tabs = robux && <GameTabs current="games" />;
     if (sp.all === "1" || items.length === 0)
         return (
             <>
