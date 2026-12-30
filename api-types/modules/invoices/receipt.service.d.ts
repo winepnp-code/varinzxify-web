@@ -27,6 +27,7 @@ export declare const receiptService: {
     }[]>;
     /** ใบเสร็จ 1 ใบ (หน้า /account/receipts/[source]/[id]) */
     detail(actor: Actor | null, source: string, id: string): Promise<{
+        id: string;
         receipt_no: string;
         source: "gateway" | "order" | "topup";
         source_id: string;
@@ -34,12 +35,7 @@ export declare const receiptService: {
         label: string;
         email: string;
         buyer_name: string;
-        seller: {
-            seller_name: string;
-            seller_tax_id: string;
-            seller_branch: string;
-            seller_address: string;
-        };
+        seller: import("./document-pdf").DocumentSeller;
         lines: {
             name: string;
             quantity: number;
@@ -54,6 +50,10 @@ export declare const receiptService: {
             id: string;
             invoice_no: string;
         } | null;
+        verify: {
+            url: string;
+            qr: string;
+        };
     }>;
     pdf(actor: Actor | null, source: string, id: string): Promise<{
         url: string;

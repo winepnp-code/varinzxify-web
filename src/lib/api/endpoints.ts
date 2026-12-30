@@ -37,6 +37,7 @@ import type { nethinatConnection } from "@api/modules/line-stickers/nethinat.con
 import type { lineStickers } from "@api/modules/line-stickers/line-stickers.service";
 import type { mailCodeService } from "@api/modules/mail-codes";
 import type { taxService } from "@api/modules/invoices";
+import type { verifyDocument } from "@api/modules/invoices/document-verify.service";
 import type { receiptService } from "@api/modules/invoices/receipt.service";
 import type { membershipService } from "@api/modules/memberships";
 import type { notificationService } from "@api/modules/notifications";
@@ -207,6 +208,9 @@ export const accountApi = {
 };
 
 /* ---------- ใบกำกับภาษีจากการเติมเงิน (API: varinzxify-api/src/modules/invoices/tax.service.ts · README.md) ---------- */
+/** ตรวจสอบเอกสารจาก QR (ไม่ต้องเข้าระบบ) ← app/(main)/verify/[id]/page.tsx */
+export const verifyApi = (id: string) => api.get<R<typeof verifyDocument>>(`/documents/${seg(id)}`);
+
 export const taxApi = {
     eligible: () => api.get<R<typeof taxService.eligible>>("/tax/eligible"),
     requests: () => api.get<R<typeof taxService.mine>>("/tax/requests"),

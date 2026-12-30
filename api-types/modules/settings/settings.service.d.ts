@@ -414,6 +414,8 @@ export declare const settingsService: {
         seller_tax_id: string;
         seller_branch: string;
         seller_address: string;
+        seller_phone: string;
+        seller_email: string;
         min_topup_satang: number;
         abbreviated_auto: boolean;
     } | {
