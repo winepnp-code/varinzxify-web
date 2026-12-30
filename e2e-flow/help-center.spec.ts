@@ -21,7 +21,7 @@ test("admin finds a guide, the tour highlights the real control, and store artic
     await page.getByRole("button", { name: "พาไปดู" }).first().click();
     await expect(page).toHaveURL(/\/admin\/orders$/);
     const card = page.getByRole("dialog", { name: /พาไปดู: คำสั่งซื้อและการส่งมอบ/ });
-    await expect(card).toContainText("ขั้นที่ 1/4");
+    await expect(card).toContainText("ขั้นที่ 1/5");
     await expect(page.locator(".vz-tour-ring")).toBeVisible();
     const ring = await page.locator(".vz-tour-ring").boundingBox();
     const target = await page.locator('[data-guide="orders.search"]').boundingBox();
@@ -29,9 +29,9 @@ test("admin finds a guide, the tour highlights the real control, and store artic
 
     // ถัดไป = ไฮไลต์ตัวกรองสถานะ · ขั้นที่ไม่มีปุ่ม = กล่องลอยด้านล่าง · Esc ปิด
     await card.getByRole("button", { name: /ถัดไป/ }).click();
-    await expect(card).toContainText("ขั้นที่ 2/4");
+    await expect(card).toContainText("ขั้นที่ 2/5");
     await card.getByRole("button", { name: /ถัดไป/ }).click();
-    await expect(card).toContainText("ขั้นที่ 3/4");
+    await expect(card).toContainText("ขั้นที่ 3/5");
     await page.keyboard.press("Escape");
     await expect(card).toBeHidden();
 

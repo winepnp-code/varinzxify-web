@@ -82,14 +82,7 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
         <div
             className={
                 key === "home_design" ? "w-full" :
-                key === "store" || key === "theme" || key === "ui" || key === "music" || key === "home_text"
-                    ? "max-w-6xl"
-                    : key === "contact" ||
-                        key === "effects" ||
-                        key === "features" ||
-                        key === "channels"
-                      ? "max-w-4xl"
-                      : "max-w-2xl"
+                key === "auth_providers" ? "max-w-4xl" : "max-w-6xl"
             }
         >
             <AdminHeader title={meta.title} subtitle={key === "store" ? "ชื่อร้าน คำโปรย โลโก้ และไอคอนแท็บเบราว์เซอร์" : meta.hint} />

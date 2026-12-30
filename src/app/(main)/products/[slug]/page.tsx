@@ -112,14 +112,13 @@ export default async function ProductPage({ params }: { params: Params }) {
     };
 
     return (
-        <div className="container-page grid gap-8 pb-12 pt-6 lg:grid-cols-[1fr_1fr] lg:gap-12 lg:pt-10">
+        <div className="container-page grid gap-8 pb-12 pt-6 lg:grid-cols-[1fr_1fr] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:pt-10">
             <script
                 type="application/ld+json"
                 dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
             />
-            {/* จำกัดระยะที่รูปเลื่อนตามให้อยู่ในแถวรายละเอียดสินค้า */}
             <div className="min-w-0">
-                <div className="relative aspect-square overflow-hidden rounded-[2rem] bg-pastel-lavender lg:sticky lg:top-24">
+                <div className="relative aspect-square overflow-hidden rounded-[2rem] bg-pastel-lavender">
                     {product.images[0] ? (
                         <Image
                             src={imageUrl(product.images[0].storage_path)}
@@ -138,7 +137,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                 </div>
             </div>
 
-            <div className="flex flex-col gap-5">
+            <div className="flex min-w-0 flex-col gap-5 lg:row-span-2">
                 <div className="flex flex-col gap-2">
                     <p className="text-sm text-muted-foreground">{product.category?.name}</p>
                     <h1 className="flex flex-wrap items-center gap-x-2 text-3xl sm:text-4xl">
@@ -209,13 +208,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                     }))}
                 />
 
-                {/* รีวิว + คำถามที่พบบ่อย ใกล้ปุ่มซื้อ (components/features/products/product-help.tsx) */}
-                <ProductReviews
-                    productId={product.id}
-                    slug={product.slug}
-                    ratingAvg={product.rating_avg}
-                    ratingCount={product.rating_count}
-                />
+                {/* คำถามที่พบบ่อย ใต้ปุ่มซื้อ (components/features/products/product-help.tsx) */}
                 <ProductFaq />
 
                 {product.description && (
@@ -226,6 +219,16 @@ export default async function ProductPage({ params }: { params: Params }) {
                         <p className="whitespace-pre-line text-[15px] text-muted-foreground">{product.description}</p>
                     </section>
                 )}
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-5">
+                {/* รีวิว มือถืออยู่ใต้คำถาม · จอคอมอยู่ใต้รูป สองฝั่งจะได้สูงใกล้กัน (components/features/products/product-help.tsx) */}
+                <ProductReviews
+                    productId={product.id}
+                    slug={product.slug}
+                    ratingAvg={product.rating_avg}
+                    ratingCount={product.rating_count}
+                />
             </div>
 
             <Suspense fallback={null}>

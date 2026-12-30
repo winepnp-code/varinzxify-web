@@ -37,7 +37,6 @@ for (const remember of [true, false]) {
         await signUp(request, email, password, username);
         const launch = () =>
             chromium.launchPersistentContext(info.outputPath("profile"), {
-                channel: "chromium",
                 baseURL,
                 locale: "th-TH",
             });

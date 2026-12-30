@@ -69,10 +69,14 @@ export default function TaxRequestForm({
         watch,
         reset,
         getValues,
+        setValue,
         formState: { errors },
     } = form;
     const topupId = watch("topup_id");
-    const chosen = editing?.topup ?? topups.find((t) => t.id === topupId);
+    // รายการที่เพิ่งส่งคำขอไปหายจาก topups หลังรีเฟรช → เลื่อนไปรายการแรกที่เหลือ ไม่งั้นกดดูตัวอย่างแล้วไม่เกิดอะไรขึ้น
+    const selected = editing?.topup ?? topups.find((t) => t.id === topupId) ?? topups[0];
+    // หน้าตัวอย่างยึดรายการที่ลูกค้ากดมาเท่านั้น ห้ามเลื่อนไปรายการอื่นเอง
+    const chosen = editing?.topup ?? topups.find((t) => t.id === preview?.topup_id);
 
     // เลือกข้อมูลภาษีที่บันทึกไว้ → เติมฟอร์มให้ (แก้ต่อได้)
     function applyProfile(p: TaxProfile) {
@@ -180,7 +184,7 @@ export default function TaxRequestForm({
     return (
         <form onSubmit={handleSubmit((v) => {
                 setChecked(false);
-                setPreview(v as TaxRequestInput);
+                if (selected) setPreview({ ...(v as TaxRequestInput), topup_id: selected.id });
             })} className="space-y-5" noValidate>
             {/* 1) รายการเติมเงิน */}
             {editing ? (
@@ -197,10 +201,17 @@ export default function TaxRequestForm({
                                 key={t.id}
                                 className={cn(
                                     "flex cursor-pointer items-center gap-3 rounded-xl border bg-card p-3 text-sm",
-                                    topupId === t.id ? "border-primary ring-2 ring-primary/20" : "border-border",
+                                    selected?.id === t.id ? "border-primary ring-2 ring-primary/20" : "border-border",
                                 )}
                             >
-                                <input type="radio" value={t.id} {...register("topup_id")} className="accent-primary" />
+                                <input
+                                    type="radio"
+                                    name="topup_id"
+                                    value={t.id}
+                                    checked={selected?.id === t.id}
+                                    onChange={() => setValue("topup_id", t.id)}
+                                    className="accent-primary"
+                                />
                                 <span>
                                     <strong className="block tabular-nums">{formatTHB(t.amount_satang)}</strong>
                                     <span className="block text-xs text-muted-foreground">

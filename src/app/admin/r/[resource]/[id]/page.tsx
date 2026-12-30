@@ -25,7 +25,7 @@ export default async function ResourceEditPage({ params }: { params: Promise<{ r
     const row = id === "new" ? null : await adminApi.resource(resource, id).catch(() => null);
     if (id !== "new" && !row) notFound();
     return (
-        <div className="max-w-2xl">
+        <div className="max-w-6xl">
             <AdminHeader title={row ? `แก้ไข${r.label}` : `เพิ่ม${r.label}`} />
             {/* แบนเนอร์: บอกขนาดป้าย + ดาวน์โหลดแม่แบบ ก่อนกรอกฟอร์ม (components/features/admin/banner-size-guide.tsx) */}
             {resource === "banners" && (

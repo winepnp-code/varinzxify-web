@@ -243,26 +243,28 @@ export default function TrendChart({ data, prev }: { data: Point[]; prev?: Point
                 </div>
             )}
 
-            {/* ตารางสำหรับโปรแกรมอ่านหน้าจอ */}
-            <table className="sr-only">
-                <caption>ยอดขายรายวัน</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">วันที่</th>
-                        <th scope="col">ยอดขาย</th>
-                        <th scope="col">ออเดอร์</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {data.map((d) => (
-                        <tr key={d.date}>
-                            <td>{shortDate(d.date)}</td>
-                            <td>{money(d.sales_satang)}</td>
-                            <td>{d.orders}</td>
+            {/* ตารางสำหรับโปรแกรมอ่านหน้าจอ · ซ่อนที่ div เพราะ table ไม่ยอมหดความสูง ทำให้ท้ายหน้ามีพื้นที่ว่าง */}
+            <div className="sr-only">
+                <table>
+                    <caption>ยอดขายรายวัน</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">วันที่</th>
+                            <th scope="col">ยอดขาย</th>
+                            <th scope="col">ออเดอร์</th>
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {data.map((d) => (
+                            <tr key={d.date}>
+                                <td>{shortDate(d.date)}</td>
+                                <td>{money(d.sales_satang)}</td>
+                                <td>{d.orders}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
         </div>
     );
 }

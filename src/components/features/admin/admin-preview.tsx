@@ -1,12 +1,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { cn } from "@/lib/utils";
+
 import type { Destination } from "./preview-destinations";
 
 export function PreviewPlacement({ destinations }: { destinations: Destination[] }) {
     return (
         <aside
-            className="mb-5 grid gap-3 rounded-2xl border border-border bg-card shadow-sm p-4 text-sm sm:grid-cols-2"
+            className={cn(
+                "mb-5 grid gap-3 rounded-2xl border border-border bg-card shadow-sm p-4 text-sm",
+                destinations.length > 1 && "sm:grid-cols-2",
+            )}
             aria-label="ตำแหน่งที่แสดงหลังบันทึก"
         >
             {destinations.map((item) => (
@@ -52,7 +57,7 @@ export function AdminPreview({
 export function PreviewRows({ rows }: { rows: { label: string; value: ReactNode }[] }) {
     if (!rows.length) return <p className="text-sm text-muted-foreground">กรอกข้อมูลเพื่อดูตัวอย่าง</p>;
     return (
-        <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-3 gap-y-2 text-sm">
+        <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
             {rows.map(({ label, value }, i) => (
                 <div className="contents" key={i}>
                     <dt className="break-words text-muted-foreground">{label}</dt>

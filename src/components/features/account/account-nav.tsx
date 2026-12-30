@@ -36,12 +36,12 @@ export function AccountNav({
 }) {
     const path = usePathname();
     const item =
-        "flex shrink-0 items-center justify-between gap-2 rounded-full px-4 py-2 text-sm transition-colors lg:rounded-xl lg:px-4 lg:py-3";
+        "flex shrink-0 items-center justify-between gap-2 rounded-full px-4 py-2 text-sm transition-colors lg:rounded-xl lg:px-4 lg:py-2";
     return (
         <aside className="flex w-full min-w-0 flex-[1_1_240px] flex-col gap-4 lg:sticky lg:top-24 lg:max-w-72 lg:self-start lg:rounded-2xl lg:border lg:border-border lg:bg-card lg:p-5 lg:shadow-sm">
             {card && (
                 <div className="flex items-center gap-4 rounded-2xl border border-border bg-card p-4 lg:flex-col lg:border-0 lg:bg-transparent lg:p-0 lg:pb-2 lg:text-center">
-                    <Avatar src={card.avatar} name={card.name} className="size-14 text-2xl lg:size-24 lg:text-4xl" />
+                    <Avatar src={card.avatar} name={card.name} className="size-14 text-2xl lg:size-20 lg:text-3xl" />
                     <div className="flex min-w-0 flex-col gap-1 lg:items-center">
                         <p className="truncate font-display text-lg leading-tight lg:text-xl">{card.name}</p>
                         {card.username && <p className="truncate text-sm text-primary">@{card.username}</p>}
@@ -73,7 +73,7 @@ export function AccountNav({
                 <SignOutButton className="border-destructive/35 text-destructive" />
             </div>
             <nav aria-label="เมนูบัญชี" className="hidden lg:block">
-                <ul className="flex flex-col gap-1.5">
+                <ul className="flex flex-col gap-1">
                     {showBackOffice && (
                         <li className="mb-2">
                             <BackOfficeLink />

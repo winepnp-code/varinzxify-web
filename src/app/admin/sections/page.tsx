@@ -12,7 +12,7 @@ export default async function SectionsPage() {
     const [sections, settings] = await Promise.all([getSections(), getSettings()]);
     const usesTemplate = parseHomeDesign(settings.home_design).template !== "original";
     return (
-        <div className="flex max-w-2xl flex-col gap-4">
+        <div className="flex max-w-6xl flex-col gap-4">
             <header>
                 <h1 className="text-2xl font-semibold tracking-tight">ลำดับส่วนต่าง ๆ บนหน้าแรก</h1>
                 <p className="text-sm text-muted-foreground">เปิด/ปิด และจัดลำดับการแสดงผล — บันทึกแล้วหน้าร้านอัปเดตทันที</p>

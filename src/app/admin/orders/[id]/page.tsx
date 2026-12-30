@@ -77,7 +77,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
     if (!o) notFound();
     const canPay = actor.permissions.has("payments.manage");
     return (
-        <div className="max-w-4xl">
+        <div className="max-w-6xl">
             <AdminHeader
                 title={`คำสั่งซื้อ ${o.order_no}`}
                 subtitle={`${o.email}${o.customer ? ` · ${o.customer.customer_code}` : " · ไม่ได้เข้าสู่ระบบ"} · สร้าง ${dt(o.created_at)}`}
