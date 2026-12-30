@@ -13,7 +13,7 @@ import { CategoryIcon } from "@/components/ui/icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { getActor } from "@/lib/auth";
-import { openChannels, robuxOn } from "@/lib/channels";
+import { channelOn, openChannels } from "@/lib/channels";
 import { navLinks } from "@/lib/nav-links";
 import { getContent, getHomeShelves, getProducts, type getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
@@ -410,8 +410,8 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
                     </section>
                 )}
                 <ShelfTabs groups={groups} />
-                {/* Robux ต่อจากแท็บสินค้า/เติมเกม (เฉพาะตอนเปิดขาย /admin/robux) */}
-                {robuxOn(settings) && <RobuxSpotlight />}
+                {/* Robux ต่อจากแท็บสินค้า/เติมเกม (ยังไม่เปิดขายที่ /admin/robux = ป้าย "เร็ว ๆ นี้") */}
+                {channelOn(settings, "games") && <RobuxSpotlight />}
                 {market && !!fresh.length && (
                     <section aria-labelledby="new-heading">
                         <div className={styles.heading}>

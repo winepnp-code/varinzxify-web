@@ -65,7 +65,16 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
     await page.getByRole("link", { name: "ดูใบเสร็จ" }).last().click();
     await expect(page.getByRole("heading", { name: "ใบเสร็จรับเงิน", exact: true })).toBeVisible();
     await expect(page.getByText("เอกสารนี้ไม่ใช่ใบกำกับภาษี")).toBeVisible();
+    // ใบเสร็จธรรมดาขึ้นชื่อร้าน + เลขผู้เสียภาษี ไม่มีชื่อ/ที่อยู่บริษัท
+    await expect(page.getByText("0105567051084", { exact: true })).toBeVisible();
+    await expect(page.getByText("บริษัท ตัวอย่าง จำกัด")).toHaveCount(0);
     await shot("1-ใบเสร็จ-มือถือ");
+    // QR บนใบเสร็จ → หน้าตรวจสอบ ไม่มีชื่อ/อีเมลลูกค้า
+    const verifyLink = new URL((await page.getByRole("link", { name: /สแกนเพื่อตรวจสอบเอกสาร/ }).getAttribute("href"))!);
+    await page.goto(verifyLink.pathname);
+    await expect(page.getByRole("heading", { name: "เอกสารนี้ออกโดยร้านจริง" })).toBeVisible();
+    await expect(page.getByRole("article").getByText(email)).toHaveCount(0);
+    await shot("10-ตรวจสอบเอกสาร");
 
     // ลูกค้าปลีก: ไม่เห็นเมนู ปุ่ม ข้อมูลภาษี หรือหมายเหตุตอนเติมเงิน · เปิดลิงก์ตรงก็กลับไปหน้าใบเสร็จ
     const taxLink = page.locator('a[href="/account/tax-invoices"]');
@@ -127,6 +136,9 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
     await expect(page.getByText(/ออกแทนใบเสร็จรับเงินเลขที่ RT-/)).toBeVisible();
     await page.setViewportSize({ width: 1280, height: 900 });
     await shot("3-ใบกำกับเต็มรูป-คอม");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await shot("3-ใบกำกับเต็มรูป-มือถือ");
+    await page.setViewportSize({ width: 1280, height: 900 });
 
     const queue = await api<{ items: { amount_satang: number; buyer_name: string }[] }>(request, admin, "GET", "/admin/tax/requests?status=pending");
     expect(queue.items.some((r) => r.amount_satang === 1_000)).toBe(true);

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { AppIcon } from "@/components/ui/app-icon";
 import { cn } from "@/lib/utils";
 
-/** แท็บ Robux กับเกมทั้งหมด (รวม Robux) ← หน้า /games และ /games/robux (แสดงเฉพาะตอน Robux เปิดขาย) */
+/** แท็บ Robux กับเกมทั้งหมด (รวม Robux) ← หน้า /games และ /games/robux */
 export function GameTabs({ current }: { current: "robux" | "games" }) {
     const tab = "flex min-h-12 items-center justify-center gap-2 rounded-full px-3 text-[15px] font-medium transition-colors";
     const look = (on: boolean) => cn(tab, on ? "bg-primary text-primary-foreground shadow-sm" : "text-muted-foreground hover:text-foreground");

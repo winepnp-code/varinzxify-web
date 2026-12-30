@@ -171,6 +171,12 @@
     [data-home-dense] .container-page {
         @apply max-w-[89rem];
     }
+    /* หน้าที่ยืดเต็มตามจอ (ใส่ data-wide-page ที่กล่องนอกสุด เช่น account/layout.tsx)
+       ขอบซ้าย-ขวาเท่ากับหัวเว็บแถวเดียว (site-header.tsx) · ปุ่มย้อนกลับใน (main)/layout.tsx ขยับตามด้วย
+       จอเล็กกว่า 1024px ใช้ขอบเดิม · จอกว้างมากหยุดที่ 120rem ไม่ให้บรรทัดยาวเกินอ่าน */
+    main:has(> [data-wide-page]) > .container-page {
+        @apply max-w-[120rem] lg:px-[clamp(0.75rem,2.5vw,2.5rem)];
+    }
 
     /* แถบล่างกระจกของร้านแน่น (components/layout/mobile-bottom-nav.tsx)
        --lift 0–1 ตั้งจาก useDockLift ตามตำแหน่งเมาส์/นิ้ว · ปุ่มหน้าปัจจุบันยกค้างไว้ (--rest) */
