@@ -49,7 +49,7 @@ const groups = [
             {
                 href: "/admin/r/announcements",
                 label: "ประกาศร้าน",
-                hint: "แจ้งข่าวพร้อมลิงก์และช่วงเวลาแสดง",
+                hint: "ป๊อปอัปแบบรูปหรือข้อความ พร้อมลิงก์และช่วงเวลาแสดง",
                 permission: "content.manage",
             },
         ],

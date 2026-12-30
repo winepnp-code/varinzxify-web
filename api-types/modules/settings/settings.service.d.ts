@@ -479,6 +479,7 @@ export declare const settingsService: {
             id: string;
             message: string;
             link: string | null;
+            image_path: string | null;
         }[];
         banners: {
             id: string;

@@ -10,7 +10,7 @@ const LINKS = [
     { href: "/admin/settings/legal", title: "ข้อกำหนดและนโยบายความเป็นส่วนตัว", hint: "เขียนด้วย Markdown" },
     { href: "/admin/sections", title: "Section หน้าแรก", hint: "เปิด/ปิดและลากเรียงลำดับ" },
     { href: "/admin/r/banners", title: "แบนเนอร์", hint: "Hero และ Promotional Banner" },
-    { href: "/admin/r/announcements", title: "ประกาศร้าน", hint: "แถบประกาศด้านบน" },
+    { href: "/admin/r/announcements", title: "ประกาศร้าน", hint: "ป๊อปอัปแบบรูป/ข้อความ และแถบประกาศด้านบน" },
     { href: "/admin/r/site_updates", title: "ประกาศและอัปเดตเว็บ", hint: "รายการที่แสดงในกระดิ่งแจ้งเตือน" },
 ];
 

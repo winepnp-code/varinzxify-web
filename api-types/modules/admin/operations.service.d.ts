@@ -76,7 +76,7 @@ export declare const opsService: {
         id: string;
         active: boolean;
     }>;
-    /** URL อัปโหลดรูปโลโก้/favicon/แบนเนอร์ (ฝั่งเว็บย่อเป็น WebP ก่อนอัปโหลด) */
+    /** URL อัปโหลดรูปโลโก้/favicon/แบนเนอร์/ป๊อปอัป (ฝั่งเว็บย่อเป็น WebP ก่อนอัปโหลด) */
     assetUpload(actor: Actor | null, kind: unknown, contentType: string): Promise<{
         path: string;
         token: string;

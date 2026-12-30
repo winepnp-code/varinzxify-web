@@ -67,6 +67,10 @@ export function ImageUploader({
                 if(!row.ok)return void toast.error(row.message);
                 onChange(row.data.path);
             } else onChange(signed.data.path);
+            if (preset.minWidth && img.width < preset.minWidth)
+                toast.warning("รูปนี้เล็กไปหน่อย อาจไม่คมชัด", {
+                    description: `รูปกว้าง ${img.width}px แนะนำอย่างน้อย ${preset.minWidth}px`,
+                });
             toast.success("อัปโหลดรูปแล้ว", { description: "อย่าลืมกดบันทึกด้านล่าง" });
             setInfo(
                 `${img.width}×${img.height}px · ${fmtBytes(img.before)} → ${fmtBytes(img.after)} (ประหยัด ${Math.max(0, Math.round((1 - img.after / img.before) * 100))}%)`,

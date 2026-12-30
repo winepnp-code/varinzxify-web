@@ -11,7 +11,9 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { Input, Textarea } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
+import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators";
+import { IMAGE_PRESETS } from "@/lib/image-compress";
 import { publicImageUrl } from "@/lib/storage-url";
 import type { ResourceField } from "@api/modules/admin/fields";
 
@@ -216,7 +218,11 @@ export default function ResourceForm({
                                 width={600}
                                 height={220}
                                 unoptimized
-                                className="mb-3 max-h-48 w-full rounded-lg object-cover"
+                                className={cn(
+                                    "mb-3 w-full rounded-lg",
+                                    // ป๊อปอัปประกาศแสดงรูปทั้งใบ ไม่ตัดขอบ
+                                    resource === "announcements" ? "max-h-96 object-contain" : "max-h-48 object-cover",
+                                )}
                             />
                         )}
                         {typeof draft.icon === "string" && draft.icon && (
@@ -327,9 +333,9 @@ function ImageField({
                 onChange(next);
             }}
             library={spec.kind==="library"}
-            preset={{ maxWidth: spec.width, maxHeight: spec.height, targetKB:spec.kind==="library"?100:220, label: `${spec.width}×${spec.height}px` }}
+            preset={spec.kind === "popup" ? IMAGE_PRESETS.popup : { maxWidth: spec.width, maxHeight: spec.height, targetKB:spec.kind==="library"?100:220, label: `${spec.width}×${spec.height}px` }}
             requestUpload={assetUpload.bind(null, spec.kind)}
-            aspect={spec.kind==="library"?"aspect-video":spec.width > spec.height * 1.5 ? "aspect-[8/3]" : "aspect-square"}
+            aspect={spec.kind === "popup" ? "aspect-[4/5]" : spec.kind==="library"?"aspect-video":spec.width > spec.height * 1.5 ? "aspect-[8/3]" : "aspect-square"}
         />
     );
 }

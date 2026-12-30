@@ -48,7 +48,8 @@ const DEFAULT_HERO_SLIDES: HeroSlide[] = [
 /** 02 Announcement Bar */
 export async function AnnouncementSection() {
     const { announcements } = await getContent();
-    const a = announcements[0];
+    // ประกาศที่มีรูปไปอยู่ในป๊อปอัปแล้ว แถบนี้จึงใช้ประกาศข้อความก่อน
+    const a = announcements.find((x) => !x.image_path) ?? announcements[0];
     if (!a) return null;
     return (
         <div className="bg-pastel-lavender text-accent-foreground">
