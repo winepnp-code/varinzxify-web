@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 
+import { celebrate } from "@/components/effects/celebrate";
 import { redeemReward } from "@/app/actions/shop";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
@@ -23,7 +24,10 @@ export default function RedeemButton({ rewardId, disabled }: { rewardId: string;
                     start(async () => {
                         const res = await redeemReward({ reward_id: rewardId, request_key: requestKey });
                         // แลกสำเร็จ → ปุ่มเปลี่ยนเป็น "แลกแล้ว" (กดซ้ำไม่ได้)
-                        if (toast.result(res, "แลกของรางวัลสำเร็จ")) setDone(true);
+                        if (toast.result(res, "แลกของรางวัลสำเร็จ")) {
+                            setDone(true);
+                            celebrate("reward");
+                        }
                     })
                 }
             >

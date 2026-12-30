@@ -3,6 +3,7 @@
 import { ClipboardPaste } from "lucide-react";
 import { useState, useTransition } from "react";
 
+import { celebrate } from "@/components/effects/celebrate";
 import { previewGiftTopup, submitGiftTopup } from "@/app/actions/account";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +32,10 @@ export default function WalletGiftTopup({ feeBps = 290 }: { feeBps?: number }) {
                 const result = quote ? await submitGiftTopup(giftUrl.trim(), quote.fee_satang) : await previewGiftTopup(giftUrl.trim());
                 if (!result.ok) { setQuote(undefined); setError(result.message); return; }
                 setQuote(result.data);
-                if (result.data.id) setReceipt(result.data.id);
+                if (result.data.id) {
+                    setReceipt(result.data.id);
+                    celebrate("topup", result.data.id);
+                }
             });
         }}>
             <p className="rounded-xl bg-pastel-pink p-3 text-sm text-foreground">โหมดทดสอบ · ค่าธรรมเนียม {feeBps / 100}% หักจากยอดในซอง</p>

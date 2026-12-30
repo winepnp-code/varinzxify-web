@@ -16,7 +16,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
 import { Input } from "@/components/ui/input";
+import StorePattern from "@/components/effects/store-pattern";
+import { applySet, currentSet } from "@/components/effects/decor-sets";
+import DecorSetPicker from "./decor-set-picker";
 import EffectsDesign from "./effects-design";
+import EffectsExtras from "./effects-extras";
 import { surfaceTheme, themeVars, type ThemeValue } from "@/lib/theme";
 
 const FestiveCanvas = dynamic(() => import("@/components/effects/festive-canvas"), { ssr: false });
@@ -33,7 +37,10 @@ type Row = EffectsConfig["schedule"][number];
 const toDate = (md: string) => `2000-${md}`;
 const toMd = (d: string) => d.slice(5, 10);
 
-/** ปฏิทินเอฟเฟคเทศกาล: เปิดเองตามช่วงวันที่ทุกปี ลูกค้าเปลี่ยนหรือปิดเองได้ถ้าอนุญาต */
+/**
+ * หน้าตกแต่งร้าน (/admin/settings/effects): ชุดสำเร็จรูป → ตัวอย่าง → ปรับเอง → ปฏิทินเทศกาล
+ * ปฏิทินเปิดเองตามช่วงวันที่ทุกปี ลูกค้าเปลี่ยนหรือปิดเองได้ถ้าอนุญาต
+ */
 export default function EffectsEditor({
     value,
     theme,
@@ -53,16 +60,118 @@ export default function EffectsEditor({
     const storeTheme = surfaceTheme(theme, "store");
     const [synthwave, setSynthwave] = useState(false);
     const previewTheme = themeVars(synthwave ? { ...storeTheme, ...SYNTHWAVE_PREVIEW } : storeTheme);
-    const previewEffect = sample ?? active;
+    // เพิ่งเลือกชุด → โชว์ลายของชุดในตัวอย่าง แม้วันนี้ปฏิทินเทศกาลจะขึ้นแทนอยู่ (มีข้อความบอกใต้ตัวอย่าง)
+    const [showSet, setShowSet] = useState(false);
+    const previewEffect = sample ?? (showSet ? (cfg.floating?.enabled ? cfg.floating.effect : null) : active);
+    const festivalNow = cfg.enabled && !cfg.manual_effect ? today : null;
     const tryEffect = (effect: NonNullable<EffectsConfig["manual_effect"]>) => {
         setSample(effect);
+        setShowSet(false);
         previewRef.current?.scrollIntoView({ block: "nearest" });
     };
     const setRow = (i: number, patch: Partial<Row>) =>
         setCfg((c) => ({ ...c, schedule: c.schedule.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
 
     return (
-        <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card shadow-sm p-6">
+        <div className="flex flex-col gap-5 rounded-2xl border border-border bg-card shadow-sm p-4 sm:p-6">
+            <DecorSetPicker
+                current={currentSet(cfg)}
+                onPick={(set) => {
+                    setCfg((c) => applySet(c, set));
+                    setSample(null);
+                    setShowSet(true);
+                    previewRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+                }}
+            />
+
+            <section ref={previewRef} aria-label="พรีวิวเอฟเฟกต์ก่อนบันทึก" className="grid scroll-mt-24 gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="font-medium">
+                        ตัวอย่างหน้าร้าน
+                        {previewEffect && (
+                            <span className="ml-2 text-sm font-normal text-muted-foreground">
+                                ลาย{EFFECT_LIST.find(({ key }) => key === previewEffect)?.label}
+                            </span>
+                        )}
+                    </h2>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        aria-pressed={synthwave}
+                        onClick={() => setSynthwave((active) => !active)}
+                    >
+                        {synthwave ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+                        {synthwave ? "กลับธีมร้าน" : "ลองบนธีมมืด"}
+                    </Button>
+                </div>
+                <div
+                    style={previewTheme as CSSProperties}
+                    className="relative isolate overflow-hidden rounded-xl border border-border bg-background px-[12%] py-6 text-foreground"
+                >
+                    {cfg.background?.enabled && <StorePattern background={cfg.background} style={cfg.style} preview />}
+                    {/* หน้าร้านจำลอง ให้เห็นว่าลายไม่บังสินค้า */}
+                    <div aria-hidden="true" className="relative grid gap-3">
+                        <div className="flex items-center justify-between rounded-full border border-border bg-card px-4 py-2 text-sm font-medium">
+                            ร้านของคุณ <span className="h-2 w-16 rounded-full bg-muted" />
+                        </div>
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                            {["bg-pastel-lavender", "bg-pastel-pink", "bg-pastel-mint"].map((tint, i) => (
+                                <div
+                                    key={tint}
+                                    className={`grid gap-2 rounded-xl border border-border bg-card p-3 ${i === 2 ? "max-sm:hidden" : ""}`}
+                                >
+                                    <span className={`h-16 rounded-lg ${tint}`} />
+                                    <span className="h-2 w-3/4 rounded-full bg-muted" />
+                                    <span className="rounded-full bg-primary py-1 text-center text-xs text-primary-foreground">
+                                        ซื้อเลย
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    {(previewEffect || cfg.click?.enabled || cfg.trail?.enabled) && (
+                        <FestiveCanvas
+                            key={synthwave ? "synthwave" : "store"}
+                            effect={previewEffect}
+                            style={cfg.style}
+                            click={cfg.click}
+                            trail={cfg.trail}
+                            preview
+                        />
+                    )}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                    {cfg.click?.enabled || cfg.trail?.enabled ? "ลองคลิกหรือเลื่อนเมาส์ในกรอบ · " : ""}
+                    {cfg.scope === "home" ? "แสดงเฉพาะหน้าแรก" : "แสดงทุกหน้าร้าน"}
+                </p>
+                {showSet && festivalNow && (
+                    <p className="rounded-xl bg-pastel-peach px-3 py-2 text-sm text-warning">
+                        ตอนนี้อยู่ในช่วง{festivalNow.label} ลูกค้าจะเห็นลาย
+                        {EFFECT_LIST.find(({ key }) => key === festivalNow.effect)?.label}แทนลายลอยของชุด
+                        พอหมดช่วงแล้วจะกลับมาเอง ส่วนพื้นหลัง คลิก และการฉลองใช้ได้ทันที
+                    </p>
+                )}
+                {sample && (
+                    <div className="flex flex-wrap gap-2">
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="soft"
+                            onClick={() => {
+                                setCfg((c) => ({ ...c, enabled: true, manual_effect: sample }));
+                                setSample(null);
+                            }}
+                        >
+                            ใช้ลายนี้เป็นเอฟเฟกต์หลัก
+                        </Button>
+                        <Button type="button" size="sm" variant="ghost" onClick={() => setSample(null)}>
+                            กลับไปดูค่าที่จะบันทึก
+                        </Button>
+                    </div>
+                )}
+            </section>
+
             <label className="flex items-center gap-3 text-sm font-medium">
                 <input
                     type="checkbox"
@@ -70,7 +179,7 @@ export default function EffectsEditor({
                     onChange={(e) => setCfg({ ...cfg, enabled: e.target.checked })}
                     className="size-4 accent-[var(--primary)]"
                 />
-                เปิดใช้เอฟเฟคเทศกาลบนหน้าร้าน
+                เปิดลายตามปฏิทินเทศกาล (หรือลายหลักที่เลือกเอง)
             </label>
             <label className="flex items-center gap-3 text-sm font-medium">
                 <input
@@ -81,8 +190,8 @@ export default function EffectsEditor({
                 />
                 ให้ลูกค้าเลือกเอฟเฟคอื่น คืนค่าตามร้าน หรือปิดเองได้
             </label>
-            <div className="grid gap-3 md:grid-cols-2">
-                <div className="flex flex-col items-start gap-3">
+            <div className="flex flex-col items-start gap-3">
+                <div className="flex w-full flex-col items-start gap-3 md:max-w-md">
                     <label className="flex w-full flex-col gap-1 text-sm font-medium">
                         เอฟเฟคเริ่มต้นของร้าน
                         <select
@@ -92,6 +201,7 @@ export default function EffectsEditor({
                                     EFFECT_LIST.find(({ key }) => key === e.target.value)?.key ?? null;
                                 setCfg((c) => ({ ...c, manual_effect }));
                                 setSample(null);
+                                setShowSet(false);
                             }}
                             className="h-12 rounded-md border border-input bg-card px-3 text-sm"
                         >
@@ -117,75 +227,10 @@ export default function EffectsEditor({
                     </Button>
                     <p className="text-sm text-muted-foreground">ปฏิทินวันนี้ {today?.label ?? "ไม่มีเทศกาล"}</p>
                 </div>
-                <section
-                    ref={previewRef}
-                    aria-label="พรีวิวเอฟเฟกต์ก่อนบันทึก"
-                    style={previewTheme as CSSProperties}
-                    className="relative grid min-h-44 content-center justify-items-center gap-2 overflow-hidden rounded-xl border border-border bg-background p-4 text-center text-sm text-muted-foreground"
-                >
-                    {(previewEffect || cfg.click?.enabled || cfg.trail?.enabled) && (
-                        <FestiveCanvas
-                            key={synthwave ? "synthwave" : "store"}
-                            effect={previewEffect}
-                            style={cfg.style}
-                            click={cfg.click}
-                            trail={cfg.trail}
-                            preview
-                        />
-                    )}
-                    <span className="relative rounded-full bg-card/90 px-3 py-1 text-foreground">
-                        {previewEffect
-                            ? `ตัวอย่าง ${EFFECT_LIST.find(({ key }) => key === previewEffect)?.label}`
-                            : "ตัวอย่างหน้าร้าน"}
-                    </span>
-                    <span className="relative text-xs">
-                        {cfg.scope === "home" ? "แสดงเฉพาะหน้าแรก" : "แสดงทุกหน้าร้าน"}
-                    </span>
-                    {(cfg.click?.enabled || cfg.trail?.enabled) && (
-                        <span className="relative rounded-full border border-input bg-card px-3 py-1">
-                            ลองคลิกหรือเลื่อนเมาส์ในกรอบ
-                        </span>
-                    )}
-                    {sample && (
-                        <div className="relative flex flex-wrap justify-center gap-2">
-                            <Button
-                                type="button"
-                                size="sm"
-                                variant="soft"
-                                onClick={() => {
-                                    setCfg((c) => ({ ...c, enabled: true, manual_effect: sample }));
-                                    setSample(null);
-                                }}
-                            >
-                                ใช้ลายนี้เป็นเอฟเฟกต์หลัก
-                            </Button>
-                            <Button type="button" size="sm" variant="ghost" onClick={() => setSample(null)}>
-                                กลับไปดูค่าที่จะบันทึก
-                            </Button>
-                        </div>
-                    )}
-                    <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        className="group/swap relative"
-                        aria-pressed={synthwave}
-                        onClick={() => setSynthwave((active) => !active)}
-                    >
-                        <span aria-hidden="true" className="relative grid size-4 place-items-center">
-                            <Sun
-                                className="absolute transition-[rotate,opacity] duration-200 ease-out group-aria-pressed/swap:-rotate-90 group-aria-pressed/swap:opacity-0 motion-reduce:transition-none"
-                            />
-                            <Moon
-                                className="absolute rotate-90 opacity-0 transition-[rotate,opacity] duration-200 ease-out group-aria-pressed/swap:rotate-0 group-aria-pressed/swap:opacity-100 motion-reduce:transition-none"
-                            />
-                        </span>
-                        พรีวิว Synthwave
-                    </Button>
-                </section>
             </div>
 
             <EffectsDesign config={cfg} sample={sample} onChange={setCfg} onSample={tryEffect} />
+            <EffectsExtras config={cfg} onChange={setCfg} />
 
             <div className="flex flex-col gap-2">
                 <p className="text-sm font-medium">ปฏิทินเทศกาล (ซ้ำทุกปี · ปีที่เลือกไม่มีผล)</p>
@@ -268,7 +313,32 @@ export default function EffectsEditor({
                 </Button>
             </div>
 
-            <div className="flex items-center gap-3 border-t border-border pt-4">
+            <Button
+                type="button"
+                variant="ghost"
+                className="w-fit"
+                onClick={() => {
+                    setCfg((c) => ({
+                        ...c,
+                        enabled: true,
+                        manual_effect: null,
+                        style: DEFAULT_STYLE,
+                        scope: "store",
+                        floating: undefined,
+                        click: undefined,
+                        trail: undefined,
+                        background: undefined,
+                        celebrate: undefined,
+                    }));
+                    setSample(null);
+                    setShowSet(false);
+                }}
+            >
+                คืนค่าการตกแต่งและใช้ปฏิทินเดิม
+            </Button>
+
+            {/* ปุ่มบันทึกติดขอบล่างไว้: เลือกชุดด้านบนแล้วบันทึกได้เลย ไม่ต้องเลื่อนสุดหน้า */}
+            <div className="sticky bottom-0 z-10 -mx-4 -mb-4 flex items-center gap-3 rounded-b-2xl border-t border-border bg-card px-4 py-3 sm:-mx-6 sm:-mb-6 sm:px-6">
                 <Button
                     type="button"
                     loading={pending}
@@ -282,25 +352,7 @@ export default function EffectsEditor({
                 >
                     บันทึก
                 </Button>
-                <Button
-                    type="button"
-                    variant="soft"
-                    onClick={() => {
-                        setCfg((c) => ({
-                            ...c,
-                            enabled: true,
-                            manual_effect: null,
-                            style: DEFAULT_STYLE,
-                            scope: "store",
-                            floating: undefined,
-                            click: undefined,
-                            trail: undefined,
-                        }));
-                        setSample(null);
-                    }}
-                >
-                    คืนค่าการตกแต่งและใช้ปฏิทินเดิม
-                </Button>
+                <p className="text-xs text-muted-foreground">หน้าร้านจะเปลี่ยนหลังกดบันทึก</p>
             </div>
         </div>
     );

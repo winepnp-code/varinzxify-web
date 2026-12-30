@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { celebrate } from "@/components/effects/celebrate";
 import { getPaymentStatus } from "@/app/actions/shop";
 import { Skeleton } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -28,6 +29,12 @@ export default function PaymentStatus({ orderId, bank }: { orderId: string; bank
         refetchInterval: (q) => (q.state.data?.status === "pending" ? 3000 : false),
     });
 
+    // จ่ายสำเร็จ → ฉลอง 1 ครั้งต่อคำสั่งซื้อ (เปิดหน้าเดิมซ้ำไม่เล่นอีก)
+    const paid = ["paid", "processing", "delivered"].includes(data?.status ?? "");
+    useEffect(() => {
+        if (paid) celebrate("purchase", orderId);
+    }, [paid, orderId]);
+
     if (isLoading) return <Skeleton className="mx-auto aspect-square w-full max-w-xs rounded-xl" />;
     if (isError || !data)
         return (
@@ -38,7 +45,7 @@ export default function PaymentStatus({ orderId, bank }: { orderId: string; bank
             </ErrorState>
         );
 
-    if (["paid", "processing", "delivered"].includes(data.status)) {
+    if (paid) {
         return (
             <SuccessState
                 title="ชำระเงินสำเร็จ"

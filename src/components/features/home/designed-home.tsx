@@ -66,6 +66,8 @@ export default async function DesignedHome({
     tabs: (keyof typeof StoreShelves)[];
 }) {
     const palette = homePalette(design, settings);
+    // เปิดลายพื้นหลัง (ตกแต่งร้าน) → ย้ายสีพื้นของเทมเพลตไปไว้ที่ body แล้วให้กล่องหน้าแรกโปร่ง ลายที่อยู่หลังเนื้อหาจึงมองเห็น (effects/store-pattern.tsx)
+    const patterned = settings.effects?.background?.enabled || undefined;
     // showcase และ market (ร้านแน่น) ใช้ตัวเรนเดอร์เดียวกัน → store-showcase.tsx
     if (design.template === "showcase" || design.template === "market") {
         return (
@@ -73,10 +75,11 @@ export default async function DesignedHome({
                 className={styles.design}
                 style={{ ...palette, "--deal": design.accent } as CSSProperties}
                 data-home-template={design.template}
+                data-patterned={patterned}
                 data-home-font={design.font}
             >
                 {/* ร้านแน่น: พื้นทั้งหน้าแรกใช้สีพื้นหลังของเทมเพลต (ค่าเริ่มต้นขาวล้วน ตั้งได้ที่หลังบ้าน) · ค่าเป็น hex ที่ผ่าน validator แล้ว */}
-                {design.template === "market" && <style>{`body{background-color:${design.background}}`}</style>}
+                {(design.template === "market" || patterned) && <style>{`body{background-color:${design.background}}`}</style>}
                 <StoreShowcase {...{ settings, design, showHero, showPromo, tabs }} palette={palette as CSSProperties} />
             </div>
         );
@@ -193,7 +196,9 @@ export default async function DesignedHome({
             style={palette as CSSProperties}
             data-home-template={design.template}
             data-home-font={design.font}
+            data-patterned={patterned}
         >
+            {patterned && <style>{`body{background-color:${design.background}}`}</style>}
             <div className="container-page">
                 {sidebarIndex < 0 ? (
                     <div className={styles.blocks}>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { celebrate } from "@/components/effects/celebrate";
 import { checkOnlineTopup, startOnlineTopup } from "@/app/actions/account";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,7 +50,8 @@ export default function WalletOnlineTopup({
     const {url: qrUrl, retry} = useTopupQr(status === "pending" ? result.data?.qr_url : null);
     useEffect(() => {
         if (status === "approved" || status === "rejected") router.refresh();
-    }, [router, status]);
+        if (status === "approved") celebrate("topup", charge);
+    }, [router, status, charge]);
 
     async function start() {
         if (!method || working) return;

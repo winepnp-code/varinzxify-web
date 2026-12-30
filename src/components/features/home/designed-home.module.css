@@ -34,6 +34,8 @@
 }
 /* ร้านแน่น: พื้นเรียบสีเดียว (ขาวล้วนตามค่าเริ่มต้น) ไม่มีเงาไล่สี */
 .design[data-home-template="market"] { background-image: none; padding-bottom: 0.5rem; }
+/* เปิดลายพื้นหลังจากหน้าตกแต่งร้าน: กล่องโปร่ง ให้เห็นลายที่อยู่ข้างหลัง (สีพื้นอยู่ที่ body แทน) */
+.design[data-patterned] { background-color: transparent; }
 
 .hero {
     display: grid;

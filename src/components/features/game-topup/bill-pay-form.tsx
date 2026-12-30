@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
+import { celebrate } from "@/components/effects/celebrate";
 import { orderGameTopup } from "@/app/actions/account";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,6 +94,7 @@ export function BillPayForm({
             }
             key.current = null;
             toast.success("ชำระเงินแล้ว กำลังส่งรายการจ่ายบิล");
+            celebrate("purchase", r.data.order_id);
             router.push(`/games/orders/${r.data.order_id}`);
         });
     }

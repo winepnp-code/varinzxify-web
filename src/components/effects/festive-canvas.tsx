@@ -43,6 +43,8 @@ export default function FestiveCanvas({
         if (!canvas || !ctx) return;
         const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
         const page = document.documentElement;
+        // ลูกค้าตั้งลดการเคลื่อนไหว หรือแอดมินปิดการเคลื่อนไหวทั้งเว็บ (ui.motion = off) → ไม่เล่น
+        const still = () => motion.matches || page.dataset.motion === "off";
         const target = preview ? canvas.parentElement : window;
         const speed = style.speed / 100;
         let w = 0,
@@ -119,7 +121,7 @@ export default function FestiveCanvas({
                     ? Array.from({ length: Math.ceil(style.count * (w < 640 ? 0.6 : 1)) }, () => createFloater(effect))
                     : [];
             bursts = [];
-            if (preview && motion.matches)
+            if (preview && still())
                 draw(particle(effect ?? click?.effect ?? trail?.effect ?? "stars", w / 2, h / 2, 0, 0, Infinity));
         }
         function burst(key: EffectKey, x: number, y: number, count: number, mouseTrail = false) {
@@ -176,12 +178,12 @@ export default function FestiveCanvas({
             if (effect || bursts.length) frame = requestAnimationFrame(animate);
         }
         function start() {
-            if (frame || motion.matches || document.hidden) return;
+            if (frame || still() || document.hidden) return;
             last = performance.now();
             frame = requestAnimationFrame(animate);
         }
         function pointer(event: PointerEvent, settings: InteractionEffect | undefined, isTrail: boolean) {
-            if (!settings?.enabled || motion.matches || document.hidden || !event.isPrimary) return;
+            if (!settings?.enabled || still() || document.hidden || !event.isPrimary) return;
             if (isTrail && (event.pointerType === "touch" || event.timeStamp - lastTrail < 68)) return;
             if (!isTrail && event.button !== 0) return;
             const rect = canvas!.getBoundingClientRect();

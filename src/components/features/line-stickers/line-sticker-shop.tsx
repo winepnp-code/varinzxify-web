@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useRef, useState, useTransition } from "react";
 
+import { celebrate } from "@/components/effects/celebrate";
 import { buyLineSticker, loadLineStickerDetails } from "@/app/actions/line-stickers";
 import { AutoRefresh } from "@/components/features/game-topup/auto-refresh";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -177,6 +178,7 @@ export function LineStickerShop({ products, signedIn, reseller, query, canManage
                 form.set("request_id", id);
                 const result = await buyLineSticker(form);
                 if (result.ok) {
+                    celebrate("purchase", result.data.order_id);
                     router.push("/line-stickers/orders/" + result.data.order_id);
                     return;
                 }
