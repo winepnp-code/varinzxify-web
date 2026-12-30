@@ -1,4 +1,4 @@
-import { ADMIN_MENU } from "@/components/features/admin/admin-menu";
+import { ADMIN_MENU, allows } from "@/components/features/admin/admin-menu";
 import { AdminHeader } from "@/components/features/admin/ui";
 import SecretaryDesk from "@/components/features/secretary/admin-desk";
 import { secretaryApi } from "@/lib/api/endpoints";
@@ -16,13 +16,9 @@ export default async function SecretaryPage() {
             if (i.soon) return [];
             if (i.tabs)
                 return i.tabs
-                    .filter((t) =>
-                        typeof t.permission === "string"
-                            ? actor.permissions.has(t.permission)
-                            : t.permission.some((p) => actor.permissions.has(p)),
-                    )
+                    .filter((t) => allows(t.permission, (p) => actor.permissions.has(p)))
                     .map((t) => ({ href: t.href, label: `${i.label} · ${t.label}` }));
-            return i.href && (!i.permission || actor.permissions.has(i.permission))
+            return i.href && allows(i.permission, (p) => actor.permissions.has(p))
                 ? [{ href: i.href, label: i.label }]
                 : [];
         }),

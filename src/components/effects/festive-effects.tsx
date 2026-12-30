@@ -70,7 +70,7 @@ function useEffectsView(config: EffectsConfig | null | undefined, homePath: stri
 }
 
 /**
- * ของตกแต่งหน้าร้านทั้งหมด (หลังบ้าน → หน้าเว็บ → ตกแต่งร้าน)
+ * ของตกแต่งหน้าร้านทั้งหมด (หลังบ้าน → หน้าร้าน → ตกแต่งร้าน)
  *   ลายพื้นหลัง (store-pattern.tsx) + ลายลอย/เทศกาล/คลิก/ตามเมาส์ (festive-canvas.tsx) + ฉลองตอนซื้อสำเร็จ (celebrate-layer.tsx)
  * ลูกค้าเลือกเอฟเฟคอื่นหรือปิดได้จาก EffectsButton (จำไว้ในเบราว์เซอร์)
  */

@@ -3,7 +3,7 @@
 import { ChevronDown, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { AppIcon } from "@/components/ui/app-icon";
 import { cn } from "@/lib/utils";
@@ -116,44 +116,17 @@ export function AdminNavLinks({ items, active }: { items: AdminNavItem[]; active
     );
 }
 
-/** เมนูมือถือ: ทุกกลุ่มเรียงลงมา (ใน Drawer ← components/layout/mobile-nav.tsx) */
-export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
-    const pathname = usePathname();
-    const searchParams = useSearchParams();
-    const { item, group: activeGroup } = findActive(groups, pathname, searchParams);
-    return (
-        <nav aria-label="เมนูหลังบ้าน (มือถือ)" className="flex flex-col gap-5 text-[15px]">
-            {groups.map((group) => (
-                <section key={group.label} aria-label={group.label}>
-                    <h3 className={GROUP_HEAD}>
-                        <GroupLabel group={group} here={group === activeGroup} />
-                    </h3>
-                    <div className={SUB_LIST}>
-                        <AdminNavLinks items={group.items} active={item} />
-                    </div>
-                </section>
-            ))}
-        </nav>
-    );
-}
-
 const OPEN_KEY = "vzx-admin-nav-open";
 /** กลุ่มที่กางให้ทุกครั้งที่เข้าหลังบ้าน (สินค้าแอปพรีเมียม / สินค้า wePAY เห็นได้เลย) · ยังกดพับระหว่างใช้งานได้ */
 const ALWAYS_OPEN = "สินค้า";
 
 /**
- * แถบข้างจอใหญ่ (แบบภาพอ้างอิงของเจ้าของ): โลโก้ร้านด้านบน + กลุ่มเมนูพับ/กางได้ + ลิงก์ไปหน้าร้านด้านล่าง
+ * หมวดใหญ่พับ/กางได้ (ใช้ทั้งแถบข้างจอใหญ่และเมนูมือถือ) → เปิดมาเห็นหมวดครบในจอเดียว แล้วกดกางดูหมวดย่อย
  * - กลุ่มที่มีหน้าปัจจุบันกางเองเสมอ · กลุ่มที่กางไว้จำใน localStorage (vzx-admin-nav-open)
  * - จุดแดงที่หัวกลุ่ม = มีงานค้างในกลุ่ม (badge จาก admin-menu.ts ← app/admin/layout.tsx)
  */
-export function AdminNavigation({
-    groups,
-    brand,
-}: {
-    groups: AdminNavGroup[];
-    /** ชื่อ + โลโก้ร้าน (settings.store) */
-    brand: { name: string; logo: string | null };
-}) {
+function GroupList({ groups }: { groups: AdminNavGroup[] }) {
+    const id = useId();
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const { item: active, group: activeGroup } = findActive(groups, pathname, searchParams);
@@ -191,6 +164,59 @@ export function AdminNavigation({
     };
 
     return (
+        <div className="space-y-2">
+            {groups.map((group) => {
+                const expanded = isOpen(group.label);
+                const panel = `${id}-${group.label}`;
+                return (
+                    <div key={group.label}>
+                        <button
+                            type="button"
+                            aria-expanded={expanded}
+                            aria-controls={panel}
+                            onClick={() => toggle(group.label)}
+                            className={cn(
+                                GROUP_HEAD,
+                                "transition hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-ring",
+                            )}
+                        >
+                            <GroupLabel group={group} here={group === activeGroup} />
+                            <ChevronDown
+                                className={cn("size-4 shrink-0 transition", expanded && "rotate-180")}
+                                aria-hidden="true"
+                            />
+                        </button>
+                        {expanded && (
+                            <div id={panel} className={cn(SUB_LIST, "mb-3")}>
+                                <AdminNavLinks items={group.items} active={active} />
+                            </div>
+                        )}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+/** เมนูมือถือ (ใน Drawer ← components/layout/mobile-nav.tsx) */
+export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
+    return (
+        <nav aria-label="เมนูหลังบ้าน (มือถือ)" className="text-[15px]">
+            <GroupList groups={groups} />
+        </nav>
+    );
+}
+
+/** แถบข้างจอใหญ่ (แบบภาพอ้างอิงของเจ้าของ): โลโก้ร้านด้านบน + หมวดเมนู + ลิงก์ไปหน้าร้านด้านล่าง */
+export function AdminNavigation({
+    groups,
+    brand,
+}: {
+    groups: AdminNavGroup[];
+    /** ชื่อ + โลโก้ร้าน (settings.store) */
+    brand: { name: string; logo: string | null };
+}) {
+    return (
         <nav aria-label="เมนูหลังบ้าน" className="flex h-full flex-col text-sm">
             <div className="flex items-center gap-1 px-5 pb-4 pt-6">
                 <Link
@@ -216,36 +242,8 @@ export function AdminNavigation({
                 <AdminPageGuide side="right" />
             </div>
 
-            <div className="flex-1 space-y-2 overflow-y-auto px-3 pb-4">
-                {groups.map((group) => {
-                    const expanded = isOpen(group.label);
-                    const id = `admin-nav-${group.label}`;
-                    return (
-                        <div key={group.label}>
-                            <button
-                                type="button"
-                                aria-expanded={expanded}
-                                aria-controls={id}
-                                onClick={() => toggle(group.label)}
-                                className={cn(
-                                    GROUP_HEAD,
-                                    "transition hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-ring",
-                                )}
-                            >
-                                <GroupLabel group={group} here={group === activeGroup} />
-                                <ChevronDown
-                                    className={cn("size-4 shrink-0 transition", expanded && "rotate-180")}
-                                    aria-hidden="true"
-                                />
-                            </button>
-                            {expanded && (
-                                <div id={id} className={cn(SUB_LIST, "mb-3")}>
-                                    <AdminNavLinks items={group.items} active={active} />
-                                </div>
-                            )}
-                        </div>
-                    );
-                })}
+            <div className="flex-1 overflow-y-auto px-3 pb-4">
+                <GroupList groups={groups} />
             </div>
 
             <Link
