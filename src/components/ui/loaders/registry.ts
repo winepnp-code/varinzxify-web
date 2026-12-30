@@ -5,6 +5,7 @@
  * - หน้าเลือกตัวโหลดในหลังบ้าน (ui-editor.tsx) แสดงตามลำดับในรายการนี้
  *
  * เพิ่มตัวโหลดใหม่ในอนาคต: เพิ่ม 1 รายการที่นี่ + เขียน CSS .vz-ld-<key> 1 ก้อน (ไม่ต้องแก้ API)
+ * แบบที่ต้องวาดหลายชั้น: ใส่ art: true แล้วเพิ่มภาพใน art.tsx
  */
 export interface LoaderDef {
     key: string;
@@ -18,9 +19,16 @@ export interface LoaderDef {
     inline: boolean;
     /** รองรับการแสดงเปอร์เซ็นต์ (prop value) */
     progress?: boolean;
+    /** ภาพหลายชั้น วาดใน art.tsx (parts = 0) · หน้ารอโหลดกลางจอแสดงขนาดใหญ่กว่าแบบอื่น */
+    art?: boolean;
 }
 
 export const LOADERS: LoaderDef[] = [
+    { key: "bloom", label: "ดอกไม้แก้ว", parts: 0, shape: "square", inline: false, art: true },
+    { key: "gyro", label: "วงแหวนดวงดาว", parts: 0, shape: "square", inline: false, art: true },
+    { key: "orb", label: "ลูกแก้วออโรรา", parts: 0, shape: "square", inline: false, art: true },
+    { key: "ribbon", label: "ริบบิ้นไม่รู้จบ", parts: 0, shape: "wide", inline: false, art: true },
+    { key: "bag", label: "ถุงช้อปอารมณ์ดี", parts: 0, shape: "square", inline: false, art: true },
     { key: "arc", label: "ส่วนโค้งคู่หมุน", parts: 2, shape: "square", inline: true },
     { key: "petals", label: "กลีบดอกไม้", parts: 8, shape: "square", inline: true },
     { key: "ring", label: "วงแหวนไล่สี", parts: 1, shape: "square", inline: true },

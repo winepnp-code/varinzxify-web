@@ -5,10 +5,13 @@ import type { CSSProperties } from "react";
 import { useUi } from "@/components/ui/ui-provider";
 import { cn } from "@/lib/utils";
 
+import { LoaderArt } from "./art";
 import { findLoader } from "./registry";
 
-/** ขนาดสำเร็จรูป: sm = ในปุ่ม/บรรทัด, md = ทั่วไป, lg = กลางหน้า */
-const SIZES = { sm: "1.1rem", md: "2.5rem", lg: "4rem" } as const;
+/** ขนาดสำเร็จรูป: sm = ในปุ่ม/บรรทัด, md = ทั่วไป, lg = กลางหน้า, page = หน้ารอโหลดกลางจอ (page-loading.tsx) */
+const SIZES = { sm: "1.1rem", md: "2.5rem", lg: "4rem", page: "4rem" } as const;
+/** หน้ารอโหลดกลางจอ: แบบภาพหลายชั้น (art) แสดงใหญ่ให้เห็นรายละเอียด */
+const ART_PAGE_SIZE = "clamp(8rem, 24vw, 10rem)";
 
 export interface LoaderProps {
     /** ชื่อแบบตัวโหลด (ดู registry.ts) ไม่ใส่ = ใช้แบบที่แอดมินเลือกในหลังบ้าน */
@@ -45,7 +48,7 @@ export function Loader({
     const hasValue = def.progress && typeof value === "number";
     const pct = hasValue ? Math.max(0, Math.min(100, value)) : 0;
     const style = {
-        "--ld-s": SIZES[size],
+        "--ld-s": def.art && size === "page" ? ART_PAGE_SIZE : SIZES[size],
         ...(hasValue ? { "--ld-value": `${pct}%`, "--ld-value-n": pct / 100 } : {}),
     } as CSSProperties;
 
@@ -63,6 +66,7 @@ export function Loader({
             {Array.from({ length: def.parts }, (_, i) => (
                 <i key={i} aria-hidden="true" style={{ "--i": i } as CSSProperties} />
             ))}
+            {def.art ? <LoaderArt kind={def.key} /> : null}
             {def.shape === "text" ? <span aria-hidden="true">{label}…</span> : null}
             <span className="sr-only">
                 {label}

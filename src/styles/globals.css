@@ -7,6 +7,7 @@
 @import "./fonts.css";
 /* ตัวโหลดและ Skeleton (สีตามธีม) */
 @import "../components/ui/loaders/loaders.css";
+@import "../components/ui/loaders/art.css";
 @import "../components/ui/science-loaders.css";
 /* Overlay: Toast / Modal / Drawer / Bottom Sheet / Popover / Tooltip */
 @import "../components/ui/overlay/overlay.css";
