@@ -219,7 +219,7 @@ export declare const settingsService: {
     } | {
         template: "original";
     } | {
-        template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
+        template: "bento" | "berry" | "digital" | "giftbox" | "lavender" | "market" | "mint" | "pastel-sidebar" | "picks" | "rose" | "showcase" | "stage";
         primary?: string | undefined;
         accent?: string | undefined;
         background?: string | undefined;
@@ -239,7 +239,10 @@ export declare const settingsService: {
             href: string;
         }[] | undefined;
         header?: "bar" | "stack" | undefined;
-        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
+        blocks?: string[] | undefined;
+        tiles?: string[] | undefined;
+        hero?: "banners" | "starter" | undefined;
+        hero_art?: "cakestand" | "cinema" | "fonts" | "foxbox" | "foxcrown" | "foxlaptop" | "foxphone" | "foxtablet" | "foxwave" | "games" | "giftbox" | "music" | "party" | "rewards" | "store" | "vip" | "work" | undefined;
     } | {
         google: boolean;
         discord: boolean;

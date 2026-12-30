@@ -54,7 +54,7 @@ test("staff can preview, customize, publish and restore a storefront template", 
         const closePreview = page.getByRole("button", { name: "ปิด", exact: true });
         const choose = (name: string) => page.locator("label").getByText(name, { exact: true }).click();
         const examples = page.locator('img[src*="-sample.webp"]');
-        await expect(examples).toHaveCount(8);
+        await expect(examples).toHaveCount(13);
         for (const image of await examples.all()) {
             await image.scrollIntoViewIfNeeded();
             await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
@@ -85,13 +85,19 @@ test("staff can preview, customize, publish and restore a storefront template", 
             ["มิ้นต์–ลาเวนเดอร์", "mint"],
             ["ชมพูเข้ม", "berry"],
             ["ชมพูโรส", "rose"],
+            ["กล่องของขวัญชมพู", "giftbox"],
+            ["เบนโตะพาสเทล", "bento"],
+            ["มินต์มิลค์", "picks"],
+            ["ม่วงเวทีสามภาพ", "stage"],
+            ["ดิจิทัลสโตร์", "digital"],
             ["พาสเทลเมนูข้าง", "pastel-sidebar"],
         ]) {
             await previewTemplate.selectOption(template!);
             await expect(page.getByRole("dialog")).toHaveAccessibleName(`พรีวิว ${name}`);
             await expect(frame.locator(`[data-home-template="${template}"]`)).toBeVisible();
             await expect(frame.locator("#main h1").first()).toHaveText(bannerBefore!);
-            const artwork = frame.locator(`img[src*="${template}-hero.webp"]`);
+            // ภาพบนแบนเนอร์มาจาก public/home-art (ภาพประจำเทมเพลตใน lib/home-design.ts look.art)
+            const artwork = frame.locator(`[data-home-template="${template}"] [data-hero] img[src*="home-art"]`).first();
             await expect(artwork).toBeVisible();
             await expect.poll(() => artwork.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
         }
@@ -99,10 +105,15 @@ test("staff can preview, customize, publish and restore a storefront template", 
         await page.getByRole("button", { name: "มือถือ", exact: true }).click();
         await expect(frame.getByText("หมวดสินค้า", { exact: true }).last()).toBeVisible();
         expect(await frame.locator("html").evaluate((html) => html.clientWidth)).toBeLessThanOrEqual(390);
-        for (const template of ["mint", "rose"]) {
+        // มือถือ: ข้อความอยู่บน ภาพอยู่ล่าง และหน้าไม่ล้นจอทุกแบบ
+        for (const template of ["mint", "rose", "giftbox", "bento", "picks", "stage", "digital"]) {
             await previewTemplate.selectOption(template);
-            await expect(frame.locator(`[data-home-template="${template}"] section[aria-labelledby="home-design-title"]`))
-                .toHaveCSS("grid-template-columns", /^\d+(?:\.\d+)?px$/);
+            const hero = frame.locator(`[data-home-template="${template}"] [data-hero]`);
+            const image = hero.locator('img[src*="home-art"]:visible').first();
+            await expect(image).toBeVisible();
+            const button = await hero.getByRole("link").first().boundingBox();
+            expect((await image.boundingBox())!.y).toBeGreaterThan(button!.y);
+            expect(await frame.locator("html").evaluate((html) => html.scrollWidth - html.clientWidth)).toBeLessThanOrEqual(0);
         }
         await previewTemplate.selectOption("pastel-sidebar");
         await closePreview.click();
@@ -113,6 +124,12 @@ test("staff can preview, customize, publish and restore a storefront template", 
         await choose("ชมพูโรส");
         await choose("พาสเทลเมนูข้าง");
         await expect(page.getByLabel("ฟอนต์ไทย")).toHaveValue("kanit");
+        // วางหมวดของร้านเป็นชั้นสินค้า + เลือกปุ่มเมนูหมวดเอง + เลือกภาพและแบนเนอร์ตัวอย่าง (home-blocks-fields.tsx)
+        const shopCategory = page.getByRole("checkbox", { name: /^หมวด / }).first();
+        await shopCategory.check();
+        await page.getByRole("checkbox", { name: "ปุ่ม แอปพรีเมียม", exact: true }).uncheck();
+        await page.getByRole("radio", { name: "แบนเนอร์ตัวอย่างเสมอ" }).check();
+        await page.getByText("จิ้งจอกสวมมงกุฎ", { exact: true }).click();
         await openPreview.click();
         await page.getByRole("button", { name: "มือถือ", exact: true }).click();
         await expect(frame.locator('[data-home-font="kanit"]')).toBeVisible();
@@ -133,6 +150,13 @@ test("staff can preview, customize, publish and restore a storefront template", 
         await expect(page.getByText("เผยแพร่รูปแบบหน้าแรกแล้ว")).toBeVisible();
         await customer.reload();
         await expect(customer.locator('[data-home-template="pastel-sidebar"][data-home-font="kanit"]')).toBeVisible();
+        // แบนเนอร์ตัวอย่างใช้ภาพที่เลือก และทุกลิงก์ในหน้าแรกเปิดได้จริง (ไม่มี 404)
+        await expect(customer.locator('[data-hero] img[src*="foxcrown"]').first()).toBeVisible();
+        const links = await customer.locator("[data-home-template] a[href^='/']").evaluateAll((items) => [
+            ...new Set(items.map((item) => item.getAttribute("href")!.split("#")[0]!)),
+        ]);
+        expect(links.some((href) => href.startsWith("/products?category="))).toBe(true);
+        for (const href of links) expect((await customer.request.get(href)).status(), href).toBeLessThan(400);
         await customer.locator('#home-apps a[href^="/products/"]').first().click();
         await expect(customer).toHaveURL(/\/products\/[^/]+$/);
 

@@ -21,7 +21,7 @@ export default async function HomeDesignPreview({
     await requireStaff(settingPermission("home_design"));
     const [{ design }, settings, sections] = await Promise.all([searchParams, getSettings(), getSections()]);
     let previewDesign: HomeDesign | undefined;
-    if (typeof design === "string" && design.length <= 600) {
+    if (typeof design === "string" && design.length <= 6000) {
         try {
             previewDesign = parseHomeDesign(JSON.parse(design));
         } catch {

@@ -44,6 +44,7 @@ export function ProductCard({
         product.original_price_satang > product.from_price_satang
             ? Math.round((1 - product.from_price_satang / product.original_price_satang) * 100)
             : null;
+    const brand = brandOf(product);
     const isNew = Date.now() - new Date(product.created_at).getTime() < 14 * 86_400_000;
     const purchase = presentation === "purchase";
     const soldOut = product.status === "out_of_stock" || (purchase && product.stock_total === 0);
@@ -85,13 +86,15 @@ export function ProductCard({
                         priority={priority}
                     />
                 ) : (
-                    // ไม่มีรูป → โลโก้แอป/ไอคอนหมวด (ui/product-logo.tsx)
+                    // ไม่มีรูป → โลโก้ในกรอบสีแบรนด์ แบบเดียวกับการ์ดขาย (PurchaseCard ด้านล่าง)
                     <span className="absolute inset-0 grid place-items-center">
-                        <ProductLogo
-                            icon={product.icon}
-                            categoryIcon={product.category?.icon}
-                            className={cn("size-14 transition-transform duration-500 group-hover:scale-105", presentation === "compact" && "size-1/2")}
-                        />
+                        <span
+                            className={cn("grid size-16 place-items-center rounded-[24%] transition-transform duration-500 group-hover:scale-105",
+                                presentation === "compact" && "size-[72%]", !brandTile(brand) && "bg-card/80")}
+                            style={brandTile(brand) ? { background: brandTile(brand) } : undefined}
+                        >
+                            <ProductLogo icon={product.icon || (brand ? `brand:${brand}` : null)} categoryIcon={product.category?.icon} className="size-[64%]" />
+                        </span>
                     </span>
                 )}
                 <span className={cn("absolute left-2 top-2 flex flex-col items-start gap-1", presentation === "compact" && "sr-only")}>
@@ -109,7 +112,8 @@ export function ProductCard({
                     )}
                 </span>
                 {/* ป้าย HOT ลูกไฟมุมขวาบน (ป้าย -% อยู่ซ้าย) · หมดแล้วไม่ขึ้น (isHot) */}
-                {hot && presentation !== "compact" && <HotBadge className="absolute -right-0.5 top-1 w-16" />}
+                {/* การ์ดเล็กบนหน้าแรก (มี actionLabel) ที่มีป้ายพร้อมส่งแล้ว ไม่ขึ้น HOT ทับกัน */}
+                {hot && presentation !== "compact" && !(actionLabel && product.clearance_badge) && <HotBadge className="absolute -right-0.5 top-1 w-16" />}
                 {soldOut && presentation !== "compact" && (
                     <Badge tone="neutral" className="absolute right-2 top-2">
                         สินค้าหมด

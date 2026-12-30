@@ -19,12 +19,13 @@ import { PreviewPlacement } from "@/components/features/admin/admin-preview";
 import { SETTING_DESTINATIONS } from "@/components/features/admin/preview-destinations";
 import { AdminHeader } from "@/components/features/admin/ui";
 import { adminApi, premiumApi } from "@/lib/api/endpoints";
-import { getContent, getSections, getSettings } from "@/lib/data";
+import { getCategories, getContent, getSections, getSettings } from "@/lib/data";
 import { publicImageUrl } from "@/lib/storage-url";
 import { homeChannel } from "@/lib/channels";
 import { isOn } from "@/lib/features";
 import { requireStaff } from "@/lib/auth";
 import { connectedProviders } from "@/lib/supabase/providers";
+import { homeLinks } from "@/lib/home-blocks";
 import { parseHomeDesign } from "@/lib/home-design";
 import { normalizeTheme } from "@/lib/theme";
 import { isSettingKey, settingPermission } from "@/lib/validators/access";
@@ -131,12 +132,14 @@ async function themeStore() {
 }
 
 async function homeDesignEditor(value: unknown) {
-    const settings = await getSettings();
+    const [settings, categories] = await Promise.all([getSettings(), getCategories()]);
     return (
         <HomeDesignEditor
             initial={parseHomeDesign(value)}
             theme={normalizeTheme(settings.theme)}
             redirectLabel={homeChannel(settings)?.label}
+            links={homeLinks(settings, categories)}
+            categories={categories}
         />
     );
 }
