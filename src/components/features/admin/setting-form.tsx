@@ -71,69 +71,72 @@ export default function SettingForm({
                 })
             }
         >
-            {names.map((n) => (
-                <div key={n} className="flex flex-col gap-1.5">
-                    {meta.images?.[n] ? (
-                        <>
-                            <span className="text-sm font-medium">{meta.fields[n]}</span>
-                            <ImageUploader
-                                value={(draft[n] as string | null) ?? null}
-                                onChange={(p) => change(n, p)}
-                                preset={IMAGE_PRESETS[meta.images[n]]}
-                                requestUpload={assetUpload.bind(null, "branding")}
-                            />
-                        </>
-                    ) : kind(n) === "boolean" ? (
-                        <label className="flex items-center gap-3 text-sm font-medium">
-                            <input
-                                type="checkbox"
-                                name={n}
-                                checked={draft[n] === true}
-                                onChange={(e) => change(n, e.target.checked)}
-                                className="size-4"
-                            />
-                            {meta.fields[n]}
-                        </label>
-                    ) : (
-                        <>
-                            <Label htmlFor={`s-${n}`}>{meta.fields[n]}</Label>
-                            {meta.options?.[n] ? (
-                                <select
-                                    id={`s-${n}`}
-                                    name={n}
-                                    value={String(draft[n] ?? meta.options[n]?.[0] ?? "")}
-                                    onChange={(e) => change(n, e.target.value)}
-                                    className="h-12 rounded-md border border-input bg-card px-4"
-                                >
-                                    {meta.options[n]!.map((o) => (
-                                        <option key={o} value={o}>
-                                            {n === "home_shelves" ? homeShelfLabels[o] ?? o : o}
-                                        </option>
-                                    ))}
-                                </select>
-                            ) : meta.long?.includes(n) ? (
-                                <Textarea
-                                    id={`s-${n}`}
-                                    name={n}
-                                    value={String(draft[n] ?? "")}
-                                    onChange={(e) => change(n, e.target.value)}
-                                    rows={n.endsWith("_md") ? 14 : 4}
+            {/* ฟอร์มที่มีช่องอัปโหลดรูป (ข้อมูลร้าน) วาง 2 คอลัมน์บนจอกว้าง · ฟอร์มอื่นเรียงลงมาเหมือนเดิม */}
+            <div className={meta.images ? "grid items-start gap-5 lg:grid-cols-2" : "contents"}>
+                {names.map((n) => (
+                    <div key={n} className="flex flex-col gap-1.5">
+                        {meta.images?.[n] ? (
+                            <>
+                                <span className="text-sm font-medium">{meta.fields[n]}</span>
+                                <ImageUploader
+                                    value={(draft[n] as string | null) ?? null}
+                                    onChange={(p) => change(n, p)}
+                                    preset={IMAGE_PRESETS[meta.images[n]]}
+                                    requestUpload={assetUpload.bind(null, "branding")}
                                 />
-                            ) : (
-                                <Input
-                                    id={`s-${n}`}
+                            </>
+                        ) : kind(n) === "boolean" ? (
+                            <label className="flex items-center gap-3 text-sm font-medium">
+                                <input
+                                    type="checkbox"
                                     name={n}
-                                    value={draft[n] == null ? "" : String(draft[n])}
-                                    onChange={(e) => change(n, e.target.value)}
-                                    type={kind(n) === "number" ? "number" : "text"}
-                                    step="any"
+                                    checked={draft[n] === true}
+                                    onChange={(e) => change(n, e.target.checked)}
+                                    className="size-4"
                                 />
-                            )}
-                        </>
-                    )}
-                    <FieldError>{errs[n]?.[0]}</FieldError>
-                </div>
-            ))}
+                                {meta.fields[n]}
+                            </label>
+                        ) : (
+                            <>
+                                <Label htmlFor={`s-${n}`}>{meta.fields[n]}</Label>
+                                {meta.options?.[n] ? (
+                                    <select
+                                        id={`s-${n}`}
+                                        name={n}
+                                        value={String(draft[n] ?? meta.options[n]?.[0] ?? "")}
+                                        onChange={(e) => change(n, e.target.value)}
+                                        className="h-12 rounded-md border border-input bg-card px-4"
+                                    >
+                                        {meta.options[n]!.map((o) => (
+                                            <option key={o} value={o}>
+                                                {n === "home_shelves" ? homeShelfLabels[o] ?? o : o}
+                                            </option>
+                                        ))}
+                                    </select>
+                                ) : meta.long?.includes(n) ? (
+                                    <Textarea
+                                        id={`s-${n}`}
+                                        name={n}
+                                        value={String(draft[n] ?? "")}
+                                        onChange={(e) => change(n, e.target.value)}
+                                        rows={n.endsWith("_md") ? 14 : 4}
+                                    />
+                                ) : (
+                                    <Input
+                                        id={`s-${n}`}
+                                        name={n}
+                                        value={draft[n] == null ? "" : String(draft[n])}
+                                        onChange={(e) => change(n, e.target.value)}
+                                        type={kind(n) === "number" ? "number" : "text"}
+                                        step="any"
+                                    />
+                                )}
+                            </>
+                        )}
+                        <FieldError>{errs[n]?.[0]}</FieldError>
+                    </div>
+                ))}
+            </div>
             <SettingPreview settingKey={settingKey} values={draft} labels={meta.fields} home={home} />
             <div className="flex items-center gap-3">
                 <Button type="submit" loading={pending}>

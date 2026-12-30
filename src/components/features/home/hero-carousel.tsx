@@ -7,7 +7,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 
 import { buttonVariants } from "@/components/ui/button";
 import { isLocalSupabase } from "@/lib/env";
-import { publicImageUrl } from "@/lib/storage-url";
+import { bannerImageUrl } from "@/lib/storage-url";
 import { useStill, useTabHidden } from "@/lib/use-still";
 import { cn } from "@/lib/utils";
 
@@ -31,9 +31,6 @@ export type HeroSlide = {
     /** แบนเนอร์ข้อความที่จัดด้วยข้อมูลร้าน กรณีไม่มีรูปอัปโหลด */
     fallback?: ReactNode;
 };
-
-const heroImageUrl = (path: string | null | undefined) =>
-    path?.startsWith("/") ? path : publicImageUrl(path);
 
 export default function HeroCarousel({
     slides,
@@ -142,7 +139,7 @@ export default function HeroCarousel({
                 >
                     {([-1, 1] as const).map((direction) => {
                         const neighbor = slides[(active + direction + count) % count];
-                        const src = heroImageUrl(neighbor?.image_path);
+                        const src = bannerImageUrl(neighbor?.image_path);
                         return (
                             <div
                                 key={direction}
@@ -183,7 +180,7 @@ export default function HeroCarousel({
             >
                 {slides.map((s, i) => {
                     const current = i === active;
-                    const src = heroImageUrl(s.image_path);
+                    const src = bannerImageUrl(s.image_path);
                     const showCaption = caption || !src; // ไม่มีรูป = ต้องแสดงข้อความเสมอ
                     const body = (
                         <>
