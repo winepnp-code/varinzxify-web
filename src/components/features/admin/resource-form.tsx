@@ -11,6 +11,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { Input, Textarea } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
+import { NAV_LINK_OPTIONS } from "@/lib/nav-links";
 import { formatTHB } from "@/lib/validators";
 import { publicImageUrl } from "@/lib/storage-url";
 import type { ResourceField } from "@api/modules/admin/fields";
@@ -179,6 +180,7 @@ export default function ResourceForm({
                                     name={f.name}
                                     defaultValue={val(f)}
                                     required={f.required}
+                                    list={f.name === "link" ? "link-options" : undefined}
                                     type={
                                         f.type === "number" || f.type === "money"
                                             ? "number"
@@ -196,6 +198,16 @@ export default function ResourceForm({
                     <FieldError>{fieldErrors[f.name]?.[0]}</FieldError>
                 </div>
             ))}
+            {/* ช่องลิงก์: กดแล้วมีหน้าในร้านให้เลือก หรือพิมพ์/วางลิงก์เองก็ได้ (รายการจาก lib/nav-links.ts) */}
+            {fields.some((f) => f.name === "link") && (
+                <datalist id="link-options">
+                    {NAV_LINK_OPTIONS.map((l) => (
+                        <option key={l.id} value={l.href}>
+                            {l.label}
+                        </option>
+                    ))}
+                </datalist>
+            )}
             <AdminPreview caption={destination?.title ?? "ตัวอย่างรายการในหลังบ้าน"}>
                 {draft.active === false && <p className="text-sm text-muted-foreground">สถานะปิด · รายการนี้จะถูกซ่อน</p>}
                 {resource === "faqs" ? (

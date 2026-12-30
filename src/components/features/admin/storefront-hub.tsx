@@ -103,7 +103,7 @@ export default async function StorefrontHub() {
                                                         เลือกซื้อเลย
                                                     </span>
                                                     <span className="break-all text-xs text-muted-foreground">
-                                                        {hero?.link ?? "/products"}
+                                                        {hero ? (hero.link ?? "ไม่ได้ใส่ลิงก์") : "/products"}
                                                     </span>
                                                 </div>
                                             </div>
@@ -120,7 +120,7 @@ export default async function StorefrontHub() {
                                             <div className="min-w-0">
                                                 <p className="break-words text-sm font-medium">{promo.title}</p>
                                                 <p className="break-all text-xs text-muted-foreground">
-                                                    {promo.link ?? "/promotions"}
+                                                    {promo.link ?? "ไม่ได้ใส่ลิงก์"}
                                                 </p>
                                             </div>
                                             <BannerArtwork

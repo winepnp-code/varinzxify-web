@@ -45,7 +45,9 @@ function StoreMessage({ settings, banner }: { settings: Settings; banner: HeroSl
                 <span className={styles.brand}>{settings.store.name}</span>
                 <span className={styles.title}>{banner.title}</span>
                 {banner.subtitle && <span className={styles.subtitle}>{banner.subtitle}</span>}
-                <span className={styles.action}>ดูเลย <ArrowRight aria-hidden="true" className="size-[1em]" /></span>
+                {banner.link && (
+                    <span className={styles.action}>ดูเลย <ArrowRight aria-hidden="true" className="size-[1em]" /></span>
+                )}
             </span>
             <span className={styles.art} aria-hidden="true">
                 {channels.map(({ key, icon }, index) => (
@@ -210,11 +212,10 @@ async function StorePromo({ settings }: { settings: Settings }) {
     const { banners } = await getContent();
     const promo = banners.find(({ placement }) => placement === "promo");
     if (!promo) return null;
-    const href = promo.link || "/promotions";
-    if (routeOff(settings.features, href)) return null;
+    if (promo.link && routeOff(settings.features, promo.link)) return null;
     const image = publicImageUrl(promo.image_path);
-    return (
-        <Link href={href} className={styles.promo}>
+    const body = (
+        <>
             {image ? (
                 <img alt="" src={image} loading="lazy" className="max-h-32 w-1/3 rounded-xl object-contain" />
             ) : (
@@ -224,6 +225,13 @@ async function StorePromo({ settings }: { settings: Settings }) {
                 {promo.title}
                 {promo.subtitle && <small className="block font-normal">{promo.subtitle}</small>}
             </span>
+        </>
+    );
+    // ไม่ใส่ลิงก์ = ป้ายเฉยๆ ไม่มีปุ่ม (แบบเดียวกับ PromoBannerSection ใน sections.tsx)
+    if (!promo.link) return <div className={styles.promo}>{body}</div>;
+    return (
+        <Link href={promo.link} className={styles.promo}>
+            {body}
             <span className={styles.action}>ดูโปร <ArrowRight className="size-4" aria-hidden="true" /></span>
         </Link>
     );
