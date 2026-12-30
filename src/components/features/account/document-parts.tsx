@@ -45,7 +45,7 @@ export function SellerDetails({ seller }: { seller: Seller }) {
         <dl className="space-y-2 text-sm">
             <Detail label="ที่อยู่">{seller.seller_address}</Detail>
             <Detail label="เลขประจำตัวผู้เสียภาษี">
-                {seller.seller_tax_id && `${seller.seller_tax_id} (${seller.seller_branch || "สำนักงานใหญ่"})`}
+                {seller.seller_tax_id && `${seller.seller_tax_id}${seller.seller_branch && ` (${seller.seller_branch})`}`}
             </Detail>
             <Detail label="โทร">
                 {seller.seller_phone && <a href={`tel:${seller.seller_phone}`}>{seller.seller_phone}</a>}
