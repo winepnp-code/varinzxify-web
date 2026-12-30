@@ -13,7 +13,8 @@ import { avatarUrl } from "@/lib/storage-url";
 export default async function AccountLayout({ children }: { children: ReactNode }) {
     const [actor, settings] = await Promise.all([requireActor("/account"), getSettings()]);
     return (
-        <div className="container-page flex flex-wrap gap-6 pb-10 pt-8 lg:flex-nowrap lg:items-start">
+        // data-wide-page = ยืดเต็มตามความกว้างจอ (styles/globals.css)
+        <div data-wide-page className="container-page flex flex-wrap gap-6 pb-10 pt-8 lg:flex-nowrap lg:items-start">
             <AccountNav
                 hidden={[
                     ...hiddenAccountSections(settings.features, actor),
