@@ -59,7 +59,8 @@ export function OrderHistoryCard({
             {orders.length === 0 ? (
                 <EmptyState title="ยังไม่มีคำสั่งซื้อในหมวดนี้" action={{ href: tab.shop, label: "เลือกซื้อสินค้า" }} />
             ) : (
-                <div className="-mx-1 overflow-x-auto">
+                // relative: กันข้อความ sr-only ในหัวตารางหลุดออกนอกกรอบเลื่อน แล้วดันหน้าให้ล้นจอมือถือ
+                <div className="relative -mx-1 overflow-x-auto">
                     <table className="w-full min-w-[40rem] text-sm">
                         <thead>
                             <tr className="bg-muted/50 text-left text-xs text-muted-foreground">
