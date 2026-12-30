@@ -45,7 +45,9 @@ function StoreMessage({ settings, banner }: { settings: Settings; banner: HeroSl
                 <span className={styles.brand}>{settings.store.name}</span>
                 <span className={styles.title}>{banner.title}</span>
                 {banner.subtitle && <span className={styles.subtitle}>{banner.subtitle}</span>}
-                <span className={styles.action}>ดูเลย <ArrowRight aria-hidden="true" className="size-[1em]" /></span>
+                {banner.link && (
+                    <span className={styles.action}>ดูเลย <ArrowRight aria-hidden="true" className="size-[1em]" /></span>
+                )}
             </span>
             <span className={styles.art} aria-hidden="true">
                 {channels.map(({ key, icon }, index) => (

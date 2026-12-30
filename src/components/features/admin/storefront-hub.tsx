@@ -148,7 +148,7 @@ export default async function StorefrontHub({ permissions }: { permissions: Read
                                                     เลือกซื้อเลย
                                                 </span>
                                                 <span className="break-all text-xs text-muted-foreground">
-                                                    {hero?.link ?? "/products"}
+                                                    {hero ? (hero.link ?? "ไม่ได้ใส่ลิงก์") : "/products"}
                                                 </span>
                                             </div>
                                         </div>
@@ -164,7 +164,7 @@ export default async function StorefrontHub({ permissions }: { permissions: Read
                                                 className="my-2"
                                             />
                                             <p className="break-all text-xs text-muted-foreground">
-                                                {promo.link ?? "/promotions"}
+                                                {promo.link ?? "ไม่ได้ใส่ลิงก์"}
                                             </p>
                                         </div>
                                     )}

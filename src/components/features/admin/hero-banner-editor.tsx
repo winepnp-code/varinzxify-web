@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ImagePlus } from "lucide-react";
+import { Check, ImagePlus, Link2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -237,6 +237,32 @@ export default function HeroBannerEditor({
                         </div>
                     )}
                 </div>
+                {/* ลิงก์ของแต่ละแบนเนอร์ → กดไปแก้ที่ฟอร์มแบนเนอร์ (admin/resource-form.tsx) */}
+                {slides.length > 0 && (
+                    <div className="mt-5">
+                        <h3 className="text-sm font-medium">ลิงก์เมื่อกดแบนเนอร์ (ไม่บังคับ)</h3>
+                        <ul className="mt-2 divide-y rounded-lg border">
+                            {slides.map((s) => (
+                                <li key={s.id} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
+                                    <span className="min-w-0">
+                                        <span className="block truncate font-medium">{s.title}</span>
+                                        <span className="block truncate text-xs text-muted-foreground">
+                                            {s.link ?? "ไม่ได้ใส่ลิงก์"}
+                                        </span>
+                                    </span>
+                                    <Link
+                                        href={`/admin/r/banners/${s.id}`}
+                                        aria-label={`${s.link ? "แก้ลิงก์" : "ใส่ลิงก์"} ${s.title}`}
+                                        className="inline-flex shrink-0 items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline"
+                                    >
+                                        <Link2 className="size-4" aria-hidden="true" />
+                                        {s.link ? "แก้ลิงก์" : "ใส่ลิงก์"}
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </div>
+                )}
             </section>
 
             <div className="sticky bottom-4 z-10 flex justify-end">

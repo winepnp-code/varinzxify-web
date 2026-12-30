@@ -123,7 +123,14 @@ export async function HeroSection() {
                             )}
                         </div>
                     </div>
-                    <BannerArtwork path={hero?.image_path} sizes="(min-width: 1024px) 45vw, 90vw" />
+                    {/* รูปกดได้เฉพาะแบนเนอร์ที่ใส่ลิงก์ (ปุ่มด้านซ้ายไปที่เดียวกัน จึงไม่ให้โปรแกรมอ่านจออ่านซ้ำ) */}
+                    {hero?.link && hero.image_path ? (
+                        <Link href={hero.link} tabIndex={-1} aria-hidden="true">
+                            <BannerArtwork path={hero.image_path} sizes="(min-width: 1024px) 45vw, 90vw" />
+                        </Link>
+                    ) : (
+                        <BannerArtwork path={hero?.image_path} sizes="(min-width: 1024px) 45vw, 90vw" />
+                    )}
                 </div>
             </div>
         </section>
@@ -135,23 +142,29 @@ export async function PromoBannerSection() {
     const { banners } = await getContent();
     const promo = banners.find((b) => b.placement === "promo");
     if (!promo) return null;
+    const box = "flex items-center justify-between gap-4 rounded-xl bg-pastel-peach px-5 py-4 sm:px-8";
+    const body = (
+        <div className="min-w-0">
+            <p className="font-display text-lg">{promo.title}</p>
+            {promo.subtitle && <p className="text-sm text-muted-foreground">{promo.subtitle}</p>}
+            <BannerArtwork
+                path={promo.image_path}
+                sizes="(min-width: 640px) 480px, 70vw"
+                className={promo.image_path ? "mt-2 max-w-lg" : undefined}
+            />
+        </div>
+    );
     return (
         <section className="container-page pt-4">
-            <Link
-                href={promo.link ?? "/promotions"}
-                className="flex items-center justify-between gap-4 rounded-xl bg-pastel-peach px-5 py-4 transition-transform hover:-translate-y-0.5 sm:px-8"
-            >
-                <div className="min-w-0">
-                    <p className="font-display text-lg">{promo.title}</p>
-                    {promo.subtitle && <p className="text-sm text-muted-foreground">{promo.subtitle}</p>}
-                    <BannerArtwork
-                        path={promo.image_path}
-                        sizes="(min-width: 640px) 480px, 70vw"
-                        className={promo.image_path ? "mt-2 max-w-lg" : undefined}
-                    />
-                </div>
-                <span className={cn(buttonVariants({ variant: "dark", size: "sm" }), "shrink-0")}>ดูโปร</span>
-            </Link>
+            {/* ไม่ใส่ลิงก์ = ป้ายเฉยๆ ไม่มีปุ่ม */}
+            {promo.link ? (
+                <Link href={promo.link} className={cn(box, "transition-transform hover:-translate-y-0.5")}>
+                    {body}
+                    <span className={cn(buttonVariants({ variant: "dark", size: "sm" }), "shrink-0")}>ดูโปร</span>
+                </Link>
+            ) : (
+                <div className={box}>{body}</div>
+            )}
         </section>
     );
 }

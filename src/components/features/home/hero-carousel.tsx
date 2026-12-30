@@ -27,6 +27,7 @@ export type HeroSlide = {
     title: string;
     subtitle: string | null;
     image_path: string | null;
+    /** ปลายทางเมื่อกด · ไม่ใส่ = รูปเฉยๆ กดไม่ได้ */
     link: string | null;
     /** แบนเนอร์ข้อความที่จัดด้วยข้อมูลร้าน กรณีไม่มีรูปอัปโหลด */
     fallback?: ReactNode;
@@ -254,7 +255,7 @@ export default function HeroCarousel({
                                                 </span>
                                             )}
                                         </span>
-                                        {src && (
+                                        {src && s.link && (
                                             <span
                                                 aria-hidden="true"
                                                 className={cn(
@@ -298,11 +299,11 @@ export default function HeroCarousel({
                                 }
                             }}
                         >
-                            {preview ? (
+                            {preview || !s.link ? (
                                 <div className={box}>{body}</div>
                             ) : (
                                 <Link
-                                    href={s.link || "/products"}
+                                    href={s.link}
                                     tabIndex={current ? undefined : -1}
                                     aria-label={s.title}
                                     className={cn(box, "outline-none focus-visible:ring-[3px] focus-visible:ring-ring")}
