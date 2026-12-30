@@ -130,6 +130,35 @@ export const STOREFRONT_GUIDES: Guide[] = [
         ],
     },
     {
+        slug: "settings-effects",
+        audience: "admin",
+        topic: "storefront",
+        title: "ตกแต่งร้านด้วยเอฟเฟกต์",
+        summary: "เลือกชุดตกแต่งสำเร็จรูป หรือปรับลายลอย พื้นหลัง และการฉลองเอง",
+        keywords: ["เอฟเฟค", "เอฟเฟกต์", "ตกแต่ง", "หิมะ", "พลุ", "เทศกาล"],
+        permission: "settings.manage",
+        pages: ["/admin/settings/effects"],
+        blocks: [
+            {
+                type: "step",
+                text: "กดเลือกชุดตกแต่งที่ชอบ แล้วดูตัวอย่างด้านล่าง",
+                href: "/admin/settings/effects",
+            },
+            {
+                type: "step",
+                text: "กด «ลองดู» เพื่อดูเอฟเฟกต์ฉลองตอนลูกค้าซื้อ เติมเงิน หรือแลกดาว",
+            },
+            {
+                type: "step",
+                text: "กดบันทึก หน้าร้านจึงเปลี่ยน",
+            },
+            {
+                type: "warning",
+                text: "ช่วงเทศกาลในปฏิทิน ลายเทศกาลจะขึ้นแทนลายลอยของชุด หมดช่วงแล้วกลับมาเอง",
+            },
+        ],
+    },
+    {
         slug: "settings-home-text",
         audience: "admin",
         topic: "storefront",

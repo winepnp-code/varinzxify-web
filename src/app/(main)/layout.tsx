@@ -1,7 +1,7 @@
 import Script from "next/script";
 import { Suspense, type ReactNode } from "react";
 
-import { DEFAULT_EFFECTS, EFFECT_LIST } from "@/components/effects/effects-data";
+import { DEFAULT_EFFECTS, EFFECT_LIST, hasAnyEffect } from "@/components/effects/effects-data";
 import FestiveEffects from "@/components/effects/festive-effects";
 import LiveTicker from "@/components/features/home/live-ticker";
 import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
@@ -118,7 +118,6 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
     // ค่าที่ส่งให้ผู้ช่วยหน้าเว็บ (public/assistant/widget.js อ่านจาก #vixie-config)
     // ช่องทางติดต่อ + ปุ่มเลือกเอฟเฟกต์ ย้ายไปอยู่ในผู้ช่วยแล้ว (แทนปุ่มลอยเดิม) · กล่องเพลงยังลอยแยกเหมือนเดิม
     const fx = settings.effects ?? DEFAULT_EFFECTS;
-    const fxAny = fx.enabled || fx.floating?.enabled || fx.click?.enabled || fx.trail?.enabled;
     // เรียก API บนโดเมนร้านนี้เท่านั้น ศูนย์เช่ามีหน้าใช้งานแยก
     const showAssistant = !process.env.RENTAL_PORTAL;
     const assistantConfig = {
@@ -130,7 +129,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
             external: c.type !== "phone" && c.type !== "email",
         })),
         effects:
-            fxAny && fx.allow_customer
+            hasAnyEffect(fx) && fx.allow_customer
                 ? { list: EFFECT_LIST, homeOnly: fx.scope === "home" ? homePath : null }
                 : null,
     };
