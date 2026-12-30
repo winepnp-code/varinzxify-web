@@ -5,5 +5,5 @@ import { PageLoading } from "@/components/ui/page-loading";
  * แสดงตัวโหลดแบบที่แอดมินเลือก
  */
 export default function Loading() {
-    return <PageLoading variant="page" />;
+    return <PageLoading />;
 }
