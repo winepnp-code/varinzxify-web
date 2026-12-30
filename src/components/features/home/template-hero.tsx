@@ -73,7 +73,8 @@ export default async function TemplateHero({ settings, design, links }: {
     const main = design.hero_art ?? look.art;
     const [{ banners }, picks] = await Promise.all([
         getContent(),
-        look.hero === "picks" ? getProducts({ kind: "app", sort: "popular", pageSize: 6 }).then(({ items }) => items.slice(0, 6)) : [],
+        // ปิดช่องทางแอปอยู่ = ไม่มีแผงสินค้ายอดนิยม
+        look.hero === "picks" && links.some(({ id }) => id === "apps") ? getProducts({ kind: "app", sort: "popular", pageSize: 6 }).then(({ items }) => items.slice(0, 6)) : [],
     ]);
     const own = design.hero === "starter" ? [] : banners.filter(({ placement }) => placement === "hero");
     const slides: Slide[] = own.length

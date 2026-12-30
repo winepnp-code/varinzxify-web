@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import { ProductCard, soldOutLast } from "@/components/features/products/product-card";
 import { CategoryIcon } from "@/components/ui/icon";
-import { channelOn } from "@/lib/channels";
+import { channelOn, openChannels } from "@/lib/channels";
 import { getHomeShelves, getProducts, type getSettings } from "@/lib/data";
 import { isLocalSupabase } from "@/lib/env";
 import { routeOff } from "@/lib/features";
@@ -170,7 +170,8 @@ export const shelfId = (id: string) => `home-${id.replace(":", "-")}`;
 export async function loadShelf(id: string, count: number, settings: Settings, links: HomeLink[]): Promise<Shelf | null> {
     if (Object.hasOwn(COLLECTIONS, id)) {
         const { shelf, title, hint, href, icon, cover } = COLLECTIONS[id as keyof typeof COLLECTIONS];
-        const open = new Set(["apps", "games", "fonts"].filter((key) => links.some((l) => l.id === key)).map((key) => KINDS[key]!.kind));
+        // ทุกช่องทางที่ร้านเปิดและมีสินค้าในแคตตาล็อก (รวมมือถือ บัตร บิล)
+        const open = new Set<string>(openChannels(settings).flatMap(({ key, kind }) => (key === "shop" ? "app" : (kind ?? []))));
         const products = ((await getHomeShelves())[shelf] ?? []).filter((p) => open.has(p.kind));
         if (!products.length) return null;
         return {
