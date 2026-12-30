@@ -30,6 +30,20 @@ test("แบนเนอร์หน้าแรกใส่ลิงก์ห�
         await carousel.getByRole("link", { name: linked }).click();
         await expect(page).toHaveURL(/\/categories$/);
 
+        // ป้ายโปรที่ไม่ใส่ลิงก์: เห็นข้อความแต่กดไม่ได้ ทั้งหน้าแรกแบบเดิมและแบบ showcase (store-showcase.tsx StorePromo)
+        const promo = `โปรไม่มีลิงก์ ${uniq()}`;
+        const row = await api<{ id: string }>(request, token, "POST", "/admin/r/banners", {
+            placement: "promo", title: promo, link: null, sort: -5, image_path: null,
+        });
+        created.push(row.id);
+        for (const template of ["original", "showcase"]) {
+            await api(request, token, "PUT", design, { template });
+            await page.goto("/");
+            await expect(page.locator("#main").getByText(promo)).toBeVisible();
+            await expect(page.getByRole("link", { name: promo })).toHaveCount(0);
+        }
+        await api(request, token, "PUT", design, { template: "original" });
+
         // หลังบ้าน: หน้าแบนเนอร์หลักบอกลิงก์ของแต่ละอัน กดไปใส่ลิงก์แล้วบันทึกได้
         await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin/settings/home_text");
         const add = page.getByRole("link", { name: `ใส่ลิงก์ ${plain}` });
