@@ -23,6 +23,8 @@ export interface TaxInvoice {
         seller_tax_id: string;
         seller_branch: string;
         seller_address: string;
+        seller_phone?: string;
+        seller_email?: string;
         vat_rate?: number;
     };
     lines: {

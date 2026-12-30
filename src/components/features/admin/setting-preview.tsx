@@ -204,6 +204,8 @@ export default function SettingPreview({
                             { label: "เลขผู้เสียภาษี", value: text("seller_tax_id", "—") },
                             { label: "สาขา", value: text("seller_branch", "—") },
                             { label: "ที่อยู่", value: text("seller_address", "—") },
+                            { label: "โทร", value: text("seller_phone", "—") },
+                            { label: "อีเมล", value: text("seller_email", "—") },
                             {
                                 label: "ภาษี",
                                 value: on("vat_registered") ? `VAT ${text("vat_rate", "0")}%` : "ยังไม่เปิด VAT",
