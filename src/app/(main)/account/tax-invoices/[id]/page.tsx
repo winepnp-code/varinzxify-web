@@ -76,7 +76,7 @@ export default async function TaxInvoiceDocument({ params }: { params: Promise<{
                     <section className="space-y-2 rounded-xl bg-primary/5 p-4">
                         <h2 className="text-xs font-semibold text-primary">ผู้ขาย</h2>
                         <p className="font-semibold">{inv.seller.seller_name}</p>
-                        <SellerDetails seller={inv.seller} />
+                        <SellerDetails seller={{ ...inv.seller, seller_branch: inv.seller.seller_branch || "สำนักงานใหญ่" }} />
                     </section>
                     <section className="space-y-2 rounded-xl bg-primary/5 p-4">
                         <h2 className="text-xs font-semibold text-primary">ลูกค้า</h2>

@@ -35,7 +35,14 @@ export declare const receiptService: {
         label: string;
         email: string;
         buyer_name: string;
-        seller: import("./document-pdf").DocumentSeller;
+        seller: import("./document-pdf").DocumentSeller | {
+            seller_name: string;
+            seller_tax_id: string;
+            seller_branch: string;
+            seller_address: string;
+            seller_phone: string;
+            seller_email: string;
+        };
         lines: {
             name: string;
             quantity: number;

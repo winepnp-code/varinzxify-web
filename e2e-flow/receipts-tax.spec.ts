@@ -65,6 +65,9 @@ test("ลูกค้าดูใบเสร็จและขอใบกำ�
     await page.getByRole("link", { name: "ดูใบเสร็จ" }).last().click();
     await expect(page.getByRole("heading", { name: "ใบเสร็จรับเงิน", exact: true })).toBeVisible();
     await expect(page.getByText("เอกสารนี้ไม่ใช่ใบกำกับภาษี")).toBeVisible();
+    // ใบเสร็จธรรมดาขึ้นชื่อร้าน + เลขผู้เสียภาษี ไม่มีชื่อ/ที่อยู่บริษัท
+    await expect(page.getByText("0105567051084", { exact: true })).toBeVisible();
+    await expect(page.getByText("บริษัท ตัวอย่าง จำกัด")).toHaveCount(0);
     await shot("1-ใบเสร็จ-มือถือ");
     // QR บนใบเสร็จ → หน้าตรวจสอบ ไม่มีชื่อ/อีเมลลูกค้า
     const verifyLink = new URL((await page.getByRole("link", { name: /สแกนเพื่อตรวจสอบเอกสาร/ }).getAttribute("href"))!);
