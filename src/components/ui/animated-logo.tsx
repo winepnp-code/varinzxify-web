@@ -1,6 +1,5 @@
 "use client";
 
-import { Store } from "lucide-react";
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from "react";
 
 import { useUi } from "@/components/ui/ui-provider";
@@ -34,7 +33,7 @@ export function AnimatedLogo({
 }: {
     /** ชื่อร้าน (settings.store.name) */
     name: string;
-    /** url รูปโลโก้ · ไม่มี = ไอคอนร้านสำรอง */
+    /** url รูปโลโก้ · ไม่มี = แสดงแค่ชื่อร้าน */
     logo: string | null;
     settings?: LogoAnimSettings;
     /** เปลี่ยนเลขนี้ = เล่นใหม่ (ปุ่ม "เล่นอีกครั้ง" ในหน้าตัวอย่าง) */
@@ -117,17 +116,13 @@ export function AnimatedLogo({
         >
             {/* key เปลี่ยน = สร้างใหม่ = แอนิเมชัน CSS เริ่มจากต้น */}
             <span key={cycle} className="vz-alogo-inner">
-                {/* เลเยอร์ 1: สัญลักษณ์โลโก้ (ขนาด/รูปทรงเดิมของหัวเว็บ) */}
-                <span aria-hidden="true" className="vz-alogo-mark size-8 shrink-0 rounded-2xl sm:size-9">
-                    {logo ? (
-                        // eslint-disable-next-line @next/next/no-img-element -- โลโก้ย่อเป็น WebP 512px ตอนอัปโหลดแล้ว
+                {/* เลเยอร์ 1: สัญลักษณ์โลโก้ (ขนาด/รูปทรงเดิมของหัวเว็บ) · ร้านไม่มีโลโก้ = ไม่แสดงรูปใดๆ เหลือแค่ชื่อร้าน */}
+                {logo && (
+                    <span aria-hidden="true" className="vz-alogo-mark size-8 shrink-0 rounded-2xl sm:size-9">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- โลโก้ย่อเป็น WebP 512px ตอนอัปโหลดแล้ว */}
                         <img src={logo} alt="" width={36} height={36} className="size-full object-contain" />
-                    ) : (
-                        <span className="grid size-full place-items-center rounded-2xl bg-pastel-pink text-primary">
-                            <Store className="size-5" />
-                        </span>
-                    )}
-                </span>
+                    </span>
+                )}
                 {/* เลเยอร์ 2: ชื่อร้าน (โปรแกรมอ่านจอได้ยินชื่อเต็มจาก aria-label ของลิงก์ / sr-only) */}
                 <span className="vz-alogo-word truncate">
                     {settings.style === "letters" && playing ? (

@@ -51,3 +51,10 @@ test("หน้าเข้าสู่ระบบแสดงชื่อร�
     await expect(brand).toHaveAttribute("href", "/");
     await expect(brand.locator("img")).toHaveCount(0);
 });
+
+test("ร้านไม่มีโลโก้ หัวเว็บแสดงแค่ชื่อร้าน ไม่มีไอคอนแทน", async ({ page }) => {
+    await page.goto("/");
+    const brand = page.locator("[data-store-header]").getByRole("link", { name: "varinzxify หน้าแรก" });
+    await expect(brand).toContainText("varinzxify");
+    await expect(brand.locator("img, svg")).toHaveCount(0);
+});
