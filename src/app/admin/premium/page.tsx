@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AdminHeader } from "@/components/features/admin/ui";
+import PremiumTabs, { premiumTabs } from "@/components/features/admin/premium/premium-tabs";
 import PremiumProviders, { type Provider } from "@/components/features/admin/premium/providers";
 import PremiumReport, { type ReportData } from "@/components/features/admin/premium/report";
 import RuleEditor, { type RuleSet } from "@/components/features/admin/premium/rule-editor";
@@ -13,19 +14,8 @@ import { adminApi, premiumApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 import type { TemplateField } from "@/lib/premium";
 import { stockPackages, type StockTemplate } from "@/lib/stock-packages";
-import { cn } from "@/lib/utils";
 
 export const metadata = { title: "แอปพรีเมียม" };
-
-const TABS = [
-    { key: "work", label: "งานค้าง" },
-    { key: "stock", label: "เพิ่มสต๊อก" },
-    { key: "units", label: "รายการสต๊อก" },
-    { key: "templates", label: "แม่แบบฟอร์ม" },
-    { key: "rules", label: "กฎการใช้งาน", permission: "products.manage" },
-    { key: "report", label: "รายงาน" },
-    { key: "providers", label: "ผู้ให้บริการ" },
-] as const satisfies { key: string; label: string; permission?: string }[];
 
 type Search = Promise<Record<string, string | undefined>>;
 
@@ -39,18 +29,13 @@ type Search = Promise<Record<string, string | undefined>>;
 export default async function AdminPremium({ searchParams }: { searchParams: Search }) {
     const staff = await requireStaff("inventory.manage");
     const q = await searchParams;
-    const tabs = TABS.filter((t) => !("permission" in t) || staff.permissions.has(t.permission));
+    const tabs = premiumTabs(staff.permissions);
     const tab = tabs.some((t) => t.key === q.tab) ? q.tab! : "work";
     const [variants, templates] = await Promise.all([
         premiumApi.variants(),
         premiumApi.templates().catch(() => [] as Template[]),
     ]);
     const variant = variants.find((v) => v.id === q.variant) ?? null;
-    const href = (p: Record<string, string | undefined>) => {
-        const s = new URLSearchParams();
-        for (const [k, v] of Object.entries({ tab, variant: variant?.id, ...p })) if (v) s.set(k, v);
-        return `/admin/premium?${s}`;
-    };
 
     // งานค้าง: ไม่ต้องเลือกแพ็กเกจ
     const work = tab === "work" ? ((await premiumApi.worklist()) as unknown as WorkData) : null;
@@ -72,24 +57,10 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
     return (
         <>
             <AdminHeader
-                title="สต๊อกแอปพรีเมียม (รายจอ)"
+                title="แอปพรีเมียม · สต๊อกรายจอ"
                 subtitle="ลูกค้าซื้อทันทีด้วยยอดเงิน (หรือจ่ายตรง QR/บัตร) ไม่มีการจองสต๊อก · ค่าความลับเข้ารหัสก่อนบันทึก แสดงเฉพาะเจ้าของออเดอร์และแอดมิน"
             />
-            <nav aria-label="แท็บ" className="mb-4 flex flex-wrap gap-2">
-                {tabs.map((t) => (
-                    <Link
-                        key={t.key}
-                        href={href({ tab: t.key })}
-                        aria-current={tab === t.key ? "page" : undefined}
-                        className={cn(
-                            "rounded-full px-4 py-1.5 text-sm",
-                            tab === t.key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground",
-                        )}
-                    >
-                        {t.label}
-                    </Link>
-                ))}
-            </nav>
+            <PremiumTabs active={tab} permissions={staff.permissions} variant={variant?.id} />
 
             {work ? (
                 <PremiumWorklist data={work} />

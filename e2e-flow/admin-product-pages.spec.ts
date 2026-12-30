@@ -31,8 +31,15 @@ test("หลังบ้านแยกหน้าแอปพรีเมี�
     const row = (name: string) => page.getByRole("row").filter({ hasText: name });
 
     // หน้าแรกของหลังบ้าน: เมนูสินค้ากางให้เลย ไม่ต้องกดเปิดกลุ่มก่อน
-    await menu.getByRole("link", { name: "สินค้าแอปพรีเมียม" }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "สินค้าแอปพรีเมียม" })).toBeVisible();
+    await menu.getByRole("link", { name: /แอปพรีเมียม/ }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "แอปพรีเมียม · สินค้าและราคา" })).toBeVisible();
+    // สินค้ากับสต๊อกอยู่แถบเดียวกัน สลับไปกลับได้ และเมนูยังไฮไลต์อันเดิม
+    const premium = page.getByRole("navigation", { name: "แอปพรีเมียม" });
+    await premium.getByRole("link", { name: "เพิ่มสต๊อก" }).click();
+    await expect(page).toHaveURL(/\/admin\/premium\?tab=stock/);
+    await expect(menu.locator('[aria-current="page"]')).toContainText("แอปพรีเมียม");
+    await premium.getByRole("link", { name: "สินค้าและราคา" }).click();
+    await expect(page).toHaveURL(/\/admin\/products\/apps$/);
     await page.getByPlaceholder("ชื่อสินค้าหรือ slug").fill(app.name);
     await page.getByRole("button", { name: "ค้นหา", exact: true }).click();
     await expect(row(app.name)).toContainText("เหลือ 2");

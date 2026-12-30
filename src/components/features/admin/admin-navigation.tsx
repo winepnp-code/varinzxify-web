@@ -117,7 +117,7 @@ export function AdminNavLinks({ items, active }: { items: AdminNavItem[]; active
 }
 
 const OPEN_KEY = "vzx-admin-nav-open";
-/** กลุ่มที่กางให้ทุกครั้งที่เข้าหลังบ้าน (สินค้าแอปพรีเมียม / สินค้า wePAY เห็นได้เลย) · ยังกดพับระหว่างใช้งานได้ */
+/** กลุ่มที่กางให้ทุกครั้งที่เข้าหลังบ้าน (แอปพรีเมียม / สินค้า wePAY เห็นได้เลย) · ยังกดพับระหว่างใช้งานได้ */
 const ALWAYS_OPEN = "สินค้า";
 
 /**

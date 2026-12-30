@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import Link from "next/link";
 
 import { toggleProduct } from "@/app/actions/admin";
+import PremiumTabs from "@/components/features/admin/premium/premium-tabs";
 import ProductColumnPicker from "@/components/features/admin/product-column-picker";
 import { COLUMNS_COOKIE, type ProductColumn, readColumns } from "@/components/features/admin/product-columns";
 import ProductRowActions from "@/components/features/admin/product-row-actions";
@@ -43,7 +44,7 @@ const VIEWS: Record<ProductView, { href: string; icon: string; label: string; ti
         href: "/admin/products/apps",
         icon: "tv",
         label: "แอปพรีเมียม",
-        title: "สินค้าแอปพรีเมียม",
+        title: "แอปพรีเมียม · สินค้าและราคา",
         subtitle: "เฉพาะแอปพรีเมียม · เห็นราคาและจำนวนคงเหลือของทุกแพ็กเกจ",
         group: "app",
     },
@@ -126,6 +127,9 @@ export default async function ProductList({ view, searchParams }: { view: Produc
                     </>
                 }
             />
+
+            {/* แอปพรีเมียม: แถบเดียวกับหน้าสต๊อก (/admin/premium) */}
+            {view === "apps" && <PremiumTabs active="products" permissions={staff.permissions} />}
 
             {/* สลับหน้าได้จากทุกหน้า (มือถือไม่ต้องเปิดเมนู) */}
             <nav aria-label="กลุ่มสินค้า" className="mb-4 grid grid-cols-3 gap-2">

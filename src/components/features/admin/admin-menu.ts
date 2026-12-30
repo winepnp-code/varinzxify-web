@@ -21,6 +21,8 @@ export type MenuItem = {
     count?: CountKey[];
     /** รายการแบบหลายหน้า: ลิงก์ของรายการ = แท็บแรกที่มีสิทธิ์ · ตัวเลข = ผลรวมของแท็บ */
     tabs?: MenuTab[];
+    /** หน้าวาดแถบแท็บเองแล้ว → section-tabs.tsx ไม่ต้องวาดซ้ำ */
+    ownTabs?: true;
     /** ซ่อนเมื่อช่องทางขายเหล่านี้ปิดหมด (lib/channels.ts) */
     channels?: ChannelKey[];
     /** ระบบที่วางแผนไว้ (varinzxify-api/docs/ROADMAP.md) แสดงจาง ๆ ป้าย "เร็ว ๆ นี้" กดไม่ได้ */
@@ -133,14 +135,21 @@ export const ADMIN_MENU: MenuGroup[] = [
         icon: "package",
         items: [
             // หน้าแยกตามกลุ่ม กดเข้าได้จากเมนูตรง ๆ (components/features/admin/product-list.tsx)
-            { href: "/admin/products/apps", icon: "tv", label: "สินค้าแอปพรีเมียม", permission: "products.manage" },
-            // แอปพรีเมียม: มีแท็บของตัวเองในหน้า (app/admin/premium) · ตัวเลข = เคลม + งานล้มเหลว + จ่ายแล้วรอส่ง
+            // แอปพรีเมียมเมนูเดียว: สินค้า + สต๊อกรายจอ + งานค้าง · แถบแท็บอยู่ในหน้าเอง (admin/premium/premium-tabs.tsx)
+            // ตัวเลข = เคลม + งานล้มเหลว + จ่ายแล้วรอส่ง
             {
-                href: "/admin/premium",
-                icon: "layout-grid",
-                label: "สต๊อกแอปพรีเมียม (รายจอ)",
-                permission: "inventory.manage",
-                count: ["premium"],
+                icon: "tv",
+                label: "แอปพรีเมียม (สินค้า + สต๊อก)",
+                ownTabs: true,
+                tabs: [
+                    { href: "/admin/products/apps", label: "สินค้าและราคา", permission: "products.manage" },
+                    {
+                        href: "/admin/premium",
+                        label: "สต๊อกรายจอและงานค้าง",
+                        permission: "inventory.manage",
+                        count: ["premium"],
+                    },
+                ],
             },
             { href: "/admin/products/wepay", icon: "smartphone", label: "สินค้า wePAY", permission: "products.manage" },
             {
@@ -363,6 +372,8 @@ export type ResolvedItem = {
     soon: boolean;
     /** แท็บที่มีสิทธิ์ (ว่าง = หน้าเดียว) */
     tabs: ResolvedTab[];
+    /** หน้าวาดแถบแท็บเอง (section-tabs.tsx ข้าม) */
+    ownTabs?: boolean;
 };
 export type ResolvedGroup = { label: string; icon: string; items: ResolvedItem[] };
 
@@ -396,6 +407,7 @@ export function resolveMenu(
                         soon: false,
                         // แท็บเดียว = ไม่ต้องแสดงแถบแท็บ
                         tabs: tabs.length > 1 ? tabs : [],
+                        ownTabs: item.ownTabs,
                     },
                 ];
             }

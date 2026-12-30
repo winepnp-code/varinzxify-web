@@ -15,17 +15,17 @@ export default function SectionTabs({ groups }: { groups: ResolvedGroup[] }) {
     const search = useSearchParams();
 
     let best = 0;
-    let current: { tabs: ResolvedGroup["items"][number]["tabs"]; active: string; label: string } | null = null;
+    let current: { tabs: ResolvedGroup["items"][number]["tabs"]; active: string; label: string; ownTabs?: boolean } | null = null;
     for (const g of groups)
         for (const item of g.items)
             for (const t of item.tabs) {
                 const score = matchHref(t.href, pathname, search, true);
                 if (score > best) {
                     best = score;
-                    current = { tabs: item.tabs, active: t.href, label: item.label };
+                    current = { tabs: item.tabs, active: t.href, label: item.label, ownTabs: item.ownTabs };
                 }
             }
-    if (!current) return null;
+    if (!current || current.ownTabs) return null;
 
     return (
         <nav aria-label={current.label} className="mb-5 flex gap-2 overflow-x-auto pb-1">
