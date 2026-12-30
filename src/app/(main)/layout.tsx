@@ -109,7 +109,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
         (music.source === "melody"
             ? true
             : music.source === "file"
-              ? Boolean(music.audio_url)
+              ? Boolean(music.songs?.length || music.audio_url)
               : (music.playlist?.length ?? 0) + (music.festive?.length ?? 0) > 0),
     );
     const musicRight = music?.position === "bottom-right";

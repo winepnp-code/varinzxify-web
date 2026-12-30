@@ -76,6 +76,11 @@ export declare const opsService: {
         id: string;
         active: boolean;
     }>;
+    /** URL อัปโหลดไฟล์เพลงของร้าน (bucket store-music สาธารณะ ≤ 10 MB) → หน้าเว็บ admin/music-songs.tsx */
+    songUpload(actor: Actor | null, contentType: string): Promise<{
+        path: string;
+        token: string;
+    }>;
     /** URL อัปโหลดรูปโลโก้/favicon/แบนเนอร์ (ฝั่งเว็บย่อเป็น WebP ก่อนอัปโหลด) */
     assetUpload(actor: Actor | null, kind: unknown, contentType: string): Promise<{
         path: string;

@@ -582,6 +582,9 @@ export const adminApi = {
     media: (page:number,q:string) => api.get<R<typeof mediaService.list>>("/admin/media",{page,q}),
     saveMedia: (input: {path:string;folder:string;label:string}) => api.post<R<typeof mediaService.save>>("/admin/media",input),
     moveMedia: (input: {path:string;folder:string}) => api.patch<R<typeof mediaService.organize>>("/admin/media",input),
+    /** ลิงก์อัปโหลดไฟล์เพลงของร้าน → features/admin/music-songs.tsx */
+    songUpload: (contentType: string) =>
+        api.post<R<typeof opsService.songUpload>>("/admin/uploads/song", { content_type: contentType }),
     assetUpload: (kind: "branding" | "banner" | "library", contentType: string) =>
         api.post<R<typeof opsService.assetUpload>>("/admin/uploads", { kind, content_type: contentType }),
 

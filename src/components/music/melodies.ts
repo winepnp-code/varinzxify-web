@@ -93,6 +93,7 @@ const BY_INSTRUMENT: Record<string, string> = {
     radio: "swing",
     musicbox: "lullaby",
     clef: "waltz",
+    fox: "lullaby",
 };
 
 /** หาทำนองจากค่าตั้ง · auto/ไม่รู้จัก → ทำนองคู่ของเครื่องดนตรี */

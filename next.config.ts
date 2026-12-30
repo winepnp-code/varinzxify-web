@@ -21,7 +21,7 @@ const csp = [
     // ไฟล์ตัวอย่างฟอนต์ร้านฟอนต์ (bucket สาธารณะ font-previews ← components/features/fonts/use-font-face.ts โหลดด้วย FontFace)
     `font-src 'self' https://*.supabase.co${localApi}`,
     // ไฟล์เสียงกล่องเพลง (แหล่ง file): แอดมินวางลิงก์ https ของที่ไหนก็ได้ (components/music/use-audio.ts)
-    "media-src 'self' https:",
+    `media-src 'self' https:${localApi}`,
     `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.omise.co${localApi}`,
     `frame-src 'self' https://*.omise.co https://www.youtube-nocookie.com https://www.youtube.com${turnstile}`,
     "frame-ancestors 'none'",
@@ -76,6 +76,11 @@ const config: NextConfig = {
                 "/rewards/redeem",
                 "/auth/:path*",
             ].map((source) => ({ source, headers: privateNoStore })),
+            // เพลงในตัว (public/music) แทบไม่เปลี่ยน → ให้เบราว์เซอร์เก็บไว้ ไม่โหลดซ้ำทุกครั้งที่เปิดเว็บ
+            {
+                source: "/music/:path*",
+                headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
+            },
             {
                 source: "/:path*",
                 headers: [

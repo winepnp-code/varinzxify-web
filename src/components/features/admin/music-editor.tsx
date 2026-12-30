@@ -11,21 +11,23 @@ import { InstrumentWidget } from "@/components/music/instrument-widget";
 import { INSTRUMENTS } from "@/components/music/instruments";
 import { MELODIES, resolveMelody } from "@/components/music/melodies";
 import { PANELS } from "@/components/music/panels/registry";
+import { resolveSongs, songSettings } from "@/components/music/songs";
 import { useAudio } from "@/components/music/use-audio";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/overlay";
 import { musicColors } from "@/lib/music-look";
 import { cn } from "@/lib/utils";
-import { parseAudioLink, parseImageLink } from "@/lib/validators/music";
+import { parseImageLink } from "@/lib/validators/music";
 
 import { ColorChoice, Section, Segmented, Switch } from "./music-editor-ui";
+import { SongsSection } from "./music-songs";
 import { MONTH_DAY, YoutubeFields, YoutubePreview } from "./music-youtube-fields";
 
 /**
  * หลังบ้าน → เพลงประกอบหน้าร้าน (/admin/settings/music)
  * ซ้าย = ตั้งค่า · ขวา = พรีวิวมุมจอหน้าร้าน (ติดจอตอนเลื่อน) กดเล่น/พักได้จริง
- *   แหล่ง "file": ชื่อเพลง + ลิงก์ไฟล์เสียง (MP3/OGG) · ช่องลิงก์ว่าง → พรีวิวเล่นเมโลดี้ของเครื่องดนตรี (เฉพาะหน้านี้)
+ *   แหล่ง "file" (แนะนำ): เพลงในตัว / อัปโหลด / ลิงก์ หลายเพลง (music-songs.tsx) · ไม่มีเพลง → พรีวิวเล่นเมโลดี้ของเครื่องดนตรี (เฉพาะหน้านี้)
  *   แหล่ง "melody": เมโลดี้ในตัว ไม่ต้องมีลิงก์ (components/music/melodies.ts) · เลือกทำนองระหว่างฟังได้ทันที
  *   file/melody ใช้ร่วม: เครื่องดนตรี 7 แบบ (instruments.ts + art/) · แบบแผงเพลง 5 แบบ (panels/registry.ts) · สี · โน้ตลอย
  *   แหล่ง "youtube": รายการเพลง/แบบกล่อง/เทศกาล (music-youtube-fields.tsx)
@@ -37,15 +39,15 @@ import { MONTH_DAY, YoutubeFields, YoutubePreview } from "./music-youtube-fields
 
 const DEFAULTS: MusicSettings = {
     enabled: false,
-    source: "youtube",
+    source: "file",
     audio_url: null,
     audio_title: "",
-    instrument: "gramophone",
+    instrument: "fox",
     floating_notes: true,
     tint: "theme",
     pages: "all",
     melody: "auto",
-    panel: "minimal",
+    panel: "cute",
     style: "vinyl",
     autoplay: true,
     cover_path: null,
@@ -57,6 +59,7 @@ const DEFAULTS: MusicSettings = {
     loop: true,
     shuffle: false,
     playlist: [],
+    songs: [],
     festive: [],
 };
 
@@ -70,6 +73,7 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
     const router = useRouter();
     const initial = (): MusicSettings => ({ ...DEFAULTS, ...value });
     const [state, setState] = useState(initial);
+    const songs = songSettings(state);
     const [pending, start] = useTransition();
     const set = <K extends keyof MusicSettings>(key: K, v: MusicSettings[K]) => setState((s) => ({ ...s, [key]: v }));
 
@@ -81,10 +85,9 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
     const dirty = JSON.stringify(state) !== JSON.stringify(initial());
     const badDates = state.festive.some((f) => !MONTH_DAY.test(f.from) || !MONTH_DAY.test(f.to));
     const badCover = Boolean(state.cover_url) && !parseImageLink(state.cover_url ?? "");
-    const badAudio = Boolean(state.audio_url) && !parseAudioLink(state.audio_url ?? "");
-    const blocked = fileMode ? linkMode && badAudio : badDates || badCover;
+    const blocked = !fileMode && (badDates || badCover);
     const empty = fileMode
-        ? linkMode && !state.audio_url
+        ? linkMode && songs.length === 0
         : state.playlist.length === 0 && state.festive.every((f) => f.playlist.length === 0);
 
     const save = () =>
@@ -124,7 +127,7 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
                         className="flex-1"
                         label="แสดงกล่องเพลงบนหน้าร้าน"
                         hint={
-                            state.enabled ? "เปิดอยู่ — ปุ่มเพลงขึ้นหลังหน้าเว็บโหลดเสร็จ ไม่ทำให้เว็บช้า" : "ปิดอยู่ — ลูกค้าจะไม่เห็นปุ่มเพลง"
+                            state.enabled ? "เปิดอยู่ — ไฟล์เพลงโหลดหลังหน้าเว็บเสร็จ ไม่ทำให้เว็บช้า" : "ปิดอยู่ — ลูกค้าจะไม่เห็นปุ่มเพลง"
                         }
                         checked={state.enabled}
                         onChange={(v) => set("enabled", v)}
@@ -137,59 +140,42 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
                         value={state.source}
                         onChange={(v) => set("source", v)}
                         options={[
-                            { value: "melody", label: "เมโลดี้ในตัว", hint: "ไม่ต้องมีลิงก์ · เบาที่สุด" },
-                            { value: "file", label: "ลิงก์ไฟล์เสียง", hint: "MP3/OGG · ไม่มีวิดีโอ" },
-                            { value: "youtube", label: "YouTube", hint: "หลายเพลง · วิดีโอเด้งตอนเล่น" },
+                            { value: "file", label: "เพลงของร้าน", hint: "แนะนำ · ไม่มีโฆษณา ไม่มีวิดีโอ" },
+                            { value: "melody", label: "เมโลดี้", hint: "ทำนองสั้นๆ เบาที่สุด" },
+                            { value: "youtube", label: "YouTube", hint: "มีวิดีโอ อาจมีโฆษณา" },
                         ]}
                     />
                 </Section>
 
                 {fileMode ? (
                     <>
-                        <Section title="เพลง" hint="ลูกค้ากดเล่นเอง (เบราว์เซอร์ไม่ให้เล่นเสียงก่อนลูกค้าแตะ)">
-                            <label className="block space-y-1.5 text-sm">
-                                <span className="font-medium">ชื่อเพลง</span>
-                                <Input
-                                    value={state.audio_title}
-                                    maxLength={80}
-                                    placeholder={linkMode ? "เช่น Lavender Nights" : "เช่น เพลงประจำร้าน"}
-                                    onChange={(e) => set("audio_title", e.target.value)}
-                                    className="h-10"
-                                />
-                            </label>
-                            {!linkMode && (
+                        {linkMode ? (
+                            <SongsSection
+                                songs={songs}
+                                // ลิงก์เดิมช่องเดียว (audio_url) ถูกย้ายมาอยู่ในรายการแล้ว → ล้างช่องเก่า
+                                onChange={(list) => setState((s) => ({ ...s, songs: list, audio_url: null }))}
+                            />
+                        ) : (
+                            <Section title="เพลง" hint="เมโลดี้สั้นๆ ที่เบราว์เซอร์สร้างเอง · บน iPhone สลับแอปแล้วเสียงอาจหยุด">
+                                <label className="block space-y-1.5 text-sm">
+                                    <span className="font-medium">ชื่อเพลง</span>
+                                    <Input
+                                        value={state.audio_title}
+                                        maxLength={80}
+                                        placeholder="เช่น เพลงประจำร้าน"
+                                        onChange={(e) => set("audio_title", e.target.value)}
+                                        className="h-10"
+                                    />
+                                </label>
                                 <MelodyPicker
                                     value={state.melody}
                                     instrument={state.instrument}
                                     onChange={(v) => set("melody", v)}
                                 />
-                            )}
-                            {linkMode && (
-                                <label className="block space-y-1.5 text-sm">
-                                    <span className="font-medium">ลิงก์ไฟล์เสียง</span>
-                                    <Input
-                                        type="url"
-                                        value={state.audio_url ?? ""}
-                                        placeholder="https://example.com/เพลง.mp3"
-                                        aria-invalid={badAudio}
-                                        onChange={(e) => set("audio_url", e.target.value.trim() || null)}
-                                        className="h-10"
-                                    />
-                                    <span
-                                        className={cn(
-                                            "block text-xs",
-                                            badAudio ? "text-destructive" : "text-muted-foreground",
-                                        )}
-                                    >
-                                        {badAudio
-                                            ? "ลิงก์ไม่ถูกต้อง — ต้องเป็นลิงก์ https:// ของไฟล์เสียงโดยตรง"
-                                            : "ลิงก์ไฟล์ MP3/OGG โดยตรง · ลิงก์แชร์ Google Drive / Dropbox ใช้ได้ (ตั้งแชร์เป็นสาธารณะ) · เว้นว่าง = พรีวิวเล่นเมโลดี้ของเครื่องดนตรี"}
-                                    </span>
-                                </label>
-                            )}
-                        </Section>
+                            </Section>
+                        )}
 
-                        <Section title="เครื่องดนตรี" hint="สีพาสเทลผสมสีธีมร้าน · ไอคอนหน้าร้านพื้นโปร่งใส">
+                        <Section title="หน้าตาปุ่มเพลง" hint="สีพาสเทลผสมสีธีมร้าน · ไอคอนหน้าร้านพื้นโปร่งใส">
                             <div
                                 className="grid grid-cols-2 gap-3 sm:grid-cols-3"
                                 role="radiogroup"
@@ -327,7 +313,7 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
                     {fileMode && (
                         <Switch
                             label="เล่นเองเมื่อเปิดเว็บ"
-                            hint="มือถือ/iPhone ห้ามมีเสียงก่อนลูกค้าแตะจอ → เพลงจะเริ่มตอนลูกค้าแตะหน้าเว็บครั้งแรก · ลูกค้ากดหยุดแล้ว เว็บจำไว้ไม่เล่นเองอีก"
+                            hint="เบราว์เซอร์ที่ห้ามมีเสียงก่อนลูกค้าแตะจอ → เพลงจะเริ่มตอนแตะหน้าเว็บครั้งแรก · ลูกค้ากดหยุดแล้วจะเงียบจนกว่าจะเปิดเว็บใหม่"
                             checked={state.autoplay}
                             onChange={(v) => set("autoplay", v)}
                         />
@@ -335,9 +321,16 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
                     {/* เมโลดี้ในตัวเล่นวนเสมอ → ไม่ต้องมีสวิตช์ */}
                     {state.source !== "melody" && (
                         <Switch
-                            label={fileMode ? "เล่นวนเมื่อเพลงจบ" : "วนซ้ำเมื่อเล่นครบทุกเพลง"}
+                            label="วนซ้ำเมื่อเล่นครบทุกเพลง"
                             checked={state.loop}
                             onChange={(v) => set("loop", v)}
+                        />
+                    )}
+                    {linkMode && songs.length > 1 && (
+                        <Switch
+                            label="สุ่มลำดับเพลง"
+                            checked={state.shuffle}
+                            onChange={(v) => set("shuffle", v)}
                         />
                     )}
                 </Section>
@@ -378,11 +371,10 @@ export default function MusicEditor({ value }: { value: Partial<MusicSettings> }
                     {!fileMode && badDates && (
                         <p className="text-xs text-destructive">วันที่ช่วงเทศกาลต้องเป็นรูปแบบ MM-DD เช่น 12-25</p>
                     )}
-                    {blocked && linkMode && <p className="text-xs text-destructive">แก้ลิงก์ไฟล์เสียงก่อนบันทึก</p>}
                     {state.enabled && empty && (
                         <p className="text-xs text-warning">
                             {fileMode
-                                ? "ยังไม่ใส่ลิงก์ไฟล์เสียง — ปุ่มเพลงจะยังไม่แสดงบนหน้าร้าน"
+                                ? "ยังไม่มีเพลง — ปุ่มเพลงจะยังไม่แสดงบนหน้าร้าน"
                                 : "ยังไม่มีเพลง — กล่องเพลงจะไม่แสดงจนกว่าจะเพิ่มเพลง"}
                         </p>
                     )}
@@ -450,10 +442,10 @@ function FilePreview({
     onOpenChange: (v: boolean) => void;
 }) {
     const rootRef = useRef<HTMLDivElement>(null);
-    const src = state.source === "file" && state.audio_url ? parseAudioLink(state.audio_url) : null;
+    const songs = state.source === "file" ? resolveSongs(state) : [];
     const tune = resolveMelody(state.melody, state.instrument);
     const audio = useAudio({
-        src,
+        srcs: songs.map((s) => s.url),
         loop: state.loop,
         defaultVolume: state.default_volume,
         remember: false,
@@ -464,7 +456,7 @@ function FilePreview({
         <div ref={rootRef} className="vz-music" data-playing={audio.status === "playing"} style={musicColors(state)}>
             <InstrumentWidget
                 instrument={state.instrument}
-                title={state.audio_title || (src ? "เพลงประจำร้าน" : tune.label)}
+                title={songs[audio.index]?.title ?? (state.audio_title || tune.label)}
                 panel={state.panel}
                 status={audio.status}
                 volume={audio.volume}
@@ -477,6 +469,7 @@ function FilePreview({
                 onToggle={audio.toggle}
                 onVolume={audio.changeVolume}
                 onSeek={audio.seek}
+                onSkip={songs.length > 1 ? audio.skip : undefined}
             />
         </div>
     );
@@ -539,6 +532,19 @@ function PanelThumb({ k }: { k: string }) {
                 <span className={cn(art, "h-10")} />
                 <span className={cn(line, "mx-auto w-8")} />
                 <span className={dot} />
+            </span>
+        );
+    if (k === "cute")
+        return (
+            <span className={cn(box, "items-center rounded-2xl bg-primary/15")} aria-hidden="true">
+                <span className="mt-0.5 size-6 rounded-full bg-primary/45" />
+                <span className="-mt-2 h-2.5 w-10 rounded-full bg-card" />
+                <span className={cn(line, "w-8")} />
+                <span className="flex items-center gap-1">
+                    <span className="size-1.5 rounded-full bg-muted-foreground/40" />
+                    <span className={cn(dot, "mx-0")} />
+                    <span className="size-1.5 rounded-full bg-muted-foreground/40" />
+                </span>
             </span>
         );
     if (k === "pocket")

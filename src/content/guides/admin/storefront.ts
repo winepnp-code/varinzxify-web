@@ -253,18 +253,18 @@ export const STOREFRONT_GUIDES: Guide[] = [
         audience: "admin",
         topic: "storefront",
         title: "เพลงประกอบหน้าร้าน",
-        summary: "เลือกแหล่งเพลง (YouTube / ไฟล์ / เมโลดี้ในตัว)",
+        summary: "ใช้เพลงในตัวหรืออัปโหลดเพลงของร้าน ไม่มีโฆษณา ไม่มีวิดีโอ",
         permission: "settings.manage",
         pages: ["/admin/settings/music"],
         blocks: [
             {
                 type: "step",
-                text: "เลือกแหล่งเพลง (YouTube / ไฟล์ / เมโลดี้ในตัว)",
+                text: "เลือกแหล่งเพลง “เพลงของร้าน” แล้วกดเพลงในตัว หรืออัปโหลดไฟล์ MP3 (ไม่เกิน 10 MB)",
                 href: "/admin/settings/music",
             },
             {
                 type: "step",
-                text: "เลือกรูปเครื่องดนตรีของปุ่ม",
+                text: "เลือกหน้าตาปุ่ม เช่น จิ้งจอกใส่หูฟัง",
             },
             {
                 type: "step",
@@ -272,7 +272,7 @@ export const STOREFRONT_GUIDES: Guide[] = [
             },
             {
                 type: "warning",
-                text: "เพลงไม่เล่นเองจนกว่าลูกค้าจะกดปุ่ม (ตามกฎเบราว์เซอร์)",
+                text: "เบราว์เซอร์ส่วนใหญ่ห้ามมีเสียงก่อนลูกค้าแตะจอ เพลงจึงเริ่มตอนแตะครั้งแรก · ใช้เฉพาะเพลงที่ร้านมีสิทธิ์ใช้",
             },
         ],
     },

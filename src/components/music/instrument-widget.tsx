@@ -8,7 +8,7 @@ import { Popover } from "@/components/ui/overlay";
 import { InstrumentArt } from "./art/instrument-art";
 import { findInstrument } from "./instruments";
 import { PANEL_VIEWS, StaffWave } from "./panels/panels";
-import type { PanelProps } from "./panels/parts";
+import { TrackButton, type PanelProps } from "./panels/parts";
 import { findPanel } from "./panels/registry";
 
 /**
@@ -117,6 +117,13 @@ export function InstrumentWidget({
                         })
                     }
                 />
+                {/* แผงแบบน่ารักมีปุ่มเปลี่ยนเพลงในตัวแล้ว · แบบอื่นวางไว้ใต้แผง */}
+                {rest.onSkip && def.key !== "cute" && (
+                    <div className="mt-1 flex justify-center gap-4 border-t border-border pt-1">
+                        <TrackButton step={-1} onSkip={rest.onSkip} />
+                        <TrackButton step={1} onSkip={rest.onSkip} />
+                    </div>
+                )}
             </div>
         </Popover>
     );

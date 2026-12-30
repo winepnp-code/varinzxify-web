@@ -1,6 +1,6 @@
 "use client";
 
-import { EyeOff, Pause, Play, Volume1, Volume2, VolumeX, X } from "lucide-react";
+import { EyeOff, Pause, Play, SkipBack, SkipForward, Volume1, Volume2, VolumeX, X } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { PopoverClose } from "@/components/ui/overlay";
@@ -23,6 +23,8 @@ export interface PanelProps {
     onToggle: () => void;
     onVolume: (v: number) => void;
     onSeek: (sec: number) => void;
+    /** เปลี่ยนเพลง -1/+1 · ไม่ส่ง = มีเพลงเดียว */
+    onSkip?: (step: number) => void;
     /** true = เครื่องล็อกเสียงไว้ที่ปุ่มข้างเครื่อง (iPhone + ไฟล์เสียง) → แสดงคำแนะนำแทนแถบเสียง ← volume-lock.ts */
     volumeLocked?: boolean;
     /** ไม่ส่ง = ไม่มีปุ่มซ่อน (พรีวิวหลังบ้าน) */
@@ -104,6 +106,22 @@ export function RoundPlay({
     );
 }
 
+/** ปุ่มเพลงก่อนหน้า/ถัดไป (มีหลายเพลงเท่านั้น) */
+export function TrackButton({ step, onSkip }: { step: -1 | 1; onSkip?: (step: number) => void }) {
+    if (!onSkip) return null;
+    const Icon = step < 0 ? SkipBack : SkipForward;
+    return (
+        <button
+            type="button"
+            onClick={() => onSkip(step)}
+            aria-label={step < 0 ? "เพลงก่อนหน้า" : "เพลงถัดไป"}
+            className="grid size-11 shrink-0 place-items-center rounded-full text-foreground/75 transition hover:bg-foreground/10 hover:text-foreground active:scale-95"
+        >
+            <Icon className="size-5" aria-hidden="true" />
+        </button>
+    );
+}
+
 /** แถบระดับเสียง */
 export function VolumeRow({
     volume,
@@ -150,7 +168,7 @@ export function HideButton({ onHide }: { onHide?: () => void }) {
             onClick={onHide}
             className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg py-2 text-xs text-muted-foreground transition hover:bg-muted hover:text-foreground"
         >
-            <EyeOff className="size-3.5" aria-hidden="true" /> ซ่อนปุ่มเพลง
+            <EyeOff className="size-3.5" aria-hidden="true" /> ปิดเพลงและซ่อนปุ่ม
         </button>
     );
 }

@@ -4,16 +4,14 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 
 import type { MusicTrackLike } from "@/lib/validators/music";
 
-import { PAUSED_KEY, VOLUME_KEY } from "./music-prefs";
-
-export { PAUSED_KEY, VOLUME_KEY };
+import { setMusicPaused, VOLUME_KEY } from "./music-prefs";
 
 /**
  * ตัวเล่นเพลง YouTube ของกล่องเพลง (ใช้โดย components/music/music-dock.tsx)
  * - ไม่โหลดอะไรจนกว่าจะเรียก start() → หน้าเว็บเปิดเร็ว (สคริปต์ YouTube ~0.5–1 MB โหลดทีหลัง)
  * - start("auto"): ลองเล่นมีเสียง → เบราว์เซอร์บล็อก = เล่นปิดเสียง แล้วเปิดเสียงเมื่อลูกค้าแตะหน้าเว็บครั้งแรก
  * - start("user"): ลูกค้ากดปุ่มเอง → เล่นมีเสียงทันที
- * - ลูกค้ากดหยุด → จำใน localStorage รอบหน้าไม่เล่นเอง
+ * - ลูกค้ากดหยุด → จำแค่รอบที่เปิดเว็บนี้ (music-prefs.ts)
  * ใช้ YouTube IFrame Player API ตามข้อกำหนด YouTube: วิดีโอต้องมองเห็นตอนเล่น (video-popup.tsx)
  */
 
@@ -111,7 +109,7 @@ export function useYoutubeMusic({
         const p = playerRef.current;
         if (!p) return;
         wantRef.current = true;
-        localStorage.removeItem(PAUSED_KEY);
+        setMusicPaused(false);
         p.unMute();
         p.setVolume(volumeRef.current);
         p.playVideo();
@@ -270,18 +268,18 @@ export function useYoutubeMusic({
         } else startSound();
     };
 
-    /** หยุดเพลง (ลูกค้าสั่ง) → จำไว้ รอบหน้าไม่เล่นเอง */
+    /** หยุดเพลง (ลูกค้าสั่ง) → จำไว้ เปลี่ยนหน้า/รีโหลดไม่เล่นเอง */
     const pause = () => {
         wantRef.current = false;
         if (waiting) stopWaiting();
         playerRef.current?.pauseVideo();
-        localStorage.setItem(PAUSED_KEY, "1");
+        setMusicPaused(true);
     };
 
     /** ปุ่มก่อนหน้า/ถัดไป: ลูกค้ากดเอง = อยากฟัง → เปิดเสียงด้วย */
     const skip = (step: number) => {
         if (waiting) stopWaiting();
-        localStorage.removeItem(PAUSED_KEY);
+        setMusicPaused(false);
         wantRef.current = true;
         playerRef.current?.unMute();
         go(step);
