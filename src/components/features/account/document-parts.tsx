@@ -13,7 +13,7 @@ export const money = (satang: number) =>
 export const documentDate = (iso: string) =>
     new Date(iso).toLocaleDateString("th-TH", { dateStyle: "long", timeZone: "Asia/Bangkok" });
 
-/** โลโก้ร้านบนเอกสาร (ร้านยังไม่ตั้งโลโก้ = ไม่แสดง) */
+/** โลโก้ร้านบนหน้าตรวจสอบเอกสาร /verify (ตัวใบเสร็จ/ใบกำกับไม่มีโลโก้ · ร้านยังไม่ตั้งโลโก้ = ไม่แสดง) */
 export function DocumentLogo({ store }: { store: { name: string; logo_path: string | null } }) {
     const logo = publicImageUrl(store.logo_path);
     if (!logo) return null;

@@ -3,13 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { Detail, documentDate, DocumentLogo, money, SellerDetails, VerifyQr } from "@/components/features/account/document-parts";
+import { Detail, documentDate, money, SellerDetails, VerifyQr } from "@/components/features/account/document-parts";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ApiError } from "@/lib/api/client";
 import { accountApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
-import { getSettings } from "@/lib/data";
 import { bahtText } from "@/lib/tax";
 import { paysWholesale } from "@/lib/validators/access";
 
@@ -32,7 +31,6 @@ export default async function ReceiptPage({ params }: { params: Promise<{ source
         if (err instanceof ApiError && err.status === 404) notFound();
         throw err;
     }
-    const { store } = await getSettings();
     const abbreviated = r.kind === "abbreviated";
     const title = abbreviated ? "ใบเสร็จรับเงิน/ใบกำกับภาษีอย่างย่อ" : "ใบเสร็จรับเงิน";
 
@@ -43,7 +41,6 @@ export default async function ReceiptPage({ params }: { params: Promise<{ source
             </Link>
             <header className={CARD}>
                 <div className="flex items-start gap-3">
-                    <DocumentLogo store={store} />
                     <div className="min-w-0 flex-1">
                         <h1 className="text-xl">{title}</h1>
                         <p className="text-sm text-muted-foreground">
