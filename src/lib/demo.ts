@@ -207,7 +207,7 @@ export const demoSettings: StoreSettings = {
 export const demoSections = HOME_SECTIONS.map((key, i) => ({ key, enabled: true, sort: i + 1, settings: {} }));
 
 export const demoContent = {
-    announcements: [{ id: "a1", message: "เปิดให้บริการ 24 ชม. · ส่งอัตโนมัติภายในไม่กี่นาที", link: null }],
+    announcements: [{ id: "a1", message: "เปิดให้บริการ 24 ชม. · ส่งอัตโนมัติภายในไม่กี่นาที", link: null, image_path: null }],
     banners: [
         {
             id: "b1",

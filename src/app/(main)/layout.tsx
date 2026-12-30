@@ -35,7 +35,9 @@ async function StoreActivity({ pastel }: { pastel: boolean }) {
 }
 
 async function StoreAnnouncement({ content }: { content: Promise<Awaited<ReturnType<typeof getContent>> | null> }) {
-    const announcement = (await content)?.announcements[0];
+    const list = (await content)?.announcements ?? [];
+    // ประกาศที่มีรูปขึ้นป๊อปอัปก่อน
+    const announcement = list.find((a) => a.image_path) ?? list[0];
     return announcement ? <AnnouncementPopup announcement={announcement} /> : null;
 }
 
