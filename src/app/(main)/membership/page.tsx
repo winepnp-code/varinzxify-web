@@ -7,7 +7,7 @@ import { getActor } from "@/lib/auth";
 import { getContent, getSettings } from "@/lib/data";
 import { requireFeature } from "@/lib/feature-guard";
 import { formatTHB } from "@/lib/validators";
-import { VIP_AGENT, VIP_EXCEPT, VIP_RETAIL, VIP_SCOPE } from "@/lib/vip";
+import { VIP_AGENT, VIP_RETAIL, VIP_SCOPE, vipExcept } from "@/lib/vip";
 
 export const metadata: Metadata = { title: "สมัครสมาชิก VIP", alternates: { canonical: "/membership" } };
 
@@ -20,7 +20,7 @@ export default async function MembershipPage() {
         <div className="container-page pb-10">
             <PageTitle title="สมาชิก VIP" subtitle="ส่วนลดอัตโนมัติ ดาวคูณพิเศษ และสิทธิ์เฉพาะสมาชิก" />
             <p className="mb-5 text-sm text-muted-foreground">
-                {VIP_SCOPE} · {VIP_EXCEPT} · {agent ? VIP_AGENT : VIP_RETAIL}
+                {VIP_SCOPE} · {vipExcept(settings)} · {agent ? VIP_AGENT : VIP_RETAIL}
             </p>
             <ul className="grid gap-4 md:grid-cols-3">
                 {plans.map((p) => {

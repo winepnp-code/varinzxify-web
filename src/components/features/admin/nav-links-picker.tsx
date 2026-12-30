@@ -19,6 +19,7 @@ export function NavLinksPicker({
     onChange,
     active,
     max,
+    closed = [],
 }: {
     title: string;
     hint: string;
@@ -26,10 +27,13 @@ export function NavLinksPicker({
     onChange: (next: string[]) => void;
     active: Set<string>;
     max: number;
+    /** ลิงก์ที่ร้านนี้เปิดไม่ได้ (เว็บเช่าไม่มี wePAY) → ไม่แสดงให้เลือก */
+    closed?: string[];
 }) {
-    const byId = new Map(NAV_LINK_OPTIONS.map((l) => [l.id, l]));
+    const options = NAV_LINK_OPTIONS.filter((l) => !closed.includes(l.id));
+    const byId = new Map(options.map((l) => [l.id, l]));
     const chosen = value.filter((id) => byId.has(id));
-    const rest = NAV_LINK_OPTIONS.filter((l) => !chosen.includes(l.id));
+    const rest = options.filter((l) => !chosen.includes(l.id));
     // สลับตำแหน่ง i กับ j
     const swap = (i: number, j: number) => {
         const next = [...chosen];

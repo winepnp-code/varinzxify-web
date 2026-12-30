@@ -4,7 +4,7 @@ import { ArrowDown, ArrowUp, Banknote, Gift, Plus, QrCode, Smartphone, Trash2 } 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
-import { saveSetting } from "@/app/actions/admin";
+import { savePaymentInfo } from "@/app/actions/admin";
 import BankAccounts, { buildSlipNote } from "@/components/features/payment/bank-accounts";
 import { BankBadge } from "@/components/ui/bank-badge";
 import { Button } from "@/components/ui/button";
@@ -110,7 +110,6 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
         const bank = rows.find((r) => r.enabled && !BANKS[r.bank].wallet);
         const pp = rows.find((r) => r.enabled && r.bank === "promptpay");
         const out = {
-            ...value,
             ...methods,
             bank_name: bank ? BANKS[bank.bank].name : "",
             account_name: bank?.account_name ?? pp?.account_name ?? "",
@@ -119,9 +118,8 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
             accounts,
             slip_note: slipNote.trim(),
             slip_note_order_no: withOrderNo,
-            // ผู้ให้บริการ QR + ชื่อผู้รับ ตั้งที่การ์ด money/qr-switch.tsx → ส่งค่าล่าสุดกลับไปตามเดิม
+            // ผู้ให้บริการ QR + ชื่อผู้รับ ตั้งที่การ์ด money/qr-switch.tsx → ไม่ส่งจากหน้านี้ (savePaymentInfo คงค่าล่าสุดให้)
             wallet_credit: {
-                ...storedCredit,
                 min_satang: Math.round(Number(credit.min) * 100),
                 max_satang: Math.round(Number(credit.max) * 100),
                 presets: credit.presets.split(",").map((n) => Math.round(Number(n.trim()) * 100)),
@@ -131,7 +129,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
             },
         };
         start(async () => {
-            const r = await saveSetting("payment_info", out);
+            const r = await savePaymentInfo(out);
             toast.result(r, "บันทึกแล้ว");
             if (r.ok) {
                 setSaved(snapshot);
@@ -404,7 +402,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                         aria-labelledby="pay-note"
                         value={slipNote}
                         maxLength={200}
-                        placeholder="เช่น ซื้อแอปพรีเมียม varinzxify"
+                        placeholder="เช่น ซื้อแอปพรีเมียม ร้านของคุณ"
                         onChange={(e) => setSlipNote(e.target.value)}
                     />
                     <label className="flex items-center justify-between gap-3 text-sm">

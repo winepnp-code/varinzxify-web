@@ -28,6 +28,8 @@ export type Guide = {
     channel?: ChannelKey;
     /** ซ่อนเมื่อร้านปิดระบบนี้ (หลังบ้าน → เปิด/ปิดระบบ · lib/features.ts) */
     feature?: FeatureKey;
+    /** topup = ซ่อนในร้านที่ไม่มีระบบเติมเกม/wePAY · main = เฉพาะร้านหลัก (เหมือน only ใน admin-menu.ts) */
+    only?: "topup" | "main";
     /** หน้าหลังบ้านที่ใช้คู่มือนี้ในกล่อง "วิธีใช้หน้านี้" (path ไม่มี ?query) */
     pages?: string[];
     /** ระบบที่ยังไม่เปิดให้ใช้ แสดงป้าย "เร็ว ๆ นี้" */

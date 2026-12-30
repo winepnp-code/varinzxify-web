@@ -272,13 +272,13 @@ export const STOREFRONT_GUIDES: Guide[] = [
         audience: "admin",
         topic: "storefront",
         title: "ช่องทางขาย",
-        summary: "เปิดช่องทางขายที่ใช้ (ร้านค้า เติมเงิน เติมเกม ฟอนต์)",
+        summary: "เปิดช่องทางขายที่ใช้ เช่น ร้านค้า เติมเงิน ฟอนต์",
         permission: "settings.manage",
         pages: ["/admin/settings/channels"],
         blocks: [
             {
                 type: "step",
-                text: "เปิดช่องทางขายที่ใช้ (ร้านค้า เติมเงิน เติมเกม ฟอนต์)",
+                text: "เปิดช่องทางขายที่ใช้ เช่น ร้านค้า เติมเงิน ฟอนต์",
                 href: "/admin/settings/channels",
             },
             {

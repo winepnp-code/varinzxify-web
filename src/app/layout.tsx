@@ -15,13 +15,15 @@ import InviteRedirect from "./auth/accept-invite/invite-redirect";
 export async function generateMetadata(): Promise<Metadata> {
     const s = await getSettings();
     const title = `${s.store.name} — ${s.store.tagline}`;
-    const favicon = publicImageUrl(s.store.favicon_path);
+    const shopImage = publicImageUrl(s.store.logo_path);
+    // เว็บเช่าไม่มีไอคอนและโลโก้ = ไอคอนว่าง ("data:,") ไม่งั้น Next ใส่ icon.png/apple-icon.png (จิ้งจอกของร้านหลัก) ให้เอง
+    const favicon = publicImageUrl(s.store.favicon_path) ?? (s.rental ? (shopImage ?? "data:,") : null);
     return {
         metadataBase: new URL(publicEnv.NEXT_PUBLIC_SITE_URL),
         title: { default: title, template: `%s · ${s.store.name}` },
         description: s.home_text.hero_subtitle,
         applicationName: s.store.name,
-        ...(favicon ? { icons: { icon: favicon, apple: favicon } } : {}),
+        ...(favicon ? { icons: { icon: favicon, ...(favicon === "data:," ? {} : { apple: favicon }) } } : {}),
         alternates: { canonical: "/" },
         openGraph: {
             type: "website",
@@ -29,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
             siteName: s.store.name,
             title,
             description: s.home_text.hero_subtitle,
-            images: ["/og.png"],
+            images: s.rental ? (shopImage ? [shopImage] : []) : ["/og.png"], // og.png มีชื่อร้านหลัก เว็บเช่าใช้โลโก้ตัวเอง
         },
         twitter: { card: "summary_large_image" },
         appleWebApp: { capable: true, title: s.store.name, statusBarStyle: "default" },

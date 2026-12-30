@@ -462,7 +462,7 @@ function DiscountPopover({
                     />
                 </label>
                 <p className="text-xs text-muted-foreground">
-                    ใช้กับหมวดย่อยด้วย · ไม่รวมเติมเกม wePAY และแอปพรีเมียม · ถ้ามีราคาล้างสต๊อก ระบบใช้ราคาที่ถูกกว่า
+                    ใช้กับหมวดย่อยด้วย · ไม่รวมเติมเกมและแอปพรีเมียม · ถ้ามีราคาล้างสต๊อก ระบบใช้ราคาที่ถูกกว่า
                 </p>
                 <Button type="submit" size="sm" loading={saving} disabled={!valid}>
                     บันทึก

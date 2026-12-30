@@ -15,7 +15,8 @@ import {
 import { OrderGroupBadges, OrderGroupTabs } from "@/components/ui/order-group-tabs";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
-import { ADMIN_ORDER_TABS } from "@/lib/order-groups";
+import { getSettings } from "@/lib/data";
+import { adminOrderTabs } from "@/lib/order-groups";
 
 export const metadata = { title: "คำสั่งซื้อ" };
 type Row = Awaited<ReturnType<typeof adminApi.orders>>["items"][number];
@@ -25,7 +26,8 @@ export default async function AdminOrders({ searchParams }: { searchParams: SP }
     const sp = flat(await searchParams);
     const { items, meta } = await adminApi.orders(sp);
     // แท็บหมวด: เก็บคำค้น/สถานะเดิมไว้ แต่กลับไปหน้า 1
-    const group = ADMIN_ORDER_TABS.find((t) => t.key === sp.group)?.key ?? "";
+    const tabs = adminOrderTabs(await getSettings());
+    const group = tabs.find((t) => t.key === sp.group)?.key ?? "";
     const tabHref = (key: string) => {
         const q = new URLSearchParams();
         for (const [k, v] of Object.entries({ group: key, q: sp.q, status: sp.status })) if (v) q.set(k, v);
@@ -43,7 +45,7 @@ export default async function AdminOrders({ searchParams }: { searchParams: SP }
                 }
             />
             <div data-guide="orders.groups">
-                <OrderGroupTabs tabs={ADMIN_ORDER_TABS} active={group} href={tabHref} className="mb-3" />
+                <OrderGroupTabs tabs={tabs} active={group} href={tabHref} className="mb-3" />
             </div>
             <SearchBar q={sp.q} placeholder="เลขคำสั่งซื้อหรืออีเมล" guide="orders.search">
                 {group && <input type="hidden" name="group" value={group} />}

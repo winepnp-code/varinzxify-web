@@ -8,7 +8,7 @@ import { saveSetting } from "@/app/actions/admin";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
-import { CHANNELS, homeChannel, openChannels, type ChannelKey } from "@/lib/channels";
+import { availableChannels, CHANNELS, homeChannel, openChannels, type ChannelKey } from "@/lib/channels";
 import type { getSettings } from "@/lib/data";
 import { chipsToSave, DEFAULT_HEADER, homeChips, NAV_LINK_OPTIONS, navLinks } from "@/lib/nav-links";
 import { AdminPreview } from "./admin-preview";
@@ -27,12 +27,15 @@ type Features = Awaited<ReturnType<typeof getSettings>>["features"];
  *   ตรวจด้วย settingSchemas.channels (varinzxify-api/src/modules/settings/dtos/settings.dto.ts)
  * รายชื่อช่องทางมาจาก lib/channels.ts (เพิ่มช่องทางใหม่ที่นั่น หน้านี้แสดงให้เอง)
  */
-export default function ChannelsEditor({ value, walletOn, features }: { value: Value; walletOn: boolean; features: Features }) {
+export default function ChannelsEditor({ value, walletOn, features, closed }: { value: Value; walletOn: boolean; features: Features; closed?: ChannelKey[] }) {
     const router = useRouter();
+    // เว็บเช่า: ช่องทางที่เปิดเองไม่ได้ (wePAY) ไม่แสดง และถือว่าปิดเสมอ
+    const channels = availableChannels({ closed_channels: closed });
+    const isClosed = (id: string) => Boolean(closed?.some((key) => key === id));
     const initial = () => ({
         home: value.home ?? "shop",
         ...(Object.fromEntries(
-            CHANNELS.map((c) => [c.key, typeof value[c.key] === "boolean" ? value[c.key] : c.defaultOn]),
+            CHANNELS.map((c) => [c.key, !isClosed(c.key) && (typeof value[c.key] === "boolean" ? value[c.key] : c.defaultOn)]),
         ) as Record<ChannelKey, boolean>),
     });
     const [state, setState] = useState(initial);
@@ -44,7 +47,7 @@ export default function ChannelsEditor({ value, walletOn, features }: { value: V
         JSON.stringify(state) !== JSON.stringify(initial()) ||
         JSON.stringify(header) !== JSON.stringify(value.header_tabs ?? DEFAULT_HEADER) ||
         JSON.stringify(chips) !== JSON.stringify(homeChips(value.home_chips));
-    const noneOn = CHANNELS.every((c) => !state[c.key]);
+    const noneOn = channels.every((c) => !state[c.key]);
     const home = state[state.home] ? state.home : "shop";
     const preview = { channels: { ...state, home }, features: { ...features, wallet: walletOn } } as Parameters<
         typeof openChannels
@@ -60,7 +63,7 @@ export default function ChannelsEditor({ value, walletOn, features }: { value: V
     return (
         <div className="flex flex-col gap-5">
             <ul className="grid gap-3 sm:grid-cols-2">
-                {CHANNELS.map((c) => {
+                {channels.map((c) => {
                     const on = state[c.key];
                     // เติมเงินใช้ระบบกระเป๋าเงิน: ปิดกระเป๋าเงินอยู่ = ช่องทางนี้ไม่แสดงแม้เปิดสวิตช์
                     const blocked = (c.key === "topup" || c.key === "line-stickers") && !walletOn;
@@ -154,6 +157,7 @@ export default function ChannelsEditor({ value, walletOn, features }: { value: V
             </AdminPreview>
 
             <NavLinksPicker
+                closed={closed}
                 title="แท็บบนหัวเว็บ (จอคอม)"
                 hint="เรียงจากซ้ายไปขวา · จอแคบ แท็บท้ายๆ จะย้ายไปอยู่ในปุ่ม &quot;เพิ่มเติม&quot; เอง · ที่ไม่ได้เลือกยังอยู่ในปุ่มเพิ่มเติม/ช่วยเหลือ"
                 value={header}
@@ -162,6 +166,7 @@ export default function ChannelsEditor({ value, walletOn, features }: { value: V
                 max={12}
             />
             <NavLinksPicker
+                closed={closed}
                 title="ปุ่มลัดใต้แบนเนอร์หน้าแรก (เทมเพลตร้านแน่น)"
                 hint="ปุ่มไอคอนกลมแถวใต้แบนเนอร์ เรียงจากซ้ายไปขวา"
                 value={chips}
@@ -176,7 +181,9 @@ export default function ChannelsEditor({ value, walletOn, features }: { value: V
                     จัดหน้าแรก
                 </Link>
                 ) · เลือกช่องทางอื่น = คนเข้าหน้าแรกจะถูกพาไปหน้านั้นทันที · ถ้าช่องทางหน้าแรกถูกปิด ระบบกลับไปใช้หน้าร้านเอง ·
-                ให้สินค้าโผล่ในเติมเกม/ฟอนต์ ให้ตั้ง &quot;ประเภท&quot; ของสินค้าเป็น เกม หรือ ฟอนต์
+                {isClosed("games")
+                    ? 'ให้สินค้าโผล่ในหน้าฟอนต์ ให้ตั้ง "ประเภท" ของสินค้าเป็น ฟอนต์'
+                    : 'ให้สินค้าโผล่ในเติมเกม/ฟอนต์ ให้ตั้ง "ประเภท" ของสินค้าเป็น เกม หรือ ฟอนต์'}
             </p>
 
             <div className="sticky bottom-4 flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card/95 p-4 shadow-md backdrop-blur">

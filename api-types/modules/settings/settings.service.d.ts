@@ -112,6 +112,8 @@ export declare const settingsService: {
             direct_promptpay: boolean;
             direct_card: boolean;
         };
+        rental: boolean;
+        closed_channels: ("bills" | "cards" | "fonts" | "games" | "line-stickers" | "mobile" | "shop" | "topup")[];
         discord_gift_available: boolean;
         robux_available: boolean;
     }>;
@@ -139,39 +141,6 @@ export declare const settingsService: {
     /** อ่านค่าตั้งค่าหนึ่งคีย์ (รวมคีย์ที่ไม่สาธารณะ) — หลังบ้านเท่านั้น */
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
-        enabled: boolean;
-        allow_customer: boolean;
-        manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
-        floating?: {
-            enabled: boolean;
-            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
-        } | undefined;
-        style?: {
-            palette: "custom" | "pastel" | "theme";
-            color: string;
-            size: number;
-            speed: number;
-            count: number;
-            opacity: number;
-            direction: "diagonal" | "down" | "left" | "natural" | "random" | "right" | "up";
-            area: "edges" | "everywhere" | "top";
-        } | undefined;
-        click?: {
-            enabled: boolean;
-            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
-        } | undefined;
-        trail?: {
-            enabled: boolean;
-            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
-        } | undefined;
-        scope?: "home" | "store" | undefined;
-        schedule: {
-            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
-            from: string;
-            to: string;
-            label: string;
-        }[];
-    } | {
         enabled: boolean;
         chat_id: string;
         on_order_paid: boolean;
@@ -221,6 +190,39 @@ export declare const settingsService: {
         }[] | undefined;
         header?: "bar" | "stack" | undefined;
         blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
+    } | {
+        enabled: boolean;
+        allow_customer: boolean;
+        manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
+        floating?: {
+            enabled: boolean;
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
+        } | undefined;
+        style?: {
+            palette: "custom" | "pastel" | "theme";
+            color: string;
+            size: number;
+            speed: number;
+            count: number;
+            opacity: number;
+            direction: "diagonal" | "down" | "left" | "natural" | "random" | "right" | "up";
+            area: "edges" | "everywhere" | "top";
+        } | undefined;
+        click?: {
+            enabled: boolean;
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
+        } | undefined;
+        trail?: {
+            enabled: boolean;
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
+        } | undefined;
+        scope?: "home" | "store" | undefined;
+        schedule: {
+            effect: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "confetti" | "fireworks" | "flowers" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water";
+            from: string;
+            to: string;
+            label: string;
+        }[];
     } | {
         google: boolean;
         discord: boolean;

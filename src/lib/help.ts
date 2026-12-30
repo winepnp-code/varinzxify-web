@@ -5,7 +5,7 @@ import { cache } from "react";
 import type { HelpCard } from "@/components/features/help/help-center";
 import { type Guide, type GuideAudience, mergeGuides, searchText, visibleTo } from "@/content/guides";
 import { helpApi } from "@/lib/api/endpoints";
-import { channelOn } from "@/lib/channels";
+import { channelOn, topupClosed } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
 import { isOn } from "@/lib/features";
 import type { Permission } from "@/lib/validators/access";
@@ -32,6 +32,7 @@ export const loadGuides = cache(async (audience: GuideAudience, permissions?: Re
             (p) => (audience === "customer" ? true : !!permissions?.has(p)),
             (k) => channelOn(settings, k),
             (k) => isOn(settings.features, k),
+            (only) => (only === "main" ? !settings.rental : !topupClosed(settings)),
         ),
     );
 });

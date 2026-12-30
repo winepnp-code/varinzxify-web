@@ -12,7 +12,16 @@ import UrlRow from "./url-row";
  *   คีย์ชุดเดียวใช้ 2 งาน: QR เติมเครดิต และส่ง Robux (เปิด/ปิดขาย Robux อยู่ที่ /admin/robux)
  *   ข้อมูล: API GET /admin/robux · บันทึก: PUT /admin/robux/connection
  */
-export default function FluxgateCard({ data, owner }: { data: Awaited<ReturnType<typeof robuxApi.admin>>; owner: boolean }) {
+export default function FluxgateCard({
+    data,
+    owner,
+    topupClosed,
+}: {
+    data: Awaited<ReturnType<typeof robuxApi.admin>>;
+    owner: boolean;
+    /** เว็บเช่าไม่ขาย Robux ใช้คีย์นี้รับเงิน QR อย่างเดียว */
+    topupClosed: boolean;
+}) {
     return (
         <section id="fluxgate" aria-labelledby="fluxgate-title" className="flex scroll-mt-24 flex-col gap-4 rounded-2xl border border-border bg-card p-4 shadow-sm sm:p-5">
             <header className="flex flex-wrap items-center gap-2">
@@ -22,7 +31,7 @@ export default function FluxgateCard({ data, owner }: { data: Awaited<ReturnType
                 <Badge tone={data.webhook_configured ? "mint" : "peach"}>{data.webhook_configured ? "ตั้ง Webhook แล้ว" : "ยังไม่ได้ตั้ง Webhook"}</Badge>
             </header>
             <p className="text-sm text-muted-foreground">
-                ใช้กับ QR เติมเครดิตและส่ง Robux ลูกค้าเห็นยอดที่มีเศษสตางค์ และได้เครดิตตามยอดที่โอนจริง
+                ใช้กับ QR เติมเครดิต{topupClosed ? "" : "และส่ง Robux"} ลูกค้าเห็นยอดที่มีเศษสตางค์ และได้เครดิตตามยอดที่โอนจริง
             </p>
             {data.connected === false && <p role="alert" className="text-sm text-destructive">ต่อ FluxGate ไม่ได้ ตรวจว่าคีย์ยังใช้ได้ แพ็กเกจยังไม่หมดอายุ และไม่ได้จำกัด IP</p>}
             <UrlRow label="Webhook URL" url={data.webhook_url} />

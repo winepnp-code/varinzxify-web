@@ -15,7 +15,8 @@ import { Worklist, WorkSummary } from "@/components/features/admin/worklist";
 import { EmptyState } from "@/components/ui/states";
 import { adminApi, taxApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
-import { demoMode } from "@/lib/data";
+import { topupClosed } from "@/lib/channels";
+import { demoMode, getSettings } from "@/lib/data";
 
 /**
  * Dashboard หลังบ้าน (/admin) — เรียงตามความสำคัญ ภาพรวมจบในจอเดียว ใช้สีธีมร้าน (โหมดมืด/สว่างตามธีม)
@@ -157,7 +158,7 @@ export default async function AdminDashboard({
                 </p>
             ))}
             {/* ยอดเงินร้านใน wePAY (ถามสด อาจช้า → โหลดแยก ไม่ให้หน้ารอ) */}
-            {can("orders.manage") && (
+            {can("orders.manage") && !topupClosed(await getSettings()) && (
                 <Suspense fallback={<WepayBalanceLoading />}>
                     <WepayBalance />
                 </Suspense>

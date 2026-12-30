@@ -158,7 +158,7 @@ export const SYSTEM_GUIDES: Guide[] = [
         slug: "settings-payment-info",
         audience: "admin",
         topic: "system",
-        title: "ศูนย์การเงิน (QR · บัญชี · คีย์ · wePAY)",
+        title: "ศูนย์การเงิน (QR · บัญชี · คีย์)",
         summary: "ตั้งค่าเรื่องเงินทั้งหมดในหน้าเดียว",
         pages: ["/admin/money"],
         blocks: [

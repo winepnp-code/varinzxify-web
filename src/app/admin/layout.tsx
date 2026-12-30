@@ -10,15 +10,18 @@ import SectionTabs from "@/components/features/admin/section-tabs";
 import { MobileNav } from "@/components/layout/mobile-nav";
 import BackButton from "@/components/ui/back-button";
 import { adminApi } from "@/lib/api/endpoints";
-import { channelOn } from "@/lib/channels";
+import { channelOn, topupClosed } from "@/lib/channels";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { publicImageUrl } from "@/lib/storage-url";
 
-export const metadata: Metadata = {
-    title: { default: "หลังบ้าน", template: "%s · หลังบ้าน varinzxify" },
-    robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+    const { store } = await getSettings();
+    return {
+        title: { default: "หลังบ้าน", template: `%s · หลังบ้าน ${store.name}` },
+        robots: { index: false, follow: false },
+    };
+}
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
     const [actor, settings] = await Promise.all([requireStaff(), getSettings()]);
@@ -31,6 +34,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         (p) => actor.permissions.has(p),
         (k) => channelOn(settings, k),
         badge,
+        (only) => (only === "main" ? !settings.rental : !topupClosed(settings)),
     );
 
     return (
@@ -41,7 +45,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                     <AdminMobileLinks groups={groups} />
                 </MobileNav>
                 <Link href="/admin" className="min-w-0 flex-1 truncate font-display text-lg font-semibold">
-                    varinzxify Admin
+                    {settings.store.name} Admin
                 </Link>
                 <AdminPageGuide side="bottom" />
             </div>

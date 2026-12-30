@@ -27,6 +27,8 @@ import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { topupClosed } from "@/lib/channels";
+import { getSettings } from "@/lib/data";
 import { publicImageUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 
@@ -93,7 +95,8 @@ export default async function ProductList({ view, searchParams }: { view: Produc
     const staff = await requireStaff("products.manage");
     const sp = flat(await searchParams);
     const v = VIEWS[view];
-    const [{ items, meta }, cats] = await Promise.all([
+    const [settings, { items, meta }, cats] = await Promise.all([
+        getSettings(),
         adminApi.products({ ...sp, group: v.group }),
         adminApi.resources("categories", { pageSize: 100 }),
     ]);
@@ -102,6 +105,8 @@ export default async function ProductList({ view, searchParams }: { view: Produc
         .filter((c) => !INTERNAL_CATEGORIES.includes(String(c.slug)))
         .filter((c) => (view === "apps" ? c.kind === "app" : view === "wepay" ? c.kind !== "app" && c.kind !== "font" : c.kind !== "font"))
         .map((c) => ({ value: String(c.id), label: String(c.name) }));
+    // เว็บเช่าไม่มี wePAY → ไม่มีแท็บสินค้า wePAY
+    const views = (Object.keys(VIEWS) as ProductView[]).filter((k) => k !== "wepay" || !topupClosed(settings));
     const canStock = staff.permissions.has("inventory.manage");
     const filtered = Boolean(sp.q || sp.status || sp.stock || sp.category || sp.kind);
     // คอลัมน์ที่แอดมินเลือกไว้ (ปุ่ม «แสดงคอลัมน์» → product-column-picker.tsx)
@@ -128,8 +133,8 @@ export default async function ProductList({ view, searchParams }: { view: Produc
             />
 
             {/* สลับหน้าได้จากทุกหน้า (มือถือไม่ต้องเปิดเมนู) */}
-            <nav aria-label="กลุ่มสินค้า" className="mb-4 grid grid-cols-3 gap-2">
-                {(Object.keys(VIEWS) as ProductView[]).map((k) => (
+            <nav aria-label="กลุ่มสินค้า" className={cn("mb-4 grid gap-2", views.length === 3 ? "grid-cols-3" : "grid-cols-2")}>
+                {views.map((k) => (
                     <Link
                         key={k}
                         href={VIEWS[k].href}

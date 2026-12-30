@@ -3,17 +3,21 @@ import { AdminHeader } from "@/components/features/admin/ui";
 import SecretaryDesk from "@/components/features/secretary/admin-desk";
 import { secretaryApi } from "@/lib/api/endpoints";
 import { type Actor, requireStaff } from "@/lib/auth";
+import { topupClosed } from "@/lib/channels";
+import { getSettings } from "@/lib/data";
 
 export const metadata = { title: "เลขาส่วนตัว" };
 
 export default async function SecretaryPage() {
     const actor = await requireStaff();
-    const initial = await secretaryApi.admin();
+    const [initial, settings] = await Promise.all([secretaryApi.admin(), getSettings()]);
+    // เว็บเช่าไม่มีหน้า wePAY และ API เว็บเช่า → ไม่แนะนำลิงก์ที่เปิดไม่ได้ (เงื่อนไขเดียวกับ admin/layout.tsx)
+    const has = (only: "topup" | "main") => (only === "main" ? !settings.rental : !topupClosed(settings));
     // ลิงก์ให้เลขาแนะนำ: แตกแท็บเป็นรายการ (ชื่อรายการ · ชื่อแท็บ) ตามสิทธิ์ของผู้ใช้ ← admin-menu.ts
     const groups = ADMIN_MENU.map(({ group, items }) => ({
         group,
         items: items.flatMap((i) => {
-            if (i.soon) return [];
+            if (i.soon || (i.only && !has(i.only))) return [];
             if (i.tabs)
                 return i.tabs
                     .filter((t) =>

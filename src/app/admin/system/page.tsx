@@ -5,6 +5,8 @@ import { ADMIN_CARD, AdminHeader, dt } from "@/components/features/admin/ui";
 import { buttonVariants } from "@/components/ui/button";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { topupClosed } from "@/lib/channels";
+import { getSettings } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "สถานะระบบ" };
@@ -63,6 +65,7 @@ export default async function AdminSystem() {
         );
     const head = LEVEL[s.status];
     const proxy = s.wepay_proxy;
+    const noWepay = topupClosed(await getSettings()); // เว็บเช่าไม่มี wePAY
     const HeadIcon = head.icon;
     const apiOrigin = process.env.NEXT_PUBLIC_API_URL || process.env.API_URL;
     const readyUrl = apiOrigin ? `${apiOrigin.replace(/\/+$/, "")}/api/v1/health/ready` : "/v1/health/ready";
@@ -138,6 +141,7 @@ export default async function AdminSystem() {
                     </section>
                 </div>
                 <div className="flex flex-col gap-4">
+                    {!noWepay && (
                     <section className={cn(ADMIN_CARD, "space-y-3 p-4 text-sm")} aria-labelledby="wepay-proxy-title">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <h2 id="wepay-proxy-title" className="flex items-center gap-2 text-base font-medium">
@@ -169,6 +173,7 @@ export default async function AdminSystem() {
                             <p className="text-muted-foreground">ตั้งค่า HTTPS Proxy ฝั่ง API เพื่อเริ่มตรวจ IP ขาออกของ wePAY</p>
                         )}
                     </section>
+                    )}
                     <Checks title="ความพร้อมก่อนเปิดขาย" items={s.config} />
                 </div>
             </div>

@@ -8,12 +8,13 @@ import { buttonVariants } from "@/components/ui/button";
 import { CategoryCard } from "@/components/features/products/category-card";
 import { Reveal } from "@/components/ui/reveal";
 import { getActor } from "@/lib/auth";
+import { topupClosed } from "@/lib/channels";
 import { getCategories, getContent, getHomeShelves, getReviews, getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
 import { cn } from "@/lib/utils";
 import { heroLook } from "@/lib/hero-style";
 import { formatTHB } from "@/lib/validators";
-import { VIP_AGENT, VIP_EXCEPT, VIP_RETAIL, VIP_SCOPE } from "@/lib/vip";
+import { VIP_AGENT, VIP_RETAIL, VIP_SCOPE, vipExcept } from "@/lib/vip";
 
 import BannerArtwork from "./banner-artwork";
 import HeroCarousel, { type HeroSlide } from "./hero-carousel";
@@ -74,7 +75,7 @@ export async function HeroSection() {
         heroes.length > 0
             ? heroes
             : look.style !== "classic"
-              ? DEFAULT_HERO_SLIDES.filter((slide) => !routeOff(settings.features, slide.link ?? "/products"))
+              ? DEFAULT_HERO_SLIDES.filter((slide) => (slide.link !== "/games" || !topupClosed(settings)) && !routeOff(settings.features, slide.link ?? "/products"))
               : [];
     const hero = heroes[0] ?? slides[0];
     if (look.style !== "classic" && slides.length > 0)
@@ -260,7 +261,7 @@ export async function ClearanceSection() {
 
 /** 11 VIP Membership · ตัวแทนเห็นแพ็กเกจแต่ไม่มีปุ่มสมัคร (API กันซ้ำที่ membership.service.ts) */
 export async function VipMembershipSection() {
-    const [{ plans }, actor] = await Promise.all([getContent(), getActor()]);
+    const [{ plans }, actor, settings] = await Promise.all([getContent(), getActor(), getSettings()]);
     const agent = actor?.roles.includes("reseller") ?? false;
     const vip = plans.filter((p) => p.price_satang > 0);
     if (!vip.length) return null;
@@ -274,7 +275,7 @@ export async function VipMembershipSection() {
                     <h2 className="text-3xl">สมาชิกพิเศษ ลดอัตโนมัติ</h2>
                     <p className="text-background/75">{VIP_SCOPE} พร้อมดาวสะสมคูณพิเศษและสิทธิ์เคลมด่วน</p>
                     <ul className="flex flex-col gap-1 text-sm text-background/75">
-                        <li>· {VIP_EXCEPT}</li>
+                        <li>· {vipExcept(settings)}</li>
                         <li>· {agent ? VIP_AGENT : VIP_RETAIL}</li>
                     </ul>
                 </div>

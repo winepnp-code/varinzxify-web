@@ -8,12 +8,14 @@ import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/ui/copy-button";
 import { partnerApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
+import { requireMainShop } from "@/lib/feature-guard";
 
 export const metadata = { title: "API เว็บเช่า" };
 
 /** ออกคีย์ให้เว็บเช่าสั่งเติมเกมจากร้านนี้ → API /admin/partners (varinzxify-api/src/modules/partner/README.md) */
 export default async function AdminPartners() {
     await requireStaff("settings.manage");
+    await requireMainShop();
     const data = await partnerApi.list();
     const card = `${ADMIN_CARD} space-y-3 p-4`;
     return (
