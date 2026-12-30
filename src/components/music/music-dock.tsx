@@ -11,8 +11,9 @@ import { musicColors, musicCover, musicOnPage } from "@/lib/music-look";
 import { cn } from "@/lib/utils";
 import { activePlaylist } from "@/lib/validators/music";
 
+import { musicPausedByCustomer } from "./music-prefs";
 import { findSkin } from "./skins/registry";
-import { PAUSED_KEY, useYoutubeMusic } from "./use-youtube";
+import { useYoutubeMusic } from "./use-youtube";
 import { VideoPopup } from "./video-popup";
 
 // แบบเครื่องดนตรี (แหล่ง file) แยก chunk → ร้านที่ใช้ YouTube ไม่ต้องโหลด
@@ -27,7 +28,7 @@ const InstrumentDock = dynamic(() => import("./instrument-dock"));
  *      (ปิด "เล่นเอง" หรือลูกค้าเคยกดหยุด = ไม่โหลด YouTube จนกว่าจะกดปุ่ม)
  *   3. โหลดโค้ดเฉพาะแบบกล่องที่ร้านเลือก (skins/registry.ts)
  * พื้นที่จอ: ปุ่มเล็ก 40–56px · วิดีโอเด้งขึ้นเฉพาะตอนเล่น (video-popup.tsx) · ปิดวิดีโอ = หยุดเพลง
- * แหล่ง "file" (ลิงก์ไฟล์เสียง) → ส่งต่อให้ instrument-dock.tsx (ปุ่มเครื่องดนตรี ลูกค้ากดเล่นเอง ไม่มีวิดีโอ)
+ * แหล่ง "file" (เพลงของร้าน) → ส่งต่อให้ instrument-dock.tsx (ปุ่มเครื่องดนตรี ไม่มีวิดีโอ ไม่โหลด YouTube)
  * หน้าที่แสดง (config.pages) → ไม่ตรง = ซ่อนปุ่มและพักเพลง แต่ตัวเล่นยังอยู่ (กลับมาหน้าที่เปิดเพลงไม่ต้องโหลดใหม่)
  */
 
@@ -127,7 +128,7 @@ export default function MusicDock({
     });
     const [shown, setShown] = useState(false);
 
-    // ขั้น 2: หน้าโหลดเสร็จ + ว่าง → แสดงปุ่ม (แบบเครื่องดนตรีก็รอเหมือนกัน ไม่แย่งเวลาโหลดหน้า)
+    // ขั้น 2: หน้าโหลดเสร็จ + ว่าง → แสดงปุ่ม (แบบเครื่องดนตรี: ปุ่มขึ้นก่อนแล้ว ขั้นนี้แค่โหลดไฟล์เพลงรอไว้)
     useEffect(() => {
         if (!client || (!fileMode && queue.length === 0)) return;
         return whenPageIdle(() => setShown(true));
@@ -140,7 +141,7 @@ export default function MusicDock({
 
     // ปุ่มขึ้นแล้ว → เล่นเอง (ถ้าเปิดไว้ และลูกค้าไม่เคยกดหยุด)
     useEffect(() => {
-        if (shown && onPage && !fileMode && config.autoplay !== false && localStorage.getItem(PAUSED_KEY) !== "1")
+        if (shown && onPage && !fileMode && config.autoplay !== false && !musicPausedByCustomer())
             music.start("auto");
         // start() ทำงานครั้งเดียว (กันซ้ำใน use-youtube.ts) → ผูกกับ shown อย่างเดียว
     }, [shown]);
@@ -149,17 +150,20 @@ export default function MusicDock({
     // ตรงนี้แค่ชิดซ้าย/ขวาในคอลัมน์ ให้วิดีโอ/แผงเพลงกางไปทางเดียวกับมุมจอ
     const place = config.position === "bottom-right" ? "items-end" : "items-start";
 
-    if (!client || !shown) return null;
+    if (!client) return null;
+    // แบบเครื่องดนตรีขึ้นทันที (รูปวาดเล็กๆ ไม่มีไฟล์หนัก) → การแตะจอครั้งแรกของลูกค้าเปิดเพลงได้เลย ไม่พลาดตอนหน้ายังโหลด
+    // ไฟล์เพลงโหลดรอไว้หลังหน้าโหลดเสร็จ (idle)
     if (fileMode)
         return (
             <InstrumentDock
                 config={config}
                 onPage={onPage}
+                idle={shown}
                 still={tabHidden || ui.motion === "off"}
                 className={cn("vz-music animate-in fade-in zoom-in-95 relative flex flex-col duration-300", place)}
             />
         );
-    if (queue.length === 0) return null;
+    if (!shown || queue.length === 0) return null;
     // เตรียมเชื่อมต่อ YouTube ล่วงหน้า (เฉพาะเมื่อกล่องเพลงขึ้นแล้ว)
     preconnect("https://www.youtube-nocookie.com");
     preconnect("https://www.youtube.com");

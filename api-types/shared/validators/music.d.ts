@@ -21,6 +21,8 @@ export declare function parseImageLink(input: string): string | null;
  * ใช้ที่: หลังบ้าน music-editor.tsx (ตรวจตอนวางลิงก์) · หน้าร้าน components/music/instrument-dock.tsx (ก่อนเล่น)
  */
 export declare function parseAudioLink(input: string): string | null;
+/** ไฟล์เพลงที่แอดมินอัปโหลด (bucket store-music) ← ค่าตั้ง music.songs[].src */
+export declare const SONG_PATH: RegExp;
 /** เพลงหนึ่งเพลง (ตรงกับ MusicTrack ใน settings.type.ts) */
 export interface MusicTrackLike {
     video_id: string;

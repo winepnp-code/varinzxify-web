@@ -13,6 +13,7 @@ export interface PanelDef {
 }
 
 export const PANELS: PanelDef[] = [
+    { key: "cute", label: "น่ารัก", hint: "ตัวการ์ตูนบนก้อนเมฆ มีปุ่มเปลี่ยนเพลง", width: "w-60 p-2" },
     { key: "minimal", label: "มินิมอล", hint: "แผงเล็ก ชื่อเพลง + ปุ่มเล่นยาว", width: "w-64 p-3" },
     { key: "polaroid", label: "โพลารอยด์", hint: "กรอบรูปขาว ภาพเครื่องดนตรีใหญ่", width: "w-60 p-2.5" },
     { key: "pocket", label: "เครื่องเล่นพกพา", hint: "แบบหน้าจอเล่นเพลงในมือถือ", width: "w-64 p-2" },
@@ -21,4 +22,5 @@ export const PANELS: PanelDef[] = [
 ];
 
 /** หาแบบแผงจาก key · ไม่รู้จัก → มินิมอล */
-export const findPanel = (key: string | undefined) => PANELS.find((p) => p.key === key) ?? PANELS[0]!;
+export const findPanel = (key: string | undefined) => 
+    PANELS.find((p) => p.key === key) ?? PANELS.find((p) => p.key === "minimal")!;

@@ -179,6 +179,10 @@ export declare const settingSchemas: {
             video_id: z.ZodString;
             title: z.ZodDefault<z.ZodString>;
         }, z.core.$strip>>>;
+        songs: z.ZodDefault<z.ZodArray<z.ZodObject<{
+            src: z.ZodString;
+            title: z.ZodDefault<z.ZodString>;
+        }, z.core.$strip>>>;
         festive: z.ZodDefault<z.ZodArray<z.ZodObject<{
             label: z.ZodDefault<z.ZodString>;
             from: z.ZodString;

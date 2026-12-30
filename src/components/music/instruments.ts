@@ -13,6 +13,7 @@ export interface InstrumentDef {
 }
 
 export const INSTRUMENTS: InstrumentDef[] = [
+    { key: "fox", label: "จิ้งจอกใส่หูฟัง", hint: "โยกหัวหลับตาพริ้ม · หูกระดิก" },
     { key: "gramophone", label: "แกรมโมโฟนทองเหลือง", hint: "ปากแตรพองตามจังหวะ · แผ่นหมุน" },
     { key: "record", label: "เครื่องเล่นแผ่นเสียง", hint: "แผ่นหมุน · แขนเข็มสั่นเบาๆ" },
     { key: "piano", label: "แกรนด์เปียโน", hint: "คีย์กดสลับเป็นทำนอง · ฝาโยก" },
@@ -23,4 +24,5 @@ export const INSTRUMENTS: InstrumentDef[] = [
 ];
 
 /** หาเครื่องดนตรีจาก key · ไม่รู้จัก → แกรมโมโฟน */
-export const findInstrument = (key: string | undefined) => INSTRUMENTS.find((i) => i.key === key) ?? INSTRUMENTS[0]!;
+export const findInstrument = (key: string | undefined) => 
+    INSTRUMENTS.find((i) => i.key === key) ?? INSTRUMENTS.find((i) => i.key === "gramophone")!;

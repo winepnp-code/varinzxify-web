@@ -170,6 +170,43 @@ function Clef() {
         </>
     );
 }
+
+function Fox() {
+    return (
+        <g className="vz-pt-tilt" style={at(32, 56)}>
+            <g className="vz-pt-ear" style={at(17, 26)}>
+                <path d="M11 32C8 20 9 10 13 8s13 5 18 13Z" className="vz-f-wood" />
+                <path d="M15 24c-1-6-1-10 0-11s6 3 9 7Z" className="vz-f-blush" />
+            </g>
+            <g className="vz-pt-ear" style={{ ...at(47, 26), "--i": 1 } as React.CSSProperties}>
+                <path d="M53 32c3-12 2-22-2-24s-13 5-18 13Z" className="vz-f-wood" />
+                <path d="M49 24c1-6 1-10 0-11s-6 3-9 7Z" className="vz-f-blush" />
+            </g>
+            <path d="M32 18c13 0 23 8 23 20 0 8-11 19-23 19S9 46 9 38c0-12 10-20 23-20Z" className="vz-f-wood" />
+            <path
+                d="M10 41c6-4 13-3 17 1 2 2 3 3 5 3s3-1 5-3c4-4 11-5 17-1-2 8-12 16-22 16S12 49 10 41Z"
+                className="vz-f-paper"
+            />
+            <circle cx="18" cy="45" r="3.2" className="vz-f-blush" />
+            <circle cx="46" cy="45" r="3.2" className="vz-f-blush" />
+            <g className="vz-fox-open">
+                <ellipse cx="23" cy="37" rx="2.4" ry="3" className="vz-f-face" />
+                <ellipse cx="41" cy="37" rx="2.4" ry="3" className="vz-f-face" />
+                <circle cx="24" cy="36" r="0.9" fill="#fff" />
+                <circle cx="42" cy="36" r="0.9" fill="#fff" />
+            </g>
+            <g className="vz-fox-happy vz-s-face">
+                <path d="M19.5 38.5c1.5-3.4 5.5-3.4 7 0M37.5 38.5c1.5-3.4 5.5-3.4 7 0" />
+            </g>
+            <path d="M29.500 46h5c1 0 1 1.200.3 1.900l-1.900 1.700c-.5.4-1.300.4-1.800 0l-1.900-1.700c-.7-.7-.7-1.900.3-1.900Z" className="vz-f-face" />
+            <path d="M32 50c-.5 2.300-3 2.500-4 1m4-1c.5 2.300 3 2.500 4 1" className="vz-s-face" />
+            <path d="M8 36C8 8 56 8 56 36" className="vz-s-band" />
+            <rect x="3" y="31" width="9" height="16" rx="4.5" className="vz-f-cup" />
+            <rect x="52" y="31" width="9" height="16" rx="4.5" className="vz-f-cup" />
+        </g>
+    );
+}
+
 const ART: Record<string, (p: { uid: string }) => React.ReactElement> = {
     gramophone: Gramophone,
     record: RecordPlayer,
@@ -178,6 +215,7 @@ const ART: Record<string, (p: { uid: string }) => React.ReactElement> = {
     radio: Radio,
     musicbox: MusicBox,
     clef: Clef,
+    fox: Fox,
 };
 
 /** ภาพเครื่องดนตรี (ไม่รู้จัก key → แกรมโมโฟน) · size = ขนาด px */
