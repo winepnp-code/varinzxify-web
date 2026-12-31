@@ -23,6 +23,9 @@ import IconPicker from "./icon-picker";
 import { AdminPreview, PreviewPlacement, PreviewRows } from "./admin-preview";
 import { RESOURCE_DESTINATIONS } from "./preview-destinations";
 
+// รายการใหม่: ช่องพวกนี้เริ่มแบบไม่ติ๊ก ให้ตรงกับค่าเริ่มต้นฝั่ง API (src/modules/admin/resources.ts) · ช่องอื่น เช่น "แสดงหน้าเว็บ" เริ่มแบบติ๊ก
+const OFF_BY_DEFAULT = new Set(["vip_only", "featured", "recommended"]);
+
 /** ฟอร์มที่สร้างจาก config ของ resource — แปลงบาท↔สตางค์ และเวลาไทย↔ISO ให้ */
 export default function ResourceForm({
     resource,
@@ -137,7 +140,7 @@ export default function ResourceForm({
                                     <input
                                         type="checkbox"
                                         name={f.name}
-                                        defaultChecked={initial ? Boolean(initial[f.name]) : true}
+                                        defaultChecked={initial ? Boolean(initial[f.name]) : !OFF_BY_DEFAULT.has(f.name)}
                                         className="size-4 accent-[var(--primary)]"
                                     />
                                     {f.label}
@@ -274,7 +277,7 @@ export default function ResourceForm({
                                                 label: field.label,
                                                 value:
                                                     field.type === "boolean"
-                                                        ? (value ?? !initial)
+                                                        ? (value ?? (!initial && !OFF_BY_DEFAULT.has(field.name)))
                                                             ? "เปิด"
                                                             : "ปิด"
                                                         : field.type === "money" &&
