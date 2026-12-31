@@ -183,7 +183,10 @@ export default async function ProductList({ view, searchParams }: { view: Produc
                         ) },
                     ...when("packages", {
                         label: "แพ็กเกจ / ราคา",
-                        cell: (r) => <Packages productId={r.id} variants={r.variants} canStock={canStock} />,
+                        // มือถือ: รายการแพ็กเกจอยู่ใต้ชื่อคอลัมน์ กว้างเต็มการ์ด (ไม่เบียดชิดขวา)
+                        className: "max-md:flex-col max-md:items-stretch max-md:gap-1",
+                        // หน้า wePAY ไม่มีสต๊อกให้จัดการ → ไม่ต้องมีช่องปุ่ม
+                        cell: (r) => <Packages productId={r.id} variants={r.variants} canStock={canStock && view !== "wepay"} />,
                     }),
                     ...when("status", {
                         label: "การขาย",
@@ -267,39 +270,67 @@ function Packages({ productId, variants, canStock }: { productId: string; varian
     if (!variants.length) return "—";
     const line = (v: Variant) => <PackageLine key={v.id} v={v} productId={productId} canStock={canStock} />;
     return (
-        <div className="min-w-0 space-y-1 text-left md:min-w-64">
-            <ul className="space-y-1">{variants.slice(0, SHOW).map(line)}</ul>
+        <div className="min-w-0 text-left max-md:mb-2 md:min-w-52 md:max-w-xl">
+            <ul className="divide-y divide-border/60">{variants.slice(0, SHOW).map(line)}</ul>
             {variants.length > SHOW && (
-                <details>
+                <details className="border-t border-border/60 pt-1.5">
                     <summary className="cursor-pointer text-xs text-primary">ดูอีก {variants.length - SHOW} แพ็กเกจ</summary>
-                    <ul className="mt-1 space-y-1">{variants.slice(SHOW).map(line)}</ul>
+                    <ul className="mt-1 divide-y divide-border/60">{variants.slice(SHOW).map(line)}</ul>
                 </details>
             )}
         </div>
     );
 }
 
+/**
+ * แพ็กเกจ 1 แถว ความกว้างช่องคงที่ ทุกแถว/ทุกสินค้าจึงตรงแนวกัน
+ *   จอกว้าง (2xl) = ชื่อ | ราคา | คงเหลือ | ปุ่มจัดการสต๊อก
+ *   จอเล็กกว่า/มือถือ = ชื่อ + (ราคา · คงเหลือ) ใต้ชื่อ | ปุ่มชิดขวา
+ */
 function PackageLine({ v, productId, canStock }: { v: Variant; productId: string; canStock: boolean }) {
     return (
-        <li className={cn("flex flex-wrap items-center gap-x-2 gap-y-0.5", !v.active && "text-muted-foreground")}>
-            <span>{v.name}</span>
-            <b className="font-medium">{thb(v.sale_price_satang)}</b>
-            {!v.active && <span className="text-xs">ปิดขาย</span>}
-            {v.available !== null && (
-                <span className={cn("text-xs", v.available > 0 ? "text-success" : "text-destructive")}>
-                    {v.available > 0 ? `เหลือ ${v.available.toLocaleString("th-TH")}` : "หมด"}
-                </span>
+        <li
+            className={cn(
+                "grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-1.5",
+                canStock ? "2xl:grid-cols-[minmax(6rem,1fr)_4.5rem_4.5rem_8rem]" : "2xl:grid-cols-[minmax(6rem,1fr)_4.5rem_4.5rem]",
+                !v.active && "text-muted-foreground",
             )}
-            {canStock && v.delivery_mode === "inventory" && (
-                // ไปหน้าจัดการสต๊อกของตัวเลือกนี้ (app/admin/products/[id]/stock)
-                <Link
-                    href={`/admin/products/${productId}/stock?variant=${v.id}`}
-                    aria-label={`จัดการสต๊อก ${v.name}`}
-                    className={cn(buttonVariants({ size: "sm", variant: "soft" }), "px-3 text-xs")}
+        >
+            <span className="min-w-0 wrap-break-word">
+                {v.name}
+                {!v.active && <span className="ms-2 text-xs whitespace-nowrap">ปิดขาย</span>}
+            </span>
+            {/* 2xl:contents = บนจอกว้างแตกเป็น 2 ช่องของตาราง · จอเล็กอยู่บรรทัดเดียวกันใต้ชื่อ */}
+            <span className="col-start-1 flex items-baseline gap-2 2xl:contents">
+                <b className="font-medium whitespace-nowrap tabular-nums 2xl:text-right">{thb(v.sale_price_satang)}</b>
+                <span
+                    className={cn(
+                        "text-xs whitespace-nowrap tabular-nums",
+                        v.available !== null && (v.available > 0 ? "text-success" : "text-destructive"),
+                    )}
                 >
-                    <PackagePlus aria-hidden="true" />
-                    จัดการสต๊อก
-                </Link>
+                    {v.available !== null && (v.available > 0 ? `เหลือ ${v.available.toLocaleString("th-TH")}` : "หมด")}
+                </span>
+            </span>
+            {canStock && (
+                <span className="col-start-2 row-span-2 row-start-1 flex justify-end 2xl:col-start-4 2xl:row-span-1">
+                    {v.delivery_mode === "inventory" ? (
+                        // ไปหน้าจัดการสต๊อกของตัวเลือกนี้ (app/admin/products/[id]/stock)
+                        <Link
+                            href={`/admin/products/${productId}/stock?variant=${v.id}`}
+                            aria-label={`จัดการสต๊อก ${v.name}`}
+                            className={cn(buttonVariants({ size: "sm", variant: "soft" }), "px-3 text-xs")}
+                        >
+                            <PackagePlus aria-hidden="true" />
+                            จัดการสต๊อก
+                        </Link>
+                    ) : (
+                        // ไม่ได้ส่งจากสต๊อก จึงไม่มีปุ่ม → บอกวิธีส่งแทน จะได้รู้ว่าทำไมไม่มี
+                        <span className="px-3 text-xs text-muted-foreground">
+                            {v.delivery_mode === "provider" ? "ส่งผ่าน wePAY" : "แอดมินส่งเอง"}
+                        </span>
+                    )}
+                </span>
             )}
         </li>
     );
