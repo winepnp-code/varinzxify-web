@@ -1,4 +1,4 @@
-import { ArrowDownRight, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
@@ -11,7 +11,7 @@ import { publicImageUrl } from "@/lib/storage-url";
 import { surfaceTheme, themeVars } from "@/lib/theme";
 
 /* ศูนย์จัดการหน้าร้าน ที่ /admin/settings/store (app/admin/settings/[key]/page.tsx)
- * บน: ขั้นตอนแนะนำ · ล่าง: พรีวิวหน้าร้านจากค่าที่บันทึกแล้ว (เต็มกว้างทั้งคู่ จึงไม่มีช่องว่างเมื่อสูงไม่เท่ากัน) · เรื่องอื่นของหน้าร้านอยู่ในเมนูซ้าย หมวดหน้าร้าน */
+ * อยู่ใต้ฟอร์มโลโก้และชื่อร้าน · บน: ขั้นตอนแนะนำ · ล่าง: พรีวิวหน้าร้านจากค่าที่บันทึกแล้ว (เต็มกว้างทั้งคู่ จึงไม่มีช่องว่างเมื่อสูงไม่เท่ากัน) · เรื่องอื่นของหน้าร้านอยู่ในเมนูซ้าย หมวดหน้าร้าน */
 const steps = [
     "ใส่ชื่อร้าน คำโปรย และโลโก้ให้คนจำร้านได้",
     "ทำแบนเนอร์หนึ่งเรื่องต่อหนึ่งปุ่ม เช่น «ดูโปรเดือนนี้» พาไปหน้า /promotions",
@@ -28,15 +28,12 @@ export default async function StorefrontHub() {
     const logo = publicImageUrl(settings.store.logo_path);
 
     return (
-        <div className="mb-8 space-y-6">
+        <div className="mb-8">
             <div className="grid gap-4">
                 <section className="@container rounded-2xl border border-border bg-card p-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                        <h2 className="font-medium">แนะนำให้เริ่มจากตรงนี้</h2>
+                        <h2 className="font-medium">ลำดับที่แนะนำ</h2>
                         <div className="flex flex-wrap gap-2">
-                            <a href="#store-identity" className={buttonVariants({ size: "sm" })}>
-                                แก้ชื่อและโลโก้ <ArrowDownRight aria-hidden="true" />
-                            </a>
                             <Link
                                 href="/"
                                 target="_blank"

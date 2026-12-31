@@ -85,21 +85,18 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
                 key === "auth_providers" ? "max-w-4xl" : "max-w-6xl"
             }
         >
-            <AdminHeader title={meta.title} subtitle={key === "store" ? "ชื่อร้าน คำโปรย โลโก้ และไอคอนแท็บเบราว์เซอร์" : meta.hint} />
+            <AdminHeader title={meta.title} subtitle={key === "store" ? "โลโก้ ไอคอนแท็บเบราว์เซอร์ ชื่อร้าน และคำโปรย" : meta.hint} />
             {(key === "premium" || key === "premium_ops") && <PremiumTabs active={key} permissions={actor.permissions} />}
             {key === "store" ? (
                 <>
-                    <StorefrontHub />
-                    <section
-                        id="store-identity"
-                        className="scroll-mt-24"
-                        aria-labelledby="store-identity-title"
-                    >
+                    {/* ช่องแนบโลโก้อยู่บนสุด เจ้าของร้านแก้ได้โดยไม่ต้องเลื่อนหา */}
+                    <section className="mb-6" aria-labelledby="store-identity-title">
                         <h2 id="store-identity-title" className="mb-3 text-lg font-semibold">
-                            ชื่อร้าน คำโปรย และโลโก้
+                            โลโก้ ชื่อร้าน และคำโปรย
                         </h2>
                         {editor}
                     </section>
+                    <StorefrontHub />
                 </>
             ) : (
                 <>
