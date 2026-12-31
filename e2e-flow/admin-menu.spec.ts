@@ -12,7 +12,7 @@ test("เมนูหลังบ้านบนมือถือ เห็น�
     const menu = page.getByRole("dialog", { name: "เมนูหลังบ้าน" });
 
     await openMenu();
-    for (const name of ["ภาพรวม", "ออเดอร์", "การเงิน", "สินค้า", "บริการเฉพาะ", "ลูกค้า", "ส่งเสริมการขาย", "หน้าร้าน", "ระบบ"])
+    for (const name of ["ภาพรวม", "ออเดอร์", "การเงิน", "สินค้า", "บริการเฉพาะ", "ลูกค้า", "ส่งเสริมการขาย", "หน้าร้าน", "ตั้งค่าระบบ"])
         await expect(menu.getByRole("button", { name: new RegExp(`^${name}`) })).toBeVisible();
     // หมวดของหน้าที่เปิดอยู่กางเอง
     await expect(menu.locator('[aria-current="page"]')).toHaveText(/คำสั่งซื้อและการส่งมอบ/);
@@ -20,12 +20,15 @@ test("เมนูหลังบ้านบนมือถือ เห็น�
     const store = menu.getByRole("button", { name: /^หน้าร้าน/ });
     await expect(store).toHaveAttribute("aria-expanded", "false");
     await store.click();
-    await menu.getByRole("link", { name: "สี ธีม ตกแต่ง และเพลง" }).click();
+    // เรื่องตกแต่งมีเมนูเดียว อยู่ในหน้าร้าน ไม่ซ้ำในตั้งค่าระบบ
+    await menu.getByRole("button", { name: /^ตั้งค่าระบบ/ }).click();
+    await expect(menu.getByRole("link", { name: /ตกแต่ง|เอฟเฟกต์|ธีม|เพลง/ })).toHaveCount(1);
+    await menu.getByRole("link", { name: "ตกแต่งร้าน (สี เอฟเฟกต์ เพลง)" }).click();
     await expect(page).toHaveURL(/\/admin\/settings\/theme$/);
     await expect(menu).toBeHidden();
 
     await openMenu();
-    await expect(menu.locator('[aria-current="page"]')).toHaveText("สี ธีม ตกแต่ง และเพลง");
+    await expect(menu.locator('[aria-current="page"]')).toHaveText("ตกแต่งร้าน (สี เอฟเฟกต์ เพลง)");
 });
 
 /** เรื่องเดียวกันอยู่แถบแท็บเดียวกัน (section-tabs.tsx) · หน้ารวมลิงก์เดิมยังพาไปถูกที่ */
