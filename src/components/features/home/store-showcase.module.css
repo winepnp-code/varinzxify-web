@@ -585,7 +585,7 @@
 .layout[data-variant="market"] .price { padding-top: 4cqw; }
 .layout[data-variant="market"] .signup { margin-top: 0.25rem; }
 
-/* ปุ่มหมวดแบบไอคอนวงกลม: เลื่อนข้างได้บนจอเล็ก */
+/* ปุ่มหมวดแบบไอคอน 3 มิติ: เลื่อนข้างได้บนจอเล็ก */
 .chips {
     display: flex;
     gap: clamp(0.35rem, 1vw, 0.75rem);
@@ -608,17 +608,17 @@
 .chips a > span {
     display: grid;
     place-items: center;
-    width: 3.1rem;
-    height: 3.1rem;
-    border-radius: 1.1rem;
-    color: var(--primary);
+    width: 3.75rem;
+    height: 3.75rem;
+    border-radius: 1.25rem;
     background: linear-gradient(150deg, var(--card), color-mix(in srgb, var(--primary) 13%, var(--card)));
     border: 1px solid var(--line);
     box-shadow: var(--soft-shadow);
     transition: transform 0.15s ease-out, border-color 0.15s ease-out;
 }
-.chips a > span svg { width: 1.45rem; height: 1.45rem; stroke-width: 1.75; }
-.chips a:nth-child(3n+2) > span { background: linear-gradient(150deg, var(--card), var(--pastel-pink)); color: var(--hot); }
+/* ไอคอน 3 มิติของร้าน ย้อมสีตามธีม ← ui/shop-icons.tsx */
+.chips a > span > i { width: 3rem; }
+.chips a:nth-child(3n+2) > span { background: linear-gradient(150deg, var(--card), var(--pastel-pink)); }
 .chips a:nth-child(3n+3) > span { background: linear-gradient(150deg, var(--card), var(--pastel-sky)); }
 .chips a:hover > span { border-color: var(--primary); transform: translateY(-2px); }
 .chips a:active > span { transform: scale(0.96); }
