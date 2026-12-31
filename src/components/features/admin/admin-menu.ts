@@ -34,7 +34,7 @@ export type MenuGroup = { group: string; icon: string; items: MenuItem[] };
  * เมนูหลังบ้าน 9 หมวด จัดตามคำถามของเจ้าของร้าน "วันนี้จะทำอะไร" — แสดงตามสิทธิ์ และ backend ตรวจสิทธิ์ซ้ำทุกครั้ง
  *   ภาพรวม = ดูร้านเป็นยังไง · ออเดอร์ = งานที่ลูกค้ารอ · การเงิน = เงินเข้าและภาษี · สินค้า = ของที่ขายและสต๊อก
  *   บริการเฉพาะ = ของที่มีระบบขายของตัวเอง · ลูกค้า = คน · ส่งเสริมการขาย = ส่วนลดและแต้ม
- *   หน้าร้าน = สิ่งที่ลูกค้าเห็นบนเว็บ · ระบบ = ทีมงานและหลังเครื่อง
+ *   หน้าร้าน = สิ่งที่ลูกค้าเห็นบนเว็บ (ตกแต่งทั้งหมดอยู่ที่ ตกแต่งร้าน) · ตั้งค่าระบบ = ทีมงานและหลังเครื่อง ไม่มีเรื่องหน้าตา
  * ใช้ที่: app/admin/layout.tsx (แถบข้าง + มือถือ + แท็บ) · app/admin/secretary/page.tsx (ลิงก์ให้เลขา)
  * เพิ่มหน้าใหม่: ใส่เป็นแท็บของรายการที่ทำงานเดียวกันก่อน ถ้าไม่เข้ากลุ่มไหนค่อยเพิ่มรายการใหม่ (ไอคอนไม่ซ้ำกันในหมวด)
  */
@@ -324,11 +324,11 @@ export const ADMIN_MENU: MenuGroup[] = [
             },
             // หน้าตาร้านทั้งหมด: theme-editor.tsx · effects-editor.tsx · music-editor.tsx · ui-editor.tsx (ROADMAP หัวข้อ 3, 4)
             {
-                icon: "palette",
-                label: "สี ธีม ตกแต่ง และเพลง",
+                icon: "sparkles",
+                label: "ตกแต่งร้าน (สี เอฟเฟกต์ เพลง)",
                 tabs: [
                     { href: "/admin/settings/theme", label: "สี ฟอนต์ และธีม", permission: "settings.manage" },
-                    { href: "/admin/settings/effects", label: "ตกแต่งร้าน (เอฟเฟกต์)", permission: "settings.manage" },
+                    { href: "/admin/settings/effects", label: "เอฟเฟกต์", permission: "settings.manage" },
                     { href: "/admin/settings/music", label: "เพลงประกอบหน้าร้าน", permission: "settings.manage" },
                     { href: "/admin/settings/ui", label: "ปุ่มและการเคลื่อนไหว", permission: "settings.manage" },
                 ],
@@ -346,7 +346,7 @@ export const ADMIN_MENU: MenuGroup[] = [
         ],
     },
     {
-        group: "ระบบ",
+        group: "ตั้งค่าระบบ",
         icon: "settings",
         items: [
             {

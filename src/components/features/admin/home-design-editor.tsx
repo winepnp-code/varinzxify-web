@@ -123,7 +123,7 @@ export default function HomeDesignEditor({
                                 </button>
                             </p>
                         ) : (
-                            <p className="text-xs text-muted-foreground">สีตามธีมเว็บ (เปลี่ยนได้ที่ ตั้งค่า → สี ฟอนต์ และธีม) · เลือกสีด้านบนถ้าอยากให้หน้าแรกต่างออกไป</p>
+                            <p className="text-xs text-muted-foreground">สีตามธีมเว็บ (เปลี่ยนได้ที่ ตกแต่งร้าน → สี ฟอนต์ และธีม) · เลือกสีด้านบนถ้าอยากให้หน้าแรกต่างออกไป</p>
                         )}
                         <div className="grid grid-cols-2 gap-3">
                             <label className="grid gap-1.5 text-sm">
