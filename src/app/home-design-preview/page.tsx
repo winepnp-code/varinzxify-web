@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 
 import HomeContent from "@/components/features/home/home-content";
+import { AccountMenu } from "@/components/features/account/account-menu";
 import LiveTicker from "@/components/features/home/live-ticker";
 import MobileBottomNav from "@/components/layout/mobile-bottom-nav";
 import { SiteFooter } from "@/components/layout/site-footer";
 import { SiteHeader } from "@/components/layout/site-header";
+import { StoreSearch } from "@/components/layout/store-search";
 import { requireStaff } from "@/lib/auth";
 import { storeShortcuts } from "@/lib/channels";
 import { getActivity, getSections, getSettings } from "@/lib/data";
@@ -47,10 +49,11 @@ export default async function HomeDesignPreview({
     const homeDesign = previewDesign ?? parseHomeDesign(settings.home_design);
     const market = homeDesign.template === "market" ? resolveHomeDesign(homeDesign, surfaceTheme(settings.theme, "store")) : null;
     const bottomNav = enabled("mobile_nav");
+    const shortcuts = storeShortcuts(settings);
 
     return (
         <PreviewSurface>
-            {enabled("header") && (
+            {enabled("header") ? (
                 <SiteHeader
                     preview
                     cart={emptyCart}
@@ -61,6 +64,14 @@ export default async function HomeDesignPreview({
                     topbar={market?.topbar}
                     topbarRight={market?.topbar_right}
                 />
+            ) : (
+                // ปิดส่วนหัวแล้ว หน้าร้านยังมีปุ่มค้นหา + บัญชี
+                <div inert className="container-page flex items-center justify-end gap-1">
+                    <StoreSearch shortcuts={shortcuts} />
+                    <div className={bottomNav ? "hidden lg:block" : undefined}>
+                        <AccountMenu account={null} variant="label" />
+                    </div>
+                </div>
             )}
             {enabled("live_ticker") && <LiveTicker initial={await getActivity(20)} pastel={market?.header === "stack"} />}
             <main id="main" className={bottomNav && !enabled("contact_footer") ? "pb-28 lg:pb-0" : undefined}>
@@ -73,7 +84,7 @@ export default async function HomeDesignPreview({
                         preview
                         cart={emptyCart}
                         account={null}
-                        shortcuts={storeShortcuts(settings)}
+                        shortcuts={shortcuts}
                         rewards={isOn(settings.features, "rewards")}
                         variant={market ? "market" : "default"}
                     />

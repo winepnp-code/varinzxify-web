@@ -53,6 +53,11 @@ test("section order preview shows the real storefront before saving", async ({ p
         await expect(page.getByRole("dialog").frameLocator('iframe[title="พรีวิวหน้าแรก"]').locator("[data-store-header]")).toBeVisible();
         await page.keyboard.press("Escape");
 
+        // ปิดส่วนหัว → เหลือปุ่มค้นหาเหมือนหน้าร้านจริง
+        await page.getByRole("checkbox", { name: /Header \/ Logo/ }).uncheck();
+        await expect(frame.locator("[data-store-header]")).toHaveCount(0);
+        await expect(frame.locator('[data-search-shortcut]').first()).toBeVisible();
+
         await page.setViewportSize({ width: 390, height: 844 });
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
         expect(await api<Section[]>(request, token, "GET", "/storefront/sections")).toEqual(saved);
