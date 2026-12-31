@@ -20,7 +20,7 @@ export async function ShopStatsSection() {
     ] as const;
     return (
         <section className="container-page section-gap" aria-label="สถิติร้าน">
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {items.map((it) => (
                     <li key={it.label} className={`flex items-center gap-2 rounded-2xl p-3 sm:gap-3 sm:px-5 sm:py-4 ${it.tone}`}>
                         {/* ไอคอน 3 มิติของร้าน เปลี่ยนสีตามธีม ← ui/shop-icons.tsx */}
