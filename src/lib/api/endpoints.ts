@@ -110,7 +110,7 @@ export const shopApi = {
         api.patch<R<typeof cartService.update>>("/cart", input),
     /** Pass the new access token when calling right after sign-in, before the session cookie is readable */
     mergeCart: (accessToken?: string) => apiFetch("POST", "/cart/merge", { body: {}, accessToken }),
-    previewCoupon: (input: { code: string; subtotal_satang: number }) =>
+    previewCoupon: (input: { code: string }) =>
         api.post<R<typeof couponService.preview>>("/coupons/preview", input),
     checkout: (input: unknown) => api.post<R<typeof orderService.checkout>>("/orders", input),
     paymentStatus: (orderId: string) =>
