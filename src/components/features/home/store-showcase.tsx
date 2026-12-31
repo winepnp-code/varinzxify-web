@@ -1,5 +1,5 @@
 import {
-    ArrowRight, BadgePercent, ChevronDown, CircleHelp, Crown, Flame, Gift,
+    ArrowRight, BadgePercent, ChevronDown, CircleHelp, Crown, Flame, Gift, Headset,
     House, LayoutGrid, PackagePlus, Receipt, ShoppingCart, UserRoundPlus,
 } from "lucide-react";
 import Link from "next/link";
@@ -17,7 +17,7 @@ import { getActor } from "@/lib/auth";
 import { channelOn, openChannels } from "@/lib/channels";
 import { navLinks } from "@/lib/nav-links";
 import { getContent, getHomeShelves, getProducts, type getSettings } from "@/lib/data";
-import { isOn, routeOff } from "@/lib/features";
+import { helpLink, isOn, routeOff } from "@/lib/features";
 import { heroLook } from "@/lib/hero-style";
 import { DEFAULT_SIGNUP_IMAGE, type ResolvedHomeDesign, signupImageUrl } from "@/lib/home-design";
 import { publicImageUrl } from "@/lib/storage-url";
@@ -104,6 +104,7 @@ function StoreMenu({ settings, quick, palette, mascot }: {
     mascot: string | null;
 }) {
     const { features } = settings;
+    const help = helpLink(features); // คำถามที่พบบ่อย + แจ้งเคลม (หน้าเดียวกัน)
     const channels = openChannels(settings).filter(({ key }) => key !== "topup").map(channel =>
         channel.key === "shop" ? { ...channel, icon: "crown", label: "แอปพรีเมียม", href: "/products?kind=app" } : channel,
     );
@@ -139,7 +140,8 @@ function StoreMenu({ settings, quick, palette, mascot }: {
                     <span className={styles.action}>สมัครเลย <ArrowRight /></span>
                 </Link>
             )}
-            {quick && !routeOff(features, "/contact") && <Link href="/contact"><CircleHelp />ช่วยเหลือ / ติดต่อเรา</Link>}
+            {quick && help && <Link href={help.href}><CircleHelp />{help.label}</Link>}
+            {quick && !routeOff(features, "/contact") && <Link href="/contact"><Headset />ติดต่อเรา</Link>}
         </nav>
     );
     const bar = (
@@ -166,9 +168,8 @@ function StoreMenu({ settings, quick, palette, mascot }: {
                     { href: "/membership", label: "สมาชิกพรีเมียม" },
                     { href: "/rewards", label: "สะสมดาว" },
                     { href: "/orders", label: "ตรวจสอบคำสั่งซื้อ" },
-                    { href: "/faq", label: "คำถามที่พบบ่อย" },
-                    { href: "/support", label: "แจ้งปัญหา / เคลม" },
-                    { href: "/contact", label: "ช่วยเหลือ / ติดต่อเรา" },
+                    ...(help ? [help] : []),
+                    { href: "/contact", label: "ติดต่อเรา" },
                 ].filter(({ href }) => !routeOff(features, href)).map(({ href, label }) => (
                     <PopoverClose asChild key={href}>
                         <Link href={href} className="rounded-lg px-3 py-2 text-sm hover:bg-muted">{label}</Link>

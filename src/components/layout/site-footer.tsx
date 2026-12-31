@@ -5,13 +5,11 @@ import { BRAND_COLORS } from "@/components/ui/brand-icons";
 import { Tip } from "@/components/ui/overlay";
 import { CONTACT_META, channelHref, contactChannels } from "@/lib/contact";
 import { getSettings } from "@/lib/data";
-import { routeOff } from "@/lib/features";
+import { helpLink, routeOff } from "@/lib/features";
 
 const LINKS = [
-    // ศูนย์ช่วยเหลือ (app/(main)/help ← src/content/guides/customer)
-    { href: "/help", label: "ศูนย์ช่วยเหลือ" },
-    { href: "/faq", label: "คำถามที่พบบ่อย" },
-    { href: "/support", label: "แจ้งเคลมสินค้า" },
+    // คู่มือการใช้งาน (app/(main)/help ← src/content/guides/customer)
+    { href: "/help", label: "คู่มือการใช้งาน" },
     { href: "/reviews", label: "รีวิวร้านค้า" },
     { href: "/contact", label: "ติดต่อร้าน" },
     { href: "/terms", label: "เงื่อนไขการใช้บริการ" },
@@ -21,6 +19,7 @@ const LINKS = [
 /** Section 15: Contact & Footer — ข้อมูลติดต่อแก้ได้จากหลังบ้าน (store_settings.contact) */
 export async function SiteFooter() {
     const { store, contact, features, mail_codes } = await getSettings();
+    const help = helpLink(features); // คำถามที่พบบ่อย + แจ้งเคลม
     // ลิงก์ "รับรหัสยืนยัน" (/code) แสดงเมื่อแอดมินเปิด /admin/settings/mail_codes
     return (
         <footer className="mt-16 border-t border-border bg-card pb-28 pt-12 lg:pb-12">
@@ -31,7 +30,7 @@ export async function SiteFooter() {
                     {contact.hours && <p className="text-sm text-muted-foreground">เวลาทำการ {contact.hours}</p>}
                 </div>
                 <nav aria-label="ลิงก์ช่วยเหลือ" className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm md:grid-cols-1">
-                    {[...(mail_codes?.enabled ? [{ href: "/code", label: "รับรหัสยืนยันจากอีเมล" }] : []), ...LINKS]
+                    {[...(mail_codes?.enabled ? [{ href: "/code", label: "รับรหัสยืนยันจากอีเมล" }] : []), ...(help ? [help] : []), ...LINKS]
                         .filter((l) => !routeOff(features, l.href))
                         .map((l) => (
                             <Link key={l.href} href={l.href} prefetch={false} className="text-muted-foreground hover:text-foreground">

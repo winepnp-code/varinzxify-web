@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const { slug } = await params;
     const guide = fileGuide("customer", slug);
     return {
-        title: guide?.title ?? "ศูนย์ช่วยเหลือ",
+        title: guide?.title ?? "คู่มือการใช้งาน",
         description: guide?.summary,
         alternates: { canonical: `/help/${slug}` },
     };

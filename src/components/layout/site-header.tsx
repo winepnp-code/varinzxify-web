@@ -13,7 +13,7 @@ import { AnimatedLogo } from "@/components/ui/animated-logo";
 import { Tip } from "@/components/ui/overlay";
 import { openChannels, storeShortcuts } from "@/lib/channels";
 import { getSettings } from "@/lib/data";
-import { isOn, routeOff } from "@/lib/features";
+import { helpLink, isOn, routeOff } from "@/lib/features";
 import { navLinks } from "@/lib/nav-links";
 import { desktopNav, storeNav } from "@/lib/store-nav";
 import { publicImageUrl } from "@/lib/storage-url";
@@ -136,6 +136,7 @@ export async function SiteHeader({
                                 promotions: isOn(features, "promotions") && !routeOff(features, "/promotions"),
                                 favorites: isOn(features, "favorites"),
                                 membership: isOn(features, "membership") && !routeOff(features, "/membership"),
+                                help: helpLink(features),
                                 contact: !routeOff(features, "/contact"),
                                 mascot,
                                 loggedIn: Boolean(account),

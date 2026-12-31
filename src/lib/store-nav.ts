@@ -1,6 +1,6 @@
 import { channelOn, openChannels } from "@/lib/channels";
 import type { getSettings } from "@/lib/data";
-import { routeOff } from "@/lib/features";
+import { helpLink, routeOff } from "@/lib/features";
 import type { NavLink } from "@/lib/nav-links";
 
 /**
@@ -15,7 +15,8 @@ type Settings = Awaited<ReturnType<typeof getSettings>>;
 
 export function storeNav(settings: Settings, account: { hidden: string[] } | null): NavSection[] {
     const shop = channelOn(settings, "shop");
-    const open = (items: (NavItem | false)[]) =>
+    const help = helpLink(settings.features);
+    const open = (items: (NavItem | false | null)[]) =>
         items.filter((i): i is NavItem => Boolean(i) && !routeOff(settings.features, (i as NavItem).href));
 
     const sections: NavSection[] = [
@@ -65,8 +66,7 @@ export function storeNav(settings: Settings, account: { hidden: string[] } | nul
             title: "ช่วยเหลือ",
             items: open([
                 { href: "/orders", label: "ตรวจสอบคำสั่งซื้อ", icon: "package" },
-                { href: "/faq", label: "คำถามที่พบบ่อย", icon: "message-circle" },
-                { href: "/support", label: "แจ้งปัญหา / เคลม", icon: "shield-check" },
+                help && { ...help, icon: "message-circle" },
                 { href: "/contact", label: "ติดต่อเรา", icon: "headphones" },
             ]),
         },
@@ -77,7 +77,7 @@ export function storeNav(settings: Settings, account: { hidden: string[] } | nul
 // แถบคอม (แสดงที่ components/layout/desktop-nav.tsx) จัดเป็น 3 ส่วน:
 //   1) แท็บที่แอดมินเลือก + เรียงเอง (lib/nav-links.ts navLinks "header" ← หลังบ้าน /admin/settings/channels)
 //      แท็บใช้ชื่อสั้น (short) ถ้ามี เช่น "สติกเกอร์ LINE"
-//   2) ปุ่ม "ช่วยเหลือ" = หมวดช่วยเหลือ (ตรวจสอบคำสั่งซื้อ · FAQ · แจ้งปัญหา · ติดต่อเรา) ที่ยังไม่ได้เป็นแท็บ
+//   2) ปุ่ม "ช่วยเหลือ" = หมวดช่วยเหลือ (ตรวจสอบคำสั่งซื้อ · ช่วยเหลือ/แจ้งเคลม · ติดต่อเรา) ที่ยังไม่ได้เป็นแท็บ
 //   3) ปุ่ม "เพิ่มเติม" = ที่เหลือ (หมวดหมู่ · บริการอื่น ฯลฯ)
 export function desktopNav(sections: NavSection[], tabs: NavLink[]) {
     const main: NavItem[] = tabs.map((t) => ({ href: t.href, label: t.short ?? t.label, icon: t.icon }));
