@@ -22,6 +22,9 @@ const destinations = {
     stock: ["/admin/inventory", "เปิดคลังสินค้า"],
 } as const;
 
+// ลูกค้าปิด AI ไว้ไหม ใช้ค่าเดียวกับแชตลอย (AIKEY ใน assistant-widget/source.html)
+const AI_OFF_KEY = "mj-ai-off";
+
 type Turn = { question: string; reply: SecretaryReply };
 
 export default function SecretaryChat({
@@ -56,7 +59,22 @@ export default function SecretaryChat({
         if (history.current) history.current.scrollTop = history.current.scrollHeight;
     }, [turns]);
     // ลูกค้า: ร้านเปิด AI แล้วใช้เลย (มีข้อความบอกและปิดเองได้) · หลังบ้าน: ต้องติ๊กเองทุกครั้งเหมือนเดิม
-    const [allowAi, setAllowAi] = useState(!admin && canAskAi);
+    const [allowAi, setAllowAi] = useState(false);
+    useEffect(() => {
+        if (admin || !canAskAi) return;
+        let off = false;
+        try {
+            off = localStorage.getItem(AI_OFF_KEY) === "yes";
+        } catch {}
+        setAllowAi(!off);
+    }, [admin, canAskAi]);
+    function changeAllowAi(on: boolean) {
+        setAllowAi(on);
+        if (admin) return;
+        try {
+            localStorage.setItem(AI_OFF_KEY, on ? "no" : "yes");
+        } catch {}
+    }
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
     const { avatar, members, chooseAvatar } = useSecretaryAvatar(avatarOwnerId, vip);
@@ -208,7 +226,7 @@ export default function SecretaryChat({
                             disabled={pending}
                             onClick={() => {
                                 setTurns([]);
-                                setAllowAi(!admin && canAskAi);
+                                if (admin) setAllowAi(false); // ลูกค้าที่ปิด AI ไว้ ต้องปิดต่อ
                             }}
                         >
                             <X aria-hidden="true" /> ล้างบทสนทนา
@@ -234,7 +252,7 @@ export default function SecretaryChat({
                         <input
                             type="checkbox"
                             checked={allowAi}
-                            onChange={(event) => setAllowAi(event.target.checked)}
+                            onChange={(event) => changeAllowAi(event.target.checked)}
                             disabled={pending}
                             className="mt-0.5 accent-primary"
                         />

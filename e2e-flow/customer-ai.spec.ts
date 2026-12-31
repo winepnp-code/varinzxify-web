@@ -77,6 +77,17 @@ test("ลูกค้าได้คำตอบจาก AI และไม่�
         await page.getByRole("button", { name: "ส่งข้อความ" }).click();
         await expect(page.getByText(/คำตอบจาก AI/)).toBeVisible();
         if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/2.png` });
+
+        // ปิด AI แล้วล้างแชตหรือโหลดหน้าใหม่ ต้องยังปิดอยู่
+        const allow = page.getByRole("checkbox", { name: /โมเดล Ollama/ });
+        await allow.uncheck();
+        await page.getByRole("button", { name: "ล้างบทสนทนา" }).click();
+        await expect(allow).not.toBeChecked();
+        await page.reload();
+        await page.locator("#mj-launcher").click();
+        await expect(page.locator("#mj-consent")).toBeVisible();
+        await expect(page.locator("#mj-ai")).not.toBeChecked();
+        await expect(allow).not.toBeChecked();
     } finally {
         await api(request, token, "PUT", "/admin/secretary", { ...config, provider: "guide", customer_ai: false });
     }
