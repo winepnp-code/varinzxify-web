@@ -700,8 +700,8 @@
 }
 @supports (color: oklch(from red l c h)) {
     .dealsBox {
-        --band-from: oklch(from var(--primary) min(l, 0.5) c h);
-        --band-to: oklch(from var(--deal, var(--primary)) min(l, 0.53) c h);
+        --band-from: oklch(from var(--primary) min(l, 0.48) c h);
+        --band-to: oklch(from var(--deal, var(--primary)) min(l, 0.48) c h);
     }
 }
 .layout .dealsBox > .heading {
@@ -710,7 +710,7 @@
     padding: clamp(0.6rem, 1vw, 0.8rem) var(--pad);
     /* แสงวาวด้านบน + แถบไล่สี */
     background:
-        linear-gradient(180deg, rgb(255 255 255 / 0.14), transparent 55%),
+        linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 55%),
         linear-gradient(100deg, var(--band-from), var(--band-to));
     color: white;
 }
@@ -721,11 +721,11 @@
     padding: 0.35rem 0.85rem;
     border-radius: 2rem;
     border: 1px solid rgb(255 255 255 / 0.45);
-    background: rgb(255 255 255 / 0.12);
+    background: rgb(255 255 255 / 0.06);
     color: inherit;
     white-space: nowrap;
 }
-.layout .dealsBox > .heading a:hover { background: rgb(255 255 255 / 0.24); }
+.layout .dealsBox > .heading a:hover { background: rgb(255 255 255 / 0.12); }
 /* ตัวนับบนแถบ: เม็ดขาวทึบทุกธีม (--card ของธีมกระจกโปร่งใส จะหมองบนแถบสี) ตัวเลขยังเป็นกล่องสีหลักแบบเดิม (DealClock ← shelf-tabs.tsx) */
 .layout .dealsBox .clock {
     background: rgb(255 255 255 / 0.95);
