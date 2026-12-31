@@ -5,4 +5,4 @@ export declare function providerStatus(): {
     gemini: boolean;
     ollama: boolean;
 };
-export declare function askProvider(provider: Exclude<Provider, 'guide'>, system: string, text: string): Promise<string | null>;
+export declare function askProvider(provider: Exclude<Provider, 'guide'>, system: string, text: string, maxTokens?: number): Promise<string | null>;

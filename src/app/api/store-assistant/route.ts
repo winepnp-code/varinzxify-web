@@ -10,6 +10,15 @@ const input = z.object({
     allowAi: z.boolean().default(false),
 });
 
+/** วิดเจ็ตถามก่อนเปิดแชต: ร้านเปิด AI ให้ลูกค้าไหม และส่งข้อความออกไปบริการภายนอกไหม */
+export async function GET() {
+    const config = await secretaryApi.customer().catch(() => null);
+    return Response.json(
+        { ai: Boolean(config?.enabled && config.ai), external: Boolean(config?.external) },
+        { headers: { "Cache-Control": "private, no-store" } },
+    );
+}
+
 export async function POST(request: Request) {
     if (!request.headers.get("content-type")?.startsWith("application/json") ||
         request.headers.get("sec-fetch-site")==="cross-site") return new Response(null,{status:403});

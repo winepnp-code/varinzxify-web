@@ -55,7 +55,8 @@ export default function SecretaryChat({
     useEffect(() => {
         if (history.current) history.current.scrollTop = history.current.scrollHeight;
     }, [turns]);
-    const [allowAi, setAllowAi] = useState(false);
+    // ลูกค้า: ร้านเปิด AI แล้วใช้เลย (มีข้อความบอกและปิดเองได้) · หลังบ้าน: ต้องติ๊กเองทุกครั้งเหมือนเดิม
+    const [allowAi, setAllowAi] = useState(!admin && canAskAi);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
     const { avatar, members, chooseAvatar } = useSecretaryAvatar(avatarOwnerId, vip);
@@ -102,7 +103,9 @@ export default function SecretaryChat({
                     <p className="mt-1 text-sm">
                         {admin
                             ? "กดดูรายงานได้ทันที หรือพิมพ์เลขออเดอร์เพื่อตรวจสถานะ"
-                            : "เล่าอาการที่เจอได้เลยค่ะ เดี๋ยวช่วยหาวิธีจากคู่มือร้านให้"}
+                            : canAskAi
+                              ? "ถามเรื่องสินค้า ราคา การสั่งซื้อ หรือปัญหาที่เจอได้เลยค่ะ"
+                              : "เล่าอาการที่เจอได้เลยค่ะ เดี๋ยวช่วยหาวิธีจากคู่มือร้านให้"}
                     </p>
                 </div>
             </header>
@@ -154,6 +157,16 @@ export default function SecretaryChat({
                                         ))}
                                     </div>
                                 ) : null}
+                                {reply.pages?.length ? (
+                                    <div className="mt-2 flex flex-wrap gap-3">
+                                        {reply.pages.map((page) => (
+                                            <Link key={page.href} href={page.href}
+                                                className="text-primary underline underline-offset-4">
+                                                {page.label}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                ) : null}
                                 {admin && reply.financial && (
                                     <div className="mt-3"><SalesSummary initial={reply.financial} /></div>
                                 )}
@@ -195,7 +208,7 @@ export default function SecretaryChat({
                             disabled={pending}
                             onClick={() => {
                                 setTurns([]);
-                                setAllowAi(false);
+                                setAllowAi(!admin && canAskAi);
                             }}
                         >
                             <X aria-hidden="true" /> ล้างบทสนทนา
@@ -228,7 +241,7 @@ export default function SecretaryChat({
                         {external
                             ? admin
                                 ? "ให้ Gemini ช่วยตีความคำถามเมื่อระบบร้านตอบไม่ได้ ส่งเฉพาะคำถามนี้และคู่มือสาธารณะ ห้ามใส่ข้อมูลลูกค้าหรือข้อมูลลับ"
-                                : "อนุญาตให้ส่งคำถามและข้อความก่อนหน้าไปยัง Google Gemini กรุณาละเว้นข้อมูลส่วนตัว รหัสผ่าน และ OTP"
+                                : "ตอบด้วย AI: ส่งคำถามและข้อความก่อนหน้าไปยัง Google Gemini กรุณาละเว้นข้อมูลส่วนตัว รหัสผ่าน และ OTP"
                             : "ใช้โมเดล Ollama ที่ร้านตั้งค่าไว้เพื่อช่วยตอบ"}
                         {dailyLimit ? ` (ใช้ได้วันละ ${dailyLimit} ครั้ง ครบแล้วตอบจากคู่มือร้าน)` : ""}
                     </label>

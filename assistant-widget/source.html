@@ -112,7 +112,7 @@
     <div class="mj-panel" id="mj-call"></div>
     <div id="mj-log" role="log"></div>
     <div class="quick" id="mj-quick"></div>
-    <label id="mj-consent" hidden style="font-size:12px;padding:4px 12px"><input id="mj-ai" type="checkbox"> อนุญาตให้ AI ของร้านช่วยตอบเมื่อคู่มือไม่พอ</label>
+    <label id="mj-consent" hidden style="font-size:12px;padding:4px 12px"><input id="mj-ai" type="checkbox"> <span id="mj-ai-text"></span></label>
     <form id="mj-form">
       <input maxlength="1000" id="mj-in" aria-label="ข้อความถึงผู้ช่วย" placeholder="พิมพ์ข้อความถึงน้องผู้ช่วย…" autocomplete="off">
       <button>ส่ง</button>
@@ -161,6 +161,7 @@ function showChat(open) {
   container.dataset.chat = open ? "open" : "closed";
   launch.setAttribute("aria-expanded", String(open));
   if (open) {
+    syncAi();
     if (!$("mj-log").children.length) {
       const member = findMember(curChar);
       const hour = new Date().getHours();
@@ -274,7 +275,7 @@ async function getReply(msg){
     const r = await fetch(SHOP.api,{method:"POST",headers:{"content-type":"application/json"},
       signal:AbortSignal.timeout(18000),body:JSON.stringify({message:msg,previous:history.slice(-6),persona:member.id,allowAi:$("mj-ai").checked})});
     const j=await r.json();
-    if(typeof j.answer==="string")return j;
+    if(typeof j.answer==="string"){if(typeof j.note==="string")j.answer+="\n\n"+j.note;return j}
   } catch {}
   return {answer:"ตอนนี้ยังเช็กข้อมูลสดไม่ได้ค่ะ เลือกดูสินค้า หรือให้ทีมงานช่วยได้นะคะ",links:[{label:"ดูสินค้า",href:"/products"},{label:"ติดต่อร้าน",href:"/support"}]};
 }
@@ -318,12 +319,31 @@ Object.entries(PANELS).forEach(([b,p])=>{$(b).onclick=()=>{Object.values(PANELS)
 // { contact:[{label,href,external}], effects:{list:[{key,label}], homeOnly:"/"|null} | null }
 function config(){try{return JSON.parse(document.getElementById("vixie-config")?.textContent||"{}")}catch{return {}}}
 let CFG=config();
-$("mj-consent").hidden=!CFG.account;
+// ร้านเปิด AI ให้ลูกค้า + เข้าสู่ระบบแล้ว → ใช้ AI ตอบ บอกให้รู้ว่าส่งข้อความไปที่ไหน และปิดเองได้ (จำไว้ในเครื่องนี้)
+const AIKEY="mj-ai-off";
+let aiFor=null;
+async function syncAi(){
+  const account=CFG.account||"";
+  if(aiFor===account)return;
+  aiFor=account;
+  $("mj-consent").hidden=true;$("mj-ai").checked=false;
+  if(!account)return;
+  try{
+    const r=await fetch(SHOP.api,{signal:AbortSignal.timeout(8000)});
+    const j=await r.json();
+    if(aiFor!==account||!j.ai)return;
+    let off=false;try{off=localStorage.getItem(AIKEY)==="yes"}catch{}
+    $("mj-ai").checked=!off;
+    $("mj-ai-text").textContent=j.external?"ตอบด้วย AI (ส่งข้อความไป Google Gemini อย่าพิมพ์รหัสผ่านหรือข้อมูลส่วนตัว)":"ตอบด้วย AI ของร้าน";
+    $("mj-consent").hidden=false;
+  }catch{if(aiFor===account)aiFor=null}
+}
+$("mj-ai").onchange=()=>storePreference(AIKEY,$("mj-ai").checked?"no":"yes");
 function syncSession(){
   const next=config();
   if(next.account!==CFG.account){
     generation++;busy=false;history.length=0;$("mj-log").replaceChildren();$("mj-in").value="";$("mj-ai").checked=false;
-    $("mj-consent").hidden=!next.account;setState("idle");showChat(false);
+    $("mj-consent").hidden=true;aiFor=null;setState("idle");showChat(false);
   }
   CFG=next;
 }
