@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
 import { FLOW } from "../playwright.flow.config";
-import { loginUi, uniq } from "./helpers";
+import { adminToken, hideAnnouncement, loginUi, uniq } from "./helpers";
 
 /**
  * ศูนย์คู่มือ: ค้นหา → อ่านบทความ → "พาไปดู" ไฮไลต์ปุ่มจริง (components/features/help)
  * และบทความที่ร้านเขียนเอง (/admin/help/articles) ขึ้นที่หน้า /help ของลูกค้าเมื่อเผยแพร่
  */
-test("admin finds a guide, the tour highlights the real control, and store articles reach /help", async ({ page }) => {
+test("admin finds a guide, the tour highlights the real control, and store articles reach /help", async ({ page, request }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
     await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin/help");
 
@@ -49,6 +49,8 @@ test("admin finds a guide, the tour highlights the real control, and store artic
     await page.getByRole("button", { name: "บันทึก", exact: true }).click();
     await expect(page).toHaveURL(/\/admin\/help\/articles\/[0-9a-f-]{36}$/);
 
+    // ป๊อปอัปประกาศของร้านเด้งมาบังตอนกดลิงก์ได้ → ซ่อนไว้ก่อน
+    await hideAnnouncement(page, request, await adminToken(request));
     await page.goto("/help");
     await page.getByRole("searchbox", { name: "ค้นหาคู่มือ" }).fill("รับของหน้าร้าน");
     await page.getByRole("link", { name: /วิธีรับของหน้าร้าน e2e/ }).click();
