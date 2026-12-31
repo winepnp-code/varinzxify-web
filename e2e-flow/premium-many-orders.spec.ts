@@ -111,6 +111,10 @@ test("ลูกค้าคนเดียวซื้อหลายออเ�
     const text = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
     expect(text.match(/^คำสั่งซื้อ /gm)).toHaveLength(4);
     expect(screens(text)).toHaveLength(4);
+    // ทุกออเดอร์ใช้กฎเดียวกัน → กฎขึ้นครั้งเดียวท้ายข้อความ
+    expect(text.split("ห้ามเข้าจอผู้อื่น")).toHaveLength(2);
+    expect(text.endsWith("ห้ามเข้าจอผู้อื่น")).toBe(true);
+    expect(text).not.toContain("กฎนี้ใช้กับ");
     expect(new Set(screens(text)).size).toBe(4);
     await sheet.getByRole("button", { name: "ดูข้อความ" }).click();
     await expect(page.getByText("รวม 4 ชิ้น จาก 4 คำสั่งซื้อ")).toBeVisible();
@@ -118,6 +122,10 @@ test("ลูกค้าคนเดียวซื้อหลายออเ�
     await page.screenshot({ path: info.outputPath("text-desktop.png") });
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await page
+        .getByLabel("ข้อความที่จะคัดลอก", { exact: true })
+        .last()
+        .evaluate((el) => el.scrollIntoView({ block: "end" }));
     await page.screenshot({ path: info.outputPath("text-mobile.png") });
 });
 
