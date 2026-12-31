@@ -37,7 +37,7 @@ export interface CopyBlock {
     body: string;
     rules: string;
 }
-/** 1 คำสั่งซื้อในข้อความ */
+/** 1 คำสั่งซื้อในข้อความ (เลขที่/เวลาซื้อ ใช้เฉพาะตอนคัดลอกหลายคำสั่งซื้อ) */
 export interface CopyOrder {
     order_no: string;
     paid_at: string | null;
@@ -69,46 +69,98 @@ export function datesOf(u: Pick<TextUnit, "fields" | "account_expires_at" | "inv
     return { access: u.account_expires_at ?? account, link: u.invite_accept_by ?? link };
 }
 
+/** วันที่แบบสั้น ค.ศ. เวลาไทย เช่น 25/1/2027 · หมดระหว่างวันจะต่อท้ายด้วยเวลา (23:59 = สิ้นวัน ไม่ต้องบอก) */
+export function shortDate(iso: string) {
+    // เวลาไทย = UTC+7 ตลอดปี · อ่านทีละส่วนให้ได้ 25/1/2027 เหมือนกันทุกเบราว์เซอร์
+    const d = new Date(new Date(iso).getTime() + 7 * 3_600_000);
+    const day = `${d.getUTCDate()}/${d.getUTCMonth() + 1}/${d.getUTCFullYear()}`;
+    const time = d.toISOString().slice(11, 16);
+    return time === "23:59" ? day : `${day} ${time}`;
+}
+
+/** หัวข้อช่องหลักในข้อความที่ส่งลูกค้า (แบบที่ร้านใช้) · ช่องอื่นใช้ชื่อจากแม่แบบฟอร์ม */
+const COPY_LABELS: Record<string, string> = { email: "Email", password: "Password", slot: "screen / at", pin: "PIN" };
+const APP_HEAD = "⌇🍒 App : ";
+const RULE_HEAD = "🍉 𓈒 กฎการใช้งาน 𓈒֯ ♡";
+
 /** 1 ชิ้นของแอปพรีเมียม → บล็อกข้อความ · กฎของชิ้นนั้นเองมาก่อนกฎของแพ็กเกจ */
 export function unitBlock(item: TextItem, u: TextUnit): CopyBlock {
+    const shown = u.fields.filter((f) => f.value && !isDateKind(f.kind) && f.key !== USAGE_RULE_KEY);
+    // ช่องหลักเรียงตามแบบของร้านเสมอ (ชนิดซ้ำ เช่น อีเมลสำรอง → ช่องที่ 2 ใช้ชื่อจากแม่แบบ)
+    const main = Object.keys(COPY_LABELS).map((kind) => shown.find((f) => f.kind === kind));
+    const [email, password, slot, pin] = main;
+    const line = (f: DeliveryField) => `${COPY_LABELS[f.kind]} : ${shownValue(f)}`;
     const lines: string[] = [];
+    if (email) lines.push(line(email));
+    if (password) lines.push(line(password));
     // ไม่มีช่องจอในแม่แบบที่ส่งให้ลูกค้า → ใส่หมายเลขจอให้เอง
-    if (u.slot && !u.fields.some((f) => f.kind === "slot")) lines.push(`จอ: ${u.slot}`);
-    for (const f of u.fields)
-        if (f.value && !isDateKind(f.kind) && f.key !== USAGE_RULE_KEY) lines.push(`${f.label}: ${shownValue(f)}`);
+    if (slot || u.slot) lines.push(slot ? line(slot) : `${COPY_LABELS.slot} : ${u.slot}`);
+    // ของรายจอที่ไม่ได้ตั้ง PIN → "-" ลูกค้าจะได้รู้ว่าไม่มี ไม่ใช่ข้อมูลหาย
+    if (pin) lines.push(line(pin));
+    else if (slot || u.slot) lines.push(`${COPY_LABELS.pin} : -`);
+    for (const f of shown) if (!main.includes(f)) lines.push(`${f.label} : ${shownValue(f)}`);
     const d = datesOf(u);
-    if (d.access) lines.push(`ใช้ได้ถึง: ${thaiTime(d.access)}`);
-    if (d.link) lines.push(`${u.invite_accept_by ? "รับคำเชิญภายใน" : "ลิงก์หมดอายุ"}: ${thaiTime(d.link)}`);
-    if (item.claim_until) lines.push(`แจ้งเคลมได้ถึง: ${thaiTime(item.claim_until)}`);
+    if (d.access) lines.push(`Exp : ${shortDate(d.access)}`);
+    if (d.link) lines.push(`${u.invite_accept_by ? "รับคำเชิญภายใน" : "ลิงก์หมดอายุ"} : ${thaiTime(d.link)}`);
+    if (item.claim_until) lines.push(`แจ้งเคลมได้ถึง : ${thaiTime(item.claim_until)}`);
 
-    const own = u.fields.find((f) => f.key === USAGE_RULE_KEY && f.value);
+    const own = u.fields.find((f) => f.key === USAGE_RULE_KEY && f.value)?.value.trim();
+    const rules = own ?? item.rules.map((r) => `【${r.title}】\n${r.body}`).join("\n\n");
+    // ร้านวางข้อความที่มีหัวข้อ "กฎการใช้งาน" มาแล้ว → ไม่ใส่หัวซ้ำ
+    const titled = rules.split("\n", 1)[0]!.includes("กฎการใช้งาน");
     return {
-        title: `${item.product_name} · ${item.variant_name}${item.units.length > 1 ? ` (ชิ้นที่ ${u.no})` : ""}`,
+        title: `${APP_HEAD}${item.product_name} • ${item.variant_name}${item.units.length > 1 ? ` (ชิ้นที่ ${u.no})` : ""}`,
         body: lines.join("\n"),
-        rules: own ? `【${own.label}】\n${own.value}` : item.rules.map((r) => `【${r.title}】\n${r.body}`).join("\n\n"),
+        rules: rules && !titled ? `${RULE_HEAD}\n${rules}` : rules,
     };
 }
 
 /** ทุกชิ้นที่ใช้งานได้ของรายการ (ชิ้นที่แจ้งเคลมแล้วไม่รวม) */
 export const itemBlocks = (item: TextItem) => item.units.filter((u) => !u.under_review).map((u) => unitBlock(item, u));
 
+const DIVIDER = "\n\n────────────\n\n";
+const blockText = (b: CopyBlock) => [b.title, b.body].filter(Boolean).join("\n");
+
 /**
- * รวมเป็นข้อความเดียว: เลขคำสั่งซื้อ → แต่ละชิ้น → กฎ · หลายคำสั่งซื้อคั่นด้วยเส้น
- * ชิ้นที่ติดกันและใช้กฎเดียวกัน → พิมพ์กฎครั้งเดียวหลังชิ้นสุดท้าย (ข้อความไม่ยาวซ้ำ)
+ * รวมเป็นข้อความเดียว
+ *   คำสั่งซื้อเดียว: แต่ละชิ้น → กฎ · ชิ้นที่ติดกันและใช้กฎเดียวกันพิมพ์กฎครั้งเดียว
+ *   หลายคำสั่งซื้อ: ขึ้นต้นด้วยเลขที่ คั่นด้วยเส้น → กฎอยู่ท้ายข้อความ (sharedRules)
  */
 export function copyText(orders: CopyOrder[], withRules: boolean) {
-    return orders
-        .filter((o) => o.blocks.length)
-        .map((o) => {
-            const head = [`คำสั่งซื้อ ${o.order_no}`, o.paid_at && `ซื้อเมื่อ ${thaiTime(o.paid_at)}`]
-                .filter(Boolean)
-                .join("\n");
-            const parts = o.blocks.flatMap((b, n) => {
-                const text = [`▸ ${b.title}`, b.body].filter(Boolean).join("\n");
+    const list = orders.filter((o) => o.blocks.length);
+    // นับจากที่เลือกมาทั้งหมด: บางคำสั่งซื้อไม่มีอะไรให้คัดลอก ก็ยังบอกเลขที่ของอันที่เหลือ
+    if (orders.length > 1) {
+        const parts = list.map((o) => {
+            const head = [`คำสั่งซื้อ ${o.order_no}`, o.paid_at && `ซื้อเมื่อ ${thaiTime(o.paid_at)}`].filter(Boolean);
+            return [head.join("\n"), ...o.blocks.map(blockText)].join("\n\n");
+        });
+        return [...parts, ...(withRules ? sharedRules(list) : [])].join(DIVIDER);
+    }
+    return list
+        .flatMap((o) =>
+            o.blocks.flatMap((b, n) => {
                 const last = o.blocks[n + 1]?.rules !== b.rules;
-                return withRules && b.rules && last ? [text, b.rules] : [text];
-            });
-            return [head, ...parts].join("\n\n");
-        })
-        .join("\n\n────────────\n\n");
+                return withRules && b.rules && last ? [blockText(b), b.rules] : [blockText(b)];
+            }),
+        )
+        .join("\n\n");
+}
+
+/**
+ * กฎของหลายคำสั่งซื้อ: กฎที่เหมือนกันพิมพ์ครั้งเดียว
+ * ใช้กฎเดียวกันทุกชิ้น = ไม่ต้องบอกอะไรเพิ่ม · ไม่ใช่ทุกชิ้น = ขึ้นบรรทัด "กฎนี้ใช้กับ" เลขคำสั่งซื้อ
+ * (ในคำสั่งซื้อเดียวกันใช้กฎไม่เหมือนกัน → บอกชื่อชิ้นด้วย)
+ */
+function sharedRules(orders: CopyOrder[]) {
+    const rules = [...new Set(orders.flatMap((o) => o.blocks.map((b) => b.rules)))];
+    return rules.filter(Boolean).map((rule) => {
+        if (rules.length === 1) return rule;
+        const used = orders.flatMap((o) => {
+            const own = o.blocks.filter((b) => b.rules === rule);
+            if (!own.length) return [];
+            const names = own.map((b) => b.title.replace(APP_HEAD, "")).join(", ");
+            return [`• ${o.order_no}${own.length < o.blocks.length ? ` (${names})` : ""}`];
+        });
+        return `กฎนี้ใช้กับคำสั่งซื้อ\n${used.join("\n")}\n\n${rule}`;
+    });
 }
