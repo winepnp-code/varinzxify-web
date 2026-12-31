@@ -113,10 +113,10 @@ test("ลูกค้าคนเดียวซื้อหลายออเ�
     const text = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, "\n");
     expect(text.match(/^คำสั่งซื้อ /gm)).toHaveLength(4);
     expect(screens(text)).toHaveLength(4);
-    // ทุกออเดอร์ใช้กฎเดียวกัน → กฎขึ้นครั้งเดียวท้ายข้อความ
-    expect(text.split("ห้ามเข้าจอผู้อื่น")).toHaveLength(2);
-    expect(text.endsWith("ห้ามเข้าจอผู้อื่น")).toBe(true);
-    expect(text).not.toContain("กฎนี้ใช้กับ");
+    // ทุกออเดอร์มีกฎของตัวเอง
+    const perOrder = text.split("────────────");
+    expect(perOrder).toHaveLength(4);
+    for (const one of perOrder) expect(one.split("ห้ามเข้าจอผู้อื่น")).toHaveLength(2);
     expect(new Set(screens(text)).size).toBe(4);
     await sheet.getByRole("button", { name: "ดูข้อความ" }).click();
     await expect(page.getByText("รวม 4 ชิ้น จาก 4 คำสั่งซื้อ")).toBeVisible();

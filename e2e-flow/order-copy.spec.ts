@@ -166,9 +166,7 @@ test("คัดลอกข้อมูลสั่งซื้อทีละ�
     await expect(page.getByText("คัดลอก 3 ชิ้น จาก 3 คำสั่งซื้อแล้ว")).toBeVisible();
     text = await clip();
     expect(count(text, `Demo-${id}`)).toBe(2); // ไม่รวมชิ้นที่แจ้งเคลม
-    expect(count(text, rule)).toBe(1); // กฎเดียวกันขึ้นครั้งเดียวท้ายข้อความ
-    // สินค้าในตะกร้าไม่มีกฎ → บอกว่ากฎเป็นของ 2 คำสั่งซื้อไหน
-    expect(text.split("กฎนี้ใช้กับคำสั่งซื้อ\n")[1]).toMatch(/^• \S+\n• \S+\n\n🍉/);
+    expect(count(text, rule)).toBe(2); // คำสั่งซื้อละครั้ง
     expect(text).toContain(a.name);
     expect(text).not.toContain(b.name);
     await sheet.getByRole("button", { name: "ดูข้อความ" }).click();
