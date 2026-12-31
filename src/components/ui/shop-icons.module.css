@@ -1,0 +1,35 @@
+/* ไอคอนหมวด 3 มิติ (shop-icons.tsx): ย้อมสีธีมลงบนภาพแสงเงา
+   สีนำ/สีรอง ← --primary และ --icon-accent (สีรองของหน้าแรก ← designed-home.tsx) */
+.icon {
+    --f-b: var(--icon-accent, var(--accent-foreground));
+    --f-lead: var(--primary);
+    --f-second: var(--f-b);
+    /* เบราว์เซอร์เก่า: ผสมสีขาวแทน */
+    --f-main: color-mix(in srgb, var(--f-lead) 72%, white);
+    --f-alt: color-mix(in srgb, var(--f-second) 62%, white);
+    display: grid;
+    place-items: center;
+}
+.icon[data-tone="b"] { --f-lead: var(--f-b); --f-second: var(--primary); }
+.icon[data-tone="c"] { --f-lead: color-mix(in oklch, var(--primary), var(--f-b)); --f-second: var(--primary); }
+
+/* คุมความสว่างให้ใกล้กันทุกธีม: ธีมสีเข้มจัดหรืออ่อนจัดก็ยังเห็นแสงเงาชัด */
+@supports (color: oklch(from red l c h)) {
+    .icon {
+        --f-main: oklch(from var(--f-lead) 0.72 min(calc(c * 1.15), 0.17) h);
+        --f-alt: oklch(from var(--f-second) 0.78 min(calc(c * 1.1), 0.13) h);
+    }
+}
+
+/* isolation = ให้ multiply ผสมกับภาพในไอคอนเท่านั้น ไม่กระทบพื้นหลังปุ่ม */
+.art { position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 1; }
+.art, .shine { background: var(--sheet) 0 0 / 400% 100% no-repeat; }
+.art > i { position: absolute; inset: 0; }
+.main, .alt {
+    mix-blend-mode: multiply;
+    -webkit-mask: var(--sheet) 33.3333% 0 / 400% 100% no-repeat;
+    mask: var(--sheet) 33.3333% 0 / 400% 100% no-repeat;
+}
+.main { background: var(--f-main); }
+.alt { background: var(--f-alt); -webkit-mask-position: 66.6667% 0; mask-position: 66.6667% 0; }
+.shine { background-position: 100% 0; }
