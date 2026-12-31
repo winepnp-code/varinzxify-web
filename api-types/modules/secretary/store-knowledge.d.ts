@@ -1,7 +1,14 @@
 import { channelService } from '../channels/channel.service';
 import type { ProductDetail, ProductListItem } from '../products/types/product.type';
+import type { StoreSettings } from '../settings/types/settings.type';
 /** หน้าเว็บที่ AI พาลูกค้าไปได้ (นอกเหนือจากหน้าสินค้าที่ขายอยู่) ต้องไม่มี /admin */
 export declare const PAGES: Record<string, string>;
+type On = (key: keyof StoreSettings['features']) => boolean;
+export declare const openPages: (on: On) => {
+    [k: string]: string;
+};
+/** บรรทัดคู่มือที่อ้างหน้าที่ปิดอยู่ถูกตัดทั้งบรรทัด */
+export declare const howTo: (on: On) => string[];
 /** ข้อความที่ร้านเขียน → บรรทัดเดียว ตัดความยาว และตัดชื่อผู้ให้บริการเบื้องหลังออก */
 export declare const publicText: (value: unknown, max?: number) => string;
 type Channels = Awaited<ReturnType<typeof channelService.list>>['items'];
