@@ -45,6 +45,10 @@ export function leadDays(min: number | null, max: number | null) {
 const orderable = (v: VariantOption) =>
     v.provider_available !== false && (v.sale_type !== "instant" || v.available === null || v.available > 0);
 
+/** ลดกี่ % (ปัดลง ไม่โฆษณาเกินจริง) · null = ไม่มีราคาเดิมที่สูงกว่า */
+const discountPercent = (sale: number, original: number | null) =>
+    original !== null && original > sale ? Math.floor(((original - sale) / original) * 100) : null;
+
 export default function PackagePicker({
     variants,
     requiresUid,
@@ -120,20 +124,38 @@ export default function PackagePicker({
     return (
         <div className="flex flex-col gap-4">
             <fieldset>
-                <legend className="mb-2 font-medium">เลือกแพ็กเกจ</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
+                <legend className="mb-3 font-display text-lg font-medium">เลือกแพ็กเกจ</legend>
+                {/* ช่องกว้างอย่างน้อย 13.5rem: ที่แคบ (มือถือ/คอลัมน์ข้างของหน้าฟอนต์) เหลือแถวละใบเอง */}
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,13.5rem),1fr))] gap-3">
                     {variants.map((v) => {
                         const soldOut = !orderable(v);
                         const lead = leadDays(v.lead_days_min, v.lead_days_max);
                         const active = v.id === selected;
+                        const off = discountPercent(v.sale_price_satang, v.original_price_satang);
+                        const stockShown =
+                            showStock &&
+                            v.provider_available !== false &&
+                            v.available !== null &&
+                            v.sale_type !== "made_to_order" &&
+                            !(v.sale_type === "preorder" && v.available <= 0);
+                        const lowStock = stockShown && !soldOut && v.available! <= 3;
+                        const stock = !stockShown ? null : soldOut ? (
+                            "สินค้าหมด"
+                        ) : lowStock ? (
+                            <>
+                                <Flame className="size-4" aria-hidden="true" /> ใกล้หมด เหลือ {v.available} ชิ้น
+                            </>
+                        ) : (
+                            `เหลือ ${v.available} ชิ้น`
+                        );
                         return (
                             <label
                                 key={v.id}
                                 className={cn(
-                                    "relative flex cursor-pointer flex-col gap-1 rounded-xl border p-4 transition-colors has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+                                    "relative flex cursor-pointer flex-col gap-2 overflow-hidden rounded-xl border p-4 transition-[color,background-color,border-color,box-shadow] has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
                                     active
-                                        ? "border-primary bg-secondary/60"
-                                        : "border-border bg-card hover:bg-muted/60",
+                                        ? "border-primary bg-secondary/60 shadow-lg shadow-primary/15 ring-1 ring-primary"
+                                        : "border-border bg-card hover:border-primary/50",
                                     soldOut && "cursor-not-allowed opacity-50",
                                 )}
                             >
@@ -146,61 +168,74 @@ export default function PackagePicker({
                                     onChange={() => setSelected(v.id)}
                                     className="sr-only"
                                 />
-                                <span className="font-medium">{v.name}</span>
-                                <span className="text-sm">
-                                    <b>{formatTHB(v.sale_price_satang)}</b>
-                                    {v.original_price_satang && v.original_price_satang > v.sale_price_satang && (
-                                        <span className="ms-1.5 text-muted-foreground line-through">
-                                            {formatTHB(v.original_price_satang)}
+                                <span className="flex items-start justify-between gap-2">
+                                    <span className="min-w-0 break-words font-display text-lg font-medium leading-snug">
+                                        {v.name}
+                                    </span>
+                                    {/* วงกลมบอกว่าเลือกใบไหนอยู่ */}
+                                    <span
+                                        className={cn(
+                                            "grid size-6 shrink-0 place-items-center rounded-full border-2",
+                                            active ? "border-primary bg-primary text-primary-foreground" : "border-input",
+                                        )}
+                                        aria-hidden="true"
+                                    >
+                                        {active && <Check className="size-4" strokeWidth={3} />}
+                                    </span>
+                                </span>
+                                {v.account_type && (
+                                    <span className="text-sm text-muted-foreground">{v.account_type}</span>
+                                )}
+                                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                    <b className="font-display text-3xl font-semibold leading-none tabular-nums text-primary">
+                                        {formatTHB(v.sale_price_satang)}
+                                    </b>
+                                    {off !== null && (
+                                        <span className="text-base text-muted-foreground line-through">
+                                            {formatTHB(v.original_price_satang!)}
+                                        </span>
+                                    )}
+                                    {off !== null && off > 0 && (
+                                        <span className="rounded-full bg-pastel-mint px-2 py-0.5 text-sm font-medium text-success">
+                                            ลด {off}%
                                         </span>
                                     )}
                                 </span>
-                                {v.account_type && (
-                                    <span className="text-xs text-muted-foreground">{v.account_type}</span>
-                                )}
-                                {v.clearance_badge && (
-                                    <span className="inline-flex w-fit items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-primary-foreground">
-                                        <Zap className="size-3" aria-hidden="true" /> {v.clearance_badge}
-                                    </span>
-                                )}
                                 {v.sale_type === "preorder" && (
-                                    <span className="w-fit rounded-full bg-pastel-lavender px-2 py-0.5 text-xs font-medium text-accent-foreground">
+                                    <span className="w-fit rounded-full bg-pastel-lavender px-3 py-1 text-sm font-medium text-accent-foreground">
                                         พรีออเดอร์{lead ? ` · ได้รับภายใน ${lead}` : ""}
                                     </span>
                                 )}
                                 {v.sale_type === "made_to_order" && (
-                                    <span className="w-fit rounded-full bg-pastel-sky px-2 py-0.5 text-xs font-medium text-secondary-foreground">
+                                    <span className="w-fit rounded-full bg-pastel-sky px-3 py-1 text-sm font-medium text-secondary-foreground">
                                         สั่งทำ{lead ? ` · พร้อมส่งใน ${lead}` : ""}
                                     </span>
                                 )}
                                 {v.provider_available === false && (
-                                    <span className="text-xs text-muted-foreground">ช่องทางเติมเกมยังไม่เปิด</span>
+                                    <span className="text-sm text-muted-foreground">ช่องทางเติมเกมยังไม่เปิด</span>
                                 )}
-                                {showStock &&
-                                    v.provider_available !== false &&
-                                    v.available !== null &&
-                                    v.sale_type !== "made_to_order" &&
-                                    !(v.sale_type === "preorder" && v.available <= 0) && (
+                                {v.clearance_badge ? (
+                                    // แถบเต็มความกว้างติดขอบล่างการ์ด (ไม่ทำทรงปุ่ม จะได้ไม่สับสนกับปุ่มซื้อ)
+                                    <span className="-mx-4 -mb-4 mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 bg-primary px-4 py-2.5 text-primary-foreground">
+                                        <span className="inline-flex items-center gap-1.5 text-base font-semibold leading-tight">
+                                            <Zap className="size-5 shrink-0 fill-current" aria-hidden="true" />
+                                            {v.clearance_badge}
+                                        </span>
+                                        {stock && (
+                                            <span className="inline-flex items-center gap-1 text-sm">{stock}</span>
+                                        )}
+                                    </span>
+                                ) : (
+                                    stock && (
                                         <span
                                             className={cn(
-                                                "inline-flex items-center gap-1 text-xs",
-                                                v.available <= 3 ? "text-warning" : "text-muted-foreground",
+                                                "mt-auto inline-flex items-center gap-1 text-sm",
+                                                lowStock ? "font-medium text-warning" : "text-muted-foreground",
                                             )}
                                         >
-                                            {soldOut
-                                                ? "สินค้าหมด"
-                                                : v.available <= 3
-                                                  ? (
-                                                    <>
-                                                        <Flame className="size-3" aria-hidden="true" /> ใกล้หมด เหลือ{" "}
-                                                        {v.available} ชิ้น
-                                                    </>
-                                                  )
-                                                  : `เหลือ ${v.available} ชิ้น`}
+                                            {stock}
                                         </span>
-                                    )}
-                                {active && (
-                                    <Check className="absolute right-3 top-3 size-4 text-primary" aria-hidden="true" />
+                                    )
                                 )}
                             </label>
                         );
