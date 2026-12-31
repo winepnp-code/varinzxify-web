@@ -1,4 +1,5 @@
 import { type Actor } from '../../common/guards/actor.guard';
+import { type PageLink } from './customer-ai';
 export declare const secretaryService: {
     adminSettings(actor: Actor | null): Promise<{
         config: {
@@ -52,13 +53,14 @@ export declare const secretaryService: {
         profit: number | null;
         orders: number;
     }>;
-    /** ผู้เยี่ยมชมใช้ข้อมูลสาธารณะเท่านั้น สมาชิกเปิดใช้โมเดลตามโควตาร้านได้ */
+    /**
+     * แชตลอยหน้าร้าน: สมาชิกที่ไม่ได้ปิด AI → AI ตอบทุกเรื่องของร้านจากข้อมูลสาธารณะ (customer-ai.ts)
+     *   ผู้เยี่ยมชม / ปิด AI / ครบโควตา / โมเดลล่ม → คู่มือร้านแบบเดิม
+     */
     storefront(actor: Actor | null, input: unknown): Promise<{
         answer: string;
-        links: {
-            label: string;
-            href: string;
-        }[];
+        links: PageLink[];
+        note?: string;
     }>;
     chat(actor: Actor | null, input: unknown, admin: boolean): Promise<{
         mode: 'work';
@@ -67,33 +69,41 @@ export declare const secretaryService: {
         links: ("orders" | "stock")[];
         financial: "month" | "today" | "week" | "yesterday" | undefined;
     } | {
+        quota?: undefined;
+        remaining?: undefined;
         answer: string;
         sources: string[];
         mode: 'work';
-        quota?: undefined;
-        unavailable?: undefined;
-        remaining?: undefined;
+        pages?: undefined;
     } | {
+        quota?: undefined;
+        remaining?: undefined;
         answer: string;
-        sources: string[];
+        pages: PageLink[];
+        sources: never[];
         mode: 'guide';
-        quota?: undefined;
-        unavailable?: undefined;
-        remaining?: undefined;
     } | {
+        quota?: undefined;
+        answer: string;
+        pages: PageLink[];
+        sources: never[];
+        mode: 'ai';
+        remaining: number;
+    } | {
+        pages?: undefined;
         answer: string;
         sources: string[];
         mode: 'guide';
         quota: "store" | "user";
         remaining: number;
-        unavailable?: undefined;
     } | {
         quota?: undefined;
+        remaining?: undefined;
+        pages?: undefined;
         answer: string;
         sources: string[];
         mode: 'guide';
-        unavailable: boolean;
-        remaining?: undefined;
+        unavailable?: boolean | undefined;
     } | {
         mode: 'work';
         answer: string;
@@ -101,12 +111,12 @@ export declare const secretaryService: {
         links: ("orders" | "stock")[];
         financial: "month" | "today" | "week" | "yesterday" | undefined;
         quota?: undefined;
-        unavailable?: undefined;
+        pages?: undefined;
         routedByAi: boolean;
         remaining: number;
     } | {
         quota?: undefined;
-        unavailable?: undefined;
+        pages?: undefined;
         answer: string;
         sources: string[];
         mode: 'ai';
