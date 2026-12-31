@@ -1,6 +1,6 @@
-import { Boxes, Package, ShoppingBag, Users } from "lucide-react";
 import Link from "next/link";
 
+import { ShopIcon } from "@/components/ui/shop-icons";
 import { getActivity, getStats } from "@/lib/data";
 import { timeAgo } from "@/lib/time-ago";
 
@@ -8,24 +8,23 @@ import { ACTIVITY_STYLE, ActivityIcon, ActivityText } from "./activity-text";
 import CountUp from "./count-up";
 import SectionHeading from "./section-heading";
 
-/** ตัวเลขสถิติร้าน นับขึ้นเมื่อเลื่อนมาเห็น */
+/** ตัวเลขสถิติร้าน (ไอคอน 3 มิติของร้าน) นับขึ้นเมื่อเลื่อนมาเห็น */
 export async function ShopStatsSection() {
     const s = await getStats();
     if (!s) return null;
     const items = [
-        { label: "สมาชิก", value: s.members, icon: Users, tone: "bg-pastel-pink" },
-        { label: "สินค้าพร้อมขาย", value: s.products, icon: Package, tone: "bg-pastel-lavender" },
-        { label: "ในสต๊อก", value: s.in_stock, icon: Boxes, tone: "bg-pastel-mint" },
-        { label: "ขายไปแล้ว", value: s.sold, icon: ShoppingBag, tone: "bg-pastel-peach" },
-    ];
+        { label: "สมาชิก", value: s.members, icon: "members", iconTone: "a", tone: "bg-pastel-pink" },
+        { label: "สินค้าพร้อมขาย", value: s.products, icon: "ready", iconTone: "c", tone: "bg-pastel-lavender" },
+        { label: "ในสต๊อก", value: s.in_stock, icon: "stock", iconTone: "a", tone: "bg-pastel-mint" },
+        { label: "ขายไปแล้ว", value: s.sold, icon: "sold", iconTone: "b", tone: "bg-pastel-peach" },
+    ] as const;
     return (
         <section className="container-page section-gap" aria-label="สถิติร้าน">
-            <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {items.map((it) => (
-                    <li key={it.label} className={`flex items-center gap-3 rounded-2xl p-4 sm:p-5 ${it.tone}`}>
-                        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-card/80 text-primary">
-                            <it.icon className="size-5" aria-hidden="true" />
-                        </span>
+                    <li key={it.label} className={`flex items-center gap-2 rounded-2xl p-3 sm:gap-3 sm:px-5 sm:py-4 ${it.tone}`}>
+                        {/* ไอคอน 3 มิติของร้าน เปลี่ยนสีตามธีม ← ui/shop-icons.tsx */}
+                        <ShopIcon name={it.icon} tone={it.iconTone} className="w-12 shrink-0 sm:w-16" />
                         <span>
                             <span className="block font-display text-2xl font-semibold tabular-nums">
                                 <CountUp value={it.value} />
