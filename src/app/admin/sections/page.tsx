@@ -2,7 +2,6 @@ import SectionsManager from "@/components/features/admin/sections-manager";
 import { requireStaff } from "@/lib/auth";
 import { getSections, getSettings } from "@/lib/data";
 import { homeChannel } from "@/lib/channels";
-import { hiddenHomeSections } from "@/lib/features";
 import { parseHomeDesign } from "@/lib/home-design";
 
 export const metadata = { title: "ลำดับส่วนต่าง ๆ บนหน้าแรก" };
@@ -24,7 +23,6 @@ export default async function SectionsPage() {
             )}
             <SectionsManager
                 initial={sections.map((s) => ({ key: s.key, enabled: s.enabled, sort: s.sort }))}
-                hidden={hiddenHomeSections(settings.features)}
                 redirectLabel={homeChannel(settings)?.label}
                 replaced={usesTemplate ? ["quick_actions", "popular_categories"] : []}
             />

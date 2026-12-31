@@ -48,14 +48,18 @@ export default function MobileBottomNav({
     shortcuts,
     rewards,
     variant = "default",
+    preview = false,
 }: {
     cart: CartDrawerData;
     account: AccountMenuData | null;
     shortcuts: StoreShortcuts;
     rewards: boolean;
     variant?: "default" | "market";
+    /** พรีวิวหน้าแรกในหลังบ้าน → ไฮไลต์ปุ่มหน้าแรกเหมือนเว็บจริง ← app/home-design-preview/page.tsx */
+    preview?: boolean;
 }) {
-    const path = usePathname();
+    const pathname = usePathname();
+    const path = preview ? "/" : pathname;
     const { ref: dock, events: dockEvents } = useDockLift();
     const { tab_bar } = useUi();
     const isActive = (href: string) => path === href || (href !== "/" && path.startsWith(`${href}/`));
