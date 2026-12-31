@@ -122,8 +122,10 @@ export const itemBlocks = (item: TextItem) => item.units.filter((u) => !u.under_
  * ชิ้นที่ติดกันและใช้กฎเดียวกัน → พิมพ์กฎครั้งเดียวหลังชิ้นสุดท้าย (ข้อความไม่ยาวซ้ำ)
  */
 export function copyText(orders: CopyOrder[], withRules: boolean) {
-    const list = orders.filter((o) => o.blocks.length);
-    return list
+    // นับจากที่เลือกมาทั้งหมด: บางคำสั่งซื้อไม่มีอะไรให้คัดลอก ก็ยังบอกเลขที่ของอันที่เหลือ
+    const many = orders.length > 1;
+    return orders
+        .filter((o) => o.blocks.length)
         .map((o) => {
             const head = [`คำสั่งซื้อ ${o.order_no}`, o.paid_at && `ซื้อเมื่อ ${thaiTime(o.paid_at)}`].filter(Boolean);
             const parts = o.blocks.flatMap((b, n) => {
@@ -131,7 +133,7 @@ export function copyText(orders: CopyOrder[], withRules: boolean) {
                 const last = o.blocks[n + 1]?.rules !== b.rules;
                 return withRules && b.rules && last ? [text, b.rules] : [text];
             });
-            return [...(list.length > 1 ? [head.join("\n")] : []), ...parts].join("\n\n");
+            return [...(many ? [head.join("\n")] : []), ...parts].join("\n\n");
         })
         .join("\n\n────────────\n\n");
 }
