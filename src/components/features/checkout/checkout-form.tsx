@@ -82,7 +82,8 @@ export default function CheckoutForm({
         const code = getValues("coupon_code")?.trim();
         if (!code) return;
         setCouponMsg(null);
-        const res = await previewCoupon({ code, subtotal_satang: couponBase });
+        // API คิดส่วนลดจากตะกร้าจริง ด้วยกติกาเดียวกับตอนตัดเงิน
+        const res = await previewCoupon({ code });
         if (res.ok && res.data.valid) setCoupon({ code, discount: res.data.discount_satang });
         else {
             setCoupon(null);

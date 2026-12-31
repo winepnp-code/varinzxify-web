@@ -1,7 +1,7 @@
 "use client";
 
 import {
-    ArrowRight, BadgePercent, CircleHelp, Crown, Flame, Heart, House, LayoutDashboard, LayoutGrid, LogIn,
+    ArrowRight, BadgePercent, CircleHelp, Crown, Flame, Headset, Heart, House, LayoutDashboard, LayoutGrid, LogIn,
     PackagePlus, UserRound,
 } from "lucide-react";
 import Link from "next/link";
@@ -17,6 +17,8 @@ export type MarketMenuData = {
     promotions: boolean;
     favorites: boolean;
     membership: boolean;
+    /** คำถามที่พบบ่อย + แจ้งเคลม (lib/features.ts helpLink · null = ร้านปิดทั้งคู่) */
+    help: { href: string; label: string } | null;
     contact: boolean;
     /** รูปการ์ดสมาชิก = รูปแถบสมัครสมาชิกที่ตั้งใน /admin/settings/home_design (null = ไม่มีรูป) */
     mascot: string | null;
@@ -97,7 +99,8 @@ export function MarketMenu({ data }: { data: MarketMenuData }) {
                     </span>
                 </Link>
             )}
-            {data.contact && item("/contact", "ช่วยเหลือ / ติดต่อเรา", <CircleHelp aria-hidden="true" />)}
+            {data.help && item(data.help.href, data.help.label, <CircleHelp aria-hidden="true" />)}
+            {data.contact && item("/contact", "ติดต่อเรา", <Headset aria-hidden="true" />)}
         </nav>
     );
 }

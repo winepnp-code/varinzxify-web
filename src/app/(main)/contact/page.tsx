@@ -40,7 +40,7 @@ export default async function ContactPage() {
                 ))}
             </ul>
             {channels.length === 0 && <p className="text-sm text-muted-foreground">ร้านยังไม่ได้ตั้งช่องทางติดต่อ</p>}
-            <Link href="/support" className={buttonVariants({ variant: "soft", size: "lg", className: "mt-4 w-full" })}>
+            <Link href="/support#support-form" className={buttonVariants({ variant: "soft", size: "lg", className: "mt-4 w-full" })}>
                 แจ้งปัญหา / แจ้งเคลม
             </Link>
         </div>

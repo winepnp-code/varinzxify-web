@@ -798,7 +798,7 @@ function VariantCard({
                                 onChange={(e) => set({ original_price: e.target.value })}
                             />
                         </Field>
-                        <Field label="ต้นทุน (บาท)" hint="เห็นเฉพาะหลังบ้าน">
+                        <Field label="ต้นทุน (บาท)" hint="เห็นเฉพาะหลังบ้าน · ไม่ใส่ = คูปองไม่ลดให้">
                             <Input
                                 type="number"
                                 step="0.01"

@@ -12,7 +12,7 @@ const API = `http://localhost:${FLOW.api}`;
 const AUTH = `${API}/local-supabase/auth/v1`;
 
 /** ตัวเลขสุ่มสั้น ๆ สำหรับชื่อที่ห้ามซ้ำ (slug ชื่อผู้ใช้ อีเมล) */
-export const uniq = () => `${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
+export const uniq = () => `${Date.now().toString(36)}${crypto.randomUUID().slice(0, 4)}`;
 
 /** ล็อกอินผ่าน Supabase จำลอง → access token (ใช้เรียก API แทนผู้ใช้) */
 export async function signIn(request: APIRequestContext, email: string, password: string) {
@@ -63,6 +63,8 @@ export async function createStockedProduct(
     token: string,
     priceSatang = 4900,
     warrantyDays = 30,
+    /** ต้นทุน: ไม่ใส่ = ระบบไม่รู้กำไร คูปองจะไม่ลดให้ */
+    costSatang: number | null = null,
 ) {
     const id = uniq();
     const slug = `e2e-${id}`;
@@ -80,6 +82,7 @@ export async function createStockedProduct(
                 code: "e2e",
                 name: variant,
                 sale_price_satang: priceSatang,
+                cost_price_satang: costSatang,
                 delivery_mode: "inventory",
                 warranty_days: warrantyDays,
             },

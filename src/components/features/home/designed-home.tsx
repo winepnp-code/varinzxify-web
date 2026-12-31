@@ -1,4 +1,4 @@
-import { ArrowRight, BookOpen, ChevronDown, Gamepad2, Headset, LifeBuoy, Play, Type, Wallet } from "lucide-react";
+import { ArrowRight, ChevronDown, Gamepad2, Headset, LifeBuoy, Play, Type, Wallet } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
@@ -6,7 +6,7 @@ import type { CSSProperties } from "react";
 import { ProductCard } from "@/components/features/products/product-card";
 import { channelOn } from "@/lib/channels";
 import { getProducts, type getSettings } from "@/lib/data";
-import { routeOff } from "@/lib/features";
+import { helpLink, routeOff } from "@/lib/features";
 import { HOME_BLOCK_LABELS, type ResolvedHomeDesign } from "@/lib/home-design";
 import { contrast, themeVars } from "@/lib/theme";
 import type { HomeDesignBlock } from "@/lib/validators/home-design";
@@ -239,11 +239,11 @@ export default async function DesignedHome({
 }
 
 function QuickLinks({ settings }: { settings: Awaited<ReturnType<typeof getSettings>> }) {
+    const help = helpLink(settings.features);
     const links = [
         { href: "/contact", label: "ติดต่อร้าน", icon: Headset },
-        { href: "/support", label: "ศูนย์ช่วยเหลือ", icon: LifeBuoy },
+        ...(help ? [{ ...help, icon: LifeBuoy }] : []),
         { href: "/topup", label: "เติมเงิน", icon: Wallet, enabled: channelOn(settings, "topup") },
-        { href: "/faq", label: "คำถามที่พบบ่อย", icon: BookOpen },
     ].filter(({ enabled, href }) => enabled !== false && !routeOff(settings.features, href));
     if (!links.length) return null;
     return (

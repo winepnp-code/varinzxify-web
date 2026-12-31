@@ -63,7 +63,7 @@ export async function clearCart() {
     );
 }
 
-export async function previewCoupon(input: { code: string; subtotal_satang: number }) {
+export async function previewCoupon(input: { code: string }) {
     return demoGuard<{ valid: boolean; discount_satang: number }>() ?? run(() => shopApi.previewCoupon(input));
 }
 

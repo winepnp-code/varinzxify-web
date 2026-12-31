@@ -1,11 +1,13 @@
 import type { MetadataRoute } from "next";
 
-import { getCategories, getProducts } from "@/lib/data";
+import { getCategories, getProducts, getSettings } from "@/lib/data";
+import { helpLink } from "@/lib/features";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     const base = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+    const help = helpLink((await getSettings()).features); // /support หรือ /faq ตามระบบที่เปิด
     const statics = [
         "",
         "/products",
@@ -14,7 +16,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         "/reviews",
         "/membership",
         "/rewards",
-        "/faq",
+        ...(help ? [help.href] : []),
         "/contact",
         "/terms",
         "/privacy",

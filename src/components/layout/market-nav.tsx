@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
 import { openChannels } from "@/lib/channels";
 import { getCategories, type getSettings } from "@/lib/data";
-import { isOn, routeOff } from "@/lib/features";
+import { helpLink, isOn, routeOff } from "@/lib/features";
 
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 type Item = { href: string; label: string };
@@ -59,6 +59,7 @@ export async function MarketNav({ settings }: { settings: Settings }) {
             ],
         };
     });
+    const help = helpLink(features);
     const more: Item[] = [
         { href: "/categories", label: "ทุกหมวดหมู่" },
         { href: "/products", label: "สินค้าทั้งหมด" },
@@ -66,9 +67,8 @@ export async function MarketNav({ settings }: { settings: Settings }) {
         { href: "/membership", label: "สมาชิกพรีเมียม" },
         { href: "/rewards", label: "สะสมดาว" },
         { href: "/orders", label: "ตรวจสอบคำสั่งซื้อ" },
-        { href: "/faq", label: "คำถามที่พบบ่อย" },
-        { href: "/support", label: "แจ้งปัญหา / เคลม" },
-        { href: "/contact", label: "ช่วยเหลือ / ติดต่อเรา" },
+        ...(help ? [help] : []),
+        { href: "/contact", label: "ติดต่อเรา" },
     ].filter(({ href }) => !routeOff(features, href) && (href !== "/promotions" || isOn(features, "promotions")));
     return (
         <nav aria-label="เมนูหมวด" className="hidden border-t border-primary/10 lg:block">

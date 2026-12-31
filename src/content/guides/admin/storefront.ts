@@ -94,7 +94,7 @@ export const STOREFRONT_GUIDES: Guide[] = [
             },
             {
                 type: "step",
-                text: "ดูพรีวิวด้านบน",
+                text: "ดูพรีวิวด้านล่าง",
             },
             {
                 type: "step",

@@ -49,7 +49,7 @@ async function loadOne(p: CopyPick): Promise<CopyOrder> {
             ...(premium?.items ?? []).filter((it) => p.premium.includes(it.order_item_id)).flatMap(itemBlocks),
             ...other.flatMap((it) =>
                 it.secrets.map((text, n) => ({
-                    title: `${it.product_name} · ${it.variant_name}${it.secrets.length > 1 ? ` (ชิ้นที่ ${n + 1})` : ""}`,
+                    title: `▸ ${it.product_name} · ${it.variant_name}${it.secrets.length > 1 ? ` (ชิ้นที่ ${n + 1})` : ""}`,
                     body: text,
                     rules: "",
                 })),
