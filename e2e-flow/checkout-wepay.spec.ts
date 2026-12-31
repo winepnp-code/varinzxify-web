@@ -51,7 +51,7 @@ test("เช็คเอาต์ที่มีสินค้า wePAY: คู
     const admin = await adminToken(request);
     await sellWepay(request, admin, true);
     try {
-        const app = await createStockedProduct(request, admin, 5900);
+        const app = await createStockedProduct(request, admin, 5900, 30, 2000);
         const wepay = await createWepayProduct(request, admin);
         const id = uniq();
         const code = `E2E${id}`.toUpperCase().slice(0, 20);

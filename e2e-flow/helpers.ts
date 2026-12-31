@@ -63,6 +63,8 @@ export async function createStockedProduct(
     token: string,
     priceSatang = 4900,
     warrantyDays = 30,
+    /** ต้นทุน: ไม่ใส่ = ระบบไม่รู้กำไร คูปองจะไม่ลดให้ */
+    costSatang: number | null = null,
 ) {
     const id = uniq();
     const slug = `e2e-${id}`;
@@ -80,6 +82,7 @@ export async function createStockedProduct(
                 code: "e2e",
                 name: variant,
                 sale_price_satang: priceSatang,
+                cost_price_satang: costSatang,
                 delivery_mode: "inventory",
                 warranty_days: warrantyDays,
             },
