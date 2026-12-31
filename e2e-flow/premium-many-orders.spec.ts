@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
+
 import { expect, type APIRequestContext, test } from "@playwright/test";
 
 import { FLOW } from "../playwright.flow.config";
-import { adminToken, api, hideAnnouncement, loginUi, signUp, uniq } from "./helpers";
+import { adminToken, api, hideAnnouncement, loginUi, signUp } from "./helpers";
 
 /**
  * ลูกค้าสั่งแอปพรีเมียมหลายออเดอร์ (premium-buy.tsx → API POST /premium/buy → «สินค้าของฉัน»)
@@ -15,7 +17,7 @@ const PRICE = 4300;
 
 /** สินค้า Netflix ทดสอบ + สต๊อก 1 บัญชีต่อฟอร์ม ตามจอที่ให้ */
 async function stocked(request: APIRequestContext, admin: string, slots: number[][]) {
-    const id = uniq();
+    const id = randomUUID().slice(0, 8);
     const slug = `many-${id}`;
     const [category] = await api<{ id: string }[]>(request, admin, "GET", "/categories");
     await api(request, admin, "POST", "/admin/products", {
