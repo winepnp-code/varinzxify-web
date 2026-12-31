@@ -38,13 +38,18 @@ export declare const settingSchemas: {
         template: z.ZodLiteral<"original">;
     }, z.core.$strict>, z.ZodObject<{
         template: z.ZodEnum<{
+            bento: "bento";
             berry: "berry";
+            digital: "digital";
+            giftbox: "giftbox";
             lavender: "lavender";
             market: "market";
             mint: "mint";
             "pastel-sidebar": "pastel-sidebar";
+            picks: "picks";
             rose: "rose";
             showcase: "showcase";
+            stage: "stage";
         }>;
         primary: z.ZodOptional<z.ZodString>;
         accent: z.ZodOptional<z.ZodString>;
@@ -77,13 +82,59 @@ export declare const settingSchemas: {
             bar: "bar";
             stack: "stack";
         }>>;
-        blocks: z.ZodOptional<z.ZodArray<z.ZodEnum<{
+        blocks: z.ZodOptional<z.ZodArray<z.ZodUnion<readonly [z.ZodEnum<{
             apps: "apps";
+            bills: "bills";
+            cards: "cards";
             categories: "categories";
+            deals: "deals";
+            "discord-gifts": "discord-gifts";
+            featured: "featured";
             fonts: "fonts";
             games: "games";
+            "line-stickers": "line-stickers";
+            mobile: "mobile";
+            newest: "newest";
+            popular: "popular";
+            promos: "promos";
             quick_actions: "quick_actions";
-        }>>>;
+            ready: "ready";
+            topup: "topup";
+        }>, z.ZodString]>>>;
+        tiles: z.ZodOptional<z.ZodArray<z.ZodUnion<readonly [z.ZodEnum<{
+            apps: "apps";
+            bills: "bills";
+            cards: "cards";
+            "discord-gifts": "discord-gifts";
+            fonts: "fonts";
+            games: "games";
+            "line-stickers": "line-stickers";
+            mobile: "mobile";
+            topup: "topup";
+        }>, z.ZodString]>>>;
+        hero: z.ZodOptional<z.ZodEnum<{
+            banners: "banners";
+            starter: "starter";
+        }>>;
+        hero_art: z.ZodOptional<z.ZodEnum<{
+            cakestand: "cakestand";
+            cinema: "cinema";
+            fonts: "fonts";
+            foxbox: "foxbox";
+            foxcrown: "foxcrown";
+            foxlaptop: "foxlaptop";
+            foxphone: "foxphone";
+            foxtablet: "foxtablet";
+            foxwave: "foxwave";
+            games: "games";
+            giftbox: "giftbox";
+            music: "music";
+            party: "party";
+            rewards: "rewards";
+            store: "store";
+            vip: "vip";
+            work: "work";
+        }>>;
     }, z.core.$strict>], "template">;
     readonly auth_providers: z.ZodObject<{
         google: z.ZodDefault<z.ZodBoolean>;

@@ -2,6 +2,7 @@ import {
     ArrowRight, BadgePercent, ChevronDown, CircleHelp, Crown, Flame, Gift,
     House, LayoutGrid, PackagePlus, Receipt, ShoppingCart, UserRoundPlus,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
@@ -15,12 +16,14 @@ import { ProductLogo } from "@/components/ui/product-logo";
 import { getActor } from "@/lib/auth";
 import { channelOn, openChannels } from "@/lib/channels";
 import { navLinks } from "@/lib/nav-links";
-import { getContent, getHomeShelves, getProducts, type getSettings } from "@/lib/data";
+import { getCategories, getContent, getHomeShelves, getProducts, type getSettings } from "@/lib/data";
 import { isOn, routeOff } from "@/lib/features";
 import { heroLook } from "@/lib/hero-style";
-import { DEFAULT_SIGNUP_IMAGE, type ResolvedHomeDesign, signupImageUrl } from "@/lib/home-design";
+import { homeLinks, pickLinks } from "@/lib/home-blocks";
+import { DEFAULT_SIGNUP_IMAGE, homeLook, type ResolvedHomeDesign, signupImageUrl } from "@/lib/home-design";
 import { publicImageUrl } from "@/lib/storage-url";
 import { formatTHB } from "@/lib/validators";
+import type { HomeArt } from "@/lib/validators/home-design";
 import type { ProductListItem } from "@api/modules/products";
 
 import { RobuxSpotlight } from "@/components/features/game-topup/robux-spotlight";
@@ -32,11 +35,13 @@ import { SHELVES, shelfProducts } from "./sections";
 import ShowcaseSidebar from "./showcase-sidebar";
 import ShelfTabs, { DealClock } from "./shelf-tabs";
 import styles from "./store-showcase.module.css";
+import { artUrl, starterSlides } from "./template-hero";
 
 type Settings = Awaited<ReturnType<typeof getSettings>>;
 
 // เมื่อร้านใส่เฉพาะข้อความ ใช้โลโก้ร้านกับไอคอนช่องทางที่เปิด แทนรูปตัวอย่าง
-function StoreMessage({ settings, banner }: { settings: Settings; banner: HeroSlide }) {
+// art = ภาพตัวอย่างจาก public/home-art (แบนเนอร์เริ่มต้น หรือภาพที่แอดมินเลือกใน home_design.hero_art)
+function StoreMessage({ settings, banner, art }: { settings: Settings; banner: HeroSlide; art?: HomeArt }) {
     const logo = publicImageUrl(settings.store.logo_path);
     const channels = openChannels(settings).slice(0, 5);
     return (
@@ -47,7 +52,11 @@ function StoreMessage({ settings, banner }: { settings: Settings; banner: HeroSl
                 {banner.subtitle && <span className={styles.subtitle}>{banner.subtitle}</span>}
                 <span className={styles.action}>ดูเลย <ArrowRight aria-hidden="true" className="size-[1em]" /></span>
             </span>
-            <span className={styles.art} aria-hidden="true">
+            {art ? (
+                <span className={styles.picture} aria-hidden="true">
+                    <Image src={artUrl(art)} alt="" width={1200} height={900} sizes="(min-width: 896px) 36vw, 42vw" />
+                </span>
+            ) : <span className={styles.art} aria-hidden="true">
                 {channels.map(({ key, icon }, index) => (
                     <span key={key}>
                         {index === 0 && logo ? (
@@ -57,25 +66,20 @@ function StoreMessage({ settings, banner }: { settings: Settings; banner: HeroSl
                         )}
                     </span>
                 ))}
-            </span>
+            </span>}
         </span>
     );
 }
 
-async function StoreHero({ settings, short }: { settings: Settings; short: boolean }) {
+async function StoreHero({ settings, short, design }: { settings: Settings; short: boolean; design: ResolvedHomeDesign }) {
     const { banners } = await getContent();
     const look = heroLook(settings.home_text);
-    const slides: HeroSlide[] = banners.filter(({ placement }) => placement === "hero");
+    const slides: (HeroSlide & { art?: HomeArt })[] = design.hero === "starter" ? []
+        : banners.filter(({ placement }) => placement === "hero").map((banner) => ({ ...banner, art: design.hero_art ?? homeLook(design.template).art }));
+    // ร้านยังไม่มีแบนเนอร์ (หรือเลือกแบนเนอร์ตัวอย่าง) → สไลด์เริ่มต้นชุดเดียวกับเทมเพลตอื่น (template-hero.tsx)
     if (!slides.length) {
-        const { hero_title, hero_subtitle } = settings.home_text;
-        if (!hero_title && !hero_subtitle) return null;
-        slides.push({
-            id: "home-text",
-            title: hero_title || settings.store.name,
-            subtitle: hero_subtitle,
-            image_path: null,
-            link: "/products",
-        });
+        const starters = starterSlides(settings, homeLinks(settings, []), design.hero_art ?? homeLook(design.template).art, false);
+        slides.push(...starters.map(({ id, title, subtitle, href, art }) => ({ id, title, subtitle, image_path: null, link: href, art })));
     }
     return (
         <div className={slides.length > 1 ? styles.stage : styles.single}>
@@ -83,7 +87,7 @@ async function StoreHero({ settings, short }: { settings: Settings; short: boole
             <HeroCarousel
                 slides={slides.map((banner) => banner.image_path ? banner : {
                     ...banner,
-                    fallback: <StoreMessage settings={settings} banner={banner} />,
+                    fallback: <StoreMessage settings={settings} banner={banner} art={banner.art} />,
                 })}
                 variant="showcase"
                 autoplay={look.autoplay}
@@ -329,12 +333,20 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
         return [{ type, label: key === "shop" ? "แอปพรีเมียม" : title || label,
             order: block ? design.blocks.indexOf(block) : design.blocks.length }];
     }).sort((a, b) => a.order - b.order);
+    // หมวดสินค้าของร้านที่แอดมินวางเพิ่ม (cat:<slug>) → แท็บต่อท้ายช่องทาง
+    const chosen = design.blocks.filter((id) => id.startsWith("cat:"));
+    const picked = chosen.length ? pickLinks(chosen, homeLinks(settings, await getCategories())) : [];
     const allowed = (product: ProductListItem) => channels.some(({ type }) => type === product.kind);
     const [shelves, catalogs, picks, newest] = await Promise.all([
         getHomeShelves(),
-        Promise.all(channels.map(async ({ type, label }) => ({
-            key: type, title: label, items: (await getProducts({ kind: type, sort: "popular", pageSize: perRow })).items,
-        }))),
+        Promise.all([
+            ...channels.map(async ({ type, label }) => ({
+                key: type as string, title: label, items: (await getProducts({ kind: type, sort: "popular", pageSize: perRow })).items,
+            })),
+            ...picked.map(async ({ id, label }) => ({
+                key: id, title: label, items: (await getProducts({ category: id.slice(4), sort: "manual", pageSize: perRow })).items,
+            })),
+        ]),
         Promise.all(tabs.filter(key => key !== "specialOffers").map(shelfProducts)),
         // สินค้ามาใหม่ทุกหมวดที่เปิด (เฉพาะ market) → api /products?sort=newest
         market ? getProducts({ sort: "newest", pageSize: perRow * 2 }).then(({ items }) => items) : [],
@@ -384,7 +396,7 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
             {/* ร้านแน่นไม่มีเมนูข้าง: คอมใช้แถวเมนูหมวดในหัวเว็บ (layout/market-nav.tsx) · มือถือใช้ลิ้นชัก ☰ (layout/market-menu.tsx) */}
             {categories && !market && <StoreMenu settings={settings} quick={quick} palette={palette} mascot={DEFAULT_SIGNUP_IMAGE} />}
             <div className={styles.main}>
-                {showHero && <StoreHero settings={settings} short={market} />}
+                {showHero && <StoreHero settings={settings} short={market} design={design} />}
                 {market && <CategoryChips settings={settings} />}
                 {!!deals.length && (
                     // กรอบดีลให้ต่างจากแถวสินค้าอื่น (สีรอง --deal ของเทมเพลต) ← store-showcase.module.css .dealsBox

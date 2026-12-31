@@ -22,6 +22,15 @@ const tabShelves = {
     special_offers: "specialOffers",
 } as const;
 
+// ชั้นรวมที่เทมเพลตวางเองได้ (template-blocks.tsx) → Section เดิมด้านล่าง · วางในเทมเพลตแล้วไม่แสดงซ้ำ
+const BLOCK_SECTION: Record<string, string> = {
+    ready: "clearance",
+    popular: "best_sellers",
+    newest: "new_arrivals",
+    deals: "special_offers",
+    featured: "featured",
+};
+
 export default function HomeContent({
     settings,
     sections,
@@ -69,6 +78,9 @@ export default function HomeContent({
         }
     }
     const resolved = resolveHomeDesign(design, normalizeTheme(settings.theme));
+    // แอดมินยังไม่เลือกบล็อกเอง → เคารพการเปิด/ปิดในหน้า Section · เลือกเองแล้ว = แสดงตามที่เลือก
+    if (!design.blocks) resolved.blocks = resolved.blocks.filter((id) => !(id in BLOCK_SECTION) || ordered.some(({ key }) => key === BLOCK_SECTION[id]));
+    const placed = new Set(showcase ? [] : resolved.blocks.map((id) => BLOCK_SECTION[id]));
     return (
         <>
             {ordered
@@ -89,7 +101,7 @@ export default function HomeContent({
                 {ordered
                     .filter(({ key }) => {
                         if (key === "promo_banner") return !showcase;
-                        return !intro.has(key) && !customBlocks.has(key) && !(showcase && key in tabShelves);
+                        return !intro.has(key) && !customBlocks.has(key) && !placed.has(key) && !(showcase && key in tabShelves);
                     })
                     .map(render)}
             </div>

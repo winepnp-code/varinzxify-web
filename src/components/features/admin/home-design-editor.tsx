@@ -1,21 +1,18 @@
 "use client";
 
-import { ArrowDown, ArrowUp } from "lucide-react";
 import Link from "next/link";
 import { useState, useTransition } from "react";
 
 import { saveSetting } from "@/app/actions/admin";
+import { HomeBlocksFields, HomeHeroFields, HomeTilesFields } from "@/components/features/admin/home-blocks-fields";
 import { HomeMarketFields } from "@/components/features/admin/home-market-fields";
 import { HomeTemplateGallery, templateName } from "@/components/features/admin/home-template-gallery";
 import { Button } from "@/components/ui/button";
-import { HOME_BLOCK_LABELS, resolveHomeDesign, type ResolvedHomeDesign } from "@/lib/home-design";
+import { defaultTiles, type HomeCategories, type HomeLink } from "@/lib/home-blocks";
+import { HOME_PRESETS, isShowcase, resolveHomeDesign, type ResolvedHomeDesign } from "@/lib/home-design";
 import type { ThemeValue } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import {
-    HOME_DESIGN_BLOCKS,
-    type HomeDesign,
-    type HomeDesignBlock,
-} from "@/lib/validators/home-design";
+import type { HomeDesign } from "@/lib/validators/home-design";
 
 const colors = { primary: "สีหลัก", accent: "สีรอง", background: "พื้นหลัง" } as const;
 const selectClass = "h-10 w-full rounded-lg border border-input bg-background px-2 text-sm";
@@ -24,10 +21,15 @@ export default function HomeDesignEditor({
     initial,
     theme,
     redirectLabel,
+    links,
+    categories,
 }: {
     initial: HomeDesign;
     theme: ThemeValue;
     redirectLabel?: string;
+    /** หมวดและช่องทางที่วางบนหน้าแรกได้ (lib/home-blocks.ts homeLinks) */
+    links: HomeLink[];
+    categories: HomeCategories;
 }) {
     const [published, setPublished] = useState(initial);
     const [selected, setSelected] = useState(initial.template);
@@ -53,16 +55,6 @@ export default function HomeDesignEditor({
         if (draft.template === "original") return;
         setMessage(undefined);
         setDraft({ ...draft, ...change });
-    }
-
-    function move(block: HomeDesignBlock, direction: -1 | 1) {
-        if (!resolved) return;
-        const from = resolved.blocks.indexOf(block);
-        const to = from + direction;
-        if (from < 0 || to < 0 || to >= resolved.blocks.length) return;
-        const blocks = [...resolved.blocks];
-        [blocks[from], blocks[to]] = [blocks[to]!, blocks[from]!];
-        update({ blocks });
     }
 
     function publish() {
@@ -131,6 +123,26 @@ export default function HomeDesignEditor({
                         ) : (
                             <p className="text-xs text-muted-foreground">สีตามธีมเว็บ (เปลี่ยนได้ที่ ตั้งค่า → สี ฟอนต์ และธีม) · เลือกสีด้านบนถ้าอยากให้หน้าแรกต่างออกไป</p>
                         )}
+                        {/* ชุดสีที่ออกแบบมาคู่กับเทมเพลต (HOME_PRESETS) */}
+                        <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => {
+                                const { primary, accent, background } = HOME_PRESETS[resolved.template];
+                                update({ primary, accent, background });
+                            }}
+                        >
+                            {(Object.keys(colors) as (keyof typeof colors)[]).map((key) => (
+                                <span
+                                    key={key}
+                                    aria-hidden="true"
+                                    className="size-4 rounded-full border border-border"
+                                    style={{ background: HOME_PRESETS[resolved.template][key] }}
+                                />
+                            ))}
+                            ใช้สีของแบบนี้
+                        </Button>
                         <div className="grid grid-cols-2 gap-3">
                             <label className="grid gap-1.5 text-sm">
                                 ฟอนต์ไทย
@@ -200,58 +212,17 @@ export default function HomeDesignEditor({
                             onChange={update}
                         />
                     )}
-                    <div className="rounded-2xl border border-border bg-card p-4">
-                        <p className="mb-2 text-sm font-semibold">เปิด ซ่อน และจัดลำดับบล็อก</p>
-                        <ol className="divide-y divide-border">
-                            {[
-                                ...resolved.blocks,
-                                ...HOME_DESIGN_BLOCKS.filter((block) => !resolved.blocks.includes(block)),
-                            ].map((block) => {
-                                const index = resolved.blocks.indexOf(block);
-                                return (
-                                    <li key={block} className="flex items-center justify-between gap-2 py-1">
-                                        <label className="flex flex-1 items-center gap-2 text-sm">
-                                            <input
-                                                type="checkbox"
-                                                className="size-4 accent-primary"
-                                                checked={index >= 0}
-                                                onChange={(event) =>
-                                                    update({
-                                                        blocks: event.target.checked
-                                                            ? [...resolved.blocks, block]
-                                                            : resolved.blocks.filter((item) => item !== block),
-                                                    })
-                                                }
-                                            />
-                                            {HOME_BLOCK_LABELS[block]}
-                                        </label>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="size-8"
-                                            aria-label={`เลื่อน${HOME_BLOCK_LABELS[block]}ขึ้น`}
-                                            disabled={index <= 0}
-                                            onClick={() => move(block, -1)}
-                                        >
-                                            <ArrowUp />
-                                        </Button>
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            size="icon"
-                                            className="size-8"
-                                            aria-label={`เลื่อน${HOME_BLOCK_LABELS[block]}ลง`}
-                                            disabled={index < 0 || index === resolved.blocks.length - 1}
-                                            onClick={() => move(block, 1)}
-                                        >
-                                            <ArrowDown />
-                                        </Button>
-                                    </li>
-                                );
-                            })}
-                        </ol>
-                    </div>
+                    <HomeHeroFields value={resolved} onChange={update} />
+                    <HomeBlocksFields value={resolved} links={links} onChange={update} />
+                    {/* ร้านแน่น/พาสเทลแบนเนอร์ใหญ่มีเมนูหมวดของตัวเอง (home/store-showcase.tsx) */}
+                    {!isShowcase(resolved.template) && (
+                        <HomeTilesFields
+                            value={resolved}
+                            links={links}
+                            defaults={defaultTiles(resolved.template, links, categories)}
+                            onChange={update}
+                        />
+                    )}
                 </fieldset>
             )}
 
