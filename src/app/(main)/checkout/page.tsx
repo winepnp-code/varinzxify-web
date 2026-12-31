@@ -105,6 +105,7 @@ export default async function CheckoutPage() {
                 subtotal={payable}
                 couponBase={Math.max(0, payable - providerTotal)}
                 fontDeal={fontDeal}
+                guest={!actor}
             />
         </div>
     );

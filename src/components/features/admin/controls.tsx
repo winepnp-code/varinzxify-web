@@ -66,6 +66,7 @@ const RESULT_LABELS: Record<string, string> = {
     inserted: "นำเข้า",
     fulfilled: "ส่งให้คิวที่รอของอัตโนมัติ",
     balance_satang: "ยอดคงเหลือ (สตางค์)",
+    refunded_baht: "คืนเครดิต (บาท)", // ← cancelPaidOrderForm (หน้าออเดอร์)
     balance_baht: "ยอดคงเหลือ (บาท)", // ← adjustBalanceForm (หน้าลูกค้า)
 };
 

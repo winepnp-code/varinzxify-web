@@ -13,6 +13,8 @@ import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
+
+import { CreditPolicyNote } from "./credit-policy-note";
 import { formatTHB } from "@/lib/validators";
 import { checkoutInput } from "@/lib/validators/forms";
 
@@ -34,8 +36,11 @@ export default function CheckoutForm({
     subtotal,
     couponBase,
     fontDeal = null,
+    guest = false,
 }: {
     defaultEmail: string;
+    /** ไม่ได้เข้าสู่ระบบ = ไม่มีกระเป๋าให้คืนเครดิต */
+    guest?: boolean;
     methods: Method[];
     gameTest?: boolean;
     couponsEnabled: boolean;
@@ -217,6 +222,7 @@ export default function CheckoutForm({
                 <p className="text-xs text-muted-foreground">
                     ยอดสุดท้ายคำนวณที่ระบบ (รวมส่วนลด VIP) · สินค้าถูกจองไว้ระหว่างรอชำระ (ดูเวลาที่เหลือในหน้าถัดไป)
                 </p>
+                <CreditPolicyNote guest={guest} />
                 {/* ยอมรับเงื่อนไขอยู่ติดปุ่มยืนยัน ให้เห็นก่อนกด */}
                 <label className="flex items-start gap-3 text-sm">
                     <input

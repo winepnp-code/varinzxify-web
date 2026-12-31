@@ -14,6 +14,14 @@ export declare function sendOrderReceipt(input: {
         quantity: number;
     }[];
 }): Promise<void>;
+/** ร้านยกเลิกเพราะไม่พร้อมส่ง + คืนเครดิตเข้ากระเป๋าแล้ว ← modules/orders/order.refund.ts */
+export declare function sendCreditRefundEmail(input: {
+    to: string;
+    orderNo: string;
+    orderId: string;
+    amountSatang: number;
+    reason?: string;
+}): Promise<boolean>;
 /** ส่งใบเสร็จ PDF เมื่อลูกค้ากดขอจากหน้าเอกสาร */
 export declare function sendReceiptDocumentEmail(input: {
     to: string;

@@ -115,6 +115,10 @@ export declare const opsService: {
         }[];
     }>;
     cancelOrder(actor: Actor | null, id: string): Promise<void>;
+    /** ออเดอร์ที่จ่ายแล้วแต่ร้านไม่พร้อมส่ง: คืนเครดิตเข้ากระเป๋า (DB cancel_paid_order กันคืนซ้ำ) + แจ้งในเว็บและอีเมล */
+    cancelPaidOrder(actor: Actor | null, id: string, input: unknown): Promise<{
+        refunded_satang: number;
+    }>;
     resendReceipt(actor: Actor | null, id: string): Promise<void>;
     exportOrders(actor: Actor | null, params: Record<string, unknown>): Promise<string>;
     slipQueue(actor: Actor | null, status?: 'pending' | 'approved' | 'rejected'): Promise<{

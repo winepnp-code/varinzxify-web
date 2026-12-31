@@ -25,6 +25,7 @@ function eta(paidAt: string, min: number | null, max: number | null) {
 /** ป้ายสั้นบนรายการ */
 export function DeliveryBadge({ item, paidAt }: { item: OrderItem; paidAt: string | null }) {
     if (!paidAt) return null;
+    if (item.delivery_note === "refunded") return <Badge tone="neutral">ยกเลิก · คืนเครดิตแล้ว</Badge>;
     const instant = Boolean(item.variant.form_template_id);
     if (item.delivered_at) return <Badge tone="mint">{instant ? "รับทันที · ส่งแล้ว" : "ส่งแล้ว"}</Badge>;
     if (instant) return <Badge tone="mint">รับทันที</Badge>;
@@ -34,6 +35,12 @@ export function DeliveryBadge({ item, paidAt }: { item: OrderItem; paidAt: strin
 
 /** ข้อความสถานะของรายการที่ชำระแล้วแต่ยังไม่ได้รับ (แยกจากแพ็กเกจ «รับทันที») */
 export function WaitingNote({ item, paidAt }: { item: OrderItem; paidAt: string }) {
+    if (item.delivery_note === "refunded")
+        return (
+            <p className="rounded-lg bg-muted px-3 py-2 text-sm text-muted-foreground">
+                ร้านไม่พร้อมส่งรายการนี้ จึงยกเลิกและคืนเครดิตเข้ากระเป๋าให้แล้ว
+            </p>
+        );
     const when = eta(paidAt, item.variant.lead_days_min, item.variant.lead_days_max);
     const by = when ? ` · คาดว่าได้รับภายใน ${when}` : "";
     const text =

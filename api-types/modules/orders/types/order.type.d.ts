@@ -51,6 +51,8 @@ export interface OrderView {
     delivered_at: string | null;
     created_at: string;
     items: OrderItemView[];
+    /** เครดิตที่คืนเข้ากระเป๋าแล้ว (มีเฉพาะ GET /orders/:id) */
+    credit_refunded_satang?: number;
     payments: {
         id: string;
         method: string;

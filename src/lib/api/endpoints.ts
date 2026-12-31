@@ -649,6 +649,9 @@ export const adminApi = {
     orders: (query: Query) => api.page<Item<typeof orderService.listAdmin>>("/admin/orders", query),
     order: (id: string) => api.get<R<typeof opsService.orderDetail>>(`/admin/orders/${seg(id)}`),
     cancelOrder: (id: string) => api.post<R<typeof opsService.cancelOrder>>(`/admin/orders/${seg(id)}/cancel`),
+    /** จ่ายแล้วแต่ร้านไม่พร้อมส่ง → คืนเครดิตเข้ากระเป๋า + แจ้งลูกค้า */
+    cancelPaidOrder: (id: string, reason?: string) =>
+        api.post<R<typeof opsService.cancelPaidOrder>>(`/admin/orders/${seg(id)}/cancel-refund`, { reason }),
     resendReceipt: (id: string) => api.post<null>(`/admin/orders/${seg(id)}/resend-receipt`),
     confirmFontEmailSent: (itemId: string) => api.post<{ ok: boolean }>(`/admin/order-items/${seg(itemId)}/font-email-sent`),
     deliverManually: (orderItemId: string, secret: string) =>

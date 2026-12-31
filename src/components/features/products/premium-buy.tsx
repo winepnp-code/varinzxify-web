@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
+import { CreditPolicyNote } from "@/components/features/checkout/credit-policy-note";
 import { formatTHB } from "@/lib/validators";
 
 import CardTokenForm, { OMISE_PUBLIC_KEY } from "./card-token-form";
@@ -371,6 +372,7 @@ export default function PremiumBuy({
                     </Link>
                 </p>
             )}
+            <CreditPolicyNote />
             <Button size="lg" loading={pending} disabled={max < 1 || soldOut} onClick={buy}>
                 {soldOut ? "สินค้าหมด" : pending ? null : method === "wallet" ? (
                     <Wallet aria-hidden="true" />
