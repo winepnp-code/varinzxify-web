@@ -80,7 +80,6 @@ export function shortDate(iso: string) {
 
 /** หัวข้อช่องหลักในข้อความที่ส่งลูกค้า (แบบที่ร้านใช้) · ช่องอื่นใช้ชื่อจากแม่แบบฟอร์ม */
 const COPY_LABELS: Record<string, string> = { email: "Email", password: "Password", slot: "screen / at", pin: "PIN" };
-const APP_HEAD = "⌇🍒 App : ";
 const RULE_HEAD = "🍉 𓈒 กฎการใช้งาน 𓈒֯ ♡";
 
 /** 1 ชิ้นของแอปพรีเมียม → บล็อกข้อความ · กฎของชิ้นนั้นเองมาก่อนกฎของแพ็กเกจ */
@@ -109,7 +108,7 @@ export function unitBlock(item: TextItem, u: TextUnit): CopyBlock {
     // ร้านวางข้อความที่มีหัวข้อ "กฎการใช้งาน" มาแล้ว → ไม่ใส่หัวซ้ำ
     const titled = rules.split("\n", 1)[0]!.includes("กฎการใช้งาน");
     return {
-        title: `${APP_HEAD}${item.product_name} • ${item.variant_name}${item.units.length > 1 ? ` (ชิ้นที่ ${u.no})` : ""}`,
+        title: `⌇🍒 App : ${item.product_name} • ${item.variant_name}${item.units.length > 1 ? ` (ชิ้นที่ ${u.no})` : ""}`,
         body: lines.join("\n"),
         rules: rules && !titled ? `${RULE_HEAD}\n${rules}` : rules,
     };
@@ -118,49 +117,24 @@ export function unitBlock(item: TextItem, u: TextUnit): CopyBlock {
 /** ทุกชิ้นที่ใช้งานได้ของรายการ (ชิ้นที่แจ้งเคลมแล้วไม่รวม) */
 export const itemBlocks = (item: TextItem) => item.units.filter((u) => !u.under_review).map((u) => unitBlock(item, u));
 
-const DIVIDER = "\n\n────────────\n\n";
-const blockText = (b: CopyBlock) => [b.title, b.body].filter(Boolean).join("\n");
-
 /**
- * รวมเป็นข้อความเดียว
- *   คำสั่งซื้อเดียว: แต่ละชิ้น → กฎ · ชิ้นที่ติดกันและใช้กฎเดียวกันพิมพ์กฎครั้งเดียว
- *   หลายคำสั่งซื้อ: ขึ้นต้นด้วยเลขที่ คั่นด้วยเส้น → กฎอยู่ท้ายข้อความ (sharedRules)
+ * รวมเป็นข้อความเดียว: แต่ละชิ้น → กฎ · หลายคำสั่งซื้อขึ้นต้นด้วยเลขที่และคั่นด้วยเส้น
+ * ทุกคำสั่งซื้อมีกฎของตัวเองครบ (ลูกค้าแยกส่งต่อทีละคำสั่งซื้อได้)
+ * ในคำสั่งซื้อเดียวกัน ชิ้นที่ติดกันและใช้กฎเดียวกัน → พิมพ์กฎครั้งเดียวหลังชิ้นสุดท้าย
  */
 export function copyText(orders: CopyOrder[], withRules: boolean) {
-    const list = orders.filter((o) => o.blocks.length);
     // นับจากที่เลือกมาทั้งหมด: บางคำสั่งซื้อไม่มีอะไรให้คัดลอก ก็ยังบอกเลขที่ของอันที่เหลือ
-    if (orders.length > 1) {
-        const parts = list.map((o) => {
+    const many = orders.length > 1;
+    return orders
+        .filter((o) => o.blocks.length)
+        .map((o) => {
             const head = [`คำสั่งซื้อ ${o.order_no}`, o.paid_at && `ซื้อเมื่อ ${thaiTime(o.paid_at)}`].filter(Boolean);
-            return [head.join("\n"), ...o.blocks.map(blockText)].join("\n\n");
-        });
-        return [...parts, ...(withRules ? sharedRules(list) : [])].join(DIVIDER);
-    }
-    return list
-        .flatMap((o) =>
-            o.blocks.flatMap((b, n) => {
+            const parts = o.blocks.flatMap((b, n) => {
+                const text = [b.title, b.body].filter(Boolean).join("\n");
                 const last = o.blocks[n + 1]?.rules !== b.rules;
-                return withRules && b.rules && last ? [blockText(b), b.rules] : [blockText(b)];
-            }),
-        )
-        .join("\n\n");
-}
-
-/**
- * กฎของหลายคำสั่งซื้อ: กฎที่เหมือนกันพิมพ์ครั้งเดียว
- * ใช้กฎเดียวกันทุกชิ้น = ไม่ต้องบอกอะไรเพิ่ม · ไม่ใช่ทุกชิ้น = ขึ้นบรรทัด "กฎนี้ใช้กับ" เลขคำสั่งซื้อ
- * (ในคำสั่งซื้อเดียวกันใช้กฎไม่เหมือนกัน → บอกชื่อชิ้นด้วย)
- */
-function sharedRules(orders: CopyOrder[]) {
-    const rules = [...new Set(orders.flatMap((o) => o.blocks.map((b) => b.rules)))];
-    return rules.filter(Boolean).map((rule) => {
-        if (rules.length === 1) return rule;
-        const used = orders.flatMap((o) => {
-            const own = o.blocks.filter((b) => b.rules === rule);
-            if (!own.length) return [];
-            const names = own.map((b) => b.title.replace(APP_HEAD, "")).join(", ");
-            return [`• ${o.order_no}${own.length < o.blocks.length ? ` (${names})` : ""}`];
-        });
-        return `กฎนี้ใช้กับคำสั่งซื้อ\n${used.join("\n")}\n\n${rule}`;
-    });
+                return withRules && b.rules && last ? [text, b.rules] : [text];
+            });
+            return [...(many ? [head.join("\n")] : []), ...parts].join("\n\n");
+        })
+        .join("\n\n────────────\n\n");
 }
