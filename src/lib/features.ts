@@ -112,6 +112,16 @@ export function routeOff(features: Features, href: string) {
     const path = href.split("?")[0]!;
     return offList(features, (f) => f.routes).some((r) => path === r || path.startsWith(`${r}/`));
 }
+/**
+ * ลิงก์เมนู "ช่วยเหลือ" จุดเดียว (คำถามที่พบบ่อย + แจ้งปัญหา/เคลม อยู่หน้าเดียวกันที่ /support)
+ *   ใช้ที่: lib/store-nav.ts · site-footer.tsx · market-nav.tsx · หน้าแรก (store-showcase, designed-home) · /help · sitemap
+ *   แอดมินปิดระบบไหน ลิงก์และชื่อปรับตามที่เหลือ · ปิดทั้งคู่ = null (ไม่แสดง)
+ */
+export function helpLink(features: Features): { href: string; label: string } | null {
+    if (isOn(features, "support"))
+        return { href: "/support", label: isOn(features, "faq") ? "ช่วยเหลือ / แจ้งเคลม" : "แจ้งปัญหา / เคลม" };
+    return isOn(features, "faq") ? { href: "/faq", label: "คำถามที่พบบ่อย" } : null;
+}
 /** เมนูบัญชีที่ซ่อน: ระบบที่ปิด + ใบกำกับภาษี (ขอเองได้เฉพาะตัวแทนจำหน่าย กติกาเดียวกับ API invoices/tax.service.ts) */
 export const hiddenAccountSections = (features: Features, viewer: { roles: readonly string[] } | null) => [
     ...offList(features, (f) => f.account),
