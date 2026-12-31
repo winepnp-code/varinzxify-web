@@ -40,6 +40,13 @@ import { cn } from "@/lib/utils";
 export type ProductView = "apps" | "wepay" | "all";
 
 const VIEWS: Record<ProductView, { href: string; icon: string; label: string; title: string; subtitle: string; group?: string }> = {
+    all: {
+        href: "/admin/products",
+        icon: "package",
+        label: "สินค้าทั้งหมด",
+        title: "สินค้าทั้งหมด",
+        subtitle: "รวมทุกประเภท · ฟอนต์ สติกเกอร์ LINE และ Discord จัดการแยกที่เมนูของตัวเอง",
+    },
     apps: {
         href: "/admin/products/apps",
         icon: "tv",
@@ -55,13 +62,6 @@ const VIEWS: Record<ProductView, { href: string; icon: string; label: string; ti
         title: "สินค้า wePAY",
         subtitle: "เฉพาะเติมเกม เติมเงินมือถือ บัตร และจ่ายบิล ที่ส่งผ่าน wePAY",
         group: "wepay",
-    },
-    all: {
-        href: "/admin/products",
-        icon: "package",
-        label: "สินค้าทั้งหมด",
-        title: "สินค้าทั้งหมด",
-        subtitle: "รวมทุกประเภท · ฟอนต์ สติกเกอร์ LINE และ Discord จัดการแยกที่เมนูของตัวเอง",
     },
 };
 const STATUS = [

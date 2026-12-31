@@ -142,26 +142,7 @@ export const ADMIN_MENU: MenuGroup[] = [
         group: "สินค้า",
         icon: "package",
         items: [
-            // หน้าแยกตามกลุ่ม กดเข้าได้จากเมนูตรง ๆ (components/features/admin/product-list.tsx)
-            // แอปพรีเมียมเมนูเดียว: สินค้า + สต๊อกรายจอ + งานค้าง · แถบแท็บอยู่ในหน้าเอง (admin/premium/premium-tabs.tsx)
-            // ตัวเลข = เคลม + งานล้มเหลว + จ่ายแล้วรอส่ง
-            {
-                icon: "tv",
-                label: "แอปพรีเมียม (สินค้า + สต๊อก)",
-                ownTabs: true,
-                tabs: [
-                    { href: "/admin/products/apps", label: "สินค้าและราคา", permission: "products.manage" },
-                    {
-                        href: "/admin/premium",
-                        label: "สต๊อกรายจอและงานค้าง",
-                        permission: "inventory.manage",
-                        count: ["premium"],
-                    },
-                    { href: "/admin/settings/premium", label: "จ่ายตรง QR/บัตร", permission: "settings.manage" },
-                    { href: "/admin/settings/premium_ops", label: "แจ้งหมดอายุและรายงาน", permission: "settings.manage" },
-                ],
-            },
-            { href: "/admin/products/wepay", icon: "smartphone", label: "สินค้า wePAY", permission: "products.manage" },
+            // เรียงจากกว้างไปเฉพาะ: ทั้งหมด → สต๊อก → หน้าแยกตามกลุ่ม (components/features/admin/product-list.tsx)
             {
                 icon: "package",
                 label: "สินค้าทั้งหมด · หมวดหมู่",
@@ -191,6 +172,25 @@ export const ADMIN_MENU: MenuGroup[] = [
                     },
                 ],
             },
+            // แอปพรีเมียมเมนูเดียว: สินค้า + สต๊อกรายจอ + งานค้าง · แถบแท็บอยู่ในหน้าเอง (admin/premium/premium-tabs.tsx)
+            // ตัวเลข = เคลม + งานล้มเหลว + จ่ายแล้วรอส่ง
+            {
+                icon: "tv",
+                label: "แอปพรีเมียม (สินค้า + สต๊อก)",
+                ownTabs: true,
+                tabs: [
+                    { href: "/admin/products/apps", label: "สินค้าและราคา", permission: "products.manage" },
+                    {
+                        href: "/admin/premium",
+                        label: "สต๊อกรายจอและงานค้าง",
+                        permission: "inventory.manage",
+                        count: ["premium"],
+                    },
+                    { href: "/admin/settings/premium", label: "จ่ายตรง QR/บัตร", permission: "settings.manage" },
+                    { href: "/admin/settings/premium_ops", label: "แจ้งหมดอายุและรายงาน", permission: "settings.manage" },
+                ],
+            },
+            { href: "/admin/products/wepay", icon: "smartphone", label: "สินค้า wePAY", permission: "products.manage" },
         ],
     },
     {

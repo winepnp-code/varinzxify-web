@@ -31,6 +31,11 @@ test("หลังบ้านแยกหน้าแอปพรีเมี�
     const row = (name: string) => page.getByRole("row").filter({ hasText: name });
 
     // หน้าแรกของหลังบ้าน: เมนูสินค้ากางให้เลย ไม่ต้องกดเปิดกลุ่มก่อน
+    // ลำดับในหมวดสินค้า: ทั้งหมดมาก่อน แล้วค่อยสต๊อกและหน้าแยกตามกลุ่ม
+    const texts = (await menu.getByRole("link").allInnerTexts()).join("|");
+    const order = ["สินค้าทั้งหมด", "สต๊อกทั่วไป", "แอปพรีเมียม", "สินค้า wePAY"].map((t) => texts.indexOf(t));
+    expect(order.every((at) => at >= 0)).toBe(true);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
     await menu.getByRole("link", { name: /แอปพรีเมียม/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "แอปพรีเมียม · สินค้าและราคา" })).toBeVisible();
     // สินค้ากับสต๊อกอยู่แถบเดียวกัน สลับไปกลับได้ และเมนูยังไฮไลต์อันเดิม
