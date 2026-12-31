@@ -682,58 +682,70 @@
 .layout[data-variant="market"] .heading h2 svg { fill: var(--soft-pink-line); }
 
 /* ===== กรอบ "ดีลพิเศษวันนี้" (store-showcase.tsx) ให้เด่นต่างจากแถวสินค้าอื่น =====
-   แบบแถบหัวสีเต็ม (เจ้าของเลือก): หัวข้อ HOT + ตัวนับ + ดูทั้งหมด อยู่บนแถบไล่สีโทนพาสเทล (เจ้าของขอให้ดรอปสีลง 2026-12-24) ตัวหนังสือสีปกติของธีม
-   สีรองของเทมเพลต (--deal ← designed-home.tsx = home_design.accent) → สีหลัก · ใช้ token ธีมจึงเปลี่ยนตามธีม/โหมดมืด
+   แบบแถบหัวสีเต็ม (เจ้าของเลือก): หัวข้อ HOT + ตัวนับ + ดูทั้งหมด อยู่บนแถบไล่สีเข้ม ตัวหนังสือขาว (เจ้าของขอ 2026-12-31: แถบพาสเทลเดิมกลืนกับพื้นหลัง)
+   สีหลัก → สีรองของเทมเพลต (--deal ← designed-home.tsx = home_design.accent) · ใช้ token ธีมจึงเปลี่ยนตามธีม/โหมดมืด
    ตัวเลือก .layout ... นำหน้าเพื่อชนะกฎหัวข้อของร้านแน่น (.layout[data-variant="market"] .heading) */
 .dealsBox {
     --pad: clamp(0.85rem, 1.6vw, 1.35rem);
-    --band: linear-gradient(110deg, color-mix(in srgb, var(--deal, var(--primary)) 26%, var(--card)), color-mix(in srgb, var(--deal, var(--primary)) 14%, color-mix(in srgb, var(--primary) 16%, var(--card))) 55%, color-mix(in srgb, var(--primary) 20%, var(--card)));
+    /* สีแถบ: กดสีธีมให้เข้มพอที่ตัวหนังสือขาวอ่านชัด (ผสมเข้ม · เบราว์เซอร์ใหม่จำกัดความสว่างใน @supports ด้านล่าง) */
+    --band-from: color-mix(in srgb, var(--primary) 72%, #160c2c);
+    --band-to: color-mix(in srgb, var(--deal, var(--primary)) 72%, #160c2c);
     position: relative;
     overflow: hidden;
     padding: 0 var(--pad) var(--pad);
     border-radius: clamp(1rem, 1.8vw, 1.5rem);
-    border: 1.5px solid color-mix(in srgb, var(--deal, var(--primary)) 40%, var(--card));
+    border: 1.5px solid color-mix(in srgb, var(--band-to) 55%, var(--card));
     background: linear-gradient(180deg, color-mix(in srgb, var(--deal, var(--primary)) 10%, var(--card)), var(--card) 75%);
     box-shadow: 0 16px 34px -24px color-mix(in srgb, var(--deal, var(--primary)) 85%, transparent);
+}
+@supports (color: oklch(from red l c h)) {
+    .dealsBox {
+        --band-from: oklch(from var(--primary) min(l, 0.48) c h);
+        --band-to: oklch(from var(--deal, var(--primary)) min(l, 0.48) c h);
+    }
 }
 .layout .dealsBox > .heading {
     position: relative;
     margin: 0 calc(-1 * var(--pad)) var(--pad);
     padding: clamp(0.6rem, 1vw, 0.8rem) var(--pad);
-    /* แสงเงาวาวมุมขวาบน + แถบไล่สี */
+    /* แสงวาวด้านบน + แถบไล่สี */
     background:
-        radial-gradient(120% 160% at 100% 0%, color-mix(in srgb, var(--card) 55%, transparent), transparent 45%),
-        var(--band);
-    color: var(--foreground);
-    border-bottom: 1px solid color-mix(in srgb, var(--deal, var(--primary)) 22%, var(--card));
+        linear-gradient(180deg, rgb(255 255 255 / 0.1), transparent 55%),
+        linear-gradient(100deg, var(--band-from), var(--band-to));
+    color: white;
 }
 .layout .dealsBox > .heading h2 { color: inherit; text-shadow: none; }
-.layout .dealsBox > .heading a { color: var(--hot); }
-.layout .dealsBox > .heading a:hover { text-decoration: underline; text-underline-offset: 4px; }
-/* ตัวนับบนแถบ: เม็ดพื้นการ์ด ตัวเลขยังเป็นกล่องสีหลักแบบเดิม (DealClock ← shelf-tabs.tsx) */
+/* ดูทั้งหมด: ปุ่มแคปซูลโปร่งบนแถบสี */
+.layout .dealsBox > .heading a {
+    flex: none;
+    padding: 0.35rem 0.85rem;
+    border-radius: 2rem;
+    border: 1px solid rgb(255 255 255 / 0.45);
+    background: rgb(255 255 255 / 0.06);
+    color: inherit;
+    white-space: nowrap;
+}
+.layout .dealsBox > .heading a:hover { background: rgb(255 255 255 / 0.12); }
+/* ตัวนับบนแถบ: เม็ดขาวทึบทุกธีม (--card ของธีมกระจกโปร่งใส จะหมองบนแถบสี) ตัวเลขยังเป็นกล่องสีหลักแบบเดิม (DealClock ← shelf-tabs.tsx) */
 .layout .dealsBox .clock {
-    background: color-mix(in srgb, var(--card) 94%, transparent);
-    color: var(--foreground);
+    background: rgb(255 255 255 / 0.95);
+    color: var(--band-from);
     box-shadow: 0 3px 10px -5px color-mix(in srgb, var(--deal, var(--primary)) 45%, transparent);
 }
-/* จัดหัวข้อให้สมดุล: ซ้าย HOT + ชื่อ · กลาง ตัวนับ · ขวา ดูทั้งหมด */
-.layout .dealsBox > .heading {
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
-}
-.layout .dealsBox > .heading a { justify-self: end; white-space: nowrap; }
+/* ซ้าย HOT + ชื่อ + ตัวนับชิดชื่อ (เจ้าของสั่ง) · ขวา ดูทั้งหมด (margin-left: auto จาก .heading a) */
+.layout .dealsBox > .heading { gap: 0.6rem clamp(0.6rem, 1.2vw, 1rem); }
 .layout .dealsBox > .heading h2 { white-space: nowrap; }
 .layout .dealsBox > .heading h2 svg.dealHot { width: 3.7em; height: 1.85em; margin-block: -0.35em; }
-/* มือถือ: แถวบน HOT + ชื่อ / ดูทั้งหมด · แถวล่าง ตัวนับเต็มความกว้าง */
+/* มือถือ: แถวบน HOT + ชื่อ / ดูทั้งหมด · แถวล่าง ตัวนับชิดซ้ายใต้ชื่อ */
 @media (max-width: 40rem) {
-    .layout .dealsBox > .heading { grid-template-columns: 1fr auto; gap: 0.6rem 0.5rem; }
-    .layout .dealsBox > .heading a { grid-area: 1 / 2; }
+    .layout .dealsBox > .heading { display: grid; grid-template-columns: 1fr auto; }
+    .layout .dealsBox > .heading a { grid-area: 1 / 2; padding: 0.25rem 0.65rem; }
     .layout .dealsBox .clock {
-        grid-area: 2 / 1 / auto / -1;
-        justify-content: center;
-        gap: 0.3rem;
-        padding: 0.35rem 0.75rem;
-        font-size: 0.85rem;
+        grid-column: 1 / -1;
+        justify-self: start;
+        gap: 0.25rem;
+        padding: 0.25rem 0.35rem 0.25rem 0.8rem;
+        font-size: 0.82rem;
     }
     .layout .dealsBox .clock span { position: static; clip-path: none; }
     .layout .dealsBox .clock b { min-width: 2.1em; }
