@@ -466,7 +466,7 @@ export default async function AccountSectionPage({
             return (
                 <>
                     {title}
-                    <Link href="/support" className={buttonVariants({ className: "mb-4" })}>
+                    <Link href="/support#support-form" className={buttonVariants({ className: "mb-4" })}>
                         แจ้งเรื่องใหม่
                     </Link>
                     {tickets.length ? (

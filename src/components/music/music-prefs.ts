@@ -10,14 +10,42 @@ import { useSyncExternalStore } from "react";
 export const HIDDEN_KEY = "vzx-music-hidden";
 /** ระดับเสียงที่ลูกค้าปรับ (ใช้ทั้งแบบเครื่องดนตรีและแบบ YouTube) */
 export const VOLUME_KEY = "vzx-music-volume";
-/** "1" = ลูกค้ากดหยุดเพลงเอง → รอบหน้าไม่เล่นเอง (ใช้ทั้ง use-youtube.ts และ instrument-dock.tsx) */
-export const PAUSED_KEY = "vzx-music-paused";
+/** "1" = ลูกค้ากดหยุดเพลงเอง → เปลี่ยนหน้า/รีโหลดไม่เล่นเอง (use-youtube.ts · instrument-dock.tsx) */
+const PAUSED_KEY = "vzx-music-paused";
+/** เพลง + วินาทีที่ค้างไว้ก่อนรีโหลดหน้า */
+const RESUME_KEY = "vzx-music-resume";
 
 /** "1" = ลูกค้าพับกล่องเพลงเก็บ (เพลงยังเล่นต่อ เหลือปุ่มโน้ตเล็กๆ) ← instrument-dock.tsx */
 export const FOLDED_KEY = "vzx-music-folded";
 
-/** ลูกค้าเคยกดหยุดเพลงไว้ไหม */
-export const musicPausedByCustomer = () => read(PAUSED_KEY) === "1";
+// 2 ค่านี้อยู่ใน sessionStorage = จำแค่รอบที่เปิดเว็บนี้ · ปิดแล้วเปิดเว็บใหม่ เพลงเล่นเองอีกครั้ง
+// (เดิมจำการกดหยุดใน localStorage ถาวร → เคยกดหยุดครั้งเดียว เพลงไม่เล่นเองอีกเลย)
+function session(key: string, value?: string | null) {
+    try {
+        if (value === undefined) return sessionStorage.getItem(key);
+        if (value === null) sessionStorage.removeItem(key);
+        else sessionStorage.setItem(key, value);
+    } catch {
+        /* ใช้ storage ไม่ได้ = ไม่จำ */
+    }
+    return null;
+}
+
+/** ลูกค้ากดหยุดเพลงไว้ในรอบนี้ไหม */
+export const musicPausedByCustomer = () => session(PAUSED_KEY) === "1";
+export const setMusicPaused = (paused: boolean) => void session(PAUSED_KEY, paused ? "1" : null);
+
+/** ตำแหน่งเพลงก่อนรีโหลด ← use-audio.ts */
+export const saveResume = (src: string, time: number) => void session(RESUME_KEY, JSON.stringify({ src, time }));
+export const clearResume = () => void session(RESUME_KEY, null);
+export function readResume(): { src: string; time: number } | null {
+    try {
+        const v = JSON.parse(session(RESUME_KEY) ?? "null") as { src?: unknown; time?: unknown } | null;
+        return typeof v?.src === "string" && typeof v.time === "number" ? { src: v.src, time: v.time } : null;
+    } catch {
+        return null;
+    }
+}
 const EVENT = "vzx-music-prefs";
 
 function read(key: string) {

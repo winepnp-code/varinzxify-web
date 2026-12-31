@@ -1,17 +1,24 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { MessageCircleQuestion, ShieldCheck } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
 import { createTicket } from "@/app/actions/shop";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
 import { SuccessState } from "@/components/ui/states";
 import { ticketInput } from "@/lib/validators/forms";
+
+const TYPES = [
+    { value: "warranty", label: "เคลมตามประกัน", hint: "ของที่ซื้อใช้ไม่ได้", icon: ShieldCheck },
+    { value: "support", label: "สอบถาม / แจ้งปัญหา", hint: "เติมเงิน บัญชี เรื่องอื่น ๆ", icon: MessageCircleQuestion },
+] as const;
 
 type Form = z.input<typeof ticketInput>;
 
@@ -33,7 +40,13 @@ export default function TicketForm({ items }: { items: { id: string; order_id: s
     const type = watch("type");
 
     if (done)
-        return <SuccessState title="ส่งเรื่องเรียบร้อย" hint={`เลขที่รายการ ${done} ทีมงานจะแจ้งผลทางการแจ้งเตือนและอีเมล`} />;
+        return (
+            <SuccessState title="ส่งเรื่องเรียบร้อย" hint={`เลขที่รายการ ${done} ทีมงานจะแจ้งผลทางการแจ้งเตือนและอีเมล`}>
+                <Link href="/account/claims" className={buttonVariants({ variant: "soft", size: "sm" })}>
+                    ดูเรื่องที่แจ้งไว้
+                </Link>
+            </SuccessState>
+        );
 
     return (
         <form
@@ -47,17 +60,23 @@ export default function TicketForm({ items }: { items: { id: string; order_id: s
             })}
         >
             {/* data-guide = จุดที่คู่มือเคลม "พาไปดู" ชี้ (src/content/guides/customer/claim.ts) */}
-            <fieldset className="flex gap-2" data-guide="support.type">
+            <fieldset data-guide="support.type">
                 <legend className="mb-2 font-medium">ประเภท</legend>
-                {(["warranty", "support"] as const).map((t) => (
-                    <label
-                        key={t}
-                        className="flex items-center gap-2 rounded-full border border-border px-4 py-2 text-sm has-[:checked]:border-primary has-[:checked]:bg-secondary/60"
-                    >
-                        <input type="radio" value={t} {...register("type")} className="accent-[var(--primary)]" />
-                        {t === "warranty" ? "เคลมตามประกัน" : "สอบถาม / แจ้งปัญหา"}
-                    </label>
-                ))}
+                <div className="grid gap-2 sm:grid-cols-2">
+                    {TYPES.map(({ value, label, hint, icon: Icon }) => (
+                        <label
+                            key={value}
+                            className="flex cursor-pointer items-center gap-3 rounded-xl border border-border p-3 transition-colors hover:border-primary/60 has-[:checked]:border-primary has-[:checked]:bg-secondary/60 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring"
+                        >
+                            <input type="radio" value={value} {...register("type")} className="sr-only" />
+                            <Icon className="size-5 shrink-0 text-primary" aria-hidden="true" />
+                            <span className="min-w-0">
+                                <span className="block text-sm font-medium">{label}</span>
+                                <span className="block text-xs text-muted-foreground">{hint}</span>
+                            </span>
+                        </label>
+                    ))}
+                </div>
             </fieldset>
 
             {type === "warranty" && (

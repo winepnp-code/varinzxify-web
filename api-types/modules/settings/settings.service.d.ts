@@ -21,6 +21,8 @@ export declare const settingsService: {
             accent?: string;
             background: string;
             mode: 'light' | 'dark';
+            white_store?: boolean;
+            white_admin?: boolean;
             radius?: number;
             heading_font?: import("../../shared/validators/theme-fonts").ThemeFont;
             body_font?: import("../../shared/validators/theme-fonts").ThemeFont;
@@ -140,6 +142,56 @@ export declare const settingsService: {
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
         enabled: boolean;
+        chat_id: string;
+        on_order_paid: boolean;
+        on_low_stock: boolean;
+        on_claim: boolean;
+        on_delivery_failed: boolean;
+        on_paid_no_stock: boolean;
+        on_report: boolean;
+        on_tax_request: boolean;
+        on_topup: boolean;
+        on_system: boolean;
+        on_storage: boolean;
+        on_game_review: boolean;
+        on_wepay_balance: boolean;
+        on_nethinat_balance: boolean;
+        nethinat_low_balance_baht: number;
+        on_line_order_paid: boolean;
+        on_line_order_failed: boolean;
+        on_order_game: boolean;
+        on_order_font: boolean;
+        on_preorder: boolean;
+        on_order_issue: boolean;
+        on_staff_login: boolean;
+        on_site_change: boolean;
+        on_deploy: boolean;
+    } | {
+        template: "original";
+    } | {
+        template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
+        primary?: string | undefined;
+        accent?: string | undefined;
+        background?: string | undefined;
+        font?: "kanit" | "prompt" | "store" | undefined;
+        card?: "compact" | "cover" | "purchase" | "standard" | undefined;
+        items?: number | undefined;
+        deals?: number | undefined;
+        signup_image_path?: string | null | undefined;
+        signup_title?: string | undefined;
+        signup_text?: string | undefined;
+        topbar?: {
+            label: string;
+            href: string;
+        }[] | undefined;
+        topbar_right?: {
+            label: string;
+            href: string;
+        }[] | undefined;
+        header?: "bar" | "stack" | undefined;
+        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
+    } | {
+        enabled: boolean;
         allow_customer: boolean;
         manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "coins" | "confetti" | "fireworks" | "flowers" | "foxes" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
         floating?: {
@@ -191,56 +243,6 @@ export declare const settingsService: {
             label: string;
         }[];
     } | {
-        enabled: boolean;
-        chat_id: string;
-        on_order_paid: boolean;
-        on_low_stock: boolean;
-        on_claim: boolean;
-        on_delivery_failed: boolean;
-        on_paid_no_stock: boolean;
-        on_report: boolean;
-        on_tax_request: boolean;
-        on_topup: boolean;
-        on_system: boolean;
-        on_storage: boolean;
-        on_game_review: boolean;
-        on_wepay_balance: boolean;
-        on_nethinat_balance: boolean;
-        nethinat_low_balance_baht: number;
-        on_line_order_paid: boolean;
-        on_line_order_failed: boolean;
-        on_order_game: boolean;
-        on_order_font: boolean;
-        on_preorder: boolean;
-        on_order_issue: boolean;
-        on_staff_login: boolean;
-        on_site_change: boolean;
-        on_deploy: boolean;
-    } | {
-        template: "original";
-    } | {
-        template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
-        primary?: string | undefined;
-        accent?: string | undefined;
-        background?: string | undefined;
-        font?: "kanit" | "prompt" | "store" | undefined;
-        card?: "compact" | "cover" | "purchase" | "standard" | undefined;
-        items?: number | undefined;
-        deals?: number | undefined;
-        signup_image_path?: string | null | undefined;
-        signup_title?: string | undefined;
-        signup_text?: string | undefined;
-        topbar?: {
-            label: string;
-            href: string;
-        }[] | undefined;
-        topbar_right?: {
-            label: string;
-            href: string;
-        }[] | undefined;
-        header?: "bar" | "stack" | undefined;
-        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
-    } | {
         google: boolean;
         discord: boolean;
         facebook: boolean;
@@ -284,6 +286,10 @@ export declare const settingsService: {
             video_id: string;
             title: string;
         }[];
+        songs: {
+            src: string;
+            title: string;
+        }[];
         festive: {
             label: string;
             from: string;
@@ -324,6 +330,8 @@ export declare const settingsService: {
         accent?: string | undefined;
         background: string;
         mode: "dark" | "light";
+        white_store: boolean;
+        white_admin: boolean;
         radius: number;
         heading_font: "anuphan" | "bai-jamjuree" | "ibm-plex-sans-thai" | "kanit" | "noto-sans-thai" | "prompt" | "sarabun";
         body_font: "anuphan" | "bai-jamjuree" | "ibm-plex-sans-thai" | "kanit" | "noto-sans-thai" | "prompt" | "sarabun";
@@ -479,6 +487,7 @@ export declare const settingsService: {
             id: string;
             message: string;
             link: string | null;
+            image_path: string | null;
         }[];
         banners: {
             id: string;

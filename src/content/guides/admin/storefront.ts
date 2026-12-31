@@ -6,7 +6,7 @@ export const STOREFRONT_GUIDES: Guide[] = [
         slug: "sections",
         audience: "admin",
         topic: "storefront",
-        title: "ลำดับ Section",
+        title: "ลำดับส่วนต่าง ๆ บนหน้าแรก",
         summary: "ลากเพื่อเรียงลำดับส่วนบนหน้าแรก",
         permission: "content.manage",
         pages: ["/admin/sections"],
@@ -30,15 +30,15 @@ export const STOREFRONT_GUIDES: Guide[] = [
         slug: "content",
         audience: "admin",
         topic: "storefront",
-        title: "เนื้อหาเว็บไซต์ / FAQ",
-        summary: "เลือกเนื้อหาที่ต้องการแก้ (FAQ หน้าเกี่ยวกับเรา ฯลฯ)",
+        title: "คำถามที่พบบ่อย (FAQ)",
+        summary: "เพิ่ม แก้ และเรียงคำถามที่ลูกค้าถามบ่อย",
         permission: "content.manage",
-        pages: ["/admin/content"],
+        pages: ["/admin/r/faqs"],
         blocks: [
             {
                 type: "step",
-                text: "เลือกเนื้อหาที่ต้องการแก้ (FAQ หน้าเกี่ยวกับเรา ฯลฯ)",
-                href: "/admin/content",
+                text: "กด «เพิ่มใหม่» หรือเลือกคำถามที่ต้องการแก้",
+                href: "/admin/r/faqs",
             },
             {
                 type: "step",
@@ -94,11 +94,11 @@ export const STOREFRONT_GUIDES: Guide[] = [
             },
             {
                 type: "step",
-                text: "ดูพรีวิวด้านบน",
+                text: "ดูพรีวิวด้านล่าง",
             },
             {
                 type: "step",
-                text: "ใช้ลิงก์ด้านล่างไปตั้งแบนเนอร์ สี และช่องทางติดต่อ",
+                text: "ช่องทางติดต่ออยู่แท็บข้าง ๆ · แบนเนอร์และสีอยู่ในเมนูหมวดหน้าร้าน",
             },
         ],
     },
@@ -114,6 +114,10 @@ export const STOREFRONT_GUIDES: Guide[] = [
                 type: "step",
                 text: "เลือกชุดสีสำเร็จรูป หรือปรับสีเอง",
                 href: "/admin/settings/theme",
+            },
+            {
+                type: "step",
+                text: "หัวข้อ พื้นหลังเว็บ: เลือกตามชุดสี หรือขาวล้วน แยกหน้าร้านกับหลังบ้านได้",
             },
             {
                 type: "step",
@@ -178,6 +182,10 @@ export const STOREFRONT_GUIDES: Guide[] = [
             {
                 type: "step",
                 text: "เพิ่มรูปที่ «เพิ่ม/แก้รูปแบนเนอร์» (ตำแหน่ง Hero · 1 แบนเนอร์ = 1 สไลด์ · เรียงตามลำดับ)",
+            },
+            {
+                type: "step",
+                text: "อยากให้ลูกค้ากดแบนเนอร์แล้วไปหน้าอื่น ใส่ที่ช่อง «ลิงก์เมื่อกดแบนเนอร์» · ไม่บังคับ เว้นว่างได้",
             },
             {
                 type: "step",
@@ -253,18 +261,18 @@ export const STOREFRONT_GUIDES: Guide[] = [
         audience: "admin",
         topic: "storefront",
         title: "เพลงประกอบหน้าร้าน",
-        summary: "เลือกแหล่งเพลง (YouTube / ไฟล์ / เมโลดี้ในตัว)",
+        summary: "ใช้เพลงในตัวหรืออัปโหลดเพลงของร้าน ไม่มีโฆษณา ไม่มีวิดีโอ",
         permission: "settings.manage",
         pages: ["/admin/settings/music"],
         blocks: [
             {
                 type: "step",
-                text: "เลือกแหล่งเพลง (YouTube / ไฟล์ / เมโลดี้ในตัว)",
+                text: "เลือกแหล่งเพลง “เพลงของร้าน” แล้วกดเพลงในตัว หรืออัปโหลดไฟล์ MP3 (ไม่เกิน 10 MB)",
                 href: "/admin/settings/music",
             },
             {
                 type: "step",
-                text: "เลือกรูปเครื่องดนตรีของปุ่ม",
+                text: "เลือกหน้าตาปุ่ม เช่น จิ้งจอกใส่หูฟัง",
             },
             {
                 type: "step",
@@ -272,7 +280,7 @@ export const STOREFRONT_GUIDES: Guide[] = [
             },
             {
                 type: "warning",
-                text: "เพลงไม่เล่นเองจนกว่าลูกค้าจะกดปุ่ม (ตามกฎเบราว์เซอร์)",
+                text: "เบราว์เซอร์ส่วนใหญ่ห้ามมีเสียงก่อนลูกค้าแตะจอ เพลงจึงเริ่มตอนแตะครั้งแรก · ใช้เฉพาะเพลงที่ร้านมีสิทธิ์ใช้",
             },
         ],
     },

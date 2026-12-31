@@ -1,5 +1,5 @@
 import {
-    ArrowRight, BadgePercent, ChevronDown, CircleHelp, Crown, Flame, Gift,
+    ArrowRight, BadgePercent, ChevronDown, CircleHelp, Crown, Flame, Gift, Headset,
     House, LayoutGrid, PackagePlus, Receipt, ShoppingCart, UserRoundPlus,
 } from "lucide-react";
 import Link from "next/link";
@@ -17,7 +17,7 @@ import { getActor } from "@/lib/auth";
 import { channelOn, openChannels } from "@/lib/channels";
 import { navLinks } from "@/lib/nav-links";
 import { getContent, getHomeShelves, getProducts, type getSettings } from "@/lib/data";
-import { isOn, routeOff } from "@/lib/features";
+import { helpLink, isOn, routeOff } from "@/lib/features";
 import { heroLook } from "@/lib/hero-style";
 import { DEFAULT_SIGNUP_IMAGE, type ResolvedHomeDesign, signupImageUrl } from "@/lib/home-design";
 import { publicImageUrl } from "@/lib/storage-url";
@@ -46,7 +46,9 @@ function StoreMessage({ settings, banner }: { settings: Settings; banner: HeroSl
                 <span className={styles.brand}>{settings.store.name}</span>
                 <span className={styles.title}>{banner.title}</span>
                 {banner.subtitle && <span className={styles.subtitle}>{banner.subtitle}</span>}
-                <span className={styles.action}>ดูเลย <ArrowRight aria-hidden="true" className="size-[1em]" /></span>
+                {banner.link && (
+                    <span className={styles.action}>ดูเลย <ArrowRight aria-hidden="true" className="size-[1em]" /></span>
+                )}
             </span>
             <span className={styles.art} aria-hidden="true">
                 {channels.map(({ key, icon }, index) => (
@@ -104,6 +106,7 @@ function StoreMenu({ settings, quick, palette, mascot }: {
     mascot: string | null;
 }) {
     const { features } = settings;
+    const help = helpLink(features); // คำถามที่พบบ่อย + แจ้งเคลม (หน้าเดียวกัน)
     const channels = openChannels(settings).filter(({ key }) => key !== "topup").map(channel =>
         channel.key === "shop" ? { ...channel, icon: "crown", label: "แอปพรีเมียม", href: "/products?kind=app" } : channel,
     );
@@ -139,7 +142,8 @@ function StoreMenu({ settings, quick, palette, mascot }: {
                     <span className={styles.action}>สมัครเลย <ArrowRight /></span>
                 </Link>
             )}
-            {quick && !routeOff(features, "/contact") && <Link href="/contact"><CircleHelp />ช่วยเหลือ / ติดต่อเรา</Link>}
+            {quick && help && <Link href={help.href}><CircleHelp />{help.label}</Link>}
+            {quick && !routeOff(features, "/contact") && <Link href="/contact"><Headset />ติดต่อเรา</Link>}
         </nav>
     );
     const bar = (
@@ -166,9 +170,8 @@ function StoreMenu({ settings, quick, palette, mascot }: {
                     { href: "/membership", label: "สมาชิกพรีเมียม" },
                     { href: "/rewards", label: "สะสมดาว" },
                     { href: "/orders", label: "ตรวจสอบคำสั่งซื้อ" },
-                    { href: "/faq", label: "คำถามที่พบบ่อย" },
-                    { href: "/support", label: "แจ้งปัญหา / เคลม" },
-                    { href: "/contact", label: "ช่วยเหลือ / ติดต่อเรา" },
+                    ...(help ? [help] : []),
+                    { href: "/contact", label: "ติดต่อเรา" },
                 ].filter(({ href }) => !routeOff(features, href)).map(({ href, label }) => (
                     <PopoverClose asChild key={href}>
                         <Link href={href} className="rounded-lg px-3 py-2 text-sm hover:bg-muted">{label}</Link>
@@ -211,11 +214,10 @@ async function StorePromo({ settings }: { settings: Settings }) {
     const { banners } = await getContent();
     const promo = banners.find(({ placement }) => placement === "promo");
     if (!promo) return null;
-    const href = promo.link || "/promotions";
-    if (routeOff(settings.features, href)) return null;
+    if (promo.link && routeOff(settings.features, promo.link)) return null;
     const image = publicImageUrl(promo.image_path);
-    return (
-        <Link href={href} className={styles.promo}>
+    const body = (
+        <>
             {image ? (
                 <img alt="" src={image} loading="lazy" className="max-h-32 w-1/3 rounded-xl object-contain" />
             ) : (
@@ -225,6 +227,13 @@ async function StorePromo({ settings }: { settings: Settings }) {
                 {promo.title}
                 {promo.subtitle && <small className="block font-normal">{promo.subtitle}</small>}
             </span>
+        </>
+    );
+    // ไม่ใส่ลิงก์ = ป้ายเฉยๆ ไม่มีปุ่ม (แบบเดียวกับ PromoBannerSection ใน sections.tsx)
+    if (!promo.link) return <div className={styles.promo}>{body}</div>;
+    return (
+        <Link href={promo.link} className={styles.promo}>
+            {body}
             <span className={styles.action}>ดูโปร <ArrowRight className="size-4" aria-hidden="true" /></span>
         </Link>
     );

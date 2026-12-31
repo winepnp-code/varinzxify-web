@@ -45,7 +45,7 @@ test("staff can preview, customize, publish and restore a storefront template", 
 
         await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin/settings/store");
         await page
-            .getByRole("link", { name: /รูปแบบหน้าแรก/ })
+            .getByRole("link", { name: "หน้าแรกและแบนเนอร์" })
             .first()
             .click();
         await expect(page).toHaveURL(new RegExp(path));

@@ -7,6 +7,7 @@
 @import "./fonts.css";
 /* ตัวโหลดและ Skeleton (สีตามธีม) */
 @import "../components/ui/loaders/loaders.css";
+@import "../components/ui/loaders/art.css";
 @import "../components/ui/science-loaders.css";
 /* Overlay: Toast / Modal / Drawer / Bottom Sheet / Popover / Tooltip */
 @import "../components/ui/overlay/overlay.css";
@@ -20,7 +21,7 @@
 /* สแกนคลาสทั้งแอป (src/) */
 @source "../";
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(.dark *, .dark-store:not(:has(.vz-dash)) *, .dark-admin:has(.vz-dash) *));
 
 /* Aura สำหรับครอบการ์ด */
 .aura {
@@ -68,7 +69,8 @@
     --muted-foreground: #7e5a6e;
     --accent: #eee7fb;
     --accent-foreground: #4b3590;
-    --destructive: #c0392b;
+    --destructive: #b83427;
+    --destructive-foreground: #ffffff;
     --border: #f3e1e9;
     --input: #ecd3df;
     --ring: #e79ab9;
@@ -78,8 +80,9 @@
     --pastel-mint: #e3f6f1;
     --pastel-peach: #ffede3;
     --pastel-sky: #e6f1fd;
-    --success: #0f7a5a;
-    --warning: #a15c07;
+    --success: #0c6b4e;
+    --success-foreground: #ffffff;
+    --warning: #8f5106;
 }
 
 @theme inline {
@@ -101,6 +104,7 @@
     --color-accent: var(--accent);
     --color-accent-foreground: var(--accent-foreground);
     --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
     --color-border: var(--border);
     --color-input: var(--input);
     --color-ring: var(--ring);
@@ -110,6 +114,7 @@
     --color-pastel-peach: var(--pastel-peach);
     --color-pastel-sky: var(--pastel-sky);
     --color-success: var(--success);
+    --color-success-foreground: var(--success-foreground);
     --color-warning: var(--warning);
 
     --radius-sm: calc(var(--radius) - 8px);
@@ -306,6 +311,11 @@
     syntax: "<percentage>";
     inherits: true;
     initial-value: 50%;
+}
+
+/* หน้าที่มีพื้นไล่สีของตัวเอง (เข้าสู่ระบบ/ปิดปรับปรุง): เลือกพื้นหน้าร้านขาวล้วน → ขาวด้วย (app/layout.tsx data-white-store) */
+html[data-white-store] .vz-page-tint {
+    background: var(--background);
 }
 
 /* แถบวิ่งไทม์ไลน์ (หยุดเมื่อชี้/โฟกัส และเมื่อผู้ใช้ปิดการเคลื่อนไหว) */

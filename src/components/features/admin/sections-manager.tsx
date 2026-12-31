@@ -8,6 +8,7 @@ import { saveSections } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
 import { AdminPreview } from "./admin-preview";
+import { HomeLivePreview } from "./home-live-preview";
 
 const LABELS: Record<string, string> = {
     header: "01 Header / Logo / Navigation",
@@ -37,22 +38,15 @@ type Row = { key: string; enabled: boolean; sort: number };
 /** ลากเพื่อจัดลำดับ หรือใช้ปุ่มขึ้น/ลง (รองรับคีย์บอร์ด) */
 export default function SectionsManager({
     initial,
-    hidden = [],
     redirectLabel,
     replaced = [],
 }: {
     initial: Row[];
-    hidden?: string[];
     redirectLabel?: string;
     replaced?: string[];
 }) {
     const [rows, setRows] = useState(() => [...initial].sort((a, b) => a.sort - b.sort));
     const [pending, start] = useTransition();
-    const enabled = (key: string) => rows.some((row) => row.key === key && row.enabled) && !hidden.includes(key);
-    const content = rows.filter(
-        (row) =>
-            row.enabled && !replaced.includes(row.key) && !hidden.includes(row.key) && !["header", "contact_footer", "mobile_nav"].includes(row.key),
-    );
 
     const move = (i: number, d: -1 | 1) =>
         setRows((r) => {
@@ -64,7 +58,7 @@ export default function SectionsManager({
         });
 
     return (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8">
             <Reorder.Group axis="y" values={rows} onReorder={setRows} className="flex flex-col gap-2">
                 {rows.map((row, i) => (
                     <Reorder.Item
@@ -86,7 +80,9 @@ export default function SectionsManager({
                             />
                             <span className={row.enabled ? "" : "text-muted-foreground line-through"}>
                                 {LABELS[row.key] ?? row.key}
-                                {replaced.includes(row.key) && <span className="ms-2 text-xs text-muted-foreground">ตั้งในเทมเพลต</span>}
+                                {replaced.includes(row.key) && (
+                                    <span className="ms-2 text-xs text-muted-foreground">ตั้งในเทมเพลต</span>
+                                )}
                             </span>
                         </label>
                         <button
@@ -110,27 +106,15 @@ export default function SectionsManager({
                     </Reorder.Item>
                 ))}
             </Reorder.Group>
-            <AdminPreview title="พรีวิวลำดับหน้าแรก" caption="แสดงตามลำดับจากบนลงล่าง ส่วนหัว ท้ายเว็บ และแถบมือถืออยู่ตำแหน่งประจำ">
-                {redirectLabel && <p className="text-sm text-muted-foreground">หน้าแรกตั้งให้พาไปที่ {redirectLabel}</p>}
-                <div className="space-y-2 rounded-2xl border border-border bg-card shadow-sm p-3 text-sm">
-                    {enabled("header") && <p className="rounded-lg bg-secondary p-2">ส่วนหัว · โลโก้และเมนู</p>}
-                    {content.length > 0 ? (
-                        <ol className="list-decimal space-y-1 ps-6">
-                            {content.map(({ key }) => (
-                                <li key={key} className="rounded-lg bg-muted p-2">
-                                    {(LABELS[key] ?? key).replace(/^\d+\s+/, "")}
-                                </li>
-                            ))}
-                        </ol>
-                    ) : (
-                        <p className="p-2 text-muted-foreground">ยังไม่มี Section ที่เปิดแสดง</p>
-                    )}
-                    {enabled("contact_footer") && <p className="rounded-lg bg-secondary p-2">ท้ายเว็บ · ช่องทางติดต่อ</p>}
-                    {enabled("mobile_nav") && (
-                        <p className="rounded-lg border border-border p-2">เมนูล่าง · แสดงบนมือถือ</p>
-                    )}
-                </div>
-            </AdminPreview>
+            <div className="min-w-0 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
+                <AdminPreview
+                    title="พรีวิวหน้าแรก"
+                    caption="หน้าร้านจริงตามลำดับที่กำลังจัด ยังไม่ขึ้นเว็บจนกว่าจะกดบันทึก · ส่วนที่ยังไม่มีข้อมูล เช่น ยังไม่มีรีวิว จะไม่ขึ้น เหมือนหน้าเว็บจริง"
+                >
+                    {redirectLabel && <p className="text-sm text-muted-foreground">หน้าแรกตั้งให้พาไปที่ {redirectLabel}</p>}
+                    <HomeLivePreview rows={rows} />
+                </AdminPreview>
+            </div>
             <div className="flex items-center gap-3">
                 <Button
                     loading={pending}

@@ -7,6 +7,7 @@ import EffectsEditor from "@/components/features/admin/effects-editor";
 import FeaturesEditor from "@/components/features/admin/features-editor";
 import HeroBannerEditor from "@/components/features/admin/hero-banner-editor";
 import HomeDesignEditor from "@/components/features/admin/home-design-editor";
+import PremiumTabs from "@/components/features/admin/premium/premium-tabs";
 import MusicEditor from "@/components/features/admin/music-editor";
 import SettingForm from "@/components/features/admin/setting-form";
 import StorefrontHub from "@/components/features/admin/storefront-hub";
@@ -26,7 +27,7 @@ import { isOn } from "@/lib/features";
 import { requireStaff } from "@/lib/auth";
 import { connectedProviders } from "@/lib/supabase/providers";
 import { parseHomeDesign } from "@/lib/home-design";
-import { normalizeTheme } from "@/lib/theme";
+import { surfaceTheme } from "@/lib/theme";
 import { isSettingKey, settingPermission } from "@/lib/validators/access";
 
 export default async function AdminSettingKey({ params }: { params: Promise<{ key: string }> }) {
@@ -81,30 +82,21 @@ export default async function AdminSettingKey({ params }: { params: Promise<{ ke
         <div
             className={
                 key === "home_design" ? "w-full" :
-                key === "store" || key === "theme" || key === "ui" || key === "music" || key === "home_text"
-                    ? "max-w-6xl"
-                    : key === "contact" ||
-                        key === "effects" ||
-                        key === "features" ||
-                        key === "channels"
-                      ? "max-w-4xl"
-                      : "max-w-2xl"
+                key === "auth_providers" ? "max-w-4xl" : "max-w-6xl"
             }
         >
-            <AdminHeader title={meta.title} subtitle={key === "store" ? "จัดการสิ่งที่ลูกค้าเห็นบนเว็บได้จากหน้านี้" : meta.hint} />
+            <AdminHeader title={meta.title} subtitle={key === "store" ? "โลโก้ ไอคอนแท็บเบราว์เซอร์ ชื่อร้าน และคำโปรย" : meta.hint} />
+            {(key === "premium" || key === "premium_ops") && <PremiumTabs active={key} permissions={actor.permissions} />}
             {key === "store" ? (
                 <>
-                    <StorefrontHub permissions={actor.permissions} />
-                    <section
-                        id="store-identity"
-                        className="max-w-3xl scroll-mt-24"
-                        aria-labelledby="store-identity-title"
-                    >
+                    {/* ช่องแนบโลโก้อยู่บนสุด เจ้าของร้านแก้ได้โดยไม่ต้องเลื่อนหา */}
+                    <section className="mb-6" aria-labelledby="store-identity-title">
                         <h2 id="store-identity-title" className="mb-3 text-lg font-semibold">
-                            ชื่อร้าน คำโปรย และโลโก้
+                            โลโก้ ชื่อร้าน และคำโปรย
                         </h2>
                         {editor}
                     </section>
+                    <StorefrontHub />
                 </>
             ) : (
                 <>
@@ -135,7 +127,7 @@ async function homeDesignEditor(value: unknown) {
     return (
         <HomeDesignEditor
             initial={parseHomeDesign(value)}
-            theme={normalizeTheme(settings.theme)}
+            theme={surfaceTheme(settings.theme, "store")}
             redirectLabel={homeChannel(settings)?.label}
         />
     );

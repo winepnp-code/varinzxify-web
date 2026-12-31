@@ -81,12 +81,6 @@ export default function HomeDesignEditor({
                     เผยแพร่อยู่ <strong>{templateName(published.template)}</strong>
                 </p>
                 <div className="flex flex-wrap gap-3 text-sm text-primary">
-                    <Link className="underline underline-offset-4" href="/admin/settings/home_text">
-                        ตั้งค่ารูปแบบแบนเนอร์
-                    </Link>
-                    <Link className="underline underline-offset-4" href="/admin/r/banners">
-                        จัดการภาพและลิงก์แบนเนอร์
-                    </Link>
                     <Link className="underline underline-offset-4" href="/" target="_blank" rel="noopener noreferrer">
                         เปิดหน้าร้านจริง
                     </Link>
@@ -129,7 +123,7 @@ export default function HomeDesignEditor({
                                 </button>
                             </p>
                         ) : (
-                            <p className="text-xs text-muted-foreground">สีตามธีมเว็บ (เปลี่ยนได้ที่ ตั้งค่า → สี ฟอนต์ และธีม) · เลือกสีด้านบนถ้าอยากให้หน้าแรกต่างออกไป</p>
+                            <p className="text-xs text-muted-foreground">สีตามธีมเว็บ (เปลี่ยนได้ที่ ตกแต่งร้าน → สี ฟอนต์ และธีม) · เลือกสีด้านบนถ้าอยากให้หน้าแรกต่างออกไป</p>
                         )}
                         <div className="grid grid-cols-2 gap-3">
                             <label className="grid gap-1.5 text-sm">

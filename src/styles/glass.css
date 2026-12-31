@@ -15,7 +15,7 @@
     --fox-deep: #8b45d6; /* ม่วงเข้ม ปลายไล่สีของปุ่ม */
     --fox-glow: 34%; /* ความเข้มของแสงสีบนพื้น */
 }
-.dark {
+:is(.dark, .dark-store) {
     --fox-glow: 20%;
 }
 
@@ -32,7 +32,7 @@ html[data-surface="glass"]:not(:has(.vz-dash)),
         radial-gradient(45% 40% at 62% 62%, color-mix(in srgb, var(--fox-cream) var(--fox-glow), transparent), transparent),
         radial-gradient(60% 55% at 0% 100%, color-mix(in srgb, var(--fox-sky) var(--fox-glow), transparent), transparent);
 }
-html.dark[data-surface="glass"]:not(:has(.vz-dash)),
+html:is(.dark, .dark-store)[data-surface="glass"]:not(:has(.vz-dash)),
 .dark[data-glass-preview] {
     --glass-edge: color-mix(in srgb, white 14%, transparent);
 }
@@ -48,6 +48,16 @@ html[data-surface="glass"]:not(:has(.vz-dash)) body::before {
 }
 [data-glass-preview] {
     background: var(--fox-mesh), var(--background);
+}
+/* พื้นขาวล้วน: ขอบแสงสีขาวจะกลืนกับพื้น → ใช้เส้นขอบตามธีม ให้เห็นขอบปุ่มและการ์ด */
+html[data-surface="glass"][data-white-store]:not(:has(.vz-dash)),
+[data-glass-preview][data-white] {
+    --glass-edge: var(--input);
+}
+/* เลือกพื้นหน้าร้านขาวล้วน (หลังบ้าน → ธีม) → ไม่ไล่สี */
+html[data-surface="glass"][data-white-store]:not(:has(.vz-dash)) body::before,
+[data-glass-preview][data-white] {
+    background: var(--background);
 }
 
 html[data-surface="glass"]:not(:has(.vz-dash)) {

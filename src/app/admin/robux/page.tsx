@@ -20,7 +20,7 @@ export default async function AdminRobuxPage() {
     const games = categories.filter((c) => c.kind === "game");
     const card = `${ADMIN_CARD} space-y-3 p-4`;
     return (
-        <div className="max-w-4xl space-y-5">
+        <div className="max-w-6xl space-y-5">
             <AdminHeader title="Robux (FluxGate)" subtitle="ส่ง Robux จากบัญชี Roblox ของร้านให้ลูกค้าอัตโนมัติ · ส่งไม่สำเร็จคืนเงินเข้ากระเป๋าเอง"
                 actions={<Link href="/admin/game-delivery" className="text-sm text-primary hover:underline">คิวส่งและงานค้างตรวจ →</Link>} />
 

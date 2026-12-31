@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { adminApi, fontApi, gameTopupApi, mailCodeApi, taxApi, type WepayTab } from "@/lib/api/endpoints";
 
+import type { UploadKind } from "@api/modules/admin/fields";
 import type { CreditRules } from "@api/modules/wallet/credit-rules";
 
 import { run } from "./result";
@@ -195,7 +196,10 @@ export async function listMedia(page:number,q:string){return run(()=>adminApi.me
 export async function saveMedia(input:{path:string;folder:string;label:string}){return run(()=>adminApi.saveMedia(input));}
 export async function moveMedia(input:{path:string;folder:string}){return run(()=>adminApi.moveMedia(input));}
 
-export async function assetUpload(kind: "branding" | "banner" | "library", contentType: string) {
+export async function songUpload(contentType: string) {
+    return run(() => adminApi.songUpload(contentType));
+}
+export async function assetUpload(kind: UploadKind, contentType: string) {
     return run(() => adminApi.assetUpload(kind, contentType));
 }
 export async function productImageUpload(productId: string, contentType: string) {

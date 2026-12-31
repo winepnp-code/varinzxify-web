@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { getSettings } from "@/lib/data";
 import { publicEnv } from "@/lib/env";
 import { publicImageUrl } from "@/lib/storage-url";
-import { isGlassTheme, normalizeTheme, themeCss } from "@/lib/theme";
+import { darkClass, isGlassTheme, surfaceTheme, themeCss } from "@/lib/theme";
 import { normalizeUi } from "@/lib/ui-settings";
 
 import { Providers } from "./providers";
@@ -37,7 +37,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export async function generateViewport(): Promise<Viewport> {
-    const theme = normalizeTheme((await getSettings()).theme);
+    const theme = surfaceTheme((await getSettings()).theme, "store");
     return { themeColor: theme.background, width: "device-width", initialScale: 1, viewportFit: "cover" };
 }
 
@@ -45,17 +45,18 @@ export async function generateViewport(): Promise<Viewport> {
 export default async function RootLayout({ children }: { children: ReactNode }) {
     const settings = await getSettings();
     const theme = settings.theme;
-    const dark = normalizeTheme(theme).mode === "dark";
     // ค่าหน้าตา & การเคลื่อนไหวจากหลังบ้าน (/admin/settings/ui) → ส่งให้ Providers → UiProvider
     const ui = normalizeUi(settings.ui);
     return (
         <html
             lang="th"
-            className={dark ? "dark" : undefined}
+            className={darkClass(theme)}
             // data-motion: CSS ใช้ปรับความเร็ว/ปิดแอนิเมชัน (loaders.css, overlay)
             data-motion={ui.motion}
             // data-surface: ธีมจิ้งจอกกลาส = การ์ดกระจกใสบนพื้นไล่สี (styles/glass.css)
             data-surface={isGlassTheme(theme) ? "glass" : undefined}
+            // data-white-store: เจ้าของเลือกพื้นหน้าร้านขาวล้วน → ไม่ไล่สี (styles/glass.css)
+            data-white-store={theme.white_store || undefined}
             data-button-effect={ui.button_effect}
             data-check-effect={ui.check_effect}
             // data-blur: ปิดเบลอกระจกของ overlay ได้จากหลังบ้าน (overlay.css)

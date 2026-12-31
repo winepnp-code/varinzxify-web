@@ -42,7 +42,7 @@
             /* ปลายเส้นกราฟไล่สี = hue ข้างเคียงของสีหลัก */
             --vz-line-end: oklch(from var(--primary) l c calc(h - 40));
         }
-        .dark .vz-dash {
+        :is(.dark, .dark-admin) .vz-dash {
             --vz-l: 0.68;
             --vz-ch: 0.14;
         }

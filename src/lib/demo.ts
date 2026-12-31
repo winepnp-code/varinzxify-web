@@ -166,17 +166,22 @@ export const demoSettings: StoreSettings = {
     },
     music: {
         enabled: true,
-        source: "melody",
+        source: "file",
+        songs: [
+            { src: "builtin:fox-walk", title: "" },
+            { src: "builtin:cozy-cafe", title: "" },
+            { src: "builtin:star-dream", title: "" },
+        ],
         audio_url: null,
-        audio_title: "กล่องดนตรีกล่อมนอน",
-        instrument: "musicbox",
+        audio_title: "",
+        instrument: "fox",
         floating_notes: true,
         tint: "theme",
-        pages: "home",
-        melody: "lullaby",
-        panel: "minimal",
+        pages: "all",
+        melody: "auto",
+        panel: "cute",
         style: "vinyl",
-        autoplay: false,
+        autoplay: true,
         cover_path: null,
         cover_url: null,
         note_color: "theme",
@@ -207,7 +212,7 @@ export const demoSettings: StoreSettings = {
 export const demoSections = HOME_SECTIONS.map((key, i) => ({ key, enabled: true, sort: i + 1, settings: {} }));
 
 export const demoContent = {
-    announcements: [{ id: "a1", message: "เปิดให้บริการ 24 ชม. · ส่งอัตโนมัติภายในไม่กี่นาที", link: null }],
+    announcements: [{ id: "a1", message: "เปิดให้บริการ 24 ชม. · ส่งอัตโนมัติภายในไม่กี่นาที", link: null, image_path: null }],
     banners: [
         {
             id: "b1",

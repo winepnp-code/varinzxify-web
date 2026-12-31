@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Pause, TriangleAlert } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -14,11 +14,17 @@ import { channelOn } from "@/lib/channels";
 import { requireStaff } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { publicImageUrl } from "@/lib/storage-url";
+import { surfaceTheme } from "@/lib/theme";
 
 export const metadata: Metadata = {
     title: { default: "หลังบ้าน", template: "%s · หลังบ้าน varinzxify" },
     robots: { index: false, follow: false },
 };
+
+/** สีแถบบนของเบราว์เซอร์มือถือ = พื้นหลังบ้าน (เลือกขาวแยกจากหน้าร้านได้) */
+export async function generateViewport(): Promise<Viewport> {
+    return { themeColor: surfaceTheme((await getSettings()).theme, "admin").background };
+}
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
     const [actor, settings] = await Promise.all([requireStaff(), getSettings()]);
@@ -34,7 +40,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     );
 
     return (
-        <div className="flex min-h-dvh flex-col bg-muted/40 lg:flex-row">
+        <div className="flex min-h-dvh flex-col bg-[var(--admin-page,color-mix(in_oklab,var(--muted)_40%,transparent))] lg:flex-row">
             {/* แถบบนสุดบนมือถือ: ปุ่มเปิดเมนู (Drawer → components/layout/mobile-nav.tsx) */}
             <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-card/90 px-2 py-1 backdrop-blur lg:hidden">
                 <MobileNav title="เมนูหลังบ้าน">
@@ -56,7 +62,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
                 {settings.maintenance?.enabled && (
                     <Link
                         href="/admin/settings/maintenance"
-                        className="mb-4 flex items-center gap-2 rounded-xl bg-destructive px-4 py-2 text-sm font-medium text-white"
+                        className="mb-4 flex items-center gap-2 rounded-xl bg-destructive px-4 py-2 text-sm font-medium text-destructive-foreground"
                     >
                         <TriangleAlert className="size-4 shrink-0" aria-hidden="true" /> ร้านปิดปรับปรุงอยู่ —
                         ลูกค้าเข้าหน้าร้านไม่ได้ · กดเพื่อเปิดร้าน

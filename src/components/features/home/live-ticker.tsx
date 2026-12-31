@@ -54,7 +54,10 @@ export default function LiveTicker({ initial, pastel = false }: { initial: Activ
                         <ActivityText item={it} />
                     </span>
                 )}
-                <span className="text-xs text-muted-foreground">· {timeAgo(it.created_at, now)}</span>
+                {/* เวลาบนเซิร์ฟเวอร์กับเครื่องลูกค้าคาบเกี่ยวนาทีได้ · ไม่ใส่ suppress React จะวาดหน้าใหม่ทั้งหน้า (error 418) */}
+                <span suppressHydrationWarning className="text-xs text-muted-foreground">
+                    · {timeAgo(it.created_at, now)}
+                </span>
             </li>
         ));
     return (

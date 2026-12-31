@@ -21,7 +21,7 @@ import { applySet, currentSet } from "@/components/effects/decor-sets";
 import DecorSetPicker from "./decor-set-picker";
 import EffectsDesign from "./effects-design";
 import EffectsExtras from "./effects-extras";
-import { normalizeTheme, themeVars, type ThemeValue } from "@/lib/theme";
+import { surfaceTheme, themeVars, type ThemeValue } from "@/lib/theme";
 
 const FestiveCanvas = dynamic(() => import("@/components/effects/festive-canvas"), { ssr: false });
 const SYNTHWAVE_PREVIEW = {
@@ -57,7 +57,7 @@ export default function EffectsEditor({
         (cfg.floating?.enabled ? cfg.floating.effect : null);
     const [sample, setSample] = useState<EffectsConfig["manual_effect"]>(null);
     const previewRef = useRef<HTMLElement>(null);
-    const storeTheme = normalizeTheme(theme);
+    const storeTheme = surfaceTheme(theme, "store");
     const [synthwave, setSynthwave] = useState(false);
     const previewTheme = themeVars(synthwave ? { ...storeTheme, ...SYNTHWAVE_PREVIEW } : storeTheme);
     // เพิ่งเลือกชุด → โชว์ลายของชุดในตัวอย่าง แม้วันนี้ปฏิทินเทศกาลจะขึ้นแทนอยู่ (มีข้อความบอกใต้ตัวอย่าง)

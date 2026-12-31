@@ -33,7 +33,7 @@ export function OrderGroupTabs({
                     className={cn(
                         "whitespace-nowrap rounded-full px-4 py-1.5 text-sm transition-colors",
                         t.key === active
-                            ? "bg-primary/12 font-medium text-primary"
+                            ? "bg-primary font-medium text-primary-foreground"
                             : "bg-muted/60 text-muted-foreground hover:bg-muted",
                     )}
                 >

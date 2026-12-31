@@ -27,6 +27,10 @@ export interface ModalProps {
     /** ส่วนปุ่มด้านล่าง */
     footer?: ReactNode;
     size?: "sm" | "md" | "lg";
+    /** รูปเต็มขอบด้านบนแทนแถบหัวข้อ (หัวข้อยังอ่านได้ด้วยโปรแกรมอ่านหน้าจอ) เช่น ป๊อปอัปประกาศแบบรูป */
+    media?: ReactNode;
+    /** ความกว้างสูงสุดเอง (ค่า CSS) แทน size */
+    width?: string;
     /** ซ่อนปุ่มกากบาทมุมขวา */
     hideClose?: boolean;
     className?: string;
@@ -43,6 +47,8 @@ export function Modal({
     children,
     footer,
     size = "md",
+    media,
+    width,
     hideClose,
     className,
 }: ModalProps) {
@@ -58,20 +64,31 @@ export function Modal({
                             WIDTH[size],
                             className,
                         )}
+                        style={width ? { maxWidth: width } : undefined}
                         // ไม่มีคำอธิบาย = บอก Radix ว่าตั้งใจไม่ใส่ (กันคำเตือน)
                         {...(description ? {} : { "aria-describedby": undefined })}
                     >
-                        <header className="flex items-start gap-3 px-5 pt-5 pb-2">
-                            <div className="min-w-0 flex-1">
-                                <Dialog.Title className="font-display text-lg font-medium">{title}</Dialog.Title>
-                                {description ? (
-                                    <Dialog.Description className="mt-1 text-sm text-muted-foreground">
-                                        {description}
-                                    </Dialog.Description>
-                                ) : null}
+                        {media ? (
+                            <div className="shrink-0">
+                                <Dialog.Title className="sr-only">{title}</Dialog.Title>
+                                {media}
+                                {hideClose ? null : (
+                                    <CloseButton className="absolute top-2 right-2 bg-card/85 text-foreground shadow-sm" />
+                                )}
                             </div>
-                            {hideClose ? null : <CloseButton />}
-                        </header>
+                        ) : (
+                            <header className="flex items-start gap-3 px-5 pt-5 pb-2">
+                                <div className="min-w-0 flex-1">
+                                    <Dialog.Title className="font-display text-lg font-medium">{title}</Dialog.Title>
+                                    {description ? (
+                                        <Dialog.Description className="mt-1 text-sm text-muted-foreground">
+                                            {description}
+                                        </Dialog.Description>
+                                    ) : null}
+                                </div>
+                                {hideClose ? null : <CloseButton />}
+                            </header>
+                        )}
                         {children ? <div className="min-h-0 flex-1 overflow-y-auto px-5 py-2">{children}</div> : null}
                         {footer ? (
                             <footer className="flex flex-wrap justify-end gap-2 px-5 pt-3 pb-5">{footer}</footer>
@@ -184,7 +201,7 @@ export function ConfirmHost() {
                     <Button
                         autoFocus={!shown?.body}
                         onClick={() => answer(true)}
-                        className={shown?.danger ? "bg-destructive text-white hover:bg-destructive/90" : undefined}
+                        className={shown?.danger ? "bg-destructive text-destructive-foreground hover:bg-destructive/90" : undefined}
                     >
                         {shown?.confirmText ?? "ยืนยัน"}
                     </Button>

@@ -38,7 +38,7 @@ export default function AuthProvidersEditor({
     const dirty = choices.some(({ id }) => providers[id] !== (value[id] ?? defaults[id]));
 
     return (
-        <section className="max-w-2xl rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <fieldset>
                 <legend className="text-sm font-medium">ปุ่มเข้าสู่ระบบ / สมัครสมาชิกด้วยโซเชียล</legend>
                 <ul className="mt-3 space-y-3">

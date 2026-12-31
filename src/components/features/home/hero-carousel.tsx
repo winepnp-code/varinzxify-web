@@ -7,7 +7,7 @@ import { type ReactNode, useCallback, useEffect, useRef, useState } from "react"
 
 import { buttonVariants } from "@/components/ui/button";
 import { isLocalSupabase } from "@/lib/env";
-import { publicImageUrl } from "@/lib/storage-url";
+import { bannerImageUrl } from "@/lib/storage-url";
 import { useStill, useTabHidden } from "@/lib/use-still";
 import { cn } from "@/lib/utils";
 
@@ -27,13 +27,11 @@ export type HeroSlide = {
     title: string;
     subtitle: string | null;
     image_path: string | null;
+    /** ปลายทางเมื่อกด · ไม่ใส่ = รูปเฉยๆ กดไม่ได้ */
     link: string | null;
     /** แบนเนอร์ข้อความที่จัดด้วยข้อมูลร้าน กรณีไม่มีรูปอัปโหลด */
     fallback?: ReactNode;
 };
-
-const heroImageUrl = (path: string | null | undefined) =>
-    path?.startsWith("/") ? path : publicImageUrl(path);
 
 export default function HeroCarousel({
     slides,
@@ -142,7 +140,7 @@ export default function HeroCarousel({
                 >
                     {([-1, 1] as const).map((direction) => {
                         const neighbor = slides[(active + direction + count) % count];
-                        const src = heroImageUrl(neighbor?.image_path);
+                        const src = bannerImageUrl(neighbor?.image_path);
                         return (
                             <div
                                 key={direction}
@@ -183,7 +181,7 @@ export default function HeroCarousel({
             >
                 {slides.map((s, i) => {
                     const current = i === active;
-                    const src = heroImageUrl(s.image_path);
+                    const src = bannerImageUrl(s.image_path);
                     const showCaption = caption || !src; // ไม่มีรูป = ต้องแสดงข้อความเสมอ
                     const body = (
                         <>
@@ -254,7 +252,7 @@ export default function HeroCarousel({
                                                 </span>
                                             )}
                                         </span>
-                                        {src && (
+                                        {src && s.link && (
                                             <span
                                                 aria-hidden="true"
                                                 className={cn(
@@ -298,11 +296,11 @@ export default function HeroCarousel({
                                 }
                             }}
                         >
-                            {preview ? (
+                            {preview || !s.link ? (
                                 <div className={box}>{body}</div>
                             ) : (
                                 <Link
-                                    href={s.link || "/products"}
+                                    href={s.link}
                                     tabIndex={current ? undefined : -1}
                                     aria-label={s.title}
                                     className={cn(box, "outline-none focus-visible:ring-[3px] focus-visible:ring-ring")}

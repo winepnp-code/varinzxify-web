@@ -32,7 +32,7 @@ import { LocalStatusToggle, StatusToggle } from "./status-toggle";
 
 /**
  * หน้าสร้าง/แก้สินค้า "หน้าเดียวจบ" → API POST/PUT /admin/products (products/product.service.ts upsert)
- *   ซ้าย: ข้อมูลสินค้า + รูปภาพ · ขวา: ตัวเลือกสินค้า (แต่ละตัวเลือกมี ราคา ระยะเวลา วิธีส่ง แม่แบบ กฎ ของตัวเอง)
+ *   ซ้าย: ข้อมูลสินค้า · ขวา: รูปภาพ + ตัวเลือกสินค้า (แต่ละตัวเลือกมี ราคา ระยะเวลา วิธีส่ง แม่แบบ กฎ ของตัวเอง)
  *   วิธีส่ง "สต๊อกรายจอ (แอปพรีเมียม)" = ผูกแม่แบบฟอร์ม + กฎ (modules/premium) บันทึกพร้อมสินค้าในครั้งเดียว
  *   ราคากรอกเป็นบาท ระบบเก็บเป็นสตางค์ · ต้นทุนเห็นเฉพาะหลังบ้าน
  */
@@ -417,7 +417,7 @@ export default function ProductEditor({
             </header>
 
             <div className="grid items-start gap-5 lg:grid-cols-2">
-                {/* ---------- ซ้าย: ข้อมูลสินค้า + รูปภาพ ---------- */}
+                {/* ---------- ซ้าย: ข้อมูลสินค้า ---------- */}
                 <div className="flex flex-col gap-5">
                     <Card title="ข้อมูลสินค้า">
                         <Field label="ชื่อสินค้า / Name" hint="ชื่อที่บ่งบอกสินค้าว่าสินค้าคืออะไร จะถูกแสดงบนหน้าร้าน">
@@ -558,10 +558,9 @@ export default function ProductEditor({
                             </div>
                         </details>
                     </Card>
-                    <Card title="รูปภาพสินค้า">{images}</Card>
                 </div>
 
-                {/* ---------- ขวา: ตัวเลือกสินค้า ---------- */}
+                {/* ---------- ขวา: ตัวเลือกสินค้า + รูปภาพ ให้สูงใกล้ฝั่งซ้าย ---------- */}
                 {/* มือถือ: สินค้าที่มีอยู่แล้วขึ้นก่อนข้อมูลสินค้า จะได้กดจัดการสต๊อกได้เลย */}
                 <div className={cn("flex flex-col gap-5 lg:sticky lg:top-4", id && "max-lg:order-first")}>
                     <Card
@@ -639,6 +638,7 @@ export default function ProductEditor({
                             </details>
                         )}
                     </Card>
+                    <Card title="รูปภาพสินค้า">{images}</Card>
                 </div>
             </div>
         </div>
@@ -798,7 +798,7 @@ function VariantCard({
                                 onChange={(e) => set({ original_price: e.target.value })}
                             />
                         </Field>
-                        <Field label="ต้นทุน (บาท)" hint="เห็นเฉพาะหลังบ้าน">
+                        <Field label="ต้นทุน (บาท)" hint="เห็นเฉพาะหลังบ้าน · ไม่ใส่ = คูปองไม่ลดให้">
                             <Input
                                 type="number"
                                 step="0.01"

@@ -7,11 +7,11 @@ import type { GuideAudience } from "./types";
 export const TOPICS: Record<GuideAudience, { key: string; label: string; icon: string }[]> = {
     admin: [
         { key: "start", label: "เริ่มต้นร้าน", icon: "rocket" },
-        { key: "sales", label: "งานขาย", icon: "receipt" },
+        { key: "sales", label: "ออเดอร์และการเงิน", icon: "receipt" },
         { key: "products", label: "สินค้าและสต๊อก", icon: "package" },
-        { key: "channels", label: "ช่องทางพิเศษ", icon: "gamepad-2" },
+        { key: "channels", label: "บริการเฉพาะ", icon: "gamepad-2" },
         { key: "customers", label: "ลูกค้า", icon: "users" },
-        { key: "storefront", label: "หน้าเว็บ", icon: "globe" },
+        { key: "storefront", label: "หน้าร้าน", icon: "store" },
         { key: "system", label: "ระบบและทีมงาน", icon: "settings" },
         { key: "integrations", label: "เชื่อมต่อภายนอก", icon: "link" },
     ],

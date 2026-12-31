@@ -13,6 +13,9 @@ export interface ThemeValue {
     accent?: string;
     background: string;
     mode: "light" | "dark";
+    /** พื้นหลังขาวล้วน เลือกแยกหน้าร้าน / หลังบ้าน → surfaceTheme() */
+    white_store?: boolean;
+    white_admin?: boolean;
     radius?: number;
     heading_font?: ThemeFont;
     body_font?: ThemeFont;
@@ -71,7 +74,7 @@ export const THEME_PRESETS: {
     key: string;
     name: string;
     collection?: "pastel" | "trend-2027";
-    value: Omit<ThemeValue, "preset" | "heading_font" | "body_font">;
+    value: Omit<ThemeValue, "preset" | "heading_font" | "body_font" | "white_store" | "white_admin">;
 }[] = [
     {
         // สีจากไอคอนแอปจิ้งจอก + การ์ดกระจกใส (styles/glass.css)
@@ -358,7 +361,7 @@ function readableAccent(foreground: string, background: string) {
 
 export function normalizeTheme(
     v: Partial<ThemeValue> | null | undefined,
-): ThemeValue & Required<Pick<ThemeValue, "heading_font" | "body_font" | "logo_anim">> {
+): ThemeValue & Required<Pick<ThemeValue, "heading_font" | "body_font" | "logo_anim" | "white_store" | "white_admin">> {
     const base = DEFAULT_THEME;
     const ok = (c: unknown, d: string) => (typeof c === "string" && HEX.test(c) ? c : d);
     const mode = v?.mode === "dark" ? "dark" : "light";
@@ -368,6 +371,8 @@ export function normalizeTheme(
         accent: ok(v?.accent, mix(ok(v?.primary, base.primary), "#4b3590", 0.6)),
         background: ok(v?.background, mode === "dark" ? "#0f0d17" : base.background),
         mode,
+        white_store: v?.white_store === true,
+        white_admin: v?.white_admin === true,
         radius: typeof v?.radius === "number" ? Math.min(2, Math.max(0, v.radius)) : 1.25,
         heading_font: normalizeFont(v?.heading_font, DEFAULT_HEADING_FONT),
         body_font: normalizeFont(v?.body_font, DEFAULT_BODY_FONT),
@@ -375,10 +380,27 @@ export function normalizeTheme(
     };
 }
 
+/**
+ * ธีมที่ใช้จริงของแต่ละฝั่ง: store = หน้าร้าน · admin = หลังบ้าน
+ * เปิด "พื้นหลังขาว" ของฝั่งไหน ฝั่งนั้นได้พื้นขาวล้วน + โหมดสว่าง (ชุดสีมืดจึงต้องสลับโหมด ไม่งั้นตัวอักษรขาวบนพื้นขาว)
+ * สีหลัก/สีรองยังเป็นของชุดเดิม · themeVars ปรับสีหลักให้เข้มพออ่านบนพื้นขาวให้เอง
+ */
+export function surfaceTheme(input: Partial<ThemeValue> | null | undefined, side: "store" | "admin") {
+    const t = normalizeTheme(input);
+    const white = side === "store" ? t.white_store : t.white_admin;
+    return white ? { ...t, mode: "light" as const, background: "#ffffff" } : t;
+}
+
+/** ปรับสีไปทาง target ทีละนิดจนอ่านได้ (4.5:1) แม้อยู่บนพื้นอ่อนของสีตัวเอง (ปุ่มที่เลือกอยู่ bg-primary/12) ที่วางบนพื้นหน้า surface */
+function readablePrimary(color: string, surface: string, target: string) {
+    let c = color;
+    for (let i = 0; i < 40 && contrast(c, mix(surface, c, 0.12)) < 4.5; i++) c = mix(c, target, 0.03);
+    return c;
+}
+
 /** ตัวแปร CSS ทั้งชุดของธีม */
 export function themeVars(input: Partial<ThemeValue> | null | undefined): Record<string, string> {
     const t = normalizeTheme(input);
-    const p = t.primary;
     const a = t.accent!;
     const bg = t.background;
     const fontVars = {
@@ -386,8 +408,9 @@ export function themeVars(input: Partial<ThemeValue> | null | undefined): Record
         "--theme-body-font": `"${THEME_FONT_OPTIONS[t.body_font].family}"`,
     };
     if (t.mode === "dark") {
-        const fg = mix("#f5f1f7", p, 0.06);
         const card = mix(bg, "#ffffff", 0.05);
+        const p = readablePrimary(t.primary, card, "#ffffff");
+        const fg = mix("#f5f1f7", p, 0.06);
         const accent = mix(bg, a, 0.22);
         return {
             ...fontVars,
@@ -406,9 +429,10 @@ export function themeVars(input: Partial<ThemeValue> | null | undefined): Record
             "--muted-foreground": mix("#b9b0c0", p, 0.12),
             "--accent": accent,
             "--accent-foreground": readableAccent(mix(a, "#ffffff", 0.55), accent),
-            "--destructive": "#f05d4f",
-            "--border": mix(bg, "#ffffff", 0.12),
-            "--input": mix(bg, "#ffffff", 0.16),
+            "--destructive": "#ff7b6e",
+            "--destructive-foreground": "#1a1320",
+            "--border": mix(bg, "#ffffff", 0.17),
+            "--input": mix(bg, "#ffffff", 0.3), // ขอบปุ่มและช่องกรอก ต้องเห็นชัดกว่าเส้นแบ่งทั่วไป
             "--ring": mix(p, bg, 0.3),
             "--pastel-pink": mix(bg, "#f472b6", 0.18),
             "--pastel-lavender": mix(bg, "#a78bfa", 0.18),
@@ -416,12 +440,12 @@ export function themeVars(input: Partial<ThemeValue> | null | undefined): Record
             "--pastel-peach": mix(bg, "#fb923c", 0.16),
             "--pastel-sky": mix(bg, "#60a5fa", 0.16),
             "--success": "#4ade80",
+            "--success-foreground": "#1a1320",
             "--warning": "#fbbf24",
         };
     }
     // โหมดสว่าง: สีหลักต้องเข้มพอให้ตัวอักษรขาวอ่านได้ — ถ้าอ่อนไปจะถูกปรับให้เข้มขึ้นอัตโนมัติ
-    let primary = p;
-    for (let i = 0; i < 6 && contrast(primary, "#ffffff") < 4.5; i++) primary = mix(primary, "#000000", 0.12);
+    const primary = readablePrimary(t.primary, "#ffffff", "#000000");
     const fg = mix(primary, "#1a1320", 0.78);
     const accent = mix(a, "#ffffff", 0.88);
     return {
@@ -440,25 +464,44 @@ export function themeVars(input: Partial<ThemeValue> | null | undefined): Record
         "--muted": mix(primary, bg, 0.93),
         "--muted-foreground": mix(primary, "#5f5560", 0.62),
         "--accent": accent,
-        "--accent-foreground": readableAccent(mix(a, "#000000", 0.35), accent),
-        "--destructive": "#c0392b",
-        "--border": mix(primary, "#ffffff", 0.88),
-        "--input": mix(primary, "#ffffff", 0.8),
+        // อ่านได้ทั้งบนพื้นสีรองและป้ายพื้นม่วงอ่อน (bg-pastel-lavender)
+        "--accent-foreground": readableAccent(readableAccent(mix(a, "#000000", 0.35), accent), "#eee7fb"),
+        "--destructive": "#b83427",
+        "--destructive-foreground": "#ffffff",
+        "--border": mix(primary, "#ffffff", 0.82),
+        "--input": mix(primary, "#ffffff", 0.6), // ขอบปุ่มและช่องกรอก ต้องเห็นชัดกว่าเส้นแบ่งทั่วไป
         "--ring": mix(primary, "#ffffff", 0.45),
         "--pastel-pink": "#fce7ef",
         "--pastel-lavender": "#eee7fb",
         "--pastel-mint": "#e3f6f1",
         "--pastel-peach": "#ffede3",
         "--pastel-sky": "#e6f1fd",
-        "--success": "#0f7a5a",
-        "--warning": "#a15c07",
+        "--success": "#0c6b4e",
+        "--success-foreground": "#ffffff",
+        "--warning": "#8f5106",
     };
 }
 
-/** CSS สำหรับ layout ใช้สีที่ผ่านการตรวจและชื่อฟอนต์จากรายการที่กำหนดไว้ */
+/**
+ * CSS สำหรับ layout ใช้สีที่ผ่านการตรวจและชื่อฟอนต์จากรายการที่กำหนดไว้
+ * สีหลังบ้านต่างจากหน้าร้าน (เลือกพื้นขาวแยกกัน) → เพิ่มชุดที่ 2 ที่ทำงานเมื่อหน้านั้นมี .vz-dash (app/admin/layout.tsx)
+ * ใส่ที่ :root ทั้งคู่ เพราะ Drawer/Modal อยู่นอกกล่องหลังบ้าน แต่ต้องได้สีเดียวกัน
+ */
 export function themeCss(input: Partial<ThemeValue> | null | undefined) {
-    const vars = themeVars(input);
-    return `:root{${Object.entries(vars)
-        .map(([k, v]) => `${k}:${v}`)
-        .join(";")};color-scheme:${normalizeTheme(input).mode}}`;
+    const css = (side: "store" | "admin") => {
+        const theme = surfaceTheme(input, side);
+        const vars = Object.entries(themeVars(theme)).map(([k, v]) => `${k}:${v}`);
+        // พื้นหลังบ้านปกติเป็นสีอ่อนตามธีม (app/admin/layout.tsx) · เลือกขาว = ขาวล้วน
+        if (side === "admin" && theme.white_admin) vars.push("--admin-page:#ffffff");
+        return `{${vars.join(";")};color-scheme:${theme.mode}}`;
+    };
+    const { white_store, white_admin } = normalizeTheme(input);
+    return `:root${css("store")}${white_store === white_admin && !white_admin ? "" : `:root:has(.vz-dash)${css("admin")}`}`;
+}
+
+/** คลาสโหมดมืดของ <html>: มืดทั้งเว็บ = dark · มืดฝั่งเดียว = dark-store / dark-admin (ใช้ใน overlay.css, dashboard.css, glass.css) */
+export function darkClass(input: Partial<ThemeValue> | null | undefined) {
+    const store = surfaceTheme(input, "store").mode === "dark";
+    const admin = surfaceTheme(input, "admin").mode === "dark";
+    return store && admin ? "dark" : store ? "dark-store" : admin ? "dark-admin" : undefined;
 }

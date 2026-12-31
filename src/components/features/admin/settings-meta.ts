@@ -1,36 +1,4 @@
-/** ป้ายภาษาไทยของการตั้งค่าแต่ละคีย์/ฟิลด์ (ฟอร์มสร้างจากชนิดค่าที่เก็บอยู่) */
-export const SETTING_GROUPS = {
-    store: [
-        "store",
-        "auth_providers",
-        "features",
-        "channels",
-        "maintenance",
-        "theme",
-        "ui",
-        "effects",
-        "music",
-        "contact",
-        "payment_info",
-        "product_display",
-        "stock_push",
-        "home_text",
-        "home_design",
-        "legal",
-    ],
-    system: [
-        "slip_verify",
-        "tax",
-        "game_topup",
-        "mail_codes",
-        "premium",
-        "premium_ops",
-        "telegram",
-        "retention",
-        "star_rules",
-    ],
-} as const;
-
+/** ป้ายภาษาไทยของการตั้งค่าแต่ละคีย์/ฟิลด์ (ฟอร์มสร้างจากชนิดค่าที่เก็บอยู่) · คีย์ใหม่ต้องมีแท็บใน admin-menu.ts ด้วย */
 export const SETTING_META: Record<
     string,
     {
@@ -60,10 +28,11 @@ export const SETTING_META: Record<
     store: {
         title: "ข้อมูลร้าน",
         fields: {
-            name: "ชื่อร้าน",
-            tagline: "คำโปรย",
+            // ลำดับช่องบนจอ = ลำดับในนี้ · รูปอยู่บนสุดตามที่เจ้าของร้านขอ
             logo_path: "โลโก้ร้าน",
             favicon_path: "ไอคอนแท็บเบราว์เซอร์ (Favicon)",
+            name: "ชื่อร้าน",
+            tagline: "คำโปรย",
         },
         images: { logo_path: "logo", favicon_path: "favicon" },
     },
@@ -79,11 +48,11 @@ export const SETTING_META: Record<
     },
     music: {
         title: "เพลงประกอบหน้าร้าน",
-        hint: "ปุ่มเพลงเล็กมุมจอหน้าร้าน · ใช้ลิงก์ไฟล์เสียง (MP3/OGG) กับปุ่มเครื่องดนตรี หรือรายการ YouTube · ลูกค้ากดเล่น/พัก/ซ่อนเองได้",
+        hint: "ปุ่มเพลงเล็กมุมจอหน้าร้าน · ใช้เพลงในตัวหรืออัปโหลดเพลงของร้านเอง ไม่มีโฆษณา ไม่มีวิดีโอ · ลูกค้ากดเล่น/พัก/ซ่อนเองได้",
         fields: {},
     },
     effects: {
-        title: "ตกแต่งร้าน (เอฟเฟกต์)",
+        title: "เอฟเฟกต์หน้าร้าน",
         hint: "เลือกชุดตกแต่งสำเร็จรูปกดครั้งเดียว หรือปรับลายลอย พื้นหลัง คลิก และการฉลองเองได้",
         fields: {},
     },
@@ -169,7 +138,7 @@ export const SETTING_META: Record<
         },
     },
     home_text: {
-        title: "แบนเนอร์หลัก & ข้อความหน้าแรก",
+        title: "แบบแบนเนอร์และข้อความหน้าแรก",
         hint: "เลือกแบบแบนเนอร์ (คลาสสิก / สไลด์เห็นภาพข้างๆ / เต็มกว้าง) พร้อมพรีวิว",
         fields: { hero_title: "หัวข้อหลัก", hero_subtitle: "ข้อความรอง" },
     },

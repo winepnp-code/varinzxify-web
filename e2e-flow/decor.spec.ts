@@ -12,8 +12,9 @@ test("แอดมินเลือกชุดจิ้งจอก → หน
     try {
         await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin");
         // เมนูต้องกดได้ (เดิมเป็น "เร็ว ๆ นี้")
-        await page.getByRole("button", { name: "หน้าเว็บ", exact: true }).click();
-        await page.getByRole("link", { name: "ตกแต่งร้าน (เอฟเฟกต์)" }).click();
+        await page.getByRole("button", { name: "หน้าร้าน", exact: true }).click();
+        await page.getByRole("link", { name: "ตกแต่งร้าน (สี เอฟเฟกต์ เพลง)" }).click();
+        await page.getByRole("link", { name: "เอฟเฟกต์", exact: true }).click();
         const fox = page.getByRole("button", { name: /จิ้งจอกน้อย/ });
         await fox.click();
         await expect(fox).toHaveAttribute("aria-pressed", "true");

@@ -152,7 +152,8 @@ test("แบนเนอร์ใหญ่ใช้ข้อมูลร้า�
             await page.setViewportSize({ width, height: 900 });
             await expect(carousel).toBeVisible();
             await expect(next).toBeHidden();
-            expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+            // ตอนย่อหน้าต่างจากคอมเป็นมือถือ หัวเว็บกว้างเกิน 5px อยู่ 1 เฟรมแล้วเข้าที่เอง → รอให้นิ่งก่อนวัด (ถ้าล้นค้างจริงยังไม่ผ่าน)
+            await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
             await page.screenshot({ path: `../test-results/showcase-${width}.png` });
         }
         await page.setViewportSize({ width: 390, height: 1450 });

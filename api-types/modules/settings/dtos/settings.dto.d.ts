@@ -179,6 +179,10 @@ export declare const settingSchemas: {
             video_id: z.ZodString;
             title: z.ZodDefault<z.ZodString>;
         }, z.core.$strip>>>;
+        songs: z.ZodDefault<z.ZodArray<z.ZodObject<{
+            src: z.ZodString;
+            title: z.ZodDefault<z.ZodString>;
+        }, z.core.$strip>>>;
         festive: z.ZodDefault<z.ZodArray<z.ZodObject<{
             label: z.ZodDefault<z.ZodString>;
             from: z.ZodString;
@@ -235,6 +239,8 @@ export declare const settingSchemas: {
             dark: "dark";
             light: "light";
         }>;
+        white_store: z.ZodDefault<z.ZodBoolean>;
+        white_admin: z.ZodDefault<z.ZodBoolean>;
         radius: z.ZodDefault<z.ZodNumber>;
         heading_font: z.ZodDefault<z.ZodEnum<{
             anuphan: "anuphan";

@@ -13,6 +13,7 @@ import type {
 // Types only: erased at build time, so no backend code is bundled into the storefront.
 // `npm run check:boundaries` fails the build if anything here becomes a runtime import.
 import type { MeView, Permission } from "@/lib/validators/access";
+import type { UploadKind } from "@api/modules/admin/fields";
 import type { adminService, crudService, opsService, ResourceField } from "@api/modules/admin";
 import type { emailAdminService } from "@api/modules/admin/email-admin.service";
 import type { retentionService } from "@api/modules/admin/retention.service";
@@ -109,7 +110,7 @@ export const shopApi = {
         api.patch<R<typeof cartService.update>>("/cart", input),
     /** Pass the new access token when calling right after sign-in, before the session cookie is readable */
     mergeCart: (accessToken?: string) => apiFetch("POST", "/cart/merge", { body: {}, accessToken }),
-    previewCoupon: (input: { code: string; subtotal_satang: number }) =>
+    previewCoupon: (input: { code: string }) =>
         api.post<R<typeof couponService.preview>>("/coupons/preview", input),
     checkout: (input: unknown) => api.post<R<typeof orderService.checkout>>("/orders", input),
     paymentStatus: (orderId: string) =>
@@ -582,7 +583,10 @@ export const adminApi = {
     media: (page:number,q:string) => api.get<R<typeof mediaService.list>>("/admin/media",{page,q}),
     saveMedia: (input: {path:string;folder:string;label:string}) => api.post<R<typeof mediaService.save>>("/admin/media",input),
     moveMedia: (input: {path:string;folder:string}) => api.patch<R<typeof mediaService.organize>>("/admin/media",input),
-    assetUpload: (kind: "branding" | "banner" | "library", contentType: string) =>
+    /** ลิงก์อัปโหลดไฟล์เพลงของร้าน → features/admin/music-songs.tsx */
+    songUpload: (contentType: string) =>
+        api.post<R<typeof opsService.songUpload>>("/admin/uploads/song", { content_type: contentType }),
+    assetUpload: (kind: UploadKind, contentType: string) =>
         api.post<R<typeof opsService.assetUpload>>("/admin/uploads", { kind, content_type: contentType }),
 
     customers: (query: Query) => api.page<Item<typeof userService.search>>("/admin/customers", query),

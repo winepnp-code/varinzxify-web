@@ -140,6 +140,57 @@
         --vz-accent: #aacaf1;
         --vz-ink: color-mix(in oklab, var(--vz-t) 30%, #797ab6);
     }
+    /* จิ้งจอกใส่หูฟัง: หยุด = ลืมตา · เล่น = หลับตาพริ้ม */
+    .vz-art[data-instrument="fox"] {
+        --vz-accent: #ffc4d6;
+        --vz-body-light: color-mix(in oklab, var(--vz-t) 24%, #ffe9dc);
+        --vz-body-deep: color-mix(in oklab, var(--vz-t) 46%, #ffc9ae);
+    }
+    .vz-art .vz-f-blush {
+        fill: #ffb3c8;
+    }
+    .vz-art .vz-f-face {
+        fill: #54405c;
+    }
+    .vz-art .vz-f-cup {
+        fill: color-mix(in oklab, var(--vz-t) 82%, #6b4a86);
+    }
+    .vz-art .vz-s-band {
+        stroke: color-mix(in oklab, var(--vz-t) 82%, #6b4a86);
+        stroke-width: 3.5;
+        stroke-linecap: round;
+    }
+    .vz-art .vz-s-face {
+        stroke: #54405c;
+        stroke-width: 1.7;
+        stroke-linecap: round;
+    }
+    .vz-fox-happy,
+    .vz-music[data-playing="true"] .vz-fox-open {
+        opacity: 0;
+    }
+    .vz-music[data-playing="true"] .vz-fox-happy {
+        opacity: 1;
+    }
+    .vz-music[data-playing="true"] .vz-pt-ear {
+        animation: vz-p-ear 2.4s ease-in-out infinite;
+        animation-delay: calc(var(--i, 0) * 0.5s);
+    }
+    /* แผงแบบน่ารัก */
+    .vz-cute {
+        background: linear-gradient(
+            165deg,
+            color-mix(in oklab, var(--vz-tint) 20%, var(--card)),
+            color-mix(in oklab, var(--vz-tint) 5%, var(--card)) 70%
+        );
+    }
+    .vz-cute-cloud {
+        fill: var(--card);
+    }
+    /* ป้ายบอกให้แตะจอ (instrument-dock.tsx) */
+    .vz-music-ask {
+        animation: vz-music-ask 1.8s ease-in-out infinite;
+    }
     .vz-art .vz-f-wood {
         fill: var(--vz-body-paint);
     }
@@ -341,6 +392,24 @@
         100% {
             opacity: 0;
             transform: translate(var(--dx), -34px) rotate(10deg);
+        }
+    }
+    @keyframes vz-p-ear {
+        0%,
+        70%,
+        100% {
+            transform: none;
+        }
+        78% {
+            transform: rotate(-7deg);
+        }
+        86% {
+            transform: rotate(4deg);
+        }
+    }
+    @keyframes vz-music-ask {
+        50% {
+            transform: translateY(-3px);
         }
     }
     @keyframes vz-p-horn {

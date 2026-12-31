@@ -13,6 +13,7 @@ import {
     ProgressRow,
     RoundPlay,
     StatusText,
+    TrackButton,
     useProgress,
     VolumeRow,
     type PanelProps,
@@ -215,10 +216,45 @@ function WavePanel(p: PanelProps) {
     );
 }
 
+/** น่ารัก: ตัวการ์ตูนใหญ่บนก้อนเมฆ + ปุ่มก่อนหน้า/เล่น/ถัดไป (คู่กับจิ้งจอกใส่หูฟัง) */
+function CutePanel(p: PanelProps) {
+    return (
+        <div className="vz-cute relative -m-1 overflow-hidden rounded-[1.6rem] p-4 text-center">
+            <CloseButton className="absolute right-1.5 top-1.5" />
+            <span className="relative mx-auto block w-36" aria-hidden="true">
+                <span className="vz-instr-art relative z-10">
+                    <InstrumentArt k={p.instrument} size={112} />
+                </span>
+                <svg viewBox="0 0 144 36" className="vz-cute-cloud -mt-6 block w-full">
+                    <path d="M18 34a14 14 0 0 1 2-28 20 20 0 0 1 32 2 24 24 0 0 1 40 0 20 20 0 0 1 32-2 14 14 0 0 1 2 28Z" />
+                </svg>
+            </span>
+            <strong className="mt-2 block truncate text-sm font-semibold" title={p.title}>
+                {p.title}
+            </strong>
+            <StatusText status={p.status} />
+            <ProgressRow
+                media={p.media}
+                status={p.status}
+                onSeek={p.onSeek}
+                className={cn("mt-2", !p.media && "justify-center")}
+            />
+            <div className="mt-1 flex items-center justify-center gap-3">
+                <TrackButton step={-1} onSkip={p.onSkip} />
+                <RoundPlay status={p.status} onToggle={p.onToggle} size="lg" />
+                <TrackButton step={1} onSkip={p.onSkip} />
+            </div>
+            <VolumeRow volume={p.volume} onVolume={p.onVolume} locked={p.volumeLocked} className="mt-3 text-left" />
+            <HideButton onHide={p.onHide} />
+        </div>
+    );
+}
+
 export const PANEL_VIEWS: Record<string, (p: PanelProps) => React.ReactElement> = {
     minimal: MinimalPanel,
     polaroid: PolaroidPanel,
     pocket: PocketPanel,
     sleeve: SleevePanel,
     wave: WavePanel,
+    cute: CutePanel,
 };

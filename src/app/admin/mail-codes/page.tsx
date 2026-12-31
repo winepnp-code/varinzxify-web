@@ -40,11 +40,6 @@ export default async function AdminMailCodes() {
                         <Link href="/code" className="text-primary hover:underline">
                             เปิดหน้าลูกค้า →
                         </Link>
-                        {canSettings && (
-                            <Link href="/admin/settings/mail_codes" className="text-primary hover:underline">
-                                เปิด/ปิด · บริการ · สิทธิ์
-                            </Link>
-                        )}
                     </div>
                 }
             />

@@ -10,7 +10,7 @@ Next.js 16 · React 19 · TypeScript 7 · Tailwind 4 · shadcn/ui · motion
 src/app/(main|auth)/        หน้าร้าน + บัญชีลูกค้า, เข้าสู่ระบบ/สมัคร
 src/app/admin/              หน้าจอแอดมิน (สิทธิ์ตรวจซ้ำที่ API ทุกครั้ง)
 src/components/features/    คอมโพเนนต์แยกตามเรื่อง
-src/components/ui/          ชุด UI กลาง: ตัวโหลด 20 แบบ, toast, Modal, Drawer, Popover (ดู CLAUDE.md)
+src/components/ui/          ชุด UI กลาง: ตัวโหลด 32 แบบ, toast, Modal, Drawer, Popover (ดู CLAUDE.md)
 src/lib/api/                จุดเดียวที่เรียก varinzxify-api
 src/lib/validators/         Zod schema ของฟอร์ม (สำเนาจาก api)
 api-types/                  ชนิดข้อมูลของ API (.d.ts สร้างอัตโนมัติ ห้ามแก้เอง)

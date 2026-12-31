@@ -54,7 +54,7 @@ export default async function AdminTax({ searchParams }: { searchParams: SP }) {
             ) : tab === "invoices" ? (
                 <TaxInvoicesPanel sp={sp} />
             ) : (
-                <div className="max-w-2xl">
+                <div className="max-w-6xl">
                     <p className="mb-3 text-sm text-muted-foreground">{SETTING_META.tax!.hint}</p>
                     <SettingForm
                         settingKey="tax"

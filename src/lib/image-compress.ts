@@ -15,6 +15,10 @@ export interface ImagePreset {
     maxHeight: number;
     quality?: number;
     targetKB?: number;
+    /** คุณภาพต่ำสุดที่ยอมลดเพื่อให้ถึง targetKB (ค่าเริ่มต้น 0.58) รูปที่มีตัวหนังสือควรสูงกว่านี้ */
+    minQuality?: number;
+    /** รูปแคบกว่านี้ (px) = เตือนว่าอาจไม่ชัด แต่ยังใช้ได้ */
+    minWidth?: number;
     label: string;
 }
 
@@ -25,6 +29,8 @@ export const IMAGE_PRESETS = {
     coin: {maxWidth:256,maxHeight:256,quality:0.86,targetKB:30,label:"256×256px"},
     operator: {maxWidth:400,maxHeight:400,quality:0.86,targetKB:40,label:"400×400px"},
     banner: { maxWidth: 1600, maxHeight: 600, quality: 0.8, targetKB: 220, label: "1600×600px (8:3)" },
+    // ป๊อปอัปประกาศแบบรูป (components/layout/announcement-popup.tsx): กว้าง 1080 คมบนจอมือถือความละเอียดสูง · มักมีตัวหนังสือ จึงไม่ลดคุณภาพต่ำกว่า 0.72
+    popup: { maxWidth: 1080, maxHeight: 1350, quality: 0.86, targetKB: 180, minQuality: 0.72, minWidth: 800, label: "1080×1350px (แนวตั้ง 4:5)" },
     logo: { maxWidth: 512, maxHeight: 512, targetKB: 65, label: "512×512px (สี่เหลี่ยมจัตุรัส พื้นโปร่งใส)" },
     // รูปปกแผ่นเสียงของกล่องเพลง (components/music/skins/vinyl.tsx)
     cover: { maxWidth: 256, maxHeight: 256, quality: 0.82, targetKB: 35, label: "256×256px (สี่เหลี่ยมจัตุรัส)" },
@@ -79,8 +85,9 @@ export async function compressImage(file: File, preset: ImagePreset): Promise<Co
     }
     if (preset.targetKB && blob && blob.type !== "image/png") {
         const target = Math.min(preset.targetKB * 1024, file.size);
-        while (blob.size > target && quality > 0.58) {
-            quality = Math.max(0.58, quality - 0.09);
+        const floor = preset.minQuality ?? 0.58;
+        while (blob.size > target && quality > floor) {
+            quality = Math.max(floor, quality - 0.09);
             const smaller = await encode(blob.type, quality);
             if (!smaller || smaller.size >= blob.size) break;
             blob = smaller;

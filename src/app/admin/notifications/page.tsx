@@ -8,7 +8,7 @@ export const metadata = { title: "การแจ้งเตือน" };
 export default async function AdminNotifications() {
     await requireStaff("notifications.manage");
     return (
-        <div className="max-w-xl">
+        <div className="max-w-4xl">
             <AdminHeader
                 title="ส่งการแจ้งเตือน"
                 subtitle="แสดงในกระดิ่งแจ้งเตือนของลูกค้า · แจ้งเตือนคำสั่งซื้อ/สลิป/เคลมระบบส่งให้อัตโนมัติอยู่แล้ว"

@@ -3,7 +3,7 @@
 import { ChevronDown, Store } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { AppIcon } from "@/components/ui/app-icon";
 import { cn } from "@/lib/utils";
@@ -36,6 +36,41 @@ export function findActive(groups: AdminNavGroup[], pathname: string, search: UR
     return { item, group };
 }
 
+/**
+ * หัวหมวดใหญ่ (ใช้ร่วมกันทั้งมือถือและจอใหญ่): แถบพื้นสี + ไอคอนในกล่อง + ตัวหนา
+ * ให้ต่างจากหมวดย่อย (AdminNavLinks) ที่เป็นตัวปกติ ไม่มีพื้น และเยื้องเข้าไปหลังเส้นแบ่ง · สีมาจาก token จึงใช้ได้ทุกธีม
+ */
+const GROUP_HEAD =
+    "flex w-full items-center gap-3 rounded-xl bg-secondary px-2.5 py-2 text-left font-display text-base font-semibold text-secondary-foreground";
+const SUB_LIST = "ml-[1.6rem] mt-1.5 border-l-2 border-border pl-2.5";
+
+function GroupLabel({ group, here }: { group: AdminNavGroup; here: boolean }) {
+    const pending = group.items.some((i) => i.badge > 0);
+    return (
+        <>
+            <span
+                className={cn(
+                    "relative grid size-8 shrink-0 place-items-center rounded-lg",
+                    here ? "bg-primary text-primary-foreground" : "bg-card text-primary",
+                )}
+            >
+                <AppIcon name={group.icon} className="size-4" aria-hidden="true" />
+                {pending && (
+                    <span
+                        aria-hidden="true"
+                        className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-destructive ring-2 ring-card"
+                    />
+                )}
+            </span>
+            <span className="flex-1">
+                {group.label}
+                {pending && <span className="sr-only"> (มีงานค้าง)</span>}
+            </span>
+        </>
+    );
+}
+
+/** หมวดย่อย: ลิงก์ในหมวดใหญ่ · หน้าที่เปิดอยู่ = แถบสีหลักทึบ */
 export function AdminNavLinks({ items, active }: { items: AdminNavItem[]; active?: AdminNavItem }) {
     return (
         <ul className="space-y-1">
@@ -45,11 +80,11 @@ export function AdminNavLinks({ items, active }: { items: AdminNavItem[]; active
                     <li key={item.label}>
                         <span
                             aria-disabled="true"
-                            className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-muted-foreground/70"
+                            className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-muted-foreground"
                         >
                             <AppIcon name={item.icon} className="size-4 shrink-0" aria-hidden="true" />
                             <span className="flex-1">{item.label}</span>
-                            <span className="rounded-full bg-muted px-2 text-[11px] leading-5">เร็ว ๆ นี้</span>
+                            <span className="rounded-full border border-input px-2 text-[11px] leading-5">เร็ว ๆ นี้</span>
                         </span>
                     </li>
                 ) : (
@@ -57,18 +92,17 @@ export function AdminNavLinks({ items, active }: { items: AdminNavItem[]; active
                         <Link
                             href={item.href}
                             aria-current={item === active ? "page" : undefined}
-                            className="group relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-muted-foreground transition hover:bg-muted hover:text-foreground aria-[current=page]:bg-primary/10 aria-[current=page]:font-semibold aria-[current=page]:text-primary"
+                            className="group flex items-center gap-2.5 rounded-xl px-3 py-2 text-foreground transition hover:bg-muted aria-[current=page]:bg-primary aria-[current=page]:font-semibold aria-[current=page]:text-primary-foreground"
                         >
-                            {/* แถบสีด้านซ้ายของเมนูที่เลือกอยู่ */}
-                            <span
+                            <AppIcon
+                                name={item.icon}
+                                className="size-4 shrink-0 text-muted-foreground group-aria-[current=page]:text-primary-foreground"
                                 aria-hidden="true"
-                                className="absolute inset-y-1.5 left-0 w-1 scale-y-0 rounded-full bg-primary transition group-aria-[current=page]:scale-y-100"
                             />
-                            <AppIcon name={item.icon} className="size-4 shrink-0" aria-hidden="true" />
                             <span className="flex-1">{item.label}</span>
                             {item.badge > 0 && (
                                 <span
-                                    className="min-w-5 rounded-full bg-destructive/12 px-1.5 text-center text-xs font-semibold leading-5 text-destructive tabular-nums"
+                                    className="min-w-5 rounded-full bg-destructive px-1.5 text-center text-xs font-semibold leading-5 text-destructive-foreground tabular-nums"
                                     aria-label={`งานค้าง ${item.badge} รายการ`}
                                 >
                                     {item.badge > 99 ? "99+" : item.badge}
@@ -82,43 +116,17 @@ export function AdminNavLinks({ items, active }: { items: AdminNavItem[]; active
     );
 }
 
-/** เมนูมือถือ: ทุกกลุ่มเรียงลงมา (ใน Drawer ← components/layout/mobile-nav.tsx) */
-export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
-    const pathname = usePathname();
-    const searchParams = useSearchParams();
-    const { item } = findActive(groups, pathname, searchParams);
-    return (
-        <nav aria-label="เมนูหลังบ้าน (มือถือ)" className="flex flex-col gap-4 text-sm">
-            {groups.map(({ label, icon, items }) => (
-                <div key={label}>
-                    <p className="flex items-center gap-1.5 px-3 pb-1 text-xs text-muted-foreground">
-                        <AppIcon name={icon} className="size-3.5" aria-hidden="true" />
-                        {label}
-                    </p>
-                    <AdminNavLinks items={items} active={item} />
-                </div>
-            ))}
-        </nav>
-    );
-}
-
 const OPEN_KEY = "vzx-admin-nav-open";
-/** กลุ่มที่กางให้ทุกครั้งที่เข้าหลังบ้าน (สินค้าแอปพรีเมียม / สินค้า wePAY เห็นได้เลย) · ยังกดพับระหว่างใช้งานได้ */
+/** กลุ่มที่กางให้ทุกครั้งที่เข้าหลังบ้าน (แอปพรีเมียม / สินค้า wePAY เห็นได้เลย) · ยังกดพับระหว่างใช้งานได้ */
 const ALWAYS_OPEN = "สินค้า";
 
 /**
- * แถบข้างจอใหญ่ (แบบภาพอ้างอิงของเจ้าของ): โลโก้ร้านด้านบน + กลุ่มเมนูพับ/กางได้ + ลิงก์ไปหน้าร้านด้านล่าง
+ * หมวดใหญ่พับ/กางได้ (ใช้ทั้งแถบข้างจอใหญ่และเมนูมือถือ) → เปิดมาเห็นหมวดครบในจอเดียว แล้วกดกางดูหมวดย่อย
  * - กลุ่มที่มีหน้าปัจจุบันกางเองเสมอ · กลุ่มที่กางไว้จำใน localStorage (vzx-admin-nav-open)
  * - จุดแดงที่หัวกลุ่ม = มีงานค้างในกลุ่ม (badge จาก admin-menu.ts ← app/admin/layout.tsx)
  */
-export function AdminNavigation({
-    groups,
-    brand,
-}: {
-    groups: AdminNavGroup[];
-    /** ชื่อ + โลโก้ร้าน (settings.store) */
-    brand: { name: string; logo: string | null };
-}) {
+function GroupList({ groups }: { groups: AdminNavGroup[] }) {
+    const id = useId();
     const pathname = usePathname();
     const searchParams = useSearchParams();
     const { item: active, group: activeGroup } = findActive(groups, pathname, searchParams);
@@ -156,6 +164,59 @@ export function AdminNavigation({
     };
 
     return (
+        <div className="space-y-2">
+            {groups.map((group) => {
+                const expanded = isOpen(group.label);
+                const panel = `${id}-${group.label}`;
+                return (
+                    <div key={group.label}>
+                        <button
+                            type="button"
+                            aria-expanded={expanded}
+                            aria-controls={panel}
+                            onClick={() => toggle(group.label)}
+                            className={cn(
+                                GROUP_HEAD,
+                                "transition hover:bg-secondary/70 focus-visible:outline-2 focus-visible:outline-ring",
+                            )}
+                        >
+                            <GroupLabel group={group} here={group === activeGroup} />
+                            <ChevronDown
+                                className={cn("size-4 shrink-0 transition", expanded && "rotate-180")}
+                                aria-hidden="true"
+                            />
+                        </button>
+                        {expanded && (
+                            <div id={panel} className={cn(SUB_LIST, "mb-3")}>
+                                <AdminNavLinks items={group.items} active={active} />
+                            </div>
+                        )}
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+/** เมนูมือถือ (ใน Drawer ← components/layout/mobile-nav.tsx) */
+export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
+    return (
+        <nav aria-label="เมนูหลังบ้าน (มือถือ)" className="text-[15px]">
+            <GroupList groups={groups} />
+        </nav>
+    );
+}
+
+/** แถบข้างจอใหญ่ (แบบภาพอ้างอิงของเจ้าของ): โลโก้ร้านด้านบน + หมวดเมนู + ลิงก์ไปหน้าร้านด้านล่าง */
+export function AdminNavigation({
+    groups,
+    brand,
+}: {
+    groups: AdminNavGroup[];
+    /** ชื่อ + โลโก้ร้าน (settings.store) */
+    brand: { name: string; logo: string | null };
+}) {
+    return (
         <nav aria-label="เมนูหลังบ้าน" className="flex h-full flex-col text-sm">
             <div className="flex items-center gap-1 px-5 pb-4 pt-6">
                 <Link
@@ -181,60 +242,13 @@ export function AdminNavigation({
                 <AdminPageGuide side="right" />
             </div>
 
-            <div className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
-                {groups.map((group) => {
-                    const expanded = isOpen(group.label);
-                    const pending = group.items.some((i) => i.badge > 0);
-                    const here = group === activeGroup;
-                    const id = `admin-nav-${group.label}`;
-                    return (
-                        <div key={group.label}>
-                            <button
-                                type="button"
-                                aria-expanded={expanded}
-                                aria-controls={id}
-                                onClick={() => toggle(group.label)}
-                                className={cn(
-                                    "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left font-medium transition hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring",
-                                    here ? "text-foreground" : "text-muted-foreground",
-                                )}
-                            >
-                                <span
-                                    className={cn(
-                                        "relative grid size-8 shrink-0 place-items-center rounded-lg",
-                                        here ? "bg-primary text-primary-foreground shadow-sm" : "bg-muted",
-                                    )}
-                                >
-                                    <AppIcon name={group.icon} className="size-4" aria-hidden="true" />
-                                    {pending && (
-                                        <span
-                                            aria-hidden="true"
-                                            className="absolute -right-0.5 -top-0.5 size-2.5 rounded-full bg-destructive ring-2 ring-card"
-                                        />
-                                    )}
-                                </span>
-                                <span className="flex-1">
-                                    {group.label}
-                                    {pending && <span className="sr-only"> (มีงานค้าง)</span>}
-                                </span>
-                                <ChevronDown
-                                    className={cn("size-4 shrink-0 transition", expanded && "rotate-180")}
-                                    aria-hidden="true"
-                                />
-                            </button>
-                            {expanded && (
-                                <div id={id} className="ml-[1.6rem] mt-1 border-l border-border pl-2">
-                                    <AdminNavLinks items={group.items} active={active} />
-                                </div>
-                            )}
-                        </div>
-                    );
-                })}
+            <div className="flex-1 overflow-y-auto px-3 pb-4">
+                <GroupList groups={groups} />
             </div>
 
             <Link
                 href="/"
-                className="m-3 flex items-center gap-2 rounded-xl border border-border px-3 py-2.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+                className="m-3 flex items-center gap-2 rounded-xl border border-input px-3 py-2.5 font-medium transition hover:bg-muted"
             >
                 <Store className="size-4" aria-hidden="true" /> ไปหน้าร้าน
             </Link>
