@@ -28,10 +28,11 @@ export const SETTING_META: Record<
     store: {
         title: "ข้อมูลร้าน",
         fields: {
-            name: "ชื่อร้าน",
-            tagline: "คำโปรย",
+            // ลำดับช่องบนจอ = ลำดับในนี้ · รูปอยู่บนสุดตามที่เจ้าของร้านขอ
             logo_path: "โลโก้ร้าน",
             favicon_path: "ไอคอนแท็บเบราว์เซอร์ (Favicon)",
+            name: "ชื่อร้าน",
+            tagline: "คำโปรย",
         },
         images: { logo_path: "logo", favicon_path: "favicon" },
     },
