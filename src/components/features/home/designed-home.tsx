@@ -39,6 +39,8 @@ function homePalette(design: ResolvedHomeDesign, settings: Awaited<ReturnType<ty
         palette["--foreground"] = mode === "dark" ? "#ffffff" : "#000000";
         palette["--card-foreground"] = palette["--foreground"];
     }
+    // สีรองตัวเต็ม (--accent ของธีมเป็นสีพื้นอ่อน) → ไอคอนหมวด ui/shop-icons.module.css
+    palette["--icon-accent"] = design.accent;
     return palette;
 }
 

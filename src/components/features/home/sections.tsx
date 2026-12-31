@@ -5,7 +5,7 @@ import { ProductGrid } from "@/components/features/products/product-card";
 import { PinnedBadge, ReviewReply } from "@/components/features/reviews/review-extras";
 import StarCardView from "@/components/features/rewards/star-card";
 import { buttonVariants } from "@/components/ui/button";
-import { CategoryCard } from "@/components/features/products/category-card";
+import { CategoryGrid } from "@/components/features/products/category-grid";
 import { Reveal } from "@/components/ui/reveal";
 import { getActor } from "@/lib/auth";
 import { getCategories, getContent, getHomeShelves, getReviews, getSettings } from "@/lib/data";
@@ -210,9 +210,7 @@ export async function PopularCategoriesSection() {
     return (
         <section className="container-page section-gap">
             <SectionHeading title="หมวดหมู่ยอดนิยม" href="/categories" />
-            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                {categories.map((c,i) => <li key={c.slug}><CategoryCard category={c} index={i} /></li>)}
-            </ul>
+            <CategoryGrid categories={categories} />
         </section>
     );
 }

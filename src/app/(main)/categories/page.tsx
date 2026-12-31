@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 
-import { CategoryCard } from "@/components/features/products/category-card";
+import { CategoryGrid } from "@/components/features/products/category-grid";
 import { PageTitle } from "@/components/ui/states";
 import { getCategories } from "@/lib/data";
 import { requireChannel } from "@/lib/feature-guard";
@@ -15,9 +15,7 @@ export default async function CategoriesPage() {
     return (
         <div className="container-page pb-10">
             <PageTitle title="หมวดหมู่สินค้า" />
-            <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
-                {categories.map((c,i) => <li key={c.slug}><CategoryCard category={c} index={i} /></li>)}
-            </ul>
+            <CategoryGrid categories={categories} />
         </div>
     );
 }

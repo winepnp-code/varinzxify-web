@@ -11,6 +11,7 @@ import { HotBadge, isHot, NewBadge } from "@/components/ui/hot-badge";
 import { APP_LOGOS } from "@/components/ui/app-logos";
 import { CategoryIcon } from "@/components/ui/icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
+import { ShopIcon, type ShopTone } from "@/components/ui/shop-icons";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { getActor } from "@/lib/auth";
 import { channelOn, openChannels } from "@/lib/channels";
@@ -262,17 +263,20 @@ function Tile({ product }: { product: ProductListItem }) {
     );
 }
 
+// สีนำของไอคอนสลับกันในแถว (a หลัก · c กลาง · b รอง)
+const CHIP_TONES: ShopTone[] = ["a", "c", "b"];
+
 /**
- * ปุ่มหมวดแบบไอคอนวงกลม (เฉพาะ market) ใต้แบนเนอร์
+ * ปุ่มหมวดแบบไอคอน 3 มิติของร้าน (เฉพาะ market) ใต้แบนเนอร์ ← ui/shop-icons.tsx
  * แอดมินเลือก + เรียงเองที่ /admin/settings/channels → lib/nav-links.ts navLinks "chips"
  *   (ช่องทาง/ฟังก์ชันที่ปิดอยู่ข้ามให้เอง)
  */
 function CategoryChips({ settings }: { settings: Settings }) {
     return (
         <nav aria-label="หมวดสินค้า" className={styles.chips}>
-            {navLinks(settings, "chips").map(({ href, label, icon }) => (
+            {navLinks(settings, "chips").map(({ href, label, art }, index) => (
                 <Link key={href} href={href} prefetch={false}>
-                    <span aria-hidden="true"><CategoryIcon name={icon} /></span>
+                    <span aria-hidden="true"><ShopIcon name={art} tone={CHIP_TONES[index % CHIP_TONES.length]} /></span>
                     {label}
                 </Link>
             ))}
