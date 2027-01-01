@@ -77,8 +77,8 @@ export default function StockDefaults({ setup, canEdit }: { setup: Setup; canEdi
             <fieldset className="space-y-2">
                 <legend className="text-sm font-medium">ชุดกฎที่ใช้</legend>
                 {active.map(rule => (
-                    <label key={rule.id} className="flex items-center gap-2 text-sm">
-                        <input type="checkbox" checked={selected.includes(rule.id)} onChange={event => {
+                    <label key={rule.id} className="flex min-h-10 cursor-pointer items-center gap-2.5 text-sm">
+                        <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={selected.includes(rule.id)} onChange={event => {
                             const checked = event.target.checked;
                             setSelected(current => checked ? [...current, rule.id] : current.filter(id => id !== rule.id));
                         }} />

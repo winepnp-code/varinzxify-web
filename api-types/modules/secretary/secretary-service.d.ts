@@ -1,5 +1,6 @@
 import { type Actor } from '../../common/guards/actor.guard';
 import { type PageLink } from './customer-ai';
+export declare const clean: (input: string) => string;
 export declare const secretaryService: {
     adminSettings(actor: Actor | null): Promise<{
         config: {

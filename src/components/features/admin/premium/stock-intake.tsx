@@ -422,7 +422,8 @@ export default function StockIntake({
     );
 
     return (
-        <div className="flex flex-col gap-4">
+        // data-stock-filled: บอก package-select.tsx ว่ามีข้อมูลค้าง ให้ถามก่อนเปลี่ยนแพ็กเกจ
+        <div className="flex flex-col gap-4" data-stock-filled={forms.some((f) => !isBlank(f)) || undefined}>
             {forms.map((f, i) => {
                 const pack = packOf(f);
                 const { hasSlot, slotPin, inputs } = layout(pack);
@@ -590,11 +591,31 @@ export default function StockIntake({
                 </p>
             </div>
 
+            {/* ต้นทุนอยู่ข้างนอกเสมอ: ใช้คิดกำไรในรายงานและราคาแนะนำ (/admin/advisor) */}
+            <div className="flex flex-col gap-1.5 rounded-2xl border border-border bg-card p-4 text-sm shadow-sm">
+                <label className="flex flex-col gap-1.5 sm:max-w-sm">
+                    ต้นทุนรวมของรอบนี้ (บาท)
+                    <Input
+                        type="number"
+                        inputMode="decimal"
+                        min={0}
+                        placeholder="เช่น 100"
+                        value={receipt.cost}
+                        onChange={(e) => setReceipt({ ...receipt, cost: e.target.value })}
+                    />
+                </label>
+                <p className="text-muted-foreground">
+                    {Number(receipt.cost) > 0 && total > 0
+                        ? `หาร ${total} ชิ้น ตกชิ้นละ ฿${(Number(receipt.cost) / total).toLocaleString("th-TH", { maximumFractionDigits: 2 })}`
+                        : "ใส่ยอดที่จ่ายจริงทั้งหมด ระบบหารต่อชิ้นให้ เพื่อคิดกำไรได้ถูก"}
+                </p>
+            </div>
+
             <details className="rounded-2xl border border-border bg-card p-4 shadow-sm">
                 <summary className="cursor-pointer text-sm text-muted-foreground">
-                    เพิ่มเติม (ต้นทุน · ที่มา · นำเข้า CSV · คัดลอกจากรอบก่อน)
+                    เพิ่มเติม (วันที่รับ · ที่มา · นำเข้า CSV · คัดลอกจากรอบก่อน)
                 </summary>
-                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     <label className="flex flex-col gap-1 text-sm">
                         วันที่รับเข้า
                         <Input
@@ -612,16 +633,7 @@ export default function StockIntake({
                             onChange={(e) => setReceipt({ ...receipt, source: e.target.value })}
                         />
                     </label>
-                    <label className="flex flex-col gap-1 text-sm">
-                        ต้นทุนรวมทุกฟอร์ม (บาท)
-                        <Input
-                            type="number"
-                            min={0}
-                            value={receipt.cost}
-                            onChange={(e) => setReceipt({ ...receipt, cost: e.target.value })}
-                        />
-                    </label>
-                    <label className="flex flex-col gap-1 text-sm sm:col-span-3">
+                    <label className="flex flex-col gap-1 text-sm sm:col-span-2">
                         ข้อความถึงลูกค้า (แสดงกับทุกชิ้นของรอบนี้)
                         <Input
                             value={receipt.customer_note}
@@ -629,7 +641,7 @@ export default function StockIntake({
                             onChange={(e) => setReceipt({ ...receipt, customer_note: e.target.value })}
                         />
                     </label>
-                    <label className="flex flex-col gap-1 text-sm sm:col-span-3">
+                    <label className="flex flex-col gap-1 text-sm sm:col-span-2">
                         บันทึกภายใน (ลูกค้าไม่เห็น)
                         <Input
                             value={receipt.note}
@@ -638,7 +650,7 @@ export default function StockIntake({
                         />
                     </label>
                     {mainFields && (
-                        <div className="flex flex-wrap gap-2 sm:col-span-3">
+                        <div className="flex flex-wrap gap-2 sm:col-span-2">
                             <CsvImport fields={mainFields} onApply={applyCsv} check={checkCsv} />
                             <Button size="sm" variant="ghost" onClick={openReceipts} disabled={pending}>
                                 <History aria-hidden="true" /> คัดลอกจากรอบก่อน

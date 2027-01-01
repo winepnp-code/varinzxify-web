@@ -1,0 +1,92 @@
+import { type Actor } from '../../common/guards/actor.guard';
+import { type AdvisorConfig } from './advisor.math';
+declare function buildRows(config: AdvisorConfig, vatRate: number, now?: number): Promise<{
+    cost_satang: number | null;
+    sell_percent: number;
+    sell_from_history: boolean;
+    break_even_satang: number | null;
+    suggest_wholesale_satang: number | null;
+    suggest_retail_satang: number | null;
+    wholesale_profit_satang: number | null;
+    retail_profit_satang: number | null;
+    days_left: number | null;
+    restock_accounts: number;
+    flags: import("./advisor.math").AdvisorFlag[];
+    unit_cost_satang: number | null;
+    units_per_account: number;
+    closed_sold: number;
+    closed_lost: number;
+    available: number;
+    sold_30d: number;
+    active_days: number;
+    expiring_7d: number;
+    retail_satang: number;
+    wholesale_satang: number | null;
+    variant_id: string;
+    product_id: string;
+    name: string;
+    duration_days: number | null;
+    cost_from: "package" | "receipt" | null;
+    sold_wholesale_30d: number;
+    price_history: import("./advisor.history").PricePoint[];
+}[]>;
+export type AdvisorRow = Awaited<ReturnType<typeof buildRows>>[number];
+export declare const advisorService: {
+    overview(actor: Actor | null): Promise<{
+        config: AdvisorConfig;
+        vat_rate: number;
+        rows: {
+            cost_satang: number | null;
+            sell_percent: number;
+            sell_from_history: boolean;
+            break_even_satang: number | null;
+            suggest_wholesale_satang: number | null;
+            suggest_retail_satang: number | null;
+            wholesale_profit_satang: number | null;
+            retail_profit_satang: number | null;
+            days_left: number | null;
+            restock_accounts: number;
+            flags: import("./advisor.math").AdvisorFlag[];
+            unit_cost_satang: number | null;
+            units_per_account: number;
+            closed_sold: number;
+            closed_lost: number;
+            available: number;
+            sold_30d: number;
+            active_days: number;
+            expiring_7d: number;
+            retail_satang: number;
+            wholesale_satang: number | null;
+            variant_id: string;
+            product_id: string;
+            name: string;
+            duration_days: number | null;
+            cost_from: "package" | "receipt" | null;
+            sold_wholesale_30d: number;
+            price_history: import("./advisor.history").PricePoint[];
+        }[];
+        can_configure: boolean;
+        ai: {
+            ready: boolean;
+            model: string;
+            daily_limit: number;
+            max_rows: number;
+        };
+    }>;
+    update(actor: Actor | null, input: unknown): Promise<{
+        wholesale_profit_satang: number;
+        retail_profit_satang: number;
+        sell_percent: number;
+        cover_days: number;
+    }>;
+    ask(actor: Actor | null, input: unknown): Promise<{
+        answer: string;
+        actions: {
+            variant_id: string;
+            product_id: string;
+            name: string;
+            text: string;
+        }[];
+    }>;
+};
+export {};
