@@ -1,5 +1,9 @@
 import { z } from 'zod';
 export { checkoutInput, orderLookup } from '../../../shared/validators/forms';
+/** ยกเลิกออเดอร์ที่จ่ายแล้ว + คืนเครดิต (หลังบ้าน) · เหตุผลลูกค้าเห็นในแจ้งเตือนและอีเมล */
+export declare const cancelRefundInput: z.ZodObject<{
+    reason: z.ZodOptional<z.ZodString>;
+}, z.core.$strip>;
 export declare const adminOrderQuery: z.ZodObject<{
     status: z.ZodOptional<z.ZodEnum<{
         cancelled: "cancelled";

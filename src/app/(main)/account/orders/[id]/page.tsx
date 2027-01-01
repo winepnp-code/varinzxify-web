@@ -55,6 +55,21 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                     ชำระเงิน
                 </Link>
             )}
+            {/* ร้านยกเลิกเพราะไม่พร้อมส่ง → บอกยอดเครดิตที่คืน และเงื่อนไขไม่โอนคืน */}
+            {!!order.credit_refunded_satang && (
+                <section className="flex flex-col gap-3 rounded-xl border border-border bg-pastel-peach/60 p-5" role="status">
+                    <p className="font-medium">
+                        คืนเครดิต {formatTHB(order.credit_refunded_satang)} เข้ากระเป๋าให้แล้ว
+                    </p>
+                    <p className="text-sm">
+                        ขออภัย รายการที่ร้านส่งให้ไม่ได้ถูกยกเลิกแล้ว ใช้เครดิตซื้อสินค้าอื่นได้ทันที ·
+                        ไม่สามารถโอนคืนเข้าบัญชีธนาคารได้
+                    </p>
+                    <Link href="/account/wallet" className={cn(buttonVariants({ size: "sm", variant: "soft" }), "w-fit")}>
+                        ดูกระเป๋าเงิน
+                    </Link>
+                </section>
+            )}
             {(premium || canCopyOrder(order)) && (
                 <section aria-label="ข้อมูลการใช้งาน" className="flex flex-col gap-2">
                     <h2 className="text-lg">ข้อมูลการใช้งาน</h2>
@@ -129,7 +144,10 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
                                 </Link>
                             ) : i.delivery_note === "font_email_sent" ? (
                                 <p className="text-sm text-muted-foreground">ส่งฟอนต์ไปที่ {order.email} แล้ว</p>
-                            ) : i.variant.product.kind === "font" && order.paid_at && !i.delivered_at ? (
+                            ) : i.variant.product.kind === "font" &&
+                              order.paid_at &&
+                              !i.delivered_at &&
+                              i.delivery_note !== "refunded" ? (
                                 <p className="text-sm text-muted-foreground">
                                     ร้านจะส่งฟอนต์ไปที่ {order.email} ภายใน 24 ชั่วโมงหลังชำระเงิน
                                 </p>

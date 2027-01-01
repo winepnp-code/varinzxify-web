@@ -14,6 +14,8 @@ export type PrintableOrder = {
     subtotal_satang: number;
     discount_satang: number;
     amount_satang: number;
+    /** ร้านยกเลิกแล้วคืนเป็นเครดิต → ตราประทับ "คืนเครดิตแล้ว" */
+    credit_refunded_satang?: number;
     items: {
         id: string;
         quantity: number;
@@ -144,7 +146,7 @@ export function ReceiptPrinter({
                             <b>{formatTHB(order.amount_satang)}</b>
                         </p>
                         <span className={css.stamp} data-refunded={order.status === "refunded" || undefined}>
-                            {STAMPS[order.status]}
+                            {order.status === "refunded" && order.credit_refunded_satang ? "คืนเครดิตแล้ว" : STAMPS[order.status]}
                         </span>
                     </div>
                     <p className={css.note}>ใบสรุปคำสั่งซื้อ ไม่ใช่ใบกำกับภาษี</p>

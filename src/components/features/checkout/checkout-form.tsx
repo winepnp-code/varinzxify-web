@@ -13,6 +13,7 @@ import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
+import { CreditPolicyNote } from "./credit-policy-note";
 import { formatTHB } from "@/lib/validators/money";
 import { checkoutInput } from "@/lib/validators/forms";
 
@@ -218,6 +219,7 @@ export default function CheckoutForm({
                 <p className="text-xs text-muted-foreground">
                     ยอดสุดท้ายคำนวณที่ระบบ (รวมส่วนลด VIP) · สินค้าถูกจองไว้ระหว่างรอชำระ (ดูเวลาที่เหลือในหน้าถัดไป)
                 </p>
+                <CreditPolicyNote />
                 {/* ยอมรับเงื่อนไขอยู่ติดปุ่มยืนยัน ให้เห็นก่อนกด */}
                 <label className="flex items-start gap-3 text-sm">
                     <input

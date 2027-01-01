@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 
-import { cancelOrder, checkFeelFreePay, confirmFontEmailSent, deliverForm, refundForm, resendReceipt, reviewSlip, slipImageUrl } from "@/app/actions/admin";
+import { cancelOrder, cancelPaidOrderForm, checkFeelFreePay, confirmFontEmailSent, deliverForm, refundForm, resendReceipt, reviewSlip, slipImageUrl } from "@/app/actions/admin";
 import { ORDER_STATUS } from "@/components/features/account/order-list";
 import { ActionButton, ActionForm, SlipViewer } from "@/components/features/admin/controls";
 import { AdminHeader, dt, StatusBadge, thb } from "@/components/features/admin/ui";
@@ -65,6 +65,7 @@ const NOTE_LABEL: Record<string, string> = {
     awaiting_stock: "ของหมด · รอสต๊อก",
     font_email_sent: "ส่งฟอนต์ทางอีเมลแล้ว",
     font_license_issued: "ออกใบอนุญาตฟอนต์แล้ว (ลูกค้าโหลดเองที่คลังฟอนต์)",
+    refunded: "ยกเลิก · คืนเครดิตแล้ว",
     discord_gift_pending: "กำลังจัดส่ง Discord Gift",
     discord_gift_sent: "ส่ง Discord Gift แล้ว",
     discord_gift_refunded: "คืนเงิน Discord Gift แล้ว",
@@ -76,6 +77,12 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
     const o = (await adminApi.order(id).catch(() => null)) as Order | null;
     if (!o) notFound();
     const canPay = actor.permissions.has("payments.manage");
+    // จ่ายแล้วแต่ร้านไม่พร้อมส่ง: ยกเลิกรายการที่ยังไม่ส่ง + คืนเครดิต (งานส่งอัตโนมัติจัดการที่คิวของมันเอง)
+    const unsent = o.items.filter((it) => !it.delivered_at && it.delivery_note !== "refunded");
+    const cancellable =
+        ["paid", "processing"].includes(o.status) &&
+        unsent.length > 0 &&
+        unsent.every((it) => it.delivery_mode_snapshot !== "provider");
     return (
         <div className="max-w-6xl">
             <AdminHeader
@@ -125,6 +132,8 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                             <p className="text-xs text-muted-foreground">
                                 {it.delivered_at
                                     ? `ส่งมอบแล้ว ${dt(it.delivered_at)}`
+                                    : it.delivery_note === "refunded"
+                                      ? "ไม่ได้ส่งมอบ"
                                     : o.paid_at
                                       ? "รอส่งมอบ"
                                       : "ยังไม่ชำระ"}
@@ -142,7 +151,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                                 </p>
                             )}
                             {o.paid_at && !it.delivered_at && ["paid", "processing"].includes(o.status)
-                                && it.variant.product.kind === "font" && it.delivery_mode_snapshot === "manual" && (
+                                && it.delivery_note !== "refunded" && it.variant.product.kind === "font" && it.delivery_mode_snapshot === "manual" && (
                                     <div className="space-y-2 text-sm">
                                         <p>ส่งฟอนต์ถึง <a href={`mailto:${encodeURIComponent(o.email)}`} className="text-primary hover:underline">{o.email}</a></p>
                                         <p>กำหนดส่ง {dt(new Date(Date.parse(o.paid_at) + 86_400_000).toISOString())}</p>
@@ -153,6 +162,8 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                             {o.paid_at &&
                                 !it.delivered_at &&
                                 !it.game_delivery &&
+                                it.delivery_note !== "refunded" &&
+                                ["paid", "processing"].includes(o.status) &&
                                 it.variant.product.kind !== "font" &&
                                 it.delivery_mode_snapshot !== "provider" &&
                                 actor.permissions.has("inventory.manage") && (
@@ -182,6 +193,40 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                     <dd className="text-right font-medium">{thb(o.amount_satang)}</dd>
                 </dl>
             </section>
+
+            {cancellable && (
+                <section className="mb-6 rounded-2xl border border-border bg-card shadow-sm p-5">
+                    <h2 className="mb-1 text-lg">ไม่พร้อมส่ง</h2>
+                    {o.user_id ? (
+                        <>
+                            <p className="mb-3 text-sm text-muted-foreground">
+                                {unsent.length < o.items.length
+                                    ? `ยกเลิก ${unsent.length} รายการที่ยังไม่ได้ส่ง และคืนเครดิตตามสัดส่วนที่ลูกค้าจ่ายจริง`
+                                    : `ยกเลิกทั้งคำสั่งซื้อ และคืนเครดิต ${thb(o.amount_satang)} เข้ากระเป๋าลูกค้า`}{" "}
+                                ระบบแจ้งลูกค้าให้ทันทีว่าไม่สามารถโอนคืนได้
+                            </p>
+                            <div className="max-w-sm">
+                                <ActionForm
+                                    action={cancelPaidOrderForm.bind(null, o.id)}
+                                    submit="ยกเลิกและคืนเครดิต"
+                                    done="ยกเลิกแล้ว และแจ้งลูกค้าแล้ว"
+                                    fields={[
+                                        {
+                                            name: "reason",
+                                            label: "เหตุผลที่ลูกค้าจะเห็น (ไม่ใส่ก็ได้)",
+                                            placeholder: "เช่น ของหมดจากผู้ผลิต",
+                                        },
+                                    ]}
+                                />
+                            </div>
+                        </>
+                    ) : (
+                        <p className="text-sm text-muted-foreground">
+                            ลูกค้าซื้อโดยไม่ได้เข้าสู่ระบบ จึงไม่มีกระเป๋าให้คืนเครดิต ต้องคืนเงินทางช่องทางที่จ่ายมา
+                        </p>
+                    )}
+                </section>
+            )}
 
             <section className="mb-6 rounded-2xl border border-border bg-card shadow-sm p-5">
                 <h2 className="mb-3 text-lg">การชำระเงิน</h2>
@@ -224,7 +269,7 @@ export default async function AdminOrderDetail({ params }: { params: Promise<{ i
                                 done="ยืนยันยอดชำระแล้ว"
                             />
                         )}
-                        {canPay && p.status === "successful" && p.provider !== "feelfreepay" && (
+                        {canPay && p.status === "successful" && !["feelfreepay", "wallet"].includes(p.provider) && (
                             <details>
                                 <summary className="cursor-pointer text-sm text-primary">คืนเงิน</summary>
                                 <div className="mt-3 max-w-sm">

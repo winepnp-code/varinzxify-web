@@ -255,6 +255,14 @@ export async function confirmFontEmailSent(itemId: string, orderId: string) {
 export async function cancelOrder(orderId: string) {
     return run(async () => done((await adminApi.cancelOrder(orderId), `/admin/orders/${orderId}`)));
 }
+/** ยกเลิกออเดอร์ที่จ่ายแล้ว + คืนเครดิต (หน้า /admin/orders/:id) · คืนเป็นบาทให้แสดงใน toast */
+export async function cancelPaidOrderForm(orderId: string, v: Record<string, string>) {
+    return run(async () => {
+        const r = await adminApi.cancelPaidOrder(orderId, v.reason?.trim() || undefined);
+        revalidatePath(`/admin/orders/${orderId}`);
+        return { refunded_baht: r.refunded_satang / 100 };
+    });
+}
 export async function resendReceipt(orderId: string) {
     return run(async () => {
         await adminApi.resendReceipt(orderId);
