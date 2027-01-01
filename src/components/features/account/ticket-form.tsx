@@ -112,7 +112,7 @@ export default function TicketForm({ items }: { items: { id: string; order_id: s
                 <Label htmlFor="body">รายละเอียด</Label>
                 <Textarea
                     id="body"
-                    rows={5}
+                    rows={4}
                     placeholder="อธิบายปัญหา เช่น ขึ้นข้อความอะไร ใช้อุปกรณ์อะไร"
                     {...register("body")}
                     aria-invalid={Boolean(errors.body)}
