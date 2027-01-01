@@ -16,34 +16,10 @@ import { formatTHB } from "@/lib/validators/money";
 import { VIP_AGENT, VIP_EXCEPT, VIP_RETAIL, VIP_SCOPE } from "@/lib/vip";
 
 import BannerArtwork from "./banner-artwork";
-import HeroCarousel, { type HeroSlide } from "./hero-carousel";
+import HeroCarousel from "./hero-carousel";
 import SectionHeading from "./section-heading";
 
 /* ทุก Section เป็น component ของตัวเอง — ลำดับ/เปิดปิดมาจาก site_sections (ดู registry.tsx) */
-
-const DEFAULT_HERO_SLIDES: HeroSlide[] = [
-    {
-        id: "sample-premium",
-        title: "แอปพรีเมียมครบ จบในร้านเดียว",
-        subtitle: null,
-        image_path: "/home-banners/banner-1-premium.png",
-        link: "/products",
-    },
-    {
-        id: "sample-vip",
-        title: "สมาชิก VIP ลดเพิ่มแอปพรีเมียมและฟอนต์",
-        subtitle: null,
-        image_path: "/home-banners/banner-2-vip-retail.png",
-        link: "/membership",
-    },
-    {
-        id: "sample-topup",
-        title: "เติมเกม เติมเงิน ไวในไม่กี่นาที",
-        subtitle: null,
-        image_path: "/home-banners/banner-3-topup.png",
-        link: "/games",
-    },
-];
 
 /** 02 Announcement Bar */
 export async function AnnouncementSection() {
@@ -71,23 +47,18 @@ export async function HeroSection() {
     const [{ banners }, settings] = await Promise.all([getContent(), getSettings()]);
     const heroes = banners.filter((b) => b.placement === "hero");
     const look = heroLook(settings.home_text);
-    const slides =
-        heroes.length > 0
-            ? heroes
-            : look.style !== "classic"
-              ? DEFAULT_HERO_SLIDES.filter((slide) => !routeOff(settings.features, slide.link ?? "/products"))
-              : [];
-    const hero = heroes[0] ?? slides[0];
-    if (look.style !== "classic" && slides.length > 0)
+    // ไม่มีแบนเนอร์ในระบบ = ใช้กล่องข้อความร้านด้านล่าง (ไม่มีแบนเนอร์ตัวอย่างฝังในโค้ดแล้ว)
+    const hero = heroes[0];
+    if (look.style !== "classic" && hero)
         return (
             <div className="mx-auto w-full max-w-[1720px] px-3 pt-4 sm:px-6 sm:pt-7">
-                <h1 className="sr-only">{hero?.title ?? settings.home_text.hero_title}</h1>
+                <h1 className="sr-only">{hero.title}</h1>
                 <HeroCarousel
-                    slides={slides}
+                    slides={heroes}
                     variant={look.style}
                     autoplay={look.autoplay}
                     interval={look.interval}
-                    caption={heroes.length > 0 ? look.caption : false}
+                    caption={look.caption}
                 />
             </div>
         );
