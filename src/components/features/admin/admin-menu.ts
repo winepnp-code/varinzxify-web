@@ -54,6 +54,8 @@ export const ADMIN_MENU: MenuGroup[] = [
             { href: "/admin/reports", icon: "chart-bar", label: "รายงานยอดขาย", permission: "reports.read" },
             // ไม่ใส่ permission = พนักงานหลังบ้านทุกคนเห็น (หน้าเลขากรองข้อมูลตามสิทธิ์เอง)
             { href: "/admin/secretary", icon: "message-circle", label: "เลขาส่วนตัว" },
+            // ทุนต่อจอ ราคาเท่าทุน และสต๊อกแอปพรีเมียม + ให้ OpenAI แนะนำ (app/admin/advisor)
+            { href: "/admin/advisor", icon: "sparkles", label: "AI แนะนำราคาและสต๊อก", permission: "reports.financial" },
             // ศูนย์คู่มือ (app/admin/help ← src/content/guides + บทความของร้าน) · พนักงานทุกคนเห็น
             { href: "/admin/help", icon: "book-open", label: "คู่มือการใช้งาน" },
         ],
