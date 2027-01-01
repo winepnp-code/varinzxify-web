@@ -107,15 +107,21 @@ function MemberSlot({ waiting, render }: { waiting: Member | null; render: (memb
     );
 }
 
-/** ค่าที่ส่งให้ผู้ช่วยหน้าเว็บ (public/assistant/widget.js อ่านจาก #vixie-config หลังหน้าโหลดเสร็จ) */
-async function AssistantConfig({ config }: { config: Record<string, unknown> }) {
+/**
+ * ผู้ช่วยหน้าเว็บ + ค่าของมัน (public/assistant/widget.js อ่าน #vixie-config ครั้งเดียวตอนเริ่ม)
+ * สคริปต์อยู่คู่กับค่าเสมอ: เข้าร้านต่อจากหน้าล็อกอิน สคริปต์จะไม่เริ่มก่อนค่ามาถึง (ไม่งั้นปุ่มติดต่อหาย)
+ */
+async function Assistant({ config }: { config: Record<string, unknown> }) {
     const { username, code } = (await hasOwner()) ? await loadMember() : { username: "", code: "" };
     return (
-        <script
-            type="application/json"
-            id="vixie-config"
-            dangerouslySetInnerHTML={{ __html: JSON.stringify({ username, account: code, ...config }).replace(/</g, "\\u003c") }}
-        />
+        <>
+            <script
+                type="application/json"
+                id="vixie-config"
+                dangerouslySetInnerHTML={{ __html: JSON.stringify({ username, account: code, ...config }).replace(/</g, "\\u003c") }}
+            />
+            <Script src="/assistant/widget.js" strategy="lazyOnload" />
+        </>
     );
 }
 
@@ -273,12 +279,9 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                 <StoreAnnouncement content={content} />
             </Suspense>
             {showAssistant && (
-                <>
-                    <Suspense fallback={null}>
-                        <AssistantConfig config={assistantConfig} />
-                    </Suspense>
-                    <Script src="/assistant/widget.js" strategy="lazyOnload" />
-                </>
+                <Suspense fallback={null}>
+                    <Assistant config={assistantConfig} />
+                </Suspense>
             )}
         </>
     );

@@ -79,10 +79,14 @@ export default async function ProductPage({ params }: { params: Params }) {
     if (product.slug === "topup-robux") redirect("/games/robux");
     // แพ็กเกจแบบพรีเมียม (ซื้อทันทีด้วยยอดเงิน) + ยอดเงินของคนที่ล็อกอิน → API premium/*, /wallet
     // ราคาของคนนี้ (ตัวแทน = ราคาตัวแทน + โควตา · VIP = ส่วนลด) → API GET /premium/products/:id/me
+    //   แอป (ส่วนใหญ่ของสินค้าแบบพรีเมียม) ถามพร้อมกัน · ชนิดอื่นถามต่อเมื่อรู้ว่ามีแพ็กเกจพรีเมียม ไม่เรียก API เปล่า
+    const myPrices = async (base?: Promise<unknown[]>) =>
+        (await hasAccessToken()) && (!base || (await base).length) ? premiumApi.myPrices(product.id) : [];
+    const packages = demoMode ? Promise.resolve([]) : premiumApi.product(product.id).catch(() => []);
     const [premiumBase, mine, [actor, wallet]] = member
         ? await Promise.all([
-              premiumApi.product(product.id).catch(() => []),
-              hasAccessToken().then((signedIn) => (signedIn ? premiumApi.myPrices(product.id) : [])).catch(() => []),
+              packages,
+              myPrices(product.kind === "app" ? undefined : packages).catch(() => []),
               member,
               loadAgentPrices(product.id), // เริ่มโหลดไว้ก่อน withAgentPrices ด้านล่างใช้
           ])
