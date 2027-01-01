@@ -15,10 +15,10 @@ test("ลิงก์เก่า /faq พามาหน้ารวม ค้�
     await page.getByLabel("ค้นหาคำถาม").fill("ไม่มีคำนี้แน่นอน");
     await expect(page.getByRole("link", { name: "แจ้งทีมงาน" })).toHaveAttribute("href", "#support-form");
 
-    // จอคอม: ผู้ช่วยอยู่ใต้ทั้งคำถามและฟอร์ม ไม่เบียดคอลัมน์เดียว
+    // จอคอม: ผู้ช่วยอยู่บนสุด เหนือทั้งคำถามและฟอร์ม ไม่เบียดคอลัมน์เดียว
     const form = (await page.locator("#support-form").boundingBox())!;
     const chat = (await page.getByRole("region", { name: /^คุยกับ/ }).boundingBox())!;
-    expect(chat.y).toBeGreaterThan(form.y + form.height);
+    expect(chat.y + chat.height).toBeLessThan(form.y);
     expect(chat.width).toBeGreaterThan(form.width * 1.5);
 
     await page.getByText("สอบถาม / แจ้งปัญหา", { exact: true }).click();

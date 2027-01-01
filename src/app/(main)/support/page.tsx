@@ -46,7 +46,7 @@ async function claimableItems() {
 
 /**
  * ช่วยเหลือ / แจ้งเคลม (/support) = คำถามที่พบบ่อย + ฟอร์มแจ้งปัญหา + ผู้ช่วย ในหน้าเดียว
- *   คอม: คำถามอยู่ซ้าย ฟอร์มอยู่ขวา ผู้ช่วยเต็มความกว้างด้านล่าง · มือถือ: เรียงลงมา มีปุ่มข้ามไปฟอร์มด้านบน
+ *   คอม: ผู้ช่วยเต็มความกว้างด้านบน ถัดลงมาคำถามอยู่ซ้าย ฟอร์มอยู่ขวา · มือถือ: เรียงลงมา มีปุ่มข้ามไปฟอร์มด้านบน
  *   ยังไม่ล็อกอิน → proxy.ts พาไปหน้าเข้าสู่ระบบก่อน · ลิงก์เก่า /faq พามาหน้านี้
  *   ร้านปิดระบบ FAQ (หลังบ้าน เปิด/ปิดระบบ) → เหลือเฉพาะฟอร์ม
  */
@@ -82,15 +82,16 @@ export default async function SupportPage() {
                 title={helpLink(settings.features)!.label}
                 subtitle={faqOn ? "หาคำตอบได้ทันที หรือส่งเรื่องให้ทีมงานช่วย" : "ทีมงานตอบกลับตามลำดับ"}
             />
-            {faqOn && (
-                <a
-                    href="#support-form"
-                    className={cn(buttonVariants({ variant: "soft", size: "lg" }), "mb-6 w-full lg:hidden")}
-                >
-                    แจ้งปัญหาหรือเคลมเลย
-                    <ArrowDown className="size-4" aria-hidden="true" />
-                </a>
-            )}
+            <a
+                href="#support-form"
+                className={cn(buttonVariants({ variant: "soft", size: "lg" }), "mb-6 w-full lg:hidden")}
+            >
+                แจ้งปัญหาหรือเคลมเลย
+                <ArrowDown className="size-4" aria-hidden="true" />
+            </a>
+            <div className="mb-8">
+                <CustomerSecretary page="/support" />
+            </div>
             <div className={cn("grid gap-8", faqOn && "lg:grid-cols-2")}>
                 {faqOn && (
                     <section aria-labelledby="faq-title" className="flex min-w-0 flex-col">
@@ -142,9 +143,6 @@ export default async function SupportPage() {
                     )}
                     {!faqOn && moreHelp}
                 </section>
-                <div className={cn("min-w-0", faqOn && "lg:col-span-2")}>
-                    <CustomerSecretary page="/support" />
-                </div>
             </div>
         </div>
     );
