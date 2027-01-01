@@ -29,6 +29,13 @@ test("เมนูหลังบ้านบนมือถือ เห็น�
 
     await openMenu();
     await expect(menu.locator('[aria-current="page"]')).toHaveText("ตกแต่งร้าน (สี เอฟเฟกต์ เพลง)");
+
+    // ปุ่มกลับหน้าบ้านติดล่างสุดของจอ ไม่ต้องเลื่อนหา กดแล้วไปหน้าร้าน
+    const back = menu.getByRole("link", { name: "กลับหน้าบ้าน" });
+    await expect(back).toBeInViewport({ ratio: 1 });
+    await back.click();
+    await expect(page).not.toHaveURL(/\/admin/);
+    await expect(menu).toBeHidden();
 });
 
 /** เรื่องเดียวกันอยู่แถบแท็บเดียวกัน (section-tabs.tsx) · หน้ารวมลิงก์เดิมยังพาไปถูกที่ */

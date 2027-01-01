@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 import { resolveMenu } from "@/components/features/admin/admin-menu";
-import { AdminMobileLinks, AdminNavigation } from "@/components/features/admin/admin-navigation";
+import { AdminMobileLinks, AdminNavigation, BackToStore } from "@/components/features/admin/admin-navigation";
 import AdminPageGuide from "@/components/features/admin/admin-page-guide";
 import SectionTabs from "@/components/features/admin/section-tabs";
 import { MobileNav } from "@/components/layout/mobile-nav";
@@ -43,7 +43,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <div className="flex min-h-dvh flex-col bg-[var(--admin-page,color-mix(in_oklab,var(--muted)_40%,transparent))] lg:flex-row">
             {/* แถบบนสุดบนมือถือ: ปุ่มเปิดเมนู (Drawer → components/layout/mobile-nav.tsx) */}
             <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-card/90 px-2 py-1 backdrop-blur lg:hidden">
-                <MobileNav title="เมนูหลังบ้าน">
+                <MobileNav title="เมนูหลังบ้าน" footer={<BackToStore />}>
                     <AdminMobileLinks groups={groups} />
                 </MobileNav>
                 <Link href="/admin" className="min-w-0 flex-1 truncate font-display text-lg font-semibold">

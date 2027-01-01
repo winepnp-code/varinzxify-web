@@ -141,7 +141,7 @@ export function Sheet({
                         </header>
 
                         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-2">{children}</div>
-                        {footer ? <footer className="border-t px-5 py-4">{footer}</footer> : null}
+                        {footer ? <footer className={cn("border-t px-5 pt-4", bottom ? "pb-4" : "pb-[max(1rem,env(safe-area-inset-bottom))]")}>{footer}</footer> : null}
                     </div>
                 </Dialog.Content>
             </Dialog.Portal>
