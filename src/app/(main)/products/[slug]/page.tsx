@@ -172,12 +172,15 @@ export default async function ProductPage({ params }: { params: Params }) {
                 {product.kind === "font" ? (
                     <p className="rounded-xl bg-muted p-3 text-sm">จัดส่งทางอีเมลภายใน 24 ชั่วโมงหลังชำระเงิน</p>
                 ) : <ul className="flex flex-wrap gap-2">
-                    <li>
-                        <Badge tone="mint">
-                            <Zap className="size-3.5" aria-hidden="true" />
-                            ส่งอัตโนมัติ
-                        </Badge>
-                    </li>
+                    {/* ทุกแพ็กเกจเป็นแบบร้านส่งเอง = ไม่บอกว่าส่งอัตโนมัติ */}
+                    {variants.some((v) => v.delivery_mode !== "manual") && (
+                        <li>
+                            <Badge tone="mint">
+                                <Zap className="size-3.5" aria-hidden="true" />
+                                ส่งอัตโนมัติ
+                            </Badge>
+                        </li>
+                    )}
                     <li>
                         <Badge tone="lavender">
                             <ShieldCheck className="size-3.5" aria-hidden="true" />
@@ -210,8 +213,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                         delivery_login_required: v.delivery_login_required,
                         provider_available: v.provider_available,
                         provider_requires_server: v.provider_requires_server,
-                        // ของค้างสต๊อกที่ระบบดันขาย (ราคาลดแล้วใน sale_price ← api products/clearance.ts)
-                        clearance_badge: v.clearance ? (product.clearance_badge ?? null) : null,
+                        // ของค้างสต๊อกที่ระบบดันขาย (ราคาลดแล้วใน sale_price ← api products/clearance.ts) · ร้านส่งเอง = ไม่ขึ้นป้าย "พร้อมส่งทันที"
+                        clearance_badge: v.clearance && v.delivery_mode !== "manual" ? (product.clearance_badge ?? null) : null,
                     }))}
                 />
 
