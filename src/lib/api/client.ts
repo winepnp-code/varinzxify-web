@@ -4,7 +4,9 @@ import { cookies, headers } from "next/headers";
 import { connection } from "next/server";
 import { cache } from "react";
 
+import { isPublicCatalog } from "@/lib/api/public-catalog";
 import { isLocalSupabase } from "@/lib/env";
+import { FRESH_COOKIE } from "@/lib/supabase/cookie-options";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -60,12 +62,15 @@ export async function hasAccessToken() {
     return Boolean(await accessToken());
 }
 
-async function buildHeaders(options: RequestOptions): Promise<Headers> {
-    const [token, store, incoming] = await Promise.all([options.accessToken ?? accessToken(), cookies(), headers()]);
+async function buildHeaders(options: RequestOptions, publicCatalog: boolean): Promise<Headers> {
+    const [store, incoming] = await Promise.all([cookies(), headers()]);
+    // ทีมงานที่เพิ่งเปิดหลังบ้าน (proxy.ts ตั้งคุกกี้นี้) แนบ token ตามเดิม = เห็นสินค้าที่เพิ่งแก้ทันที ไม่ติดแคช
+    const shared = publicCatalog && !store.has(FRESH_COOKIE);
+    const token = shared ? null : (options.accessToken ?? (await accessToken()));
     const h = new Headers({ Accept: "application/json" });
     if (token) h.set("Authorization", `Bearer ${token}`);
     const cart = store.get(CART_COOKIE)?.value;
-    if (cart) h.set("X-Cart-Token", cart);
+    if (cart && !shared) h.set("X-Cart-Token", cart);
     // Lets the API rate-limit the real shopper rather than this server (trusted only with the shared key)
     const internalKey = process.env.INTERNAL_API_KEY;
     if (internalKey) {
@@ -98,7 +103,7 @@ export async function apiFetch(method: string, path: string, options: RequestOpt
     const shared = method === "GET" && publicSettings.has(path) && !isLocalSupabase;
     // รอคำขอจริงก่อนดึงค่าร้าน เรายังไม่ต้องติดต่อ API ตอน build
     if (shared) await connection();
-    const requestHeaders = shared ? new Headers({ Accept: "application/json" }) : await buildHeaders(options);
+    const requestHeaders = shared ? new Headers({ Accept: "application/json" }) : await buildHeaders(options, isPublicCatalog(method, path));
     let res: Response;
     try {
         // ยิงไปที่ varinzxify-api (/api/v1/...)

@@ -24,3 +24,6 @@ export function sessionCookieOptions(options: CookieOptions, sessionOnly: boolea
     if (!sessionOnly || options.maxAge === 0) return options;
     return { ...options, maxAge: undefined, expires: undefined };
 }
+
+/** ตั้งเมื่อเปิดหลังบ้าน (proxy.ts) อายุ 10 นาที → หน้าร้านของคนนี้อ่านแคตตาล็อกสด ไม่ผ่านแคช (lib/api/client.ts) */
+export const FRESH_COOKIE = "vzx_fresh";

@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { cache } from "react";
 
 import { GAME_HERO, GameHeroArt } from "@/components/features/game-topup/game-hero";
 import { GameTopupForm } from "@/components/features/game-topup/game-topup-form";
 import { ApiError } from "@/lib/api/client";
-import { accountApi, gameTopupApi } from "@/lib/api/endpoints";
+import { getBalance } from "@/lib/account-profile";
+import { gameTopupApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { requireChannel } from "@/lib/feature-guard";
 
 type P = { params: Promise<{ slug: string }> };
 
+// คำขอเดียวใช้ทั้ง metadata และหน้า
+const getGame = cache((slug: string) => gameTopupApi.game(slug));
+
 async function load(slug: string) {
     try {
-        return await gameTopupApi.game(slug);
+        return await getGame(slug);
     } catch (err) {
         if (err instanceof ApiError && err.status === 404) notFound();
         throw err;
@@ -21,7 +26,7 @@ async function load(slug: string) {
 
 export async function generateMetadata({ params }: P): Promise<Metadata> {
     const { slug } = await params;
-    const game = await gameTopupApi.game(slug).catch(() => null);
+    const game = await getGame(slug).catch(() => null);
     return { title: game ? game.name : "เติมเกม", alternates: { canonical: `/games/${slug}` } };
 }
 
@@ -33,15 +38,10 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function GameTopupPage({ params }: P) {
     await requireChannel("games");
     const { slug } = await params;
-    const [game, actor] = await Promise.all([load(slug), getActor()]);
+    const [game, actor, wallet] = await Promise.all([load(slug), getActor(), getBalance()]);
     // บิลต้องจ่ายที่ /bills/[slug] (ฟอร์มเลขอ้างอิง + ยอดบิล) — ฟอร์มเติมเกมรองรับแค่ uid/phone/none
     if (game.input === "bill") notFound();
-    const balance = actor
-        ? await accountApi
-              .wallet()
-              .then((w) => w.balance_satang)
-              .catch(() => null)
-        : null;
+    const balance = actor ? wallet : null;
 
     return (
         <div className="container-page max-w-4xl pb-12">

@@ -4,15 +4,14 @@ import Link from "next/link";
 import CartLines from "@/components/features/cart/cart-lines";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState, PageTitle } from "@/components/ui/states";
-import { shopApi } from "@/lib/api/endpoints";
-import { hasCart } from "@/lib/cart-owner";
+import { getCart } from "@/lib/cart";
 import { demoMode } from "@/lib/data";
 import { formatTHB } from "@/lib/validators/money";
 
 export const metadata: Metadata = { title: "ตะกร้าสินค้า", robots: { index: false } };
 
 export default async function CartPage() {
-    const cart = demoMode || !(await hasCart()) ? null : await shopApi.cart();
+    const cart = demoMode ? null : await getCart();
 
     return (
         <div className="container-page max-w-3xl pb-10">

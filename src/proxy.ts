@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { guestPath, needsLogin, sitePath } from "@/lib/guest-page";
-import { SESSION_ONLY_COOKIE, sessionCookieOptions, supabaseCookieOptions } from "@/lib/supabase/cookie-options";
+import { FRESH_COOKIE, SESSION_ONLY_COOKIE, sessionCookieOptions, supabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
 const PROTECTED = ["/account", "/admin", "/rewards/redeem"];
 const isMemberPage = (path: string) => PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
@@ -115,6 +115,14 @@ export async function proxy(request: NextRequest) {
     // การตรวจสิทธิ์จริงทำซ้ำใน Server Component/Action ด้วย getUser() + RBAC ทุกครั้ง
     const { data } = await supabase.auth.getClaims();
     if (!data?.claims && isProtected) return toLogin(request, path);
+    if (data?.claims && (path === "/admin" || path.startsWith("/admin/")))
+        response.cookies.set(FRESH_COOKIE, "1", {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            path: "/",
+            maxAge: 600,
+        });
     return response;
 }
 

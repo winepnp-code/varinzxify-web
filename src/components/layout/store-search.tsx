@@ -7,7 +7,8 @@ import { useSitePath } from "@/lib/use-site-path";
 import { currentCatalog, type StoreShortcuts } from "@/lib/channels";
 import { cn } from "@/lib/utils";
 
-export function StoreSearch({ shortcuts, bottom = false }: { shortcuts: StoreShortcuts; bottom?: boolean }) {
+/** prefetch = false ตอนยังไม่ล็อกอิน (ลิงก์พาไปหน้าล็อกอิน ไม่ต้องโหลดรอไว้) */
+export function StoreSearch({ shortcuts, bottom = false, prefetch = true }: { shortcuts: StoreShortcuts; bottom?: boolean; prefetch?: boolean }) {
     const path = useSitePath();
     const catalog = currentCatalog(path, shortcuts);
     if (!catalog && !shortcuts.topup) return null;
@@ -17,6 +18,7 @@ export function StoreSearch({ shortcuts, bottom = false }: { shortcuts: StoreSho
     return (
         <Link
             data-search-shortcut
+            prefetch={prefetch ? undefined : false}
             href={catalog?.search ?? "/topup"}
             aria-label={label}
             className={cn(

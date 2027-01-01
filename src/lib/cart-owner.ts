@@ -24,12 +24,6 @@ export async function ensureCartToken(): Promise<void> {
     });
 }
 
-/** Whether there is a cart to look at (signed in, or a guest with a cart cookie) */
-export async function hasCart(): Promise<boolean> {
-    if (await getActor()) return true;
-    return Boolean((await cookies()).get(CART_COOKIE)?.value);
-}
-
 export async function clearCartToken(): Promise<void> {
     (await cookies()).delete(CART_COOKIE);
 }

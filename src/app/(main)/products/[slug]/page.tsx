@@ -11,9 +11,10 @@ import { imageUrl, ProductGrid } from "@/components/features/products/product-ca
 import { Badge } from "@/components/ui/badge";
 import { HotBadge, isHot } from "@/components/ui/hot-badge";
 import { ProductLogo } from "@/components/ui/product-logo";
-import { ApiError } from "@/lib/api/client";
-import { withAgentPrices } from "@/lib/agent-prices";
-import { accountApi, premiumApi } from "@/lib/api/endpoints";
+import { getBalance } from "@/lib/account-profile";
+import { ApiError, hasAccessToken } from "@/lib/api/client";
+import { loadAgentPrices, withAgentPrices } from "@/lib/agent-prices";
+import { premiumApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { channelOn } from "@/lib/channels";
 import { demoMode, getHomeShelves, getProduct, getSettings } from "@/lib/data";
@@ -68,6 +69,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function ProductPage({ params }: { params: Params }) {
+    // ข้อมูลของคนที่ล็อกอินเริ่มโหลดพร้อมสินค้า (ไม่ต่อคิวกัน) ใช้คำขอเดียวกับหัวเว็บ
+    const member = demoMode ? null : Promise.all([getActor().catch(() => null), getBalance()]);
     const [product, settings] = await Promise.all([getProduct((await params).slug), getSettings()]);
     if (!product) notFound();
     // ฟอนต์มีหน้าของตัวเอง (ทดลองพิมพ์ + ใบอนุญาต) เมื่อเปิดช่องทางฟอนต์ → app/(main)/fonts/[slug]
@@ -75,19 +78,21 @@ export default async function ProductPage({ params }: { params: Params }) {
     // Robux ต้องตรวจชื่อผู้รับก่อนจ่าย จึงซื้อที่หน้าของตัวเองเท่านั้น → app/(main)/games/robux
     if (product.slug === "topup-robux") redirect("/games/robux");
     // แพ็กเกจแบบพรีเมียม (ซื้อทันทีด้วยยอดเงิน) + ยอดเงินของคนที่ล็อกอิน → API premium/*, /wallet
-    const [premiumBase, actor] = demoMode
-        ? [[], null]
-        : await Promise.all([premiumApi.product(product.id).catch(() => []), getActor().catch(() => null)]);
     // ราคาของคนนี้ (ตัวแทน = ราคาตัวแทน + โควตา · VIP = ส่วนลด) → API GET /premium/products/:id/me
-    const mine = actor && premiumBase.length ? await premiumApi.myPrices(product.id).catch(() => []) : [];
+    //   แอป (ส่วนใหญ่ของสินค้าแบบพรีเมียม) ถามพร้อมกัน · ชนิดอื่นถามต่อเมื่อรู้ว่ามีแพ็กเกจพรีเมียม ไม่เรียก API เปล่า
+    const myPrices = async (base?: Promise<unknown[]>) =>
+        (await hasAccessToken()) && (!base || (await base).length) ? premiumApi.myPrices(product.id) : [];
+    const packages = demoMode ? Promise.resolve([]) : premiumApi.product(product.id).catch(() => []);
+    const [premiumBase, mine, [actor, wallet]] = member
+        ? await Promise.all([
+              packages,
+              myPrices(product.kind === "app" ? undefined : packages).catch(() => []),
+              member,
+              loadAgentPrices(product.id), // เริ่มโหลดไว้ก่อน withAgentPrices ด้านล่างใช้
+          ])
+        : [[], [], [null, null] as const];
     const premium = premiumBase.map((p) => ({ ...p, my: mine.find((m) => m.variant_id === p.variant_id) ?? null }));
-    const balance =
-        actor && premium.length
-            ? await accountApi
-                  .wallet()
-                  .then((w) => w.balance_satang)
-                  .catch(() => null)
-            : null;
+    const balance = actor && premium.length ? wallet : null;
 
     // แพ็กเกจที่ซื้อผ่านตะกร้า: ตัวแทนเห็นราคาตัวแทน (แอปพรีเมียมแสดงราคาของตัวเองในปุ่มซื้ออยู่แล้ว)
     const viaCart = demoMode

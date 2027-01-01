@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { GAME_HERO, GameHeroArt } from "@/components/features/game-topup/game-hero";
 import { GameTabs } from "@/components/features/game-topup/game-tabs";
 import { RobuxForm } from "@/components/features/game-topup/robux-form";
-import { accountApi } from "@/lib/api/endpoints";
+import { getBalance } from "@/lib/account-profile";
 import { getActor } from "@/lib/auth";
 import { requireChannel } from "@/lib/feature-guard";
 import { robuxShop } from "@/lib/robux-shop";
@@ -17,13 +17,8 @@ export const metadata: Metadata = { title: "เติม Robux", alternates: { c
  */
 export default async function RobuxPage({ searchParams }: { searchParams: Promise<{ robux?: string | string[] }> }) {
     await requireChannel("games");
-    const [shop, actor, { robux }] = await Promise.all([robuxShop(), getActor(), searchParams]);
-    const balance = actor
-        ? await accountApi
-              .wallet()
-              .then((w) => w.balance_satang)
-              .catch(() => null)
-        : null;
+    const [shop, actor, { robux }, wallet] = await Promise.all([robuxShop(), getActor(), searchParams, getBalance()]);
+    const balance = actor ? wallet : null;
 
     return (
         <div className="container-page max-w-4xl pb-12">
