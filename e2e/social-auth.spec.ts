@@ -42,3 +42,19 @@ test("โหมดตัวอย่างยังแสดงฟอร์ม �
         await expect(page.locator("#password")).toBeVisible();
     }
 });
+
+// ชื่อร้านเหนือการ์ด = ชื่อจากข้อมูลร้าน (components/layout/auth-brand.tsx) โหมดตัวอย่างไม่มีโลโก้ จึงต้องไม่มีรูป
+test("หน้าเข้าสู่ระบบแสดงชื่อร้านและกดกลับหน้าแรกได้", async ({ page }) => {
+    await page.goto("/login");
+    const brand = page.getByRole("link", { name: "varinzxify", exact: true });
+    await expect(brand).toBeVisible();
+    await expect(brand).toHaveAttribute("href", "/");
+    await expect(brand.locator("img")).toHaveCount(0);
+});
+
+test("ร้านไม่มีโลโก้ หัวเว็บแสดงแค่ชื่อร้าน ไม่มีไอคอนแทน", async ({ page }) => {
+    await page.goto("/");
+    const brand = page.locator("[data-store-header]").getByRole("link", { name: "varinzxify หน้าแรก" });
+    await expect(brand).toContainText("varinzxify");
+    await expect(brand.locator("img, svg")).toHaveCount(0);
+});

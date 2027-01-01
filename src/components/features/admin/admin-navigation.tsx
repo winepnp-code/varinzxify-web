@@ -239,13 +239,10 @@ export function AdminNavigation({
                     aria-label={`หน้าหลักหลังบ้าน ${brand.name}`}
                     className="flex min-w-0 flex-1 items-center gap-3"
                 >
-                    {brand.logo ? (
+                    {/* ไม่มีโลโก้ = แสดงแค่ชื่อร้าน */}
+                    {brand.logo && (
                         // eslint-disable-next-line @next/next/no-img-element -- โลโก้ร้านจาก storage (ย่อไว้แล้วตอนอัปโหลด)
                         <img src={brand.logo} alt="" className="size-10 shrink-0 rounded-xl object-contain" />
-                    ) : (
-                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary font-display text-lg font-semibold text-primary-foreground">
-                            {brand.name.slice(0, 1).toUpperCase()}
-                        </span>
                     )}
                     <span className="min-w-0">
                         <span className="block truncate font-display text-lg font-semibold leading-tight">

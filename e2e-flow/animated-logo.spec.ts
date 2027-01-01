@@ -29,7 +29,7 @@ test("animated header logo plays, loops, replays on hover and keeps the header s
         const logo = page.locator(".vz-alogo").first();
         await expect(logo).toHaveAttribute("data-play", "");
         await expect(logo).toHaveAttribute("data-loop", "");
-        await expect(logo.locator(".vz-alogo-mark")).toHaveCount(1);
+        await expect(logo.locator(".vz-alogo-mark")).toHaveCount(0); // ฐานทดสอบไม่มีโลโก้ร้าน → แสดงแค่ชื่อ ไม่มีรูปแทน
         await expect(logo.locator(".vz-alogo-word")).toHaveCount(1);
 
         // หัวเว็บไม่ขยับระหว่างเล่น (ลิงก์โลโก้ + ตัวหัวเว็บ)
@@ -66,7 +66,7 @@ test("animated header logo plays, loops, replays on hover and keeps the header s
         await page.emulateMedia({ reducedMotion: "reduce" });
         await page.reload();
         await expect(page.locator(".vz-alogo").first()).not.toHaveAttribute("data-play", "");
-        expect(await page.locator(".vz-alogo-mark").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+        expect(await page.locator(".vz-alogo-word").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
         await page.emulateMedia({ reducedMotion: "no-preference" });
 
         // ปิดแอนิเมชัน → โลโก้นิ่งแบบเดิม

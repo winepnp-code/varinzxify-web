@@ -340,6 +340,37 @@ html[data-white-store] .vz-page-tint {
     }
 }
 
+/* ชื่อร้านหน้าเข้าสู่ระบบ → components/layout/auth-brand.tsx (ร้านหลักและเว็บเช่าใช้ชุดเดียวกัน)
+   สีมาจากธีมของร้านนั้นทั้งหมด: ไล่จากสีหลักไปสีรอง เปลี่ยนธีมที่หลังบ้านแล้วเปลี่ยนตามทันที
+   ธีมจิ้งจอกกลาสใช้ปลายสีม่วงเดียวกับปุ่ม (--fox-deep ใน glass.css)
+   โหมดมืดใช้เฉดสว่าง เพราะสีหลักของร้านอาจเข้มจนอ่านไม่ออก */
+@layer components {
+    .vz-auth-name {
+        --name-from: var(--primary);
+        --name-to: var(--accent-foreground); /* สีรองที่ปรับให้อ่านออกแล้ว (lib/theme.ts readableAccent) */
+        background: linear-gradient(100deg, var(--name-from), var(--name-to));
+        background-clip: text;
+        color: transparent;
+    }
+    [data-surface="glass"] .vz-auth-name {
+        --name-to: color-mix(in srgb, var(--fox-deep) 75%, var(--primary));
+    }
+    .dark .vz-auth-name {
+        --name-from: var(--secondary-foreground);
+        --name-to: var(--accent-foreground);
+    }
+    .vz-auth-logo {
+        filter: drop-shadow(0 8px 16px color-mix(in srgb, var(--primary) 35%, transparent));
+    }
+    /* โหมดสีตัดกันสูงของเครื่อง: ใช้สีตัวอักษรปกติ */
+    @media (forced-colors: active) {
+        .vz-auth-name {
+            background: none;
+            color: CanvasText;
+        }
+    }
+}
+
 /* โลโก้หัวเว็บแบบมีแอนิเมชัน → components/ui/animated-logo.tsx (ค่าตั้ง theme.logo_anim ในหน้าธีมหลังบ้าน)
    เวลามาจาก JS: --alogo-r = เผย · --alogo-h = ค้าง · --alogo-d = ซ่อน · --i / --alogo-n = ลำดับตัวอักษร
    data-play = กำลังเล่น · data-loop = วนซ้ำ (มีท่าซ่อนท้ายรอบ) · data-style = mask | letters | sweep
