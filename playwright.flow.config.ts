@@ -88,6 +88,9 @@ export default defineConfig({
                 WEPAY_PASSWORD: "e2e-pass",
                 WEPAY_CALLBACK_SECRET: "e2e-callback-secret-0123456789",
                 WEPAY_PROXY_URL: "",
+                // โมเดล AI ปลอมในเครื่อง (e2e-flow/customer-ai.spec.ts เปิดเอง)
+                OLLAMA_MODEL: "fake",
+                OLLAMA_URL: "http://127.0.0.1:11999",
                 DISCORD_GIFT_ENABLED: "false",
                 DISCORD_GIFT_API_KEY: "",
                 DISCORD_GIFT_WEBHOOK_SECRET: "",

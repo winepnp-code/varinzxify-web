@@ -267,7 +267,7 @@ export default function SecretaryDesk({
                                         checked={draft.customer_ai}
                                         onChange={(event) => setDraft({ ...draft, customer_ai: event.target.checked })}
                                     />{" "}
-                                    ให้ลูกค้าเลือกเปิดใช้โมเดล AI
+                                    ให้ AI ตอบลูกค้าหน้าร้าน (เห็นเฉพาะข้อมูลที่ลูกค้าเปิดดูเองได้)
                                 </label>
                                 {/* เพดาน AI ต่อวัน (API secretary-quota.ts) ครบแล้วตอบจากคู่มือร้านเอง */}
                                 <div className="grid gap-3 sm:grid-cols-2">
@@ -312,7 +312,7 @@ export default function SecretaryDesk({
                                             </p>
                                             <p className="text-sm text-muted-foreground">
                                                 {draft.customer_ai && draft.provider !== "guide"
-                                                    ? `ผู้ใช้เลือกใช้ ${PROVIDER_LABEL[draft.provider]} ได้`
+                                                    ? `ตอบลูกค้าที่เข้าสู่ระบบด้วย ${PROVIDER_LABEL[draft.provider]}`
                                                     : "ตอบจากคู่มือร้าน"}
                                             </p>
                                         </>

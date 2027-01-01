@@ -22,6 +22,9 @@ const destinations = {
     stock: ["/admin/inventory", "เปิดคลังสินค้า"],
 } as const;
 
+// ลูกค้าปิด AI ไว้ไหม ใช้ค่าเดียวกับแชตลอย (AIKEY ใน assistant-widget/source.html)
+const AI_OFF_KEY = "mj-ai-off";
+
 type Turn = { question: string; reply: SecretaryReply };
 
 export default function SecretaryChat({
@@ -55,7 +58,23 @@ export default function SecretaryChat({
     useEffect(() => {
         if (history.current) history.current.scrollTop = history.current.scrollHeight;
     }, [turns]);
+    // ลูกค้า: ร้านเปิด AI แล้วใช้เลย (มีข้อความบอกและปิดเองได้) · หลังบ้าน: ต้องติ๊กเองทุกครั้งเหมือนเดิม
     const [allowAi, setAllowAi] = useState(false);
+    useEffect(() => {
+        if (admin || !canAskAi) return;
+        let off = false;
+        try {
+            off = localStorage.getItem(AI_OFF_KEY) === "yes";
+        } catch {}
+        setAllowAi(!off);
+    }, [admin, canAskAi]);
+    function changeAllowAi(on: boolean) {
+        setAllowAi(on);
+        if (admin) return;
+        try {
+            localStorage.setItem(AI_OFF_KEY, on ? "no" : "yes");
+        } catch {}
+    }
     const [pending, setPending] = useState(false);
     const [error, setError] = useState("");
     const { avatar, members, chooseAvatar } = useSecretaryAvatar(avatarOwnerId, vip);
@@ -102,7 +121,9 @@ export default function SecretaryChat({
                     <p className="mt-1 text-sm">
                         {admin
                             ? "กดดูรายงานได้ทันที หรือพิมพ์เลขออเดอร์เพื่อตรวจสถานะ"
-                            : "เล่าอาการที่เจอได้เลยค่ะ เดี๋ยวช่วยหาวิธีจากคู่มือร้านให้"}
+                            : canAskAi
+                              ? "ถามเรื่องสินค้า ราคา การสั่งซื้อ หรือปัญหาที่เจอได้เลยค่ะ"
+                              : "เล่าอาการที่เจอได้เลยค่ะ เดี๋ยวช่วยหาวิธีจากคู่มือร้านให้"}
                     </p>
                 </div>
             </header>
@@ -154,6 +175,16 @@ export default function SecretaryChat({
                                         ))}
                                     </div>
                                 ) : null}
+                                {reply.pages?.length ? (
+                                    <div className="mt-2 flex flex-wrap gap-3">
+                                        {reply.pages.map((page) => (
+                                            <Link key={page.href} href={page.href}
+                                                className="text-primary underline underline-offset-4">
+                                                {page.label}
+                                            </Link>
+                                        ))}
+                                    </div>
+                                ) : null}
                                 {admin && reply.financial && (
                                     <div className="mt-3"><SalesSummary initial={reply.financial} /></div>
                                 )}
@@ -195,7 +226,7 @@ export default function SecretaryChat({
                             disabled={pending}
                             onClick={() => {
                                 setTurns([]);
-                                setAllowAi(false);
+                                if (admin) setAllowAi(false); // ลูกค้าที่ปิด AI ไว้ ต้องปิดต่อ
                             }}
                         >
                             <X aria-hidden="true" /> ล้างบทสนทนา
@@ -221,14 +252,14 @@ export default function SecretaryChat({
                         <input
                             type="checkbox"
                             checked={allowAi}
-                            onChange={(event) => setAllowAi(event.target.checked)}
+                            onChange={(event) => changeAllowAi(event.target.checked)}
                             disabled={pending}
                             className="mt-0.5 accent-primary"
                         />
                         {external
                             ? admin
                                 ? "ให้ Gemini ช่วยตีความคำถามเมื่อระบบร้านตอบไม่ได้ ส่งเฉพาะคำถามนี้และคู่มือสาธารณะ ห้ามใส่ข้อมูลลูกค้าหรือข้อมูลลับ"
-                                : "อนุญาตให้ส่งคำถามและข้อความก่อนหน้าไปยัง Google Gemini กรุณาละเว้นข้อมูลส่วนตัว รหัสผ่าน และ OTP"
+                                : "ตอบด้วย AI: ส่งคำถามและข้อความก่อนหน้าไปยัง Google Gemini กรุณาละเว้นข้อมูลส่วนตัว รหัสผ่าน และ OTP"
                             : "ใช้โมเดล Ollama ที่ร้านตั้งค่าไว้เพื่อช่วยตอบ"}
                         {dailyLimit ? ` (ใช้ได้วันละ ${dailyLimit} ครั้ง ครบแล้วตอบจากคู่มือร้าน)` : ""}
                     </label>

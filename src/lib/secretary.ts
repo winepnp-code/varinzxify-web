@@ -36,6 +36,8 @@ export interface SecretaryReply {
     mode: "guide" | "ai" | "work";
     financial?: SalesPeriod;
     links?: ("orders" | "stock")[];
+    /** หน้าเว็บที่ AI แนะนำลูกค้า (API ตรวจแล้วว่าเป็นหน้าร้านที่มีจริง) */
+    pages?: { label: string; href: string }[];
     routedByAi?: boolean;
     unavailable?: boolean;
     /** ครบโควตาวันนี้ → ตอบจากคู่มือ: user = บัญชีนี้ครบ, store = ทั้งร้านครบ */

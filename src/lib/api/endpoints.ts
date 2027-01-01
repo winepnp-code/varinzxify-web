@@ -759,7 +759,7 @@ export const secretaryApi = {
     customer: () => api.get<SecretaryCustomer>("/secretary"),
     customerChat: (input: SecretaryMessage) => api.post<SecretaryReply>("/secretary/chat", input),
     storefront: (input: SecretaryMessage & { persona: string }) =>
-        api.post<{ answer: string; links: { label: string; href: string }[] }>("/secretary/storefront", input),
+        api.post<{ answer: string; links: { label: string; href: string }[]; note?: string }>("/secretary/storefront", input),
     admin: () => api.get<SecretaryAdmin>("/admin/secretary"),
     testGemini: () => api.post<{ connected: boolean }>("/admin/secretary/gemini/test", {}),
     adminChat: (input: SecretaryMessage) => api.post<SecretaryReply>("/admin/secretary/chat", input),
