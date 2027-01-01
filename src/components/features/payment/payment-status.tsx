@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Clock } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { celebrate } from "@/components/effects/celebrate";
@@ -29,13 +30,20 @@ export default function PaymentStatus({ orderId, bank }: { orderId: string; bank
         refetchInterval: (q) => (q.state.data?.status === "pending" ? 3000 : false),
     });
 
+    // คำสั่งซื้อที่เลือกสแกนพร้อมเพย์ไว้ → QR อยู่ที่ /pay/[id] (scan-pay)
+    const router = useRouter();
+    const scanId = data?.scan_id;
+    useEffect(() => {
+        if (scanId) router.replace(`/pay/${scanId}`);
+    }, [scanId, router]);
+
     // จ่ายสำเร็จ → ฉลอง 1 ครั้งต่อคำสั่งซื้อ (เปิดหน้าเดิมซ้ำไม่เล่นอีก)
     const paid = ["paid", "processing", "delivered"].includes(data?.status ?? "");
     useEffect(() => {
         if (paid) celebrate("purchase", orderId);
     }, [paid, orderId]);
 
-    if (isLoading) return <Skeleton className="mx-auto aspect-square w-full max-w-xs rounded-xl" />;
+    if (isLoading || scanId) return <Skeleton className="mx-auto aspect-square w-full max-w-xs rounded-xl" />;
     if (isError || !data)
         return (
             <ErrorState hint="โหลดสถานะไม่สำเร็จ">

@@ -263,6 +263,17 @@ export declare const premiumService: {
      *   เฉพาะตัวแทนและเจ้าของร้าน (paysWholesale) · คนอื่นได้ {} ราคาตัวแทนไม่หลุดสู่สาธารณะ · ราคาจริงคิดใหม่ตอนซื้อ (premium_price_for)
      */
     resellerFromPrices(actor: Actor | null, rawIds: unknown): Promise<Record<string, number>>;
+    /** สแกนจ่าย (modules/scan-pay): ตรวจข้อมูล ของ และราคาของคนนี้ก่อนให้ลูกค้าโอน · ยังไม่ตัดเงิน ไม่จองของ */
+    quoteBuy(actor: Actor | null, input: unknown): Promise<{
+        title: string;
+        price_satang: number;
+        payload: {
+            variant_id: string;
+            quantity: number;
+            inputs: Record<string, string>;
+            idempotency_key: string;
+        };
+    }>;
     /** POST /premium/buy — ซื้อทันที (ทุกขั้นในฐานข้อมูล buy_now ธุรกรรมเดียว) */
     buy(actor: Actor | null, input: unknown, ip: string): Promise<{
         order_id: string;

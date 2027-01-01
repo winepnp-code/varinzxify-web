@@ -5,6 +5,7 @@ import CheckoutForm, { type Method } from "@/components/features/checkout/checko
 import CheckoutSteps from "@/components/features/checkout/checkout-steps";
 import { EmptyState, PageTitle } from "@/components/ui/states";
 import { getBalance } from "@/lib/account-profile";
+import { scanPayApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { getCart } from "@/lib/cart";
 import { demoMode, getSettings } from "@/lib/data";
@@ -38,6 +39,8 @@ export default async function CheckoutPage() {
         actor && !demoMode && isOn(settings.features, "wallet")
             ? wallet
             : null;
+    // สแกนพร้อมเพย์แล้วซื้อทันที (ใช้ได้กับเติมเกมด้วย) · ดึงไม่ได้/ร้านปิด = ใช้ช่องทางเดิม
+    const scan = balance === null ? null : await scanPayApi.options().catch(() => null);
     const hasProviderItem = cart?.lines.some((line) => line.variant.delivery_mode === "provider");
     // โปรร้านฟอนต์ (จับคู่/ซื้อครบ N ฟอนต์) ← API cart font_deal · ยอดจริงคิดอีกครั้งใน place_order
     const fontDeal = cart?.font_deal ?? null;
@@ -46,6 +49,8 @@ export default async function CheckoutPage() {
     const providerTotal = (cart?.lines ?? [])
         .filter((l) => l.variant.delivery_mode === "provider" || l.variant.agent_price)
         .reduce((sum, l) => sum + l.variant.sale_price_satang * l.quantity, 0);
+
+    const scanReady = Boolean(scan?.available && payable <= scan.max_satang);
 
     const candidates: (Method | false | null | undefined)[] = [
         balance !== null && {
@@ -58,7 +63,14 @@ export default async function CheckoutPage() {
                     ? `คงเหลือ ${formatTHB(balance)} · ตัดเงินทันที ไม่ต้องรอ`
                     : `คงเหลือ ${formatTHB(balance)} · ยอดไม่พอสำหรับรายการนี้`,
         },
-        !hasProviderItem &&
+        scanReady && {
+            value: "promptpay" as const,
+            label: "สแกนพร้อมเพย์",
+            hint: "จ่ายจากแอปธนาคาร · ซื้อไม่สำเร็จ เงินเข้ากระเป๋าและแจ้งเตือน",
+            scan: true,
+        },
+        !scanReady &&
+            !hasProviderItem &&
             settings.payment_info.promptpay && {
                 value: "promptpay" as const,
                 label: "PromptPay QR",
@@ -82,7 +94,7 @@ export default async function CheckoutPage() {
             <CheckoutSteps current={1} />
             {hasProviderItem && (
                 <p className="mb-4 rounded-lg bg-muted p-3 text-sm">
-                    ตรวจ UID เซิร์ฟเวอร์ หรือเบอร์มือถือให้ถูกก่อนยืนยัน · ตะกร้านี้จ่ายได้ด้วยยอดเงินในกระเป๋าเท่านั้น
+                    ตรวจ UID เซิร์ฟเวอร์ หรือเบอร์มือถือให้ถูกก่อนยืนยัน · {scanReady ? "ตะกร้านี้จ่ายด้วยยอดเงินในกระเป๋าหรือสแกนพร้อมเพย์" : "ตะกร้านี้จ่ายได้ด้วยยอดเงินในกระเป๋าเท่านั้น"}
                 </p>
             )}
             <CheckoutForm

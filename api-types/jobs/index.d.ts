@@ -1,5 +1,4 @@
 import { rentalCycle } from '../modules/rental/billing';
-import { runCreditWorker } from '../modules/wallet/credit-worker';
 /**
  * Background jobs — เรียกที่ /api/cron/<job> (ต้องส่ง Authorization: Bearer <CRON_SECRET>)
  *   งานวันละครั้ง: Vercel Cron (vercel.json) · งานที่ถี่กว่านั้น: GitHub Actions (.github/workflows/cron.yml)
@@ -10,7 +9,15 @@ export declare const jobs: {
     readonly 'rental-cycle': typeof rentalCycle;
     readonly 'discord-gift-catalog': () => Promise<number>;
     readonly 'discord-gift-delivery': () => Promise<number>;
-    readonly 'wallet-credit': typeof runCreditWorker;
+    /** ตรวจเงินเติมเข้า แล้วซื้อของที่สแกนจ่ายค้างไว้ (scan-pay/scan-pay.service.ts) */
+    readonly 'wallet-credit': () => Promise<{
+        checked: number;
+        errors: number;
+        scan_pay: {
+            checked: number;
+            errors: number;
+        };
+    }>;
     readonly 'deliver-game': () => Promise<{
         processed: number;
     }>;
@@ -169,6 +176,12 @@ export declare function runJob(name: string): Promise<number | {
     pdf_only: number;
     failed: number;
 } | {
+    rates_checked: number;
+    updated: number;
+    disabled: number;
+    enabled: number;
+    errors: number;
+} | {
     skipped: 'disabled';
 } | {
     audit_logs: number;
@@ -177,12 +190,6 @@ export declare function runJob(name: string): Promise<number | {
     mail_code_lookups: number;
     price_sync_log: number;
     slips: number;
-} | {
-    rates_checked: number;
-    updated: number;
-    disabled: number;
-    enabled: number;
-    errors: number;
 } | {
     reminded: number;
 } | {
@@ -195,6 +202,10 @@ export declare function runJob(name: string): Promise<number | {
     from: string;
     to: string;
     emailed: boolean;
+} | {
+    checked: number;
+    notices: number;
+    errors: number;
 } | {
     created: number;
 } | {
@@ -228,6 +239,10 @@ export declare function runJob(name: string): Promise<number | {
 } | {
     checked: number;
     errors: number;
+    scan_pay: {
+        checked: number;
+        errors: number;
+    };
 } | {
     updated: number;
     telegramRef?: undefined;

@@ -8,6 +8,7 @@ import { type FormEvent, useEffect, useRef, useState, useTransition } from "reac
 import { celebrate } from "@/components/effects/celebrate";
 import { buyLineSticker, loadLineStickerDetails } from "@/app/actions/line-stickers";
 import { AutoRefresh } from "@/components/features/game-topup/auto-refresh";
+import { PayMethodPicker, usePayMethod } from "@/components/features/scan-pay/pay-method";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm } from "@/components/ui/overlay";
@@ -89,7 +90,8 @@ export function LineStickerShop({ products, signedIn, reseller, query, canManage
     const preview = loaded?.details.preview;
     const images = preview?.ok ? preview.data.images : [];
     const balance = details?.balance ?? null;
-    const insufficient = balance !== null && price !== null && balance < price;
+    const pay = usePayMethod({ total: price, balance: signedIn ? balance : null });
+    const insufficient = pay.short && pay.method === "wallet";
     const capabilities = lastQuote?.ok ? lastQuote.data.recipient_check : undefined;
     const atDelivery = capabilities?.mode === "friend_link_at_delivery";
     const recipient = atDelivery ? friendLink : verified?.display_name;
@@ -161,10 +163,21 @@ export function LineStickerShop({ products, signedIn, reseller, query, canManage
             try {
                 if (!await confirm({
                     title: "ยืนยันชำระเงิน",
-                    description: ["ส่ง", selected.name, "ให้", recipient, "และชำระ", formatTHB(price), "จากกระเป๋าเงิน",
+                    description: ["ส่ง", selected.name, "ให้", recipient, "และชำระ", formatTHB(price), pay.method === "scan" ? "ด้วยการสแกนพร้อมเพย์" : "จากกระเป๋าเงิน",
                         atDelivery ? "ระบบจะตรวจผู้รับตอนส่ง" : ""].filter(Boolean).join(" "),
                     confirmText: "ชำระ " + formatTHB(price),
                 })) return;
+
+                if (pay.method === "scan") {
+                    const problem = await pay.scan("line", {
+                        product_code: selected.product_code,
+                        ...(atDelivery ? { recipient_link: friendLink } : { recipient_token: verified?.recipient_token }),
+                        ...(message ? { present_message: message } : {}),
+                        price_satang: price,
+                    });
+                    if (problem) { setPaymentError(problem); setRevision(version => version + 1); }
+                    return;
+                }
 
                 const key = JSON.stringify([selected.product_code, atDelivery ? friendLink : verified?.source, price, message]);
                 const id = requests.current.get(key) ?? crypto.randomUUID();
@@ -242,9 +255,10 @@ export function LineStickerShop({ products, signedIn, reseller, query, canManage
                         </div>
                         {signedIn ? (
                             <>
+                                <PayMethodPicker pay={pay} disabled={pending} />
                                 {insufficient && <p role="status" className="text-sm text-destructive">ยอดเงินไม่พอ กรุณาเติมเงินก่อนชำระ</p>}
                                 <Button className="w-full" type="submit" loading={pending} disabled={insufficient || !recipientReady || messageInvalid}>
-                                    ชำระจากกระเป๋า {formatTHB(price)}
+                                    {pay.method === "scan" ? "สร้าง QR สแกนจ่าย" : "ชำระจากกระเป๋า"} {formatTHB(price)}
                                 </Button>
                                 <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                                     <Link href="/account/wallet/topup" className="text-primary hover:underline">เติมเงินเข้ากระเป๋า</Link>

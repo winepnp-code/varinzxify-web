@@ -48,6 +48,8 @@ import type { premiumItems, premiumOps, premiumService, providerService } from "
 import type { ProductListQuery, productService } from "@api/modules/products";
 import type { productAgentPrices } from "@api/modules/products/agent-price";
 import type { robuxService } from "@api/modules/robux/robux.service";
+import type { scanPayService } from "@api/modules/scan-pay/scan-pay.service";
+import type { ScanKind } from "@api/modules/scan-pay/scan-pay.kinds";
 import type { reviewService } from "@api/modules/reviews";
 import type { siteUpdateService } from "@api/modules/site-updates";
 import type { HelpArticleInput, helpService } from "@api/modules/help";
@@ -526,6 +528,15 @@ export const robuxApi = {
         category_id?: string;
         packages: { robux: number; price_satang: number; cost_satang: number; active: boolean }[];
     }) => api.put<R<typeof robuxService.savePackages>>("/admin/robux/packages", input),
+};
+
+/** สแกนจ่ายพร้อมเพย์แล้วซื้อทันที → varinzxify-api/src/modules/scan-pay (README.md) */
+export const scanPayApi = {
+    options: () => api.get<R<typeof scanPayService.options>>("/scan-pay"),
+    /** input = ข้อมูลเดียวกับที่ส่งตอนซื้อด้วยยอดเงิน (API ใส่เลขกันซ้ำให้เองจาก request_id) */
+    start: (input: { kind: ScanKind; request_id: string; input: Record<string, unknown> }) =>
+        api.post<R<typeof scanPayService.start>>("/scan-pay", input),
+    status: (id: string) => api.get<R<typeof scanPayService.status>>(`/scan-pay/${seg(id)}`),
 };
 
 export const lineStickerApi = {

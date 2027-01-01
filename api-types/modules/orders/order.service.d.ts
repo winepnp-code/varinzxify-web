@@ -4,6 +4,8 @@ import type { CheckoutResult, OrderView } from './types/order.type';
 export declare const orderService: {
     /** ตะกร้า → คำสั่งซื้อ (ราคา/ส่วนลด/จองสต๊อกในฐานข้อมูล transaction เดียว) → เริ่มชำระเงิน */
     checkout(actor: Actor, owner: CartOwner, input: unknown): Promise<CheckoutResult>;
+    /** สแกนจ่าย (modules/scan-pay): ตะกร้า → คำสั่งซื้อรอจ่ายด้วยยอดเงิน (จองราคา/สต๊อก) ยังไม่ตัดเงิน · ผู้เรียกล้างตะกร้าเองเมื่อได้ QR */
+    hold(actor: Actor, owner: CartOwner, input: unknown): Promise<string>;
     /** หน้า /payment ใช้ order id (UUID สุ่ม เดาไม่ได้) เป็นสิทธิ์เข้าถึงชั่วคราว — คืนเฉพาะข้อมูลที่จำเป็นต่อการจ่าย */
     paymentStatus(orderId: string): Promise<{
         order_no: string;
@@ -18,6 +20,8 @@ export declare const orderService: {
             authorize_uri: string | null;
             expires_at: string | null;
         } | null;
+        /** สแกนจ่ายค้างอยู่ → หน้าเว็บพาไป /pay/[id] (เปิดดูได้เฉพาะเจ้าของ) */
+        scan_id: string | null;
     }>;
     getForActor(actor: Actor | null, orderId: string): Promise<OrderView>;
     /** ออเดอร์เก่าของผู้ซื้อแบบไม่สมัครสมาชิก (ตอนนี้ต้องล็อกอินก่อนซื้อ) ตรวจสถานะด้วยเลขคำสั่งซื้อ + อีเมล */

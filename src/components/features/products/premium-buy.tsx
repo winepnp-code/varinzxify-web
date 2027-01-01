@@ -8,6 +8,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { celebrate } from "@/components/effects/celebrate";
 import { premiumBuy, premiumBuyDirect, premiumStock } from "@/app/actions/premium";
+import { usePayMethod } from "@/components/features/scan-pay/pay-method";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError } from "@/components/ui/label";
@@ -100,11 +101,12 @@ export default function PremiumBuy({
     // ราคาจริงของคนนี้ (หลังราคาตัวแทน/ส่วนลด VIP) · ยังไม่ล็อกอิน = ราคาปลีก
     const price = info.my?.final_unit_satang ?? unitPrice;
     const total = price * qty;
+    const pay = usePayMethod({ total, balance: loggedIn ? balance : null });
     const short = method === "wallet" && balance !== null && balance < total;
     // ช่องทางที่เลือกได้ (บัตรต้องมี public key ของ Omise ที่หน้าเว็บด้วย)
     const methods: Method[] = [
         "wallet",
-        ...(info.direct?.promptpay ? (["promptpay"] as const) : []),
+        ...(pay.ready || info.direct?.promptpay ? (["promptpay"] as const) : []),
         ...(info.direct?.card && OMISE_PUBLIC_KEY ? (["card"] as const) : []),
     ];
 
@@ -174,6 +176,14 @@ export default function PremiumBuy({
         )
             return;
         if (method === "card") return setCardOpen(true);
+        // สแกนจ่าย: เงินเข้ากระเป๋าแล้วซื้อให้ทันที ของหมดระหว่างจ่าย = เงินอยู่ในกระเป๋า (ใช้แทน QR จ่ายตรงเมื่อร้านเปิดไว้)
+        if (method === "promptpay" && pay.ready)
+            return start(async () => {
+                const problem = await pay.scan("premium", { variant_id: info.variant_id, quantity: qty, inputs });
+                if (!problem) return;
+                setError(problem);
+                void live.refetch();
+            });
         if (method === "promptpay") return payDirect();
         key.current ??= crypto.randomUUID();
         start(async () => {
@@ -337,7 +347,9 @@ export default function PremiumBuy({
                     </div>
                     {method !== "wallet" && (
                         <p className="text-xs text-muted-foreground">
-                            ตัดสต๊อกเมื่อเงินเข้า · ถ้าของหมดระหว่างจ่าย ทีมงานส่งให้เมื่อเติมของ หรือคืนเป็นยอดเงินในเว็บ
+                            {method === "promptpay" && pay.ready
+                                ? "ส่งของทันทีเมื่อเงินเข้า · ถ้าของหมดระหว่างจ่าย เงินเข้ากระเป๋าและแจ้งเตือนให้ทราบ"
+                                : "ตัดสต๊อกเมื่อเงินเข้า · ถ้าของหมดระหว่างจ่าย ทีมงานส่งให้เมื่อเติมของ หรือคืนเป็นยอดเงินในเว็บ"}
                         </p>
                     )}
                 </fieldset>
@@ -369,6 +381,7 @@ export default function PremiumBuy({
                     <Link href="/account/wallet" className="text-primary underline">
                         เติมเงิน
                     </Link>
+                    {pay.ready && " หรือเลือก QR พร้อมเพย์ด้านบน"}
                 </p>
             )}
             <Button size="lg" loading={pending} disabled={max < 1 || soldOut} onClick={buy}>
