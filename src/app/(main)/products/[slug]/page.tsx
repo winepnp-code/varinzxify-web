@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { HotBadge, isHot } from "@/components/ui/hot-badge";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { ApiError } from "@/lib/api/client";
+import { withAgentPrices } from "@/lib/agent-prices";
 import { accountApi, premiumApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { channelOn } from "@/lib/channels";
@@ -87,6 +88,12 @@ export default async function ProductPage({ params }: { params: Params }) {
                   .then((w) => w.balance_satang)
                   .catch(() => null)
             : null;
+
+    // แพ็กเกจที่ซื้อผ่านตะกร้า: ตัวแทนเห็นราคาตัวแทน (แอปพรีเมียมแสดงราคาของตัวเองในปุ่มซื้ออยู่แล้ว)
+    const viaCart = demoMode
+        ? []
+        : await withAgentPrices(product.id, product.variants.filter((v) => !premium.some((p) => p.variant_id === v.id)), (v) => v.id);
+    const variants = product.variants.map((v) => viaCart.find((c) => c.id === v.id) ?? v);
 
     const prices = product.variants.map((v) => v.sale_price_satang);
     const jsonLd = {
@@ -186,7 +193,7 @@ export default async function ProductPage({ params }: { params: Params }) {
                     premium={premium}
                     balance={balance}
                     loggedIn={Boolean(actor)}
-                    variants={product.variants.map((v) => ({
+                    variants={variants.map((v) => ({
                         id: v.id,
                         name: v.name,
                         account_type: v.account_type,

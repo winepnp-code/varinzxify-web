@@ -7,7 +7,7 @@ import { EmptyState, PageTitle } from "@/components/ui/states";
 import { shopApi } from "@/lib/api/endpoints";
 import { hasCart } from "@/lib/cart-owner";
 import { demoMode } from "@/lib/data";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 export const metadata: Metadata = { title: "ตะกร้าสินค้า", robots: { index: false } };
 

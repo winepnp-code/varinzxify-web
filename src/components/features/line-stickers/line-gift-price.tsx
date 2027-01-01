@@ -1,5 +1,5 @@
 import type { lineStickerApi } from "@/lib/api/endpoints";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 type Product = Awaited<ReturnType<typeof lineStickerApi.catalog>>["products"][number];
 

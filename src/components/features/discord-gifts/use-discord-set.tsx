@@ -6,7 +6,7 @@ import { useRef, useState } from "react";
 import { buyDiscordGift } from "@/app/actions/discord-gifts";
 import { celebrate } from "@/components/effects/celebrate";
 import { confirm, toast } from "@/components/ui/overlay";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import type { DiscordProduct } from "./kinds";
 

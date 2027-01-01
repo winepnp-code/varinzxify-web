@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
 import { groupPacks } from "@/lib/topup-packs";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import { PackPicker } from "./pack-picker";
 import { TokenArt } from "./provider-art";

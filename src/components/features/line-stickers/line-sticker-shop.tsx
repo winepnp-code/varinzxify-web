@@ -12,7 +12,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm } from "@/components/ui/overlay";
 import type { lineStickerApi } from "@/lib/api/endpoints";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import { LINE_GIFT_MESSAGE_LIMIT, validLineGiftMessage } from "@/lib/validators/line-recipient";
 
 import { LinePreviewGallery } from "./line-preview-gallery";

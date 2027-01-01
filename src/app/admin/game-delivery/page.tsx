@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { adminApi } from "@/lib/api/endpoints";
 import { requireStaff } from "@/lib/auth";
 import { playerRef } from "@/lib/player-ref";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 export const metadata = { title: "คิวเติมเกม" };
 

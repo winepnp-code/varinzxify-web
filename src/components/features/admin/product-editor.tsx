@@ -25,7 +25,7 @@ import { Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
 import { FIELD_KINDS, move, type TemplateField } from "@/lib/premium";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import IconPicker from "./icon-picker";
 import { LocalStatusToggle, StatusToggle } from "./status-toggle";

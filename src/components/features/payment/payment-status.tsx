@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ErrorState, SuccessState } from "@/components/ui/states";
 import { type PaymentInfo, visibleAccounts } from "@/lib/banks";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import BankAccounts, { buildSlipNote } from "./bank-accounts";
 import SlipUpload from "./slip-upload";

@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useSitePath } from "@/lib/use-site-path";
+import { useRouter } from "next/navigation";
 import { useId, useState, useTransition } from "react";
 
 import type { ActionResult } from "@/app/actions/result";
@@ -33,7 +34,7 @@ export function ActionButton({
     done?: string;
 }) {
     const router = useRouter();
-    const target = actionDestination(usePathname(), label);
+    const target = actionDestination(useSitePath(), label);
     const [pending, start] = useTransition();
     return (
         <Button
@@ -105,7 +106,7 @@ export function ActionForm({
 }) {
     const router = useRouter();
     const fieldId = useId();
-    const target = actionDestination(usePathname(), submit);
+    const target = actionDestination(useSitePath(), submit);
     const [pending, start] = useTransition();
     return (
         <form

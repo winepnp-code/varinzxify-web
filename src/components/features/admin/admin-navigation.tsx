@@ -2,10 +2,11 @@
 
 import { ChevronDown, Store } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 
 import { AppIcon } from "@/components/ui/app-icon";
+import { useSitePath } from "@/lib/use-site-path";
 import { cn } from "@/lib/utils";
 
 import { matchHref, type ResolvedGroup, type ResolvedItem } from "./admin-menu";
@@ -127,7 +128,7 @@ const ALWAYS_OPEN = "สินค้า";
  */
 function GroupList({ groups }: { groups: AdminNavGroup[] }) {
     const id = useId();
-    const pathname = usePathname();
+    const pathname = useSitePath();
     const searchParams = useSearchParams();
     const { item: active, group: activeGroup } = findActive(groups, pathname, searchParams);
     // null = ยังไม่ได้อ่านค่าที่จำไว้ → กางกลุ่มของหน้าปัจจุบัน + กลุ่มสินค้า
@@ -198,6 +199,21 @@ function GroupList({ groups }: { groups: AdminNavGroup[] }) {
     );
 }
 
+/**
+ * ปุ่มกลับหน้าบ้าน: สีหลักของธีม อยู่ล่างสุดของเมนูเสมอ (ไม่เลื่อนตามรายการ)
+ * ใช้ในแถบข้างจอใหญ่ (AdminNavigation) และท้ายเมนูมือถือ (app/admin/layout.tsx → MobileNav footer)
+ */
+export function BackToStore() {
+    return (
+        <Link
+            href="/"
+            className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-primary px-4 font-display text-base font-semibold text-primary-foreground shadow-md transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+            <Store className="size-5" aria-hidden="true" /> กลับหน้าบ้าน
+        </Link>
+    );
+}
+
 /** เมนูมือถือ (ใน Drawer ← components/layout/mobile-nav.tsx) */
 export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
     return (
@@ -207,7 +223,7 @@ export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
     );
 }
 
-/** แถบข้างจอใหญ่ (แบบภาพอ้างอิงของเจ้าของ): โลโก้ร้านด้านบน + หมวดเมนู + ลิงก์ไปหน้าร้านด้านล่าง */
+/** แถบข้างจอใหญ่ (แบบภาพอ้างอิงของเจ้าของ): โลโก้ร้านด้านบน + หมวดเมนู + ปุ่มกลับหน้าบ้านล่างสุด */
 export function AdminNavigation({
     groups,
     brand,
@@ -246,12 +262,9 @@ export function AdminNavigation({
                 <GroupList groups={groups} />
             </div>
 
-            <Link
-                href="/"
-                className="m-3 flex items-center gap-2 rounded-xl border border-input px-3 py-2.5 font-medium transition hover:bg-muted"
-            >
-                <Store className="size-4" aria-hidden="true" /> ไปหน้าร้าน
-            </Link>
+            <div className="border-t border-border p-3">
+                <BackToStore />
+            </div>
         </nav>
     );
 }

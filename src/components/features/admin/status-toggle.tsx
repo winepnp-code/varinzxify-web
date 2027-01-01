@@ -1,10 +1,11 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 
 import type { ActionResult } from "@/app/actions/result";
 import { confirm, toast } from "@/components/ui/overlay";
+import { useSitePath } from "@/lib/use-site-path";
 import { cn } from "@/lib/utils";
 import { actionDestination } from "./preview-destinations";
 
@@ -27,7 +28,7 @@ export function StatusToggle({
     const router = useRouter();
     const [pending, start] = useTransition();
     const [optimistic, setOptimistic] = useOptimistic(checked);
-    const target = actionDestination(usePathname(), !optimistic ? onLabel : offLabel);
+    const target = actionDestination(useSitePath(), !optimistic ? onLabel : offLabel);
 
     return (
         <button

@@ -6,7 +6,7 @@ import TaxRequestForm from "@/components/features/account/tax-request-form";
 import TaxRequestList from "@/components/features/account/tax-request-list";
 import { taxApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import { paysWholesale } from "@/lib/validators/access";
 
 export const metadata: Metadata = { title: "ขอใบกำกับภาษี", robots: { index: false } };

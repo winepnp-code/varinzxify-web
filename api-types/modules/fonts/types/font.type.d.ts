@@ -205,6 +205,8 @@ export interface AdminFontPrice {
     /** ราคากลางของประเภทนี้ (ตั้งที่ ประเภทใบอนุญาตฟอนต์) · null = ยังไม่ตั้ง */
     default_price_satang: number | null;
     default_original_satang: number | null;
+    default_reseller_satang: number | null;
+    reseller_price_satang: number | null;
 }
 /** ขาดอะไรถึงยังขายไม่ได้ (หน้าสต๊อกฟอนต์บอกเป็นป้าย) */
 export type AdminFontMissing = 'file' | 'price' | 'draft' | 'bundle_fonts' | 'preview';

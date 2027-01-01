@@ -6,7 +6,7 @@ import { ExternalLink, RefreshCw } from "lucide-react";
 import { readNethinatCredit } from "@/app/actions/admin";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 const checkTime = new Intl.DateTimeFormat("th-TH", { dateStyle: "short", timeStyle: "medium", timeZone: "Asia/Bangkok" });
 

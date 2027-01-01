@@ -104,3 +104,35 @@ html[data-surface="glass"]:not(:has(.vz-dash)) {
         inset 0 1px 0 0 color-mix(in srgb, white 45%, transparent),
         0 8px 20px -8px color-mix(in srgb, var(--primary) 60%, transparent);
 }
+
+/*
+ * มือถือ/แท็บเล็ต: ปิดกระจกเบลอของชิ้นที่ลอยทับหน้าเว็บ (เบลอต้องคำนวณใหม่ทุกครั้งที่เลื่อน = กินแรงเครื่องมากที่สุด)
+ * ใช้พื้นทึบ/เกือบทึบแทน ตัวอักษรยังอ่านออก · คอมยังเป็นกระจกเหมือนเดิม
+ */
+@media (max-width: 1023px) and (pointer: coarse) {
+    .vz-glass,
+    .vz-backdrop,
+    .vz-dock,
+    .vzx-marquee-wrap,
+    .vz-tabbar .vz-tabbar-bg,
+    .vz-tabbar .vz-tabbar-bubble,
+    [data-store-header],
+    [class*="backdrop-blur"] {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+    }
+    /* เมนู/แผงต้องทึบสนิท (เคยใช้ 98% แล้วเห็นตัวหนังสือหน้าเว็บจาง ๆ ด้านหลัง) */
+    .vz-glass {
+        background: var(--card);
+    }
+    [data-store-header],
+    html[data-surface="glass"]:not(:has(.vz-dash)) [data-store-header] {
+        background: color-mix(in srgb, var(--popover) 98%, transparent);
+    }
+    .vz-dock {
+        background: color-mix(in srgb, var(--card) 95%, transparent);
+    }
+    .vz-tabbar-glass .vz-tabbar-bg {
+        background: color-mix(in srgb, var(--card) 95%, var(--primary));
+    }
+}

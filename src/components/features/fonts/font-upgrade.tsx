@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, toast } from "@/components/ui/overlay";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import type { FontUpgradeOption, MyFontLicense } from "@api/modules/fonts";
 
 /**

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/overlay";
 import type { discordGiftApi } from "@/lib/api/endpoints";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 type Tier = Awaited<ReturnType<typeof discordGiftApi.admin>>["tiers"][number];
 type Draft = { price: string; reseller: string; active: boolean };

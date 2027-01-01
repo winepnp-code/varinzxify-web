@@ -6,7 +6,7 @@ import { PageTitle } from "@/components/ui/states";
 import { getActor } from "@/lib/auth";
 import { getContent, getSettings } from "@/lib/data";
 import { requireFeature } from "@/lib/feature-guard";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import { VIP_AGENT, VIP_EXCEPT, VIP_RETAIL, VIP_SCOPE } from "@/lib/vip";
 
 export const metadata: Metadata = { title: "สมัครสมาชิก VIP", alternates: { canonical: "/membership" } };

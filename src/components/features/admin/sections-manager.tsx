@@ -7,6 +7,8 @@ import { useState, useTransition } from "react";
 import { saveSections } from "@/app/actions/admin";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/overlay";
+import { SiteMotion } from "@/components/ui/site-motion";
+import { useUi } from "@/components/ui/ui-provider";
 import { AdminPreview } from "./admin-preview";
 import { HomeLivePreview } from "./home-live-preview";
 
@@ -47,6 +49,7 @@ export default function SectionsManager({
 }) {
     const [rows, setRows] = useState(() => [...initial].sort((a, b) => a.sort - b.sort));
     const [pending, start] = useTransition();
+    const ui = useUi();
 
     const move = (i: number, d: -1 | 1) =>
         setRows((r) => {
@@ -59,6 +62,7 @@ export default function SectionsManager({
 
     return (
         <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-8">
+            <SiteMotion motion={ui.motion}>
             <Reorder.Group axis="y" values={rows} onReorder={setRows} className="flex flex-col gap-2">
                 {rows.map((row, i) => (
                     <Reorder.Item
@@ -106,6 +110,7 @@ export default function SectionsManager({
                     </Reorder.Item>
                 ))}
             </Reorder.Group>
+            </SiteMotion>
             <div className="min-w-0 lg:sticky lg:top-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-start">
                 <AdminPreview
                     title="พรีวิวหน้าแรก"

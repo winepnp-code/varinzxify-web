@@ -14,6 +14,7 @@ import PackagePicker from "@/components/features/products/package-picker";
 import { imageUrl } from "@/components/features/products/product-card";
 import { ProductReviews } from "@/components/features/products/product-help";
 import { ApiError } from "@/lib/api/client";
+import { withAgentPrices } from "@/lib/agent-prices";
 import { fontApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { requireChannel } from "@/lib/feature-guard";
@@ -56,7 +57,11 @@ export default async function FontPage({ params }: { params: Params }) {
     const [font, actor] = await Promise.all([load(slug), getActor().catch(() => null)]);
     if (!font) notFound();
     const p = font.product;
-    const emailVariants = p.variants.filter((v) => font.email_variant_ids?.includes(v.id));
+    // ตัวแทนเห็นราคาตัวแทน (ตรงกับตะกร้าและยอดที่ตัดจริง) ← lib/agent-prices.ts
+    const [licenses, emailVariants] = await Promise.all([
+        withAgentPrices(p.id, font.licenses, (l) => l.variant_id),
+        withAgentPrices(p.id, p.variants.filter((v) => font.email_variant_ids?.includes(v.id)), (v) => v.id),
+    ]);
     // "Photoshop, Word, ฯลฯ" → ชิปทีละแอป (lib/fonts.ts)
     const apps = font.compatible_apps.split(",").map((a) => a.trim()).filter(Boolean);
 
@@ -132,7 +137,7 @@ export default async function FontPage({ params }: { params: Params }) {
                                 />
                             </>
                         ) : (
-                            <LicensePicker licenses={font.licenses} slug={p.slug} signedIn={Boolean(actor)} />
+                            <LicensePicker licenses={licenses} slug={p.slug} signedIn={Boolean(actor)} />
                         )}
                         {/* โปรจับคู่/ซื้อครบ N ฟอนต์ ที่ฟอนต์นี้ร่วมได้ (เฉพาะหน้าร้านฟอนต์) */}
                         <FontDeals deals={font.deals} flashSaleEndsAt={font.flash_sale_ends_at} compact />

@@ -1,7 +1,7 @@
 import Image from "next/image";
 
 import { publicImageUrl } from "@/lib/storage-url";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import { AdminPreview, PreviewRows } from "./admin-preview";
 

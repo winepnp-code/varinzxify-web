@@ -5,7 +5,7 @@ import Image from "next/image";
 
 import { groupPacks, type PackGroup, type Token } from "@/lib/topup-packs";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 type Pack = { variant_id: string; name: string; price_satang: number; /** ราคาปลีกขีดฆ่า (ตัวแทน) */ retail_satang?: number };
 

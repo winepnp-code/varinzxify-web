@@ -9,7 +9,7 @@ import { useOptimistic, useTransition } from "react";
 import { updateCartItem } from "@/app/actions/shop";
 import { toast } from "@/components/ui/overlay";
 import { playerRef } from "@/lib/player-ref";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 export interface Line {
     image?: string;

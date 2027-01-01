@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { FieldError } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
 import { CreditPolicyNote } from "@/components/features/checkout/credit-policy-note";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import CardTokenForm, { OMISE_PUBLIC_KEY } from "./card-token-form";
 

@@ -19,7 +19,8 @@ test("แอดมินสร้างคูปองลูกค้าปล�
     await page.goto("/admin/r/coupons/new");
     await page.getByLabel("โค้ด").fill(code);
     await page.getByLabel("ลด %").fill("50");
-    await page.getByLabel("เฉพาะ VIP").uncheck();
+    // คูปองใหม่ต้องไม่จำกัดเฉพาะ VIP เอง (เคยติ๊กให้อัตโนมัติ ลูกค้าทั่วไปใช้ไม่ได้)
+    await expect(page.getByLabel("เฉพาะ VIP")).not.toBeChecked();
     await expect(page.getByLabel("เฉพาะลูกค้าปลีก")).toBeChecked();
     await page.getByLabel(/กำไรขั้นต่ำที่ต้องเหลือ/).fill("10");
     await page.screenshot({ path: info.outputPath("admin-form.png"), fullPage: true });

@@ -49,6 +49,7 @@
     ".next/types/**/*.ts",
     "e2e/**/*.ts",
     "e2e-oauth/**/*.ts",
+    "e2e-guest/**/*.ts",
     "*.ts",
     ".next/dev/types/**/*.ts"
   ],

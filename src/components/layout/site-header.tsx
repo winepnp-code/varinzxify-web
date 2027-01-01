@@ -19,7 +19,7 @@ import { desktopNav, storeNav } from "@/lib/store-nav";
 import { publicImageUrl } from "@/lib/storage-url";
 import { normalizeTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import { DesktopNav } from "./desktop-nav";
 import { StoreDrawerNav } from "./store-drawer-nav";

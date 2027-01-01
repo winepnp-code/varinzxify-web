@@ -1,9 +1,10 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { type ReactNode, useEffect, useRef, useState, useTransition } from "react";
 
 import { SearchInput } from "@/components/ui/input";
+import { useSitePath } from "@/lib/use-site-path";
 import { cn } from "@/lib/utils";
 
 const SORTS = [
@@ -25,7 +26,7 @@ export default function ProductFilters({
     placeholder?: string;
 }) {
     const router = useRouter();
-    const path = usePathname();
+    const path = useSitePath();
     const params = useSearchParams();
     const [q, setQ] = useState(params.get("q") ?? "");
     const [pending, start] = useTransition();

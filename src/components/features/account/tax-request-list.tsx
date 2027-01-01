@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { confirm, Modal, toast } from "@/components/ui/overlay";
 import { hasDocument, TAX_STATUS } from "@/lib/tax";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import { profileValues, type TaxProfile } from "./tax-buyer-fields";
 import TaxRequestForm from "./tax-request-form";

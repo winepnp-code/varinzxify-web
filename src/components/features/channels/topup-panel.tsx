@@ -9,7 +9,7 @@ import { accountApi, taxApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { visibleAccounts } from "@/lib/banks";
 import { getSettings } from "@/lib/data";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import { availableTopupOptions, topupOptions } from "./topup-methods";
 

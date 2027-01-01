@@ -7,7 +7,7 @@ import { findDiscordGifts } from "@/app/actions/discord-gifts";
 import { Button } from "@/components/ui/button";
 import { SearchInput } from "@/components/ui/input";
 import { Loader } from "@/components/ui/loaders/loader";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import { DiscordThumb } from "./discord-art";
 import { type DiscordKind, type DiscordProduct, KIND_LABELS } from "./kinds";

@@ -15,6 +15,7 @@
     "check:guides": "node scripts/check-guides.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "e2e": "playwright test",
+    "e2e:guest": "playwright test -c playwright.guest.config.ts",
     "e2e:flow": "playwright test -c playwright.flow.config.ts",
     "e2e:oauth": "playwright test -c playwright.oauth.config.ts"
   },
@@ -32,7 +33,6 @@
     "@supabase/supabase-js": "2.120.0",
     "@tabler/icons-react": "3.56.0",
     "@tanstack/react-query": "5.108.5",
-    "animejs": "5.0.1",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "jsqr": "1.4.0",

@@ -2,9 +2,9 @@
 
 import { ChevronDown, LayoutGrid } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { AppIcon } from "@/components/ui/app-icon";
 import { Popover, PopoverClose, Sheet, SheetClose } from "@/components/ui/overlay";
+import { useSitePath } from "@/lib/use-site-path";
 import type { StoreShortcuts } from "@/lib/channels";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +12,7 @@ const colors = ["bg-pastel-pink","bg-pastel-lavender","bg-pastel-mint","bg-paste
 
 // ใช้รายการที่ผ่านการตรวจช่องทางฝั่งเซิร์ฟเวอร์ชุดเดียวกันทั้งสองขนาดจอ
 export function ServiceMenu({shortcuts, mobile=false}:{shortcuts:StoreShortcuts; mobile?:boolean}) {
-    const path = usePathname();
+    const path = useSitePath();
     const services = shortcuts.services;
     if (!services.length) return null;
     const active = services.some(({href})=>path===href || path.startsWith(href+"/"));
