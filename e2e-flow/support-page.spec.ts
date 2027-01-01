@@ -4,8 +4,8 @@ import { FLOW } from "../playwright.flow.config";
 import { adminToken, api, loginUi, uniq } from "./helpers";
 
 /** ช่วยเหลือ / แจ้งเคลม: คำถามที่พบบ่อย + ฟอร์มแจ้งปัญหา อยู่หน้าเดียวกัน (app/(main)/support/page.tsx) */
-test("ลิงก์เก่า /faq พามาหน้ารวม อ่านคำถามได้โดยไม่ล็อกอิน แล้วแจ้งเรื่องต่อได้", async ({ page }) => {
-    await page.goto("/faq");
+test("ลิงก์เก่า /faq พามาหน้ารวม ค้นคำถาม แล้วแจ้งเรื่องต่อได้", async ({ page }) => {
+    await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/faq");
     await expect(page).toHaveURL(/\/support/);
     await page.getByRole("button", { name: "ไม่แสดงอีกวันนี้" }).click();
     await expect(page.getByRole("heading", { name: "คำถามที่พบบ่อย" })).toBeVisible();
@@ -15,10 +15,12 @@ test("ลิงก์เก่า /faq พามาหน้ารวม อ่�
     await page.getByLabel("ค้นหาคำถาม").fill("ไม่มีคำนี้แน่นอน");
     await expect(page.getByRole("link", { name: "แจ้งทีมงาน" })).toHaveAttribute("href", "#support-form");
 
-    // ยังไม่ล็อกอิน → ปุ่มเข้าสู่ระบบพากลับมาหน้านี้
-    await expect(page.getByRole("link", { name: "เข้าสู่ระบบเพื่อแจ้งเรื่อง" })).toHaveAttribute("href", "/login?next=%2Fsupport");
+    // จอคอม: ผู้ช่วยอยู่บนสุด เหนือทั้งคำถามและฟอร์ม ไม่เบียดคอลัมน์เดียว
+    const form = (await page.locator("#support-form").boundingBox())!;
+    const chat = (await page.getByRole("region", { name: /^คุยกับ/ }).boundingBox())!;
+    expect(chat.y + chat.height).toBeLessThan(form.y);
+    expect(chat.width).toBeGreaterThan(form.width * 1.5);
 
-    await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/support");
     await page.getByText("สอบถาม / แจ้งปัญหา", { exact: true }).click();
     await page.getByLabel("หัวข้อ").fill(`ถามร้าน ${uniq()}`);
     await page.getByLabel("รายละเอียด").fill("ทดสอบส่งเรื่องจากหน้ารวม");
@@ -27,6 +29,7 @@ test("ลิงก์เก่า /faq พามาหน้ารวม อ่�
 });
 
 test("ร้านปิดระบบแจ้งปัญหา → /faq ยังเปิดได้ · ปิด FAQ → เหลือฟอร์ม", async ({ page, request }) => {
+    await loginUi(page, FLOW.adminEmail, FLOW.adminPassword);
     const token = await adminToken(request);
     const path = "/admin/settings/features";
     const previous = await api<Record<string, unknown>>(request, token, "GET", path);

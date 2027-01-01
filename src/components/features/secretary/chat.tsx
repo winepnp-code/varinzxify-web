@@ -7,6 +7,7 @@ import { useEffect, useId, useRef, useState } from "react";
 
 import { askSecretary } from "@/app/actions/secretary";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { SecretaryReply } from "@/lib/secretary";
 
 import { PersonalMascot, useSecretaryAvatar } from "./personal-mascot";
@@ -89,10 +90,22 @@ export default function SecretaryChat({
     }
 
     return (
-        <section aria-labelledby={id} className="min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6">
-            <header className="flex flex-wrap items-center gap-4 rounded-2xl bg-pastel-pink p-4 text-foreground">
+        // ลูกค้า + กล่องกว้าง: แบ่ง 2 ฝั่ง ตัวละครซ้าย บทสนทนา/ช่องพิมพ์ขวา (@container อยู่ที่ customer-helper.tsx) · หลังบ้านเรียงลงมาเหมือนเดิม
+        <section
+            aria-labelledby={id}
+            className={cn(
+                "min-w-0 space-y-4 rounded-2xl border border-border bg-card p-4 sm:p-6",
+                !admin && "@3xl:grid @3xl:grid-cols-[17rem_minmax(0,1fr)] @3xl:grid-rows-[auto_1fr] @3xl:gap-x-6 @3xl:space-y-0",
+            )}
+        >
+            <header
+                className={cn(
+                    "flex flex-wrap items-center gap-4 rounded-2xl bg-pastel-pink p-4 text-foreground",
+                    !admin && "@3xl:row-span-2 @3xl:flex-col @3xl:flex-nowrap @3xl:justify-center @3xl:text-center",
+                )}
+            >
                 <PersonalMascot avatar={avatar} members={members} onChoose={chooseAvatar} mood={mood} onChat={() => input.current?.focus()} />
-                <div className="min-w-0 flex-[1_1_10rem]">
+                <div className={cn("min-w-0 flex-[1_1_10rem]", !admin && "@3xl:flex-none")}>
                     <h2 id={id} className="break-words font-display text-2xl">
                         คุยกับ{avatar.name}
                     </h2>
@@ -121,7 +134,12 @@ export default function SecretaryChat({
                     </p>
                 </div>
             )}
-            <div ref={history} aria-live="polite" className="max-h-[28rem] space-y-3 overflow-y-auto">
+            <div
+                ref={history}
+                aria-live="polite"
+                // ยังไม่มีบทสนทนา = ไม่เว้นช่องว่างเปล่า
+                className={cn("max-h-[28rem] space-y-3 overflow-y-auto", turns.length === 0 ? "mb-0" : !admin && "@3xl:mb-4")}
+            >
                 {turns.map(({ question, reply }, i) => (
                     <div key={i} className="space-y-2">
                         <p className="ml-auto w-fit max-w-[90%] break-words rounded-2xl rounded-tr-sm bg-primary px-4 py-2 text-sm text-primary-foreground">
@@ -177,7 +195,7 @@ export default function SecretaryChat({
                 ))}
             </div>
             <form
-                className="space-y-3"
+                className={cn("space-y-3", !admin && "@3xl:flex @3xl:flex-col")}
                 onSubmit={(event) => {
                     event.preventDefault();
                     void send();
@@ -214,7 +232,10 @@ export default function SecretaryChat({
                     rows={3}
                     disabled={pending}
                     placeholder={admin ? "เช่น ยอดขาย 7 วัน หรือเช็กสต็อกใกล้หมด" : "พิมพ์คำถามหรืออธิบายสิ่งที่เจอ"}
-                    className="block w-full resize-y rounded-xl border border-input bg-background p-3 text-sm"
+                    className={cn(
+                        "block w-full resize-y rounded-xl border border-input bg-background p-3 text-sm",
+                        !admin && "@3xl:flex-1",
+                    )}
                 />
                 {canAskAi && (
                     <label className="flex items-start gap-2 text-xs text-muted-foreground">
