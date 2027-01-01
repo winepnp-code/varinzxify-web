@@ -5,10 +5,10 @@ import {
     PackagePlus, UserRound,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { CategoryIcon } from "@/components/ui/icon";
+import { useSitePath } from "@/lib/use-site-path";
 import { cn } from "@/lib/utils";
 
 export type MarketMenuData = {
@@ -31,7 +31,7 @@ export type MarketMenuData = {
  * เรียงตามรูปอ้างอิง: หน้าแรก / หมวดหมู่ + ช่องทาง / โปรโมชัน ขายดี ใหม่ / รายการโปรด / การ์ดสมาชิก / ช่วยเหลือ
  */
 export function MarketMenu({ data }: { data: MarketMenuData }) {
-    const path = usePathname();
+    const path = useSitePath();
     function item(href: string, label: string, icon: ReactNode, sub = false) {
         const active = href === "/" ? path === "/" : path === href.split("?")[0] && !href.includes("?");
         return (

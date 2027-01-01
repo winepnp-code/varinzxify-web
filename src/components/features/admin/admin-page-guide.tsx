@@ -1,8 +1,8 @@
 "use client";
 
+import { useSitePath } from "@/lib/use-site-path";
 import { BookOpen, MapPin } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
@@ -28,7 +28,7 @@ function subscribeToViewport(notify: () => void) {
 
 /** ไอคอนคู่มือในหัวเมนูหลังบ้าน → Sheet "วิธีใช้หน้านี้" · เนื้อหาจาก src/content/guides (guideForPage) */
 export default function AdminPageGuide({ side }: { side: "right" | "bottom" }) {
-    const path = usePathname();
+    const path = useSitePath();
     // ปิด Sheet ก่อนเริ่ม "พาไปดู" ไม่ให้แผงบังปุ่มที่ไฮไลต์
     const [open, setOpen] = useState(false);
     // เปลี่ยนหน้า (กดลิงก์ในแผง/ย้อนกลับ) → ปิดแผง ไม่ให้ค้างทับหน้าใหม่

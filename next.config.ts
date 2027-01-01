@@ -32,6 +32,8 @@ const csp = [
 const config: NextConfig = {
     reactStrictMode: true,
     poweredByHeader: false,
+    // หน้าที่เก็บไว้ (app/(main)/guest) เก่าเกิน 5 นาที = ไม่แสดงของเก่า รอหน้าใหม่แทน (ราคา/สต๊อกไม่ค้างนาน)
+    expireTime: 300,
     // ปิดปุ่ม "N" ของ Next.js (ขึ้นเฉพาะตอน npm run dev) ที่ทับปุ่มลอยของร้าน · error ยังเด้งขึ้นจอตามปกติ
     devIndicators: false,
     images: {

@@ -2,10 +2,11 @@
 
 import { ChevronDown, Store } from "lucide-react";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 
 import { AppIcon } from "@/components/ui/app-icon";
+import { useSitePath } from "@/lib/use-site-path";
 import { cn } from "@/lib/utils";
 
 import { matchHref, type ResolvedGroup, type ResolvedItem } from "./admin-menu";
@@ -127,7 +128,7 @@ const ALWAYS_OPEN = "สินค้า";
  */
 function GroupList({ groups }: { groups: AdminNavGroup[] }) {
     const id = useId();
-    const pathname = usePathname();
+    const pathname = useSitePath();
     const searchParams = useSearchParams();
     const { item: active, group: activeGroup } = findActive(groups, pathname, searchParams);
     // null = ยังไม่ได้อ่านค่าที่จำไว้ → กางกลุ่มของหน้าปัจจุบัน + กลุ่มสินค้า

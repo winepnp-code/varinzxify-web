@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { guestPath, sitePath } from "@/lib/guest-page";
 import { SESSION_ONLY_COOKIE, sessionCookieOptions, supabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
 const PROTECTED = ["/account", "/admin", "/rewards/redeem"];
@@ -55,6 +56,27 @@ export async function proxy(request: NextRequest) {
     if (request.nextUrl.pathname === "/" && (request.headers.get("host") ?? "").toLowerCase().startsWith("code.")) {
         const to = request.nextUrl.clone();
         to.pathname = "/code";
+        return NextResponse.rewrite(to);
+    }
+    // ที่อยู่ภายในของหน้าชุดผู้เยี่ยมชม: คนนอกเปิดตรง ๆ ไม่ได้ → ส่งไปที่อยู่จริง
+    const real = sitePath(request.nextUrl.pathname);
+    if (real !== request.nextUrl.pathname) {
+        const to = request.nextUrl.clone();
+        to.pathname = real;
+        return NextResponse.redirect(to);
+    }
+    // ยังไม่ล็อกอินและไม่มีตะกร้า → หน้าที่เก็บไว้ใกล้ลูกค้า (lib/guest-page.ts)
+    const guest = guestPath({
+        method: request.method,
+        path: real,
+        query: request.nextUrl.searchParams.keys(),
+        cookies: request.cookies.getAll().map(({ name }) => name),
+        authorization: request.headers.has("authorization"),
+    });
+    if (guest) {
+        const to = request.nextUrl.clone();
+        to.pathname = guest;
+        to.search = "";
         return NextResponse.rewrite(to);
     }
     let response = NextResponse.next({ request });

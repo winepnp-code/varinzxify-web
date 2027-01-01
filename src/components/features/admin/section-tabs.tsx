@@ -1,7 +1,8 @@
 "use client";
 
+import { useSitePath } from "@/lib/use-site-path";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
 import { matchHref, type ResolvedGroup } from "./admin-menu";
 
@@ -11,7 +12,7 @@ import { matchHref, type ResolvedGroup } from "./admin-menu";
  * แสดงเฉพาะหน้าที่เป็นแท็บพอดี (หน้าย่อย เช่น แก้สินค้า /admin/products/123 ไม่แสดง ใช้ปุ่มย้อนกลับแทน)
  */
 export default function SectionTabs({ groups }: { groups: ResolvedGroup[] }) {
-    const pathname = usePathname();
+    const pathname = useSitePath();
     const search = useSearchParams();
 
     let best = 0;
