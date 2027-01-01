@@ -94,6 +94,34 @@ for (const name of ["Google", "Discord", "Facebook"]) {
     }
 }
 
+test("สมัครด้วย Google ผ่านลิงก์ชวนเพื่อน → คนชวนเห็นเพื่อนในหน้าชวนเพื่อน", async ({ page, request, browser }) => {
+    const email = `inviter_${randomUUID().slice(0, 8)}@e2e.local`;
+    const signup = await request.post(`${localAuth}/signup`, {
+        headers: { apikey: "local-anon" },
+        data: { email, password: "E2ePass8" },
+    });
+    const headers = { Authorization: `Bearer ${(await signup.json()).access_token}` };
+    const mine = async () =>
+        (await (await request.get(`http://localhost:${FLOW.api}/api/v1/me/referrals`, { headers })).json()).data;
+    const { code, friends } = await mine();
+    expect(friends).toHaveLength(0);
+    await page.goto(`/register?ref=${code}`);
+    await expect(page.getByText("สมัครผ่านลิงก์ชวนเพื่อน")).toBeVisible();
+    await page.getByRole("button", { name: "Google", exact: true }).click();
+    await expect(page).toHaveURL("/account");
+    expect((await mine()).friends).toMatchObject([{ status: "saving" }]);
+    await page.goto("/account/referrals");
+    await expect(page.getByRole("heading", { name: "เครดิตสมาชิกใหม่ของคุณ" })).toBeVisible();
+
+    // สมัครเองโดยไม่มีลิงก์ = ไม่มีคนชวน
+    const other = await (await browser.newContext()).newPage();
+    await other.goto("/register");
+    await other.getByRole("button", { name: "Google", exact: true }).click();
+    await expect(other).toHaveURL("/account");
+    expect((await mine()).friends).toHaveLength(1);
+    await other.context().close();
+});
+
 test("ยกเลิกที่ผู้ให้บริการ กลับหน้าสมัครโดยไม่ส่งรายละเอียดต่อ", async ({ page, context }) => {
     await page.route(`${authOrigin}/auth/v1/authorize?*`, (route) =>
         route.fulfill({

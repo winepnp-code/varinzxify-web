@@ -50,6 +50,7 @@ export const SETTING_KEYS = [
     "contact",
     "payment_info",
     "star_rules",
+    "referral",
     "features",
     "product_display",
     "legal",

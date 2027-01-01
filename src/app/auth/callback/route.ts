@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { CART_COOKIE } from "@/lib/api/client";
-import { shopApi } from "@/lib/api/endpoints";
+import { accountApi, shopApi } from "@/lib/api/endpoints";
 import { loginDestination, OAUTH_CALLBACK, OAUTH_RETURN_COOKIE } from "@/lib/auth-redirect";
 import { clearCartToken } from "@/lib/cart-owner";
 import { createClient } from "@/lib/supabase/server";
@@ -30,6 +30,9 @@ export async function GET(request: NextRequest) {
         const flowId = fromSocial ? saved.get("flowId") : url.searchParams.get("sb_flow_id");
         const { data, error } = await supabase.auth.exchangeCodeForSession(code, flowId ? { flowId } : undefined);
         if (!error && data.session) {
+            // สมัครผ่านลิงก์ชวนเพื่อนด้วย Google / Discord: API ผูกให้เฉพาะบัญชีที่เพิ่งสร้าง · ผูกไม่ได้ไม่ขวางการเข้าสู่ระบบ
+            const ref = fromSocial ? saved.get("ref") : null;
+            if (ref) await accountApi.claimReferral(ref, data.session.access_token).catch(() => undefined);
             // สมาชิกที่เปิด TOTP ต้องยืนยันเหมือนการเข้าด้วยรหัสผ่าน ก่อนรวมตะกร้า
             if (data.user.factors?.some((f) => f.factor_type === "totp" && f.status === "verified")) {
                 const { data: level } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();

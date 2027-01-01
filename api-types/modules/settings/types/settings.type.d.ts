@@ -184,6 +184,8 @@ export interface StoreSettings {
         slip_note?: string;
         slip_note_order_no?: boolean;
     };
+    /** กติกาชวนเพื่อนส่วนที่ลูกค้าเห็นได้ (คิดจากคีย์ลับ referral ตอนส่งออก ไม่ได้เก็บเป็นแถวของตัวเอง) */
+    referral_offer?: import('../../referrals/types/referral.type').ReferralOffer;
     star_rules: {
         satang_per_star: number;
         expire_days: number;
@@ -246,6 +248,15 @@ export interface StoreSettings {
 }
 /** ค่าที่ไม่เปิดเผยหน้าร้าน (แก้ได้เฉพาะหลังบ้าน) */
 export interface PrivateSettings {
+    /** ชวนเพื่อนได้เครดิต (หน่วยบาท) → modules/referrals · ส่วนที่ลูกค้าเห็นคือ referral_offer */
+    referral: {
+        referrer_baht: number;
+        friend_baht: number;
+        min_spend_baht: number;
+        hold_days: number;
+        max_per_month: number;
+        min_margin_percent: number;
+    };
     slip_verify: {
         provider: 'slipok' | 'rdcw' | 'none';
         auto_approve: boolean;
@@ -320,6 +331,6 @@ export interface PrivateSettings {
         log_days: number;
     };
 }
-export type SettingKey = keyof StoreSettings | keyof PrivateSettings;
+export type SettingKey = Exclude<keyof StoreSettings | keyof PrivateSettings, 'referral_offer'>;
 export type { HomeSectionKey, SiteSection };
 export type FeatureKey = keyof StoreSettings['features'];

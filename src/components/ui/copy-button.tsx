@@ -8,7 +8,7 @@ import { toast } from "@/components/ui/overlay";
 
 /**
  * ปุ่มคัดลอกข้อความลงคลิปบอร์ด + แจ้งผลด้วย toast
- * ใช้ที่: เลขบัญชี/โน้ตสลิป (payment/bank-accounts.tsx) · ลิงก์ชวนเพื่อน (app/(main)/account/page.tsx)
+ * ใช้ที่: เลขบัญชี/โน้ตสลิป (payment/bank-accounts.tsx) · ลิงก์ชวนเพื่อน (account/referral-link.tsx)
  * children = ข้อความบนปุ่ม (ไม่ใส่ = "คัดลอก") เช่น ลิงก์แชร์ชุดในห้องลองสวม Discord
  */
 export function CopyButton({ text, label, done, children, variant = "default", className }: {

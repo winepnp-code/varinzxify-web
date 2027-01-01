@@ -51,6 +51,7 @@ import type { robuxService } from "@api/modules/robux/robux.service";
 import type { reviewService } from "@api/modules/reviews";
 import type { siteUpdateService } from "@api/modules/site-updates";
 import type { HelpArticleInput, helpService } from "@api/modules/help";
+import type { referralService } from "@api/modules/referrals";
 import type { rewardService } from "@api/modules/rewards";
 import type { settingsService } from "@api/modules/settings";
 import type { subscriptionService } from "@api/modules/subscriptions";
@@ -175,6 +176,11 @@ export const accountApi = {
     reviews: () => api.get<R<typeof reviewService.listMine>>("/me/reviews"),
     notifications: () => api.get<R<typeof notificationService.listMine>>("/me/notifications"),
     markNotificationsRead: () => api.post<null>("/me/notifications/read-all"),
+    /** ชวนเพื่อน (API modules/referrals) → app/(main)/account/referrals */
+    referrals: () => api.get<R<typeof referralService.mine>>("/me/referrals"),
+    /** ผูกคนชวนหลังสมัครด้วย Google / Discord → app/auth/callback/route.ts */
+    claimReferral: (code: string, accessToken?: string) =>
+        apiFetch("POST", "/me/referral", { body: { code }, accessToken }),
     starCard: () => api.get<R<typeof rewardService.card>>("/rewards/card"),
     starHistory: (limit = 30) => api.get<R<typeof rewardService.history>>("/rewards/history", { limit }),
     redemptions: () => api.get<R<typeof rewardService.redemptions>>("/rewards/redemptions"),
@@ -720,7 +726,7 @@ export const adminApi = {
     redemptions: () => api.get<R<typeof opsService.redemptionsList>>("/admin/redemptions"),
     setRedemption: (id: string, status: "fulfilled" | "cancelled") =>
         api.patch<R<typeof opsService.setRedemptionStatus>>(`/admin/redemptions/${seg(id)}`, { status }),
-    referrals: () => api.get<R<typeof opsService.referralsList>>("/admin/referrals"),
+    referrals: () => api.get<R<typeof referralService.adminList>>("/admin/referrals"),
 
     tickets: (query: Query) => api.page<Item<typeof opsService.ticketsList>>("/admin/support", query),
     ticket: (id: string) => api.get<R<typeof opsService.ticketDetail>>(`/admin/support/${seg(id)}`),

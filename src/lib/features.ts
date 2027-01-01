@@ -72,7 +72,13 @@ export const FEATURES: {
         icon: "zap",
         sections: ["special_offers"],
     },
-    { key: "referrals", label: "แนะนำเพื่อน", hint: "ลิงก์ชวนเพื่อนในหน้าบัญชี", icon: "heart" },
+    {
+        key: "referrals",
+        label: "แนะนำเพื่อน",
+        hint: "หน้าชวนเพื่อนในบัญชี และการให้เครดิตเมื่อเพื่อนซื้อครบ",
+        icon: "heart",
+        account: ["referrals"],
+    },
     { key: "favorites", label: "รายการโปรด", hint: "เมนูรายการโปรดในบัญชี", icon: "heart", account: ["favorites"] },
     {
         key: "support",

@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { OrderHistoryCard } from "@/components/features/account/order-history-card";
 import ProfileForm from "@/components/features/account/profile-form";
+import { ReferralLink } from "@/components/features/account/referral-link";
 import { TaxProfiles } from "@/components/features/account/tax-profiles";
 import { UsernameSetup } from "@/components/features/account/username-setup";
-import { CopyButton } from "@/components/ui/copy-button";
 import { accountApi, taxApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { paysWholesale } from "@/lib/validators/access";
 import { demoMode, getSettings } from "@/lib/data";
-import { publicEnv } from "@/lib/env";
 import { isOn } from "@/lib/features";
 import { customerOrderTabs, pickOrderTab } from "@/lib/order-groups";
 
@@ -44,7 +44,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
         dealer ? taxApi.profiles().catch(() => []) : [], // โหลดไม่ได้ไม่ขวางหน้าบัญชี
     ]);
 
-    const referralLink = `${publicEnv.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")}/register?ref=${p.referral_code}`;
+    const offer = settings.referral_offer;
 
     return (
         <div className="flex flex-col gap-6">
@@ -71,12 +71,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
                     </div>
                 )}
             </dl>
-            {/* ลิงก์ชวนเพื่อนแบบเต็ม (โดเมนจริงจาก NEXT_PUBLIC_SITE_URL) + ปุ่มคัดลอก */}
+            {/* ลิงก์ชวนเพื่อนแบบเต็ม (โดเมนจริงจาก NEXT_PUBLIC_SITE_URL) + ปุ่มคัดลอก · รายละเอียดอยู่ที่ /account/referrals */}
             {isOn(features, "referrals") && (
-                <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-card p-3 text-sm">
-                    <span className="text-muted-foreground">ลิงก์ชวนเพื่อน</span>
-                    <code className="min-w-0 flex-1 truncate rounded bg-muted px-2 py-1">{referralLink}</code>
-                    <CopyButton text={referralLink} label="คัดลอกลิงก์ชวนเพื่อน" done="คัดลอกลิงก์ชวนเพื่อนแล้ว" />
+                <div className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-3 text-sm">
+                    <ReferralLink code={p.referral_code} />
+                    <Link href="/account/referrals" className="w-fit px-1 text-primary hover:underline">
+                        {offer ? `ชวนเพื่อนรับเครดิต ${offer.referrer_baht} บาท ดูเงื่อนไข` : "ดูเพื่อนที่ชวนและเงื่อนไข"}
+                    </Link>
                 </div>
             )}
 

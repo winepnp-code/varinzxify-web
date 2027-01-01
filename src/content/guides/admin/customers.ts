@@ -101,7 +101,7 @@ export const CUSTOMERS_GUIDES: Guide[] = [
         title: "แนะนำเพื่อน",
         summary: "ดูว่าใครแนะนำเพื่อนมาและได้รางวัลเท่าไร",
         permission: "promotions.manage",
-        pages: ["/admin/referrals"],
+        pages: ["/admin/referrals", "/admin/settings/referral"],
         blocks: [
             {
                 type: "step",
@@ -110,7 +110,8 @@ export const CUSTOMERS_GUIDES: Guide[] = [
             },
             {
                 type: "step",
-                text: "ตั้งรางวัลแนะนำเพื่อน",
+                text: "ตั้งเครดิตที่ให้ ยอดซื้อขั้นต่ำ และเกณฑ์กำไร ดูตัวอย่างว่าร้านเหลือเท่าไรก่อนบันทึก",
+                href: "/admin/settings/referral",
             },
         ],
     },

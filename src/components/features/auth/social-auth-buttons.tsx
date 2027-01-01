@@ -22,12 +22,15 @@ export default function SocialAuthButtons({
     fallbackPath = "login",
     remember,
     disabled = false,
+    referralCode,
 }: {
     providers: SocialProvider[];
     next?: string;
     fallbackPath?: "login" | "register";
     remember?: boolean;
     disabled?: boolean;
+    /** รหัสคนชวนจาก /register?ref= เก็บไว้กับเว็บระหว่างไปล็อกอิน แล้ว /auth/callback ส่งให้ API */
+    referralCode?: string;
 }) {
     const [pending, setPending] = useState<AuthProvider | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -49,6 +52,7 @@ export default function SocialAuthButtons({
             if (authError) throw authError;
             // ใช้ callback ตรงตามรายการที่ Supabase อนุญาต เก็บปลายทางไว้ที่เว็บชั่วคราว
             const state = new URLSearchParams({ next, fallback: fallbackPath });
+            if (referralCode) state.set("ref", referralCode);
             if (data.flowId) state.set("flowId", data.flowId);
             document.cookie = serializeCookieHeader(OAUTH_RETURN_COOKIE, state.toString(), {
                 ...supabaseCookieOptions,

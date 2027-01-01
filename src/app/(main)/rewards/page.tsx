@@ -32,7 +32,7 @@ export default async function RewardsPage() {
         <div className="container-page max-w-4xl pb-10">
             <PageTitle
                 title="สะสมดาว"
-                subtitle={`ทุก ${formatTHB(rules.satang_per_star)} รับ 1 ดาว · รีวิวรับ ${rules.review_stars} ดาว · ชวนเพื่อนรับ ${rules.referral_stars} ดาว`}
+                subtitle={`ทุก ${formatTHB(rules.satang_per_star)} รับ 1 ดาว · รีวิวรับ ${rules.review_stars} ดาว`}
             />
             <div className="grid gap-8 lg:grid-cols-2">
                 <div className="flex flex-col gap-4">

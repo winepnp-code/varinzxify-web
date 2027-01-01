@@ -283,6 +283,7 @@ export default async function AccountSectionPage({
                 purchase: "ซื้อสินค้า",
                 refund: "คืนเครดิต",
                 adjust: "ร้านปรับยอด",
+                referral: "ชวนเพื่อน",
             };
             const TOPUP: Record<string, string> = { pending: "รอตรวจ", approved: "สำเร็จ", rejected: "ไม่ผ่าน" };
             return (

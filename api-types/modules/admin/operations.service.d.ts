@@ -224,17 +224,6 @@ export declare const opsService: {
         status: any;
     }[]>;
     setRedemptionStatus: (actor: Actor | null, id: string, status: 'fulfilled' | 'cancelled') => Promise<void>;
-    referralsList: (actor: Actor | null) => Promise<{
-        created_at: any;
-        id: any;
-        referee: {
-            customer_code: any;
-        }[];
-        referrer: {
-            customer_code: any;
-        }[];
-        rewarded_at: any;
-    }[]>;
     subscriptionsList: (actor: Actor | null, params: Record<string, unknown>) => Promise<{
         items: {
             customer: {
