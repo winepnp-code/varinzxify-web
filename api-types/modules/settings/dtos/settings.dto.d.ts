@@ -690,8 +690,16 @@ export declare const settingSchemas: {
         satang_per_star: z.ZodNumber;
         expire_days: z.ZodNumber;
         review_stars: z.ZodNumber;
-        referral_stars: z.ZodNumber;
+        referral_stars: z.ZodDefault<z.ZodNumber>;
         card_slots: z.ZodNumber;
+    }, z.core.$strip>;
+    readonly referral: z.ZodObject<{
+        referrer_baht: z.ZodDefault<z.ZodNumber>;
+        friend_baht: z.ZodDefault<z.ZodNumber>;
+        min_spend_baht: z.ZodDefault<z.ZodNumber>;
+        hold_days: z.ZodDefault<z.ZodNumber>;
+        max_per_month: z.ZodDefault<z.ZodNumber>;
+        min_margin_percent: z.ZodDefault<z.ZodNumber>;
     }, z.core.$strip>;
     readonly features: z.ZodObject<{
         reviews: z.ZodBoolean;

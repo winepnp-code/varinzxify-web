@@ -264,7 +264,14 @@ export const ADMIN_MENU: MenuGroup[] = [
         items: [
             { href: "/admin/r/coupons", icon: "ticket-percent", label: "คูปองส่วนลด", permission: "coupons.manage" },
             { href: "/admin/r/promotions", icon: "tag", label: "โปรโมชั่น", permission: "promotions.manage" },
-            { href: "/admin/referrals", icon: "megaphone", label: "แนะนำเพื่อน", permission: "promotions.manage" },
+            {
+                icon: "megaphone",
+                label: "แนะนำเพื่อน",
+                tabs: [
+                    { href: "/admin/referrals", label: "รายการชวนเพื่อน", permission: "promotions.manage" },
+                    { href: "/admin/settings/referral", label: "กติกาและรางวัล", permission: "settings.manage" },
+                ],
+            },
             {
                 icon: "star",
                 label: "สะสมดาว",

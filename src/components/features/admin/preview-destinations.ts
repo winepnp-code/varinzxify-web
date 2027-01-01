@@ -83,6 +83,7 @@ export const SETTING_DESTINATIONS: Record<string, Destination[]> = {
     premium_ops: [
         { title: "งานหลังขายแอปพรีเมียม", text: "กำหนดการเตือนต่ออายุ เคลม และสต๊อกใกล้หมด", href: "/admin/premium" },
     ],
+    referral: [{ title: "หน้าชวนเพื่อน", text: "ลูกค้าเห็นเงื่อนไขและเครดิตที่จะได้ (ไม่เห็นเกณฑ์กำไร)", href: "/account/referrals" }],
     star_rules: [{ title: "บัญชีสะสมดาว", text: "กำหนดอัตราได้ดาว วันหมดอายุ และจำนวนช่องการ์ดสะสม", href: "/account/stars" }],
 };
 

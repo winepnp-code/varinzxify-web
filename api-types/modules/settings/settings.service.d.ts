@@ -1,5 +1,6 @@
 import { type Actor } from '../../common/guards/actor.guard';
 import type { SiteSection } from '../../database';
+import type { ReferralOffer } from '../referrals/types/referral.type';
 export declare const settingsService: {
     /** ค่าตั้งค่าหน้าร้าน (เฉพาะที่เป็นสาธารณะ) */
     getPublic: () => Promise<{
@@ -114,6 +115,7 @@ export declare const settingsService: {
             direct_promptpay: boolean;
             direct_card: boolean;
         };
+        referral_offer: ReferralOffer;
         discord_gift_available: boolean;
         robux_available: boolean;
     }>;
@@ -141,6 +143,30 @@ export declare const settingsService: {
     /** อ่านค่าตั้งค่าหนึ่งคีย์ (รวมคีย์ที่ไม่สาธารณะ) — หลังบ้านเท่านั้น */
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
+        template: "original";
+    } | {
+        template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
+        primary?: string | undefined;
+        accent?: string | undefined;
+        background?: string | undefined;
+        font?: "kanit" | "prompt" | "store" | undefined;
+        card?: "compact" | "cover" | "purchase" | "standard" | undefined;
+        items?: number | undefined;
+        deals?: number | undefined;
+        signup_image_path?: string | null | undefined;
+        signup_title?: string | undefined;
+        signup_text?: string | undefined;
+        topbar?: {
+            label: string;
+            href: string;
+        }[] | undefined;
+        topbar_right?: {
+            label: string;
+            href: string;
+        }[] | undefined;
+        header?: "bar" | "stack" | undefined;
+        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
+    } | {
         enabled: boolean;
         chat_id: string;
         on_order_paid: boolean;
@@ -167,29 +193,12 @@ export declare const settingsService: {
         on_site_change: boolean;
         on_deploy: boolean;
     } | {
-        template: "original";
-    } | {
-        template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
-        primary?: string | undefined;
-        accent?: string | undefined;
-        background?: string | undefined;
-        font?: "kanit" | "prompt" | "store" | undefined;
-        card?: "compact" | "cover" | "purchase" | "standard" | undefined;
-        items?: number | undefined;
-        deals?: number | undefined;
-        signup_image_path?: string | null | undefined;
-        signup_title?: string | undefined;
-        signup_text?: string | undefined;
-        topbar?: {
-            label: string;
-            href: string;
-        }[] | undefined;
-        topbar_right?: {
-            label: string;
-            href: string;
-        }[] | undefined;
-        header?: "bar" | "stack" | undefined;
-        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
+        referrer_baht: number;
+        friend_baht: number;
+        min_spend_baht: number;
+        hold_days: number;
+        max_per_month: number;
+        min_margin_percent: number;
     } | {
         enabled: boolean;
         allow_customer: boolean;

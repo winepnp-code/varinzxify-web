@@ -96,6 +96,10 @@ export declare const jobs: {
     readonly 'premium-fulfil': () => Promise<{
         delivered: number;
     }>;
+    /** ชวนเพื่อน: ให้เครดิตคู่ที่ยอดซื้อจริงครบเงื่อนไข — วันละครั้ง 10:00 เวลาไทย (modules/referrals) */
+    readonly 'referral-rewards': () => Promise<{
+        rewarded: number;
+    }>;
     /** ตัดดาวหมดอายุ — วันละครั้ง */
     readonly 'expire-stars': () => Promise<{
         expired: number;
@@ -177,6 +181,8 @@ export declare function runJob(name: string): Promise<number | {
     mail_code_lookups: number;
     price_sync_log: number;
     slips: number;
+} | {
+    rewarded: number;
 } | {
     rates_checked: number;
     updated: number;

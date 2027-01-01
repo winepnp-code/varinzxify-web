@@ -231,6 +231,35 @@ export default function SettingPreview({
                 </div>
             );
             break;
+        case "referral": {
+            // กำไรขั้นต่ำที่เหลือต่อเพื่อน 1 คน เมื่อซื้อครบพอดีด้วยสินค้ากำไรต่ำสุดที่ยอมนับ (VAT 7% ในราคาขาย เผื่อกรณีไม่มีภาษีซื้อ)
+            const spend = Number(text("min_spend_baht", "0"));
+            const reward = Number(text("referrer_baht", "0")) + Number(text("friend_baht", "0"));
+            const profit = (spend * Number(text("min_margin_percent", "0"))) / 100;
+            const vat = (spend * 7) / 107;
+            const left = profit - vat - reward;
+            const baht = (n: number) => formatTHB(Math.round(n * 100));
+            body = (
+                <div className="space-y-3 rounded-2xl border border-border bg-card p-4 text-sm shadow-sm">
+                    <h3 className="font-display text-xl">เพื่อน 1 คน ร้านเหลือเท่าไร</h3>
+                    <p className="text-muted-foreground">คิดจากกรณีที่กำไรน้อยที่สุด เมื่อเพื่อนซื้อครบพอดี</p>
+                    <PreviewRows
+                        rows={[
+                            { label: "ยอดที่เพื่อนซื้อ", value: baht(spend) },
+                            { label: "กำไรอย่างน้อย", value: baht(profit) },
+                            { label: "หัก VAT 7%", value: `-${baht(vat)}` },
+                            { label: "หักรางวัล 2 ฝั่ง", value: `-${baht(reward)}` },
+                        ]}
+                    />
+                    <p className={left >= 0 ? "font-medium text-success" : "font-medium text-destructive"}>
+                        {left >= 0
+                            ? `ร้านยังเหลืออย่างน้อย ${baht(left)}`
+                            : `ร้านอาจขาดทุน ${baht(-left)} ลดรางวัล หรือเพิ่มยอดซื้อ/เกณฑ์กำไร`}
+                    </p>
+                </div>
+            );
+            break;
+        }
         case "star_rules": {
             const step = Number(text("satang_per_star", "0"));
             body = (
@@ -238,7 +267,7 @@ export default function SettingPreview({
                     <h3 className="font-display text-xl">การ์ดสะสมดาว</h3>
                     <p>{step > 0 ? `ยอดซื้อที่เข้าเงื่อนไข ${formatTHB(step)} ได้ 1 ดาว` : "กรอกยอดที่ใช้แลก 1 ดาว"}</p>
                     <PreviewRows
-                        rows={["expire_days", "review_stars", "referral_stars", "card_slots"].map((key) => ({
+                        rows={["expire_days", "review_stars", "card_slots"].map((key) => ({
                             label: labels[key] ?? key,
                             value: text(key, "—"),
                         }))}

@@ -338,7 +338,7 @@ export async function StarRewardsSection() {
                     <span className="flex w-fit items-center gap-1.5 rounded-full bg-pastel-pink px-3 py-1 text-xs text-secondary-foreground">
                         <Star className="size-3.5" aria-hidden="true" /> Star Rewards
                     </span>
-                    <h2 className="text-3xl">ซื้อ รีวิว ชวนเพื่อน รับดาว</h2>
+                    <h2 className="text-3xl">ซื้อ รีวิว รับดาว</h2>
                     <p className="text-muted-foreground">
                         ทุก {formatTHB(settings.star_rules.satang_per_star)} รับ 1 ดาว สะสมครบแลกคูปอง ส่วนลด หรือแพ็กเกจฟรี
                         ดาวมีอายุ {settings.star_rules.expire_days} วัน

@@ -37,10 +37,13 @@ type Form = z.input<typeof schema>;
 
 export function RegisterForm({
     referralCode,
+    offer,
     providers,
     oauthError = false,
 }: {
     referralCode?: string;
+    /** กติกาชวนเพื่อน (null = ปิดระบบ หรือไม่ได้มาจากลิงก์ชวน) */
+    offer?: { friend_baht: number; min_spend_baht: number } | null;
     providers: SocialProvider[];
     oauthError?: boolean;
 }) {
@@ -106,6 +109,14 @@ export function RegisterForm({
     return (
         <div className="flex flex-col gap-3">
             <h1 className="text-2xl">สมัครสมาชิก</h1>
+            {/* มาจากลิงก์ชวนเพื่อน: บอกว่าจะได้อะไร (เงื่อนไขเต็มที่ /account/referrals) */}
+            {offer && (
+                <p className="rounded-xl bg-pastel-mint p-3 text-sm">
+                    สมัครผ่านลิงก์ชวนเพื่อน
+                    {offer.friend_baht > 0 &&
+                        ` ซื้อสินค้าที่ร่วมรายการครบ ${offer.min_spend_baht.toLocaleString("th-TH")} บาท รับเครดิต ${offer.friend_baht} บาท`}
+                </p>
+            )}
             <form
                 noValidate
                 className="flex flex-col gap-3"
@@ -225,7 +236,7 @@ export function RegisterForm({
                     สมัครสมาชิก
                 </Button>
             </form>
-            <SocialAuthButtons providers={providers} fallbackPath="register" />
+            <SocialAuthButtons providers={providers} fallbackPath="register" referralCode={referralCode} />
             <p className="text-center text-sm text-muted-foreground">
                 มีบัญชีแล้ว?{" "}
                 <Link href="/login" className="text-primary hover:underline">

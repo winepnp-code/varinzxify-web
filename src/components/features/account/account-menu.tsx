@@ -7,6 +7,7 @@ import {
     CreditCard,
     FileText,
     Type,
+    Gift,
     Heart,
     LifeBuoy,
     LogIn,
@@ -53,6 +54,7 @@ const GROUPS = [
         items: {
             favorites: Heart,
             coupons: Ticket,
+            referrals: Gift,
             stars: Star,
             redemptions: Coins,
             reviews: MessageSquare,
