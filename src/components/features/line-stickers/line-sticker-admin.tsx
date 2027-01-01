@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/overlay";
 import type { adminApi } from "@/lib/api/endpoints";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 type Data = Awaited<ReturnType<typeof adminApi.lineStickers>>;
 type Product = Data["products"][number];

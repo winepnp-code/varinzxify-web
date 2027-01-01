@@ -12,7 +12,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { copyText, datesOf, type DeliveryField, shownValue, thaiTime, unitBlock } from "@/lib/delivery-text";
 import { isDateKind } from "@/lib/premium";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 /** ข้อมูลรับสินค้าของออเดอร์ ← API GET /premium/orders/:id/delivery (premium.service.ts delivery) */
 interface Unit {

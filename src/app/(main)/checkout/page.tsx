@@ -10,7 +10,7 @@ import { hasCart } from "@/lib/cart-owner";
 import { demoMode, getSettings } from "@/lib/data";
 import { isOn } from "@/lib/features";
 import { playerRef } from "@/lib/player-ref";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 export const metadata: Metadata = { title: "สั่งซื้อสินค้า", robots: { index: false } };
 

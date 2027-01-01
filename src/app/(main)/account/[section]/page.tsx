@@ -22,7 +22,7 @@ import { paysWholesale } from "@/lib/validators/access";
 import { demoMode, getSettings } from "@/lib/data";
 import { hiddenAccountSections } from "@/lib/features";
 import { customerOrderTabs, pickOrderTab } from "@/lib/order-groups";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 type Params = Promise<{ section: string }>;
 

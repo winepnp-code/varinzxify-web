@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import { type TaxProfileInput, type TaxRequestInput, taxRequestInput } from "@/lib/validators/forms";
 
 import { profileValues, TaxBuyerFields, type TaxProfile } from "./tax-buyer-fields";

@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
 import { ASSUMED_COST, robuxRates, SEND_FEE } from "@/lib/robux-rates";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 type Pack = { robux: number; price_satang: number; cost_satang: number; agent_satang: number | null; active: boolean };
 type Row = { id: number; robux: string; price: string; cost: string; agent: string; active: boolean };

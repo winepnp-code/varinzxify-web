@@ -1,4 +1,4 @@
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 /**
  * เครื่องมือเล็กๆ ของกราฟ Dashboard หลังบ้าน (components/features/admin/dashboard/*)

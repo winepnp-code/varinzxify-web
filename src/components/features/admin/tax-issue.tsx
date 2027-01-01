@@ -10,7 +10,7 @@ import { TaxBuyerFields } from "@/components/features/account/tax-buyer-fields";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { confirm, Modal, toast } from "@/components/ui/overlay";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import { type TaxProfileInput, taxProfileInput } from "@/lib/validators/forms";
 
 type Found = Extract<Awaited<ReturnType<typeof findTaxReceipt>>, { ok: true }>["data"];

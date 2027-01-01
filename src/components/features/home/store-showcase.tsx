@@ -3,7 +3,7 @@ import {
     House, LayoutGrid, PackagePlus, Receipt, ShoppingCart, UserRoundPlus,
 } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactElement } from "react";
 
 import { ProductCard, soldOutLast } from "@/components/features/products/product-card";
 import { getAgentPrices } from "@/lib/agent-prices";
@@ -21,7 +21,7 @@ import { helpLink, isOn, routeOff } from "@/lib/features";
 import { heroLook } from "@/lib/hero-style";
 import { DEFAULT_SIGNUP_IMAGE, type ResolvedHomeDesign, signupImageUrl } from "@/lib/home-design";
 import { publicImageUrl } from "@/lib/storage-url";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import type { ProductListItem } from "@api/modules/products";
 
 import { RobuxSpotlight } from "@/components/features/game-topup/robux-spotlight";
@@ -374,17 +374,23 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
         .filter((t): t is string => !!t && Date.parse(t) > now)
         .sort((a, b) => Date.parse(a) - Date.parse(b))[0] ?? endOfTodayBangkok(now);
 
+    // สินค้าเดียวกันอยู่ได้หลายแท็บ → ใช้การ์ดชิ้นเดิม React ส่งข้อมูลการ์ดครั้งเดียวแล้วอ้างซ้ำ (หน้าแรกเล็กลง)
+    const cards = new Map<string, ReactElement>();
+    function card(product: ProductListItem) {
+        const made = cards.get(product.id) ?? (design.card === "standard" ? <Tile product={product} /> : (
+            <ProductCard product={product} presentation={design.card}
+                agentPrice={agent[product.id] ?? null}
+                showStock={settings.product_display?.show_stock} />
+        ));
+        cards.set(product.id, made);
+        return made;
+    }
+
     function row(items: ProductListItem[]) {
         return (
             <ul className={styles.row} data-card={design.card}>
                 {soldOutLast(items).slice(0, perRow).map(product => (
-                    <li key={product.id}>
-                        {design.card === "standard" ? <Tile product={product} /> : (
-                            <ProductCard product={product} presentation={design.card}
-                                agentPrice={agent[product.id] ?? null}
-                                showStock={settings.product_display?.show_stock} />
-                        )}
-                    </li>
+                    <li key={product.id}>{card(product)}</li>
                 ))}
             </ul>
         );

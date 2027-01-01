@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { SearchInput } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/states";
 import { publicImageUrl } from "@/lib/storage-url";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import {brandName, ProviderArt} from "./provider-art";
 type Game = {

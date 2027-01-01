@@ -3,7 +3,7 @@
 import { DealClock } from "@/components/features/home/shelf-tabs";
 import { HotBadge } from "@/components/ui/hot-badge";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import type { FontDeal } from "@api/modules/fonts";
 
 import { soonestEnd, useStillRunning } from "./promo-clock";

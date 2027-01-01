@@ -1,4 +1,4 @@
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 export type CreditQuote = { amount_satang: number; fee_bps: number; fee_satang: number; net_satang: number };
 

@@ -8,7 +8,7 @@ import { accountApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { demoMode, getSettings } from "@/lib/data";
 import { requireFeature } from "@/lib/feature-guard";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 export const metadata: Metadata = { title: "สะสมดาว" };
 
