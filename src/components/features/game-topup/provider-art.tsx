@@ -13,6 +13,8 @@ const brands: Record<string, [string,string,string?]> = {
  // เกมที่ยังไม่มีไอคอนแอป (app-icons.ts) → ภาพชื่อเกม + โลโก้ (Simple Icons, CC0) หรือรูปเหรียญ/เพชร
  VALORANT:["Valorant","from-rose-500 to-slate-900","valorant"], LOL:["League of Legends","from-sky-700 to-slate-950","leagueoflegends"],
  RAINBOW6:["Rainbow Six","from-amber-500 to-slate-900","ubisoft"], MARVEL:["Marvel Rivals","from-red-500 to-indigo-950","token:diamond"],
+ DIABLO:["Diablo IV","from-red-700 to-neutral-950","battledotnet"], OVERWATCH2:["Overwatch 2","from-orange-400 to-slate-800","battledotnet"],
+ ROZERO:["Ragnarok Zero","from-sky-400 to-indigo-800","token:coin"],
  CTSIDE:["Counter:Side","from-cyan-500 to-slate-900","token:coin"], MUAA:["MU Archangel","from-amber-400 to-red-900","token:diamond"]
 };
 

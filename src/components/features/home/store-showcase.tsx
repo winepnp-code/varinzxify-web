@@ -13,6 +13,7 @@ import { APP_LOGOS } from "@/components/ui/app-logos";
 import { CategoryIcon } from "@/components/ui/icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
 import { ShopIcon, type ShopTone } from "@/components/ui/shop-icons";
+import { appIconOf, topupCompany } from "@/components/features/game-topup/app-icons";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { getActor } from "@/lib/auth";
 import { channelOn, openChannels } from "@/lib/channels";
@@ -243,7 +244,7 @@ async function StorePromo({ settings }: { settings: Settings }) {
 
 function Tile({ product }: { product: ProductListItem }) {
     const { slug, name, short_description, from_price_satang: price } = product;
-    const image = publicImageUrl(product.image?.storage_path);
+    const image = publicImageUrl(product.image?.storage_path) ?? appIconOf(topupCompany(product) ?? undefined);
     const logoKey = slug === "canva-pro" ? "canva" : slug;
     const icon = product.icon || (Object.hasOwn(APP_LOGOS, logoKey) ? `brand:${logoKey}` : null);
     const soldOut = product.status === "out_of_stock" || product.stock_total === 0;
