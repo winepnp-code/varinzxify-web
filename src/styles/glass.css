@@ -107,7 +107,7 @@ html[data-surface="glass"]:not(:has(.vz-dash)) {
 
 /*
  * มือถือ/แท็บเล็ต: ปิดกระจกเบลอของชิ้นที่ลอยทับหน้าเว็บ (เบลอต้องคำนวณใหม่ทุกครั้งที่เลื่อน = กินแรงเครื่องมากที่สุด)
- * ใช้พื้นเกือบทึบแทน ตัวอักษรยังอ่านออก · คอมยังเป็นกระจกเหมือนเดิม
+ * ใช้พื้นทึบ/เกือบทึบแทน ตัวอักษรยังอ่านออก · คอมยังเป็นกระจกเหมือนเดิม
  */
 @media (max-width: 1023px) and (pointer: coarse) {
     .vz-glass,
@@ -121,8 +121,9 @@ html[data-surface="glass"]:not(:has(.vz-dash)) {
         -webkit-backdrop-filter: none !important;
         backdrop-filter: none !important;
     }
+    /* เมนู/แผงต้องทึบสนิท (เคยใช้ 98% แล้วเห็นตัวหนังสือหน้าเว็บจาง ๆ ด้านหลัง) */
     .vz-glass {
-        background: color-mix(in oklab, var(--card) 98%, transparent);
+        background: var(--card);
     }
     [data-store-header],
     html[data-surface="glass"]:not(:has(.vz-dash)) [data-store-header] {

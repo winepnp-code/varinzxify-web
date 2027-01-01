@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type MouseEvent, type ReactNode, useState } from "react";
 
 import { Sheet } from "@/components/ui/overlay";
 import { useUi } from "@/components/ui/ui-provider";
@@ -14,9 +14,24 @@ import { cn } from "@/lib/utils";
  * เนื้อหาเมนู (ลิงก์) ส่งมาเป็น children จาก server component
  * กดลิงก์ในเมนู → ปิดเมนูเอง
  */
-export function MobileNav({ title, children, className }: { title: string; children: ReactNode; className?: string }) {
+export function MobileNav({
+    title,
+    children,
+    footer,
+    className,
+}: {
+    title: string;
+    children: ReactNode;
+    /** ส่วนที่ติดอยู่ล่างสุด ไม่เลื่อนตามเมนู (เช่น ปุ่มกลับหน้าบ้านของหลังบ้าน) */
+    footer?: ReactNode;
+    className?: string;
+}) {
     const [open, setOpen] = useState(false);
     const { menu_icon, menu_motion } = useUi();
+    // กดลิงก์ใดๆ ในเมนู → ปิด Drawer (หน้าใหม่จะโหลดตามปกติ)
+    const closeOnLink = (e: MouseEvent) => {
+        if ((e.target as HTMLElement).closest("a")) setOpen(false);
+    };
 
     return (
         <Sheet
@@ -25,6 +40,7 @@ export function MobileNav({ title, children, className }: { title: string; child
             onOpenChange={setOpen}
             title={title}
             className={`vz-nav-sheet vz-nav-${menu_motion}`}
+            footer={footer && <div onClick={closeOnLink}>{footer}</div>}
             trigger={
                 <button
                     type="button"
@@ -35,13 +51,7 @@ export function MobileNav({ title, children, className }: { title: string; child
                 </button>
             }
         >
-            {/* กดลิงก์ใดๆ ในเมนู → ปิด Drawer (หน้าใหม่จะโหลดตามปกติ) */}
-            <div
-                className="vz-nav-items"
-                onClick={(e) => {
-                    if ((e.target as HTMLElement).closest("a")) setOpen(false);
-                }}
-            >
+            <div className="vz-nav-items" onClick={closeOnLink}>
                 {children}
             </div>
         </Sheet>

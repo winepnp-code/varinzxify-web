@@ -198,6 +198,21 @@ function GroupList({ groups }: { groups: AdminNavGroup[] }) {
     );
 }
 
+/**
+ * ปุ่มกลับหน้าบ้าน: สีหลักของธีม อยู่ล่างสุดของเมนูเสมอ (ไม่เลื่อนตามรายการ)
+ * ใช้ในแถบข้างจอใหญ่ (AdminNavigation) และท้ายเมนูมือถือ (app/admin/layout.tsx → MobileNav footer)
+ */
+export function BackToStore() {
+    return (
+        <Link
+            href="/"
+            className="flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl bg-primary px-4 font-display text-base font-semibold text-primary-foreground shadow-md transition hover:bg-primary/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+            <Store className="size-5" aria-hidden="true" /> กลับหน้าบ้าน
+        </Link>
+    );
+}
+
 /** เมนูมือถือ (ใน Drawer ← components/layout/mobile-nav.tsx) */
 export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
     return (
@@ -207,7 +222,7 @@ export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
     );
 }
 
-/** แถบข้างจอใหญ่ (แบบภาพอ้างอิงของเจ้าของ): โลโก้ร้านด้านบน + หมวดเมนู + ลิงก์ไปหน้าร้านด้านล่าง */
+/** แถบข้างจอใหญ่ (แบบภาพอ้างอิงของเจ้าของ): โลโก้ร้านด้านบน + หมวดเมนู + ปุ่มกลับหน้าบ้านล่างสุด */
 export function AdminNavigation({
     groups,
     brand,
@@ -246,12 +261,9 @@ export function AdminNavigation({
                 <GroupList groups={groups} />
             </div>
 
-            <Link
-                href="/"
-                className="m-3 flex items-center gap-2 rounded-xl border border-input px-3 py-2.5 font-medium transition hover:bg-muted"
-            >
-                <Store className="size-4" aria-hidden="true" /> ไปหน้าร้าน
-            </Link>
+            <div className="border-t border-border p-3">
+                <BackToStore />
+            </div>
         </nav>
     );
 }
