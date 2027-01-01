@@ -13,7 +13,7 @@ import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import { checkoutInput } from "@/lib/validators/forms";
 
 type Form = z.input<typeof checkoutInput>;

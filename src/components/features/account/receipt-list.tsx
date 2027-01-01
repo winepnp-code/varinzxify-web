@@ -8,7 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/states";
 import { toast } from "@/components/ui/overlay";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 type Receipt = {
     id: string;

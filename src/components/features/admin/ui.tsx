@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 /**
  * ชิ้นส่วนกลางของทุกหน้าหลังบ้าน (app/admin/**) — หน้าตาชุดเดียวกับ Dashboard (components/features/admin/dashboard/)

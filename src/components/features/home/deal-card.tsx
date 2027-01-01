@@ -8,7 +8,7 @@ import { ProductLogo } from "@/components/ui/product-logo";
 import { appIconUrl, brandOf, brandTile } from "@/lib/app-icons";
 import { isLocalSupabase } from "@/lib/env";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import type { ProductListItem } from "@api/modules/products";
 
 import { CardClock } from "./deal-rail";

@@ -1,4 +1,4 @@
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import { cn } from "@/lib/utils";
 
 /** รายงาน ← API GET /admin/premium/report (premium/premium.ops.ts buildReport) — ตัวเลขเป็นสตางค์ */

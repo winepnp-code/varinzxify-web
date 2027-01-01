@@ -11,7 +11,7 @@ import { checkOnlineTopup, startOnlineTopup } from "@/app/actions/account";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import { CreditSummary } from "./credit-summary";
 import { useTopupQr } from "./use-topup-qr";
 

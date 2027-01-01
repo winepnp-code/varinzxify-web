@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
 import type { WepayTab } from "@/lib/api/endpoints";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 type Mode = "cost_plus" | "face_plus";
 type Round = "none" | "baht" | "five";

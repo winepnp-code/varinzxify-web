@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/overlay";
 import type { PaymentAccount } from "@/lib/banks";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import type { CreditRules } from "@api/modules/wallet/credit-rules";
 
 import { CreditSummary, type CreditQuote } from "./credit-summary";

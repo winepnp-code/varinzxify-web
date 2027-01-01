@@ -13,7 +13,7 @@ import { FieldError, Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
 import { NAV_LINK_OPTIONS } from "@/lib/nav-links";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import { IMAGE_PRESETS } from "@/lib/image-compress";
 import { publicImageUrl } from "@/lib/storage-url";
 import type { ResourceField } from "@api/modules/admin/fields";

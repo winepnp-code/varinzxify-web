@@ -8,7 +8,7 @@ import { useState, useTransition } from "react";
 import { clearCart } from "@/app/actions/shop";
 import { confirm, Sheet, SheetClose, toast } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import CartLines, { type Line } from "./cart-lines";
 

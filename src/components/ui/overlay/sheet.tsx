@@ -1,8 +1,7 @@
 "use client";
 
-import { motion, useDragControls } from "motion/react";
 import { Dialog } from "radix-ui";
-import { type ReactNode, useState } from "react";
+import { type PointerEvent, type ReactNode, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -37,6 +36,42 @@ const SIDE = {
     bottom: "inset-x-0 bottom-0 max-h-[88dvh] w-full rounded-t-xl pb-[env(safe-area-inset-bottom)] sm:mx-auto sm:max-w-xl",
 } as const;
 
+/** ลากแผงลงเพื่อปิด: เลื่อนตามนิ้ว ปล่อยเกิน 110px หรือปัดเร็ว = ปิด ไม่ถึง = เด้งกลับ */
+function useDragDown(onClose: () => void) {
+    const panel = useRef<HTMLDivElement>(null);
+    const start = useRef<{ y: number; at: number } | null>(null);
+    const end = (e: PointerEvent, cancelled: boolean) => {
+        const from = start.current;
+        const el = panel.current;
+        start.current = null;
+        if (!from || !el) return;
+        const moved = e.clientY - from.y;
+        const speed = (moved / Math.max(1, e.timeStamp - from.at)) * 1000;
+        // ใช้ translate (ไม่ใช่ transform) จึงไม่ชนแอนิเมชันเปิด/ปิดใน overlay.css · ตอนปิดเลื่อนต่อจากตำแหน่งที่ค้าง
+        if (!cancelled && (moved > 110 || (moved > 20 && speed > 600))) return onClose();
+        el.style.transition = "translate 0.25s ease-out";
+        el.style.translate = "";
+    };
+    return {
+        panel,
+        handle: {
+            onPointerDown: (e: PointerEvent<HTMLElement>) => {
+                // ปุ่มกากบาทในหัวแผงยังกดได้ตามปกติ
+                if ((e.target as Element).closest("button, a")) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                start.current = { y: e.clientY, at: e.timeStamp };
+                if (panel.current) panel.current.style.transition = "none";
+            },
+            onPointerMove: (e: PointerEvent) => {
+                if (start.current && panel.current)
+                    panel.current.style.translate = `0 ${Math.max(0, e.clientY - start.current.y)}px`;
+            },
+            onPointerUp: (e: PointerEvent) => end(e, false),
+            onPointerCancel: (e: PointerEvent) => end(e, true),
+        },
+    };
+}
+
 export function Sheet({
     side = "right",
     open,
@@ -49,7 +84,6 @@ export function Sheet({
     footer,
     className,
 }: SheetProps) {
-    const drag = useDragControls();
     const bottom = side === "bottom";
     // เปิด/ปิดเองได้ถ้าคนใช้ไม่ได้ควบคุม open (เช่น ใช้แค่ trigger) → ลากปิดก็ยังทำงาน
     const [innerOpen, setInnerOpen] = useState(false);
@@ -58,6 +92,7 @@ export function Sheet({
         setInnerOpen(o);
         onOpenChange?.(o);
     };
+    const { panel, handle } = useDragDown(() => setOpen(false));
 
     return (
         <Dialog.Root open={isOpen} onOpenChange={setOpen}>
@@ -65,16 +100,9 @@ export function Sheet({
             <Dialog.Portal>
                 <Dialog.Overlay className="vz-backdrop" />
                 <Dialog.Content asChild data-side={side} {...(description ? {} : { "aria-describedby": undefined })}>
-                    {/* motion.div: ให้ Bottom Sheet ลากลงได้ (ลากเฉพาะที่ขีดจับ ไม่ชนกับการเลื่อนเนื้อหา) */}
-                    <motion.div
-                        drag={bottom ? "y" : false}
-                        dragControls={drag}
-                        dragListener={false}
-                        dragConstraints={{ top: 0, bottom: 0 }}
-                        dragElastic={{ top: 0.05, bottom: 0.9 }}
-                        onDragEnd={(_, info) => {
-                            if (info.offset.y > 110 || info.velocity.y > 600) setOpen(false);
-                        }}
+                    {/* Bottom Sheet ลากลงได้เฉพาะที่ขีดจับ/หัวแผง (useDragDown) ไม่ชนกับการเลื่อนเนื้อหา */}
+                    <div
+                        ref={panel}
                         className={cn(
                             "vz-glass vz-sheet fixed z-50 flex flex-col overflow-hidden outline-none",
                             bottom && "vz-glow-edge",
@@ -85,7 +113,7 @@ export function Sheet({
                         {bottom ? (
                             <div
                                 aria-hidden="true"
-                                onPointerDown={(e) => drag.start(e)}
+                                {...handle}
                                 className="flex cursor-grab touch-none justify-center pt-2.5 pb-1 active:cursor-grabbing"
                             >
                                 <span className="h-1.5 w-11 rounded-full bg-muted-foreground/30" />
@@ -95,10 +123,11 @@ export function Sheet({
                         <header
                             className={cn(
                                 "flex items-start gap-3 px-5 pt-4 pb-2",
+                                bottom && "touch-none",
                                 hideTitle && "justify-end pt-3 pb-0",
                             )}
                             // ลากจากหัวของ Bottom Sheet ได้ด้วย
-                            onPointerDown={bottom ? (e) => drag.start(e) : undefined}
+                            {...(bottom ? handle : {})}
                         >
                             <div className={cn("min-w-0 flex-1", hideTitle && "sr-only")}>
                                 <Dialog.Title className="font-display text-lg font-medium">{title}</Dialog.Title>
@@ -113,7 +142,7 @@ export function Sheet({
 
                         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-2">{children}</div>
                         {footer ? <footer className="border-t px-5 py-4">{footer}</footer> : null}
-                    </motion.div>
+                    </div>
                 </Dialog.Content>
             </Dialog.Portal>
         </Dialog.Root>

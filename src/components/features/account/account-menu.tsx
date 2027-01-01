@@ -26,7 +26,7 @@ import { useState, useSyncExternalStore } from "react";
 
 import { Popover, Sheet } from "@/components/ui/overlay";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import { ACCOUNT_SECTIONS } from "./account-sections";
 import { Avatar } from "./avatar";

@@ -6,7 +6,7 @@ import { useEffect, useId, useState } from "react";
 
 import { loadLineStickerRecommendations } from "@/app/actions/line-stickers";
 import type { lineStickerApi } from "@/lib/api/endpoints";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 type Items = Awaited<ReturnType<typeof lineStickerApi.recommendations>>;
 

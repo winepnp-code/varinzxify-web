@@ -1,4 +1,4 @@
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 export function Price({
     satang,

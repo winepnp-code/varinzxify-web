@@ -19,7 +19,7 @@ import { canCopyOrder } from "@/lib/order-copy";
 import { playerRef } from "@/lib/player-ref";
 import { cn } from "@/lib/utils";
 import { paysWholesale } from "@/lib/validators/access";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 export const metadata: Metadata = { title: "รายละเอียดคำสั่งซื้อ", robots: { index: false } };
 

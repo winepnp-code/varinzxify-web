@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { OrderGroupBadges } from "@/components/ui/order-group-tabs";
 import { EmptyState } from "@/components/ui/states";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import { DeliveryBadge } from "./delivery-status";
 import { CopyOrderButton, CopyOrdersSheet } from "./order-copy";

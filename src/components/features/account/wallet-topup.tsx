@@ -12,7 +12,7 @@ import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
 import type { PaymentAccount } from "@/lib/banks";
 import { getBrowserClient } from "@/lib/supabase/client";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import { CreditSummary, type CreditQuote } from "./credit-summary";
 

@@ -10,7 +10,7 @@ import { gameTopupApi } from "@/lib/api/endpoints";
 import { requireActor } from "@/lib/auth";
 import { playerRef } from "@/lib/player-ref";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 export const metadata: Metadata = { title: "สถานะรายการ", robots: { index: false } };
 

@@ -236,7 +236,7 @@ export default async function ShopLayout({ children }: { children: ReactNode }) 
                         id="vixie-config"
                         dangerouslySetInnerHTML={{ __html: JSON.stringify(assistantConfig).replace(/</g, "\\u003c") }}
                     />
-                    <Script src="/assistant/widget.js" strategy="afterInteractive" />
+                    <Script src="/assistant/widget.js" strategy="lazyOnload" />
                 </>
             )}
         </>

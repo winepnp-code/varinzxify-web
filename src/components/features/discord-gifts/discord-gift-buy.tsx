@@ -7,7 +7,7 @@ import { celebrate } from "@/components/effects/celebrate";
 import { buyDiscordGift } from "@/app/actions/discord-gifts";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { confirm } from "@/components/ui/overlay";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 /** ปุ่มซื้อ 1 ชิ้นด้วยกระเป๋า → action buyDiscordGift → หน้าสถานะ /discord-gifts/orders/[id] */
 export function DiscordGiftBuy({ sku, name, price, balance, loginHref }: {

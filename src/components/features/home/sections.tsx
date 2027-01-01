@@ -12,7 +12,7 @@ import { getCategories, getContent, getHomeShelves, getReviews, getSettings } fr
 import { isOn, routeOff } from "@/lib/features";
 import { cn } from "@/lib/utils";
 import { heroLook } from "@/lib/hero-style";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import { VIP_AGENT, VIP_EXCEPT, VIP_RETAIL, VIP_SCOPE } from "@/lib/vip";
 
 import BannerArtwork from "./banner-artwork";
@@ -146,7 +146,7 @@ export async function PromoBannerSection() {
     const box = "flex items-center justify-between gap-4 rounded-xl bg-pastel-peach px-5 py-4 sm:px-8";
     const body = (
         <div className="min-w-0">
-            <p className="font-display text-lg">{promo.title}</p>
+            <p className="font-display text-lg font-medium">{promo.title}</p>
             {promo.subtitle && <p className="text-sm text-muted-foreground">{promo.subtitle}</p>}
             <BannerArtwork
                 path={promo.image_path}
@@ -296,7 +296,7 @@ export async function VipMembershipSection() {
                             key={p.code}
                             className="flex flex-col gap-3 rounded-xl bg-background/[0.06] p-5 ring-1 ring-background/15"
                         >
-                            <p className="font-display text-lg">{p.name}</p>
+                            <p className="font-display text-lg font-medium">{p.name}</p>
                             <p className="text-2xl font-semibold">
                                 {formatTHB(p.price_satang)}
                                 <span className="text-sm font-normal text-background/70">

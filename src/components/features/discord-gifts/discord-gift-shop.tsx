@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 
 import { findDiscordGifts } from "@/app/actions/discord-gifts";
 import { Button } from "@/components/ui/button";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import { DiscordMemberRow, DiscordProfileCard, DiscordThumb, type Look, type Outfit } from "./discord-art";
 import { DiscordGiftBuy } from "./discord-gift-buy";

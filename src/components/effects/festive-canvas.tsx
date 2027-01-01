@@ -1,6 +1,5 @@
 "use client";
 
-import { eases } from "animejs/easings";
 import { useEffect, useRef } from "react";
 
 import { DEFAULT_STYLE, type EffectKey, type EffectStyle, type InteractionEffect } from "./effects-data";
@@ -100,7 +99,7 @@ export default function FestiveCanvas({
             ctx!.save();
             ctx!.translate(p.x, p.y);
             ctx!.rotate(Math.sin(p.age * 1.8 + p.seed) * 0.24);
-            const fade = Number.isFinite(p.life) ? eases.inQuad(Math.max(0, 1 - p.age / p.life)) : 1;
+            const fade = Number.isFinite(p.life) ? Math.max(0, 1 - p.age / p.life) ** 2 : 1;
             ctx!.globalAlpha = (style.opacity / 100) * fade;
             const pulse = ["stars", "heart_pulse", "bubble_burst"].includes(p.effect)
                 ? 0.82 + Math.sin(p.age * 5 + p.seed) * 0.16
@@ -141,8 +140,16 @@ export default function FestiveCanvas({
             }
             if (bursts.length > 64) bursts.splice(0, bursts.length - 64);
         }
+        // มือถือ/แท็บเล็ตวาด ~30 ภาพต่อวินาที (ของลอยช้า ตามองไม่ต่าง) เหลือแรงเครื่องให้การเลื่อนหน้า
+        const gap = window.matchMedia("(pointer: coarse)").matches ? 30 : 0;
+        // มีป๊อปอัป/ลิ้นชักเปิดอยู่ → หยุดวาด (ฉากหลังถูกบังอยู่แล้ว)
+        const covers = document.getElementsByClassName("vz-backdrop");
         function animate(now: number) {
             frame = 0;
+            if (now - last < gap || (!preview && covers.length)) {
+                frame = requestAnimationFrame(animate);
+                return;
+            }
             const dt = Math.min(0.048, (now - last) / 1000);
             last = now;
             ctx!.clearRect(0, 0, w, h);

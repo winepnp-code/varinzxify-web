@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { OrderGroupBadges, OrderGroupTabs } from "@/components/ui/order-group-tabs";
 import { EmptyState } from "@/components/ui/states";
 import type { OrderTab, OrderTabItem } from "@/lib/order-groups";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import { cn } from "@/lib/utils";
 
 import { ORDER_STATUS } from "./order-list";

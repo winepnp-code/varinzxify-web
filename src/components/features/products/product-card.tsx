@@ -11,7 +11,7 @@ import { getSettings } from "@/lib/data";
 import { appIconUrl, brandOf, brandTile } from "@/lib/app-icons";
 import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 import type { ResolvedHomeDesign } from "@/lib/home-design";
 import type { ProductListItem } from "@api/modules/products";
 

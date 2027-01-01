@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 import { robuxShop } from "@/lib/robux-shop";
-import { formatTHB } from "@/lib/validators";
+import { formatTHB } from "@/lib/validators/money";
 
 import { appIconOf } from "./app-icons";
 
