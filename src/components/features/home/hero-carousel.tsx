@@ -301,6 +301,7 @@ export default function HeroCarousel({
                             ) : (
                                 <Link
                                     href={s.link}
+                                    prefetch={false}
                                     tabIndex={current ? undefined : -1}
                                     aria-label={s.title}
                                     className={cn(box, "outline-none focus-visible:ring-[3px] focus-visible:ring-ring")}

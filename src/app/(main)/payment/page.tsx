@@ -17,7 +17,7 @@ export default async function PaymentPage({ searchParams }: { searchParams: Prom
             <PageTitle title="ชำระเงิน" />
             <CheckoutSteps current={2} />
             {order && UUID.test(order) ? (
-                <PaymentStatus orderId={order} bank={settings.payment_info} />
+                <PaymentStatus orderId={order} bank={settings.payment_info} storeName={settings.store.name} />
             ) : (
                 <EmptyState
                     title="ไม่พบคำสั่งซื้อ"

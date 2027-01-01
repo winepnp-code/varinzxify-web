@@ -335,12 +335,12 @@
     flex: none;
     margin-block: -0.15em;
 }
-/* ไอคอน HOT ลูกไฟหน้า "ดีลพิเศษวันนี้" (สัดส่วน 2:1 ใช้สีในตัว SVG เอง) ← store-showcase.tsx */
+/* ไอคอนลูกไฟหน้าหัวข้อ: HOT "ดีลพิเศษวันนี้" + NEW "สินค้ามาใหม่" ขนาดเท่ากัน (สัดส่วน 2:1 ใช้สีในตัว SVG เอง) ← store-showcase.tsx */
 .heading h2 svg.dealHot {
-    width: 2.9em;
-    height: 1.45em;
+    width: 3.7em;
+    height: 1.85em;
     flex: none;
-    margin-block: -0.2em;
+    margin-block: -0.35em;
 }
 .heading a {
     margin-left: auto;
@@ -420,6 +420,7 @@
 }
 .tile:hover { border-color: var(--deal); }
 .logo {
+    position: relative; /* ProviderArt วางเต็มกรอบ */
     display: grid;
     place-items: center;
     width: 45cqw;
@@ -434,7 +435,7 @@
 .logo[data-icon="brand:youtube-music"] { background: var(--card); }
 .logo[data-icon="brand:google-play"] { background: var(--pastel-peach); }
 .logo[data-icon="brand:canva"] { background: var(--pastel-sky); }
-.logo img { width: 100%; height: 100%; object-fit: cover; }
+.logo > img { width: 100%; height: 100%; object-fit: cover; }
 /* สินค้าหมด: โลโก้เทาจาง (ราคาแสดงคำว่า "สินค้าหมด" แทน) ← Tile ใน store-showcase.tsx */
 .tile[data-sold-out] .logo { filter: grayscale(1); opacity: 0.55; }
 .logo[data-icon="brand:netflix"] { background: linear-gradient(120deg, #353333, #070608); }
@@ -735,7 +736,6 @@
 /* ซ้าย HOT + ชื่อ + ตัวนับชิดชื่อ (เจ้าของสั่ง) · ขวา ดูทั้งหมด (margin-left: auto จาก .heading a) */
 .layout .dealsBox > .heading { gap: 0.6rem clamp(0.6rem, 1.2vw, 1rem); }
 .layout .dealsBox > .heading h2 { white-space: nowrap; }
-.layout .dealsBox > .heading h2 svg.dealHot { width: 3.7em; height: 1.85em; margin-block: -0.35em; }
 /* มือถือ: แถวบน HOT + ชื่อ / ดูทั้งหมด · แถวล่าง ตัวนับชิดซ้ายใต้ชื่อ */
 @media (max-width: 40rem) {
     .layout .dealsBox > .heading { display: grid; grid-template-columns: 1fr auto; }

@@ -2,6 +2,8 @@ import { Package, Zap } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
+import { appIconOf, topupCompany } from "@/components/features/game-topup/app-icons";
+import { ProviderArt } from "@/components/features/game-topup/provider-art";
 import { imageUrl } from "@/components/features/products/product-card";
 import { HotBadge, isHot } from "@/components/ui/hot-badge";
 import { ProductLogo } from "@/components/ui/product-logo";
@@ -33,7 +35,8 @@ export function DealCard({ product, agentPrice, endsAt, showStock }: {
     const price = agent ?? low;
     const struck = agent != null ? low : original != null && low != null && original > low ? original : null;
     const discount = original != null && low != null && original > low ? Math.round((1 - low / original) * 100) : 0;
-    const src = product.image ? imageUrl(product.image.storage_path) : appIconUrl(product);
+    const company = topupCompany(product) ?? undefined; // เกม/บัตรเติมเงิน → รูปเกมชุดเดียวกับหน้า /games
+    const src = product.image ? imageUrl(product.image.storage_path) : appIconUrl(product) ?? appIconOf(company);
     const brand = brandOf(product);
     const count = (n: number) => n.toLocaleString("th-TH");
     const hasStock = showStock && !preorder && !soldOut && stock != null;
@@ -56,6 +59,8 @@ export function DealCard({ product, agentPrice, endsAt, showStock }: {
                         >
                             {src ? (
                                 <Image src={src} unoptimized={isLocalSupabase} alt={product.image?.alt ?? product.name} fill sizes="200px" className="object-cover" />
+                            ) : company ? (
+                                <ProviderArt company={company} name={product.name} />
                             ) : (
                                 <ProductLogo icon={product.icon || (brand ? `brand:${brand}` : null)} categoryIcon={product.category?.icon} className="size-[64%]" />
                             )}

@@ -123,7 +123,7 @@ function AccountMenuTrigger({
 
     if (!account)
         return (
-            <Link href="/login?next=%2Faccount" aria-label="เข้าสู่ระบบ" className={triggerClass}>
+            <Link href="/login?next=%2Faccount" prefetch={false} aria-label="เข้าสู่ระบบ" className={triggerClass}>
                 <LogIn className="size-5" aria-hidden="true" />
                 {variant !== "icon" && "เข้าสู่ระบบ"}
             </Link>

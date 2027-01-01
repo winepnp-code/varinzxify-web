@@ -10,10 +10,13 @@ import { ProductFaq, ProductReviews } from "@/components/features/products/produ
 import { imageUrl, ProductGrid } from "@/components/features/products/product-card";
 import { Badge } from "@/components/ui/badge";
 import { HotBadge, isHot } from "@/components/ui/hot-badge";
+import { topupCompany } from "@/components/features/game-topup/app-icons";
+import { ProviderArt } from "@/components/features/game-topup/provider-art";
 import { ProductLogo } from "@/components/ui/product-logo";
-import { ApiError } from "@/lib/api/client";
-import { withAgentPrices } from "@/lib/agent-prices";
-import { accountApi, premiumApi } from "@/lib/api/endpoints";
+import { getBalance } from "@/lib/account-profile";
+import { ApiError, hasAccessToken } from "@/lib/api/client";
+import { loadAgentPrices, withAgentPrices } from "@/lib/agent-prices";
+import { premiumApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { channelOn } from "@/lib/channels";
 import { demoMode, getHomeShelves, getProduct, getSettings } from "@/lib/data";
@@ -68,6 +71,8 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function ProductPage({ params }: { params: Params }) {
+    // ข้อมูลของคนที่ล็อกอินเริ่มโหลดพร้อมสินค้า (ไม่ต่อคิวกัน) ใช้คำขอเดียวกับหัวเว็บ
+    const member = demoMode ? null : Promise.all([getActor().catch(() => null), getBalance()]);
     const [product, settings] = await Promise.all([getProduct((await params).slug), getSettings()]);
     if (!product) notFound();
     // ฟอนต์มีหน้าของตัวเอง (ทดลองพิมพ์ + ใบอนุญาต) เมื่อเปิดช่องทางฟอนต์ → app/(main)/fonts/[slug]
@@ -75,19 +80,21 @@ export default async function ProductPage({ params }: { params: Params }) {
     // Robux ต้องตรวจชื่อผู้รับก่อนจ่าย จึงซื้อที่หน้าของตัวเองเท่านั้น → app/(main)/games/robux
     if (product.slug === "topup-robux") redirect("/games/robux");
     // แพ็กเกจแบบพรีเมียม (ซื้อทันทีด้วยยอดเงิน) + ยอดเงินของคนที่ล็อกอิน → API premium/*, /wallet
-    const [premiumBase, actor] = demoMode
-        ? [[], null]
-        : await Promise.all([premiumApi.product(product.id).catch(() => []), getActor().catch(() => null)]);
     // ราคาของคนนี้ (ตัวแทน = ราคาตัวแทน + โควตา · VIP = ส่วนลด) → API GET /premium/products/:id/me
-    const mine = actor && premiumBase.length ? await premiumApi.myPrices(product.id).catch(() => []) : [];
+    //   แอป (ส่วนใหญ่ของสินค้าแบบพรีเมียม) ถามพร้อมกัน · ชนิดอื่นถามต่อเมื่อรู้ว่ามีแพ็กเกจพรีเมียม ไม่เรียก API เปล่า
+    const myPrices = async (base?: Promise<unknown[]>) =>
+        (await hasAccessToken()) && (!base || (await base).length) ? premiumApi.myPrices(product.id) : [];
+    const packages = demoMode ? Promise.resolve([]) : premiumApi.product(product.id).catch(() => []);
+    const [premiumBase, mine, [actor, wallet]] = member
+        ? await Promise.all([
+              packages,
+              myPrices(product.kind === "app" ? undefined : packages).catch(() => []),
+              member,
+              loadAgentPrices(product.id), // เริ่มโหลดไว้ก่อน withAgentPrices ด้านล่างใช้
+          ])
+        : [[], [], [null, null] as const];
     const premium = premiumBase.map((p) => ({ ...p, my: mine.find((m) => m.variant_id === p.variant_id) ?? null }));
-    const balance =
-        actor && premium.length
-            ? await accountApi
-                  .wallet()
-                  .then((w) => w.balance_satang)
-                  .catch(() => null)
-            : null;
+    const balance = actor && premium.length ? wallet : null;
 
     // แพ็กเกจที่ซื้อผ่านตะกร้า: ตัวแทนเห็นราคาตัวแทน (แอปพรีเมียมแสดงราคาของตัวเองในปุ่มซื้ออยู่แล้ว)
     const viaCart = demoMode
@@ -95,6 +102,7 @@ export default async function ProductPage({ params }: { params: Params }) {
         : await withAgentPrices(product.id, product.variants.filter((v) => !premium.some((p) => p.variant_id === v.id)), (v) => v.id);
     const variants = product.variants.map((v) => viaCart.find((c) => c.id === v.id) ?? v);
 
+    const company = topupCompany(product); // เกม/บัตรเติมเงินที่ไม่มีรูป → รูปเกมชุดเดียวกับหน้า /games
     const prices = product.variants.map((v) => v.sale_price_satang);
     const jsonLd = {
         "@context": "https://schema.org",
@@ -135,6 +143,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                             sizes="(min-width:1024px) 560px, 100vw"
                             className="object-cover"
                         />
+                    ) : company ? (
+                        <ProviderArt company={company} name={product.name} />
                     ) : (
                         // ไม่มีรูป → โลโก้แอป/ไอคอนหมวด (ui/product-logo.tsx)
                         <span className="absolute inset-0 grid place-items-center">
@@ -172,12 +182,15 @@ export default async function ProductPage({ params }: { params: Params }) {
                 {product.kind === "font" ? (
                     <p className="rounded-xl bg-muted p-3 text-sm">จัดส่งทางอีเมลภายใน 24 ชั่วโมงหลังชำระเงิน</p>
                 ) : <ul className="flex flex-wrap gap-2">
-                    <li>
-                        <Badge tone="mint">
-                            <Zap className="size-3.5" aria-hidden="true" />
-                            ส่งอัตโนมัติ
-                        </Badge>
-                    </li>
+                    {/* ทุกแพ็กเกจเป็นแบบร้านส่งเอง = ไม่บอกว่าส่งอัตโนมัติ */}
+                    {variants.some((v) => v.delivery_mode !== "manual") && (
+                        <li>
+                            <Badge tone="mint">
+                                <Zap className="size-3.5" aria-hidden="true" />
+                                ส่งอัตโนมัติ
+                            </Badge>
+                        </li>
+                    )}
                     <li>
                         <Badge tone="lavender">
                             <ShieldCheck className="size-3.5" aria-hidden="true" />
@@ -210,8 +223,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                         delivery_login_required: v.delivery_login_required,
                         provider_available: v.provider_available,
                         provider_requires_server: v.provider_requires_server,
-                        // ของค้างสต๊อกที่ระบบดันขาย (ราคาลดแล้วใน sale_price ← api products/clearance.ts)
-                        clearance_badge: v.clearance ? (product.clearance_badge ?? null) : null,
+                        // ของค้างสต๊อกที่ระบบดันขาย (ราคาลดแล้วใน sale_price ← api products/clearance.ts) · ร้านส่งเอง = ไม่ขึ้นป้าย "พร้อมส่งทันที"
+                        clearance_badge: v.clearance && v.delivery_mode !== "manual" ? (product.clearance_badge ?? null) : null,
                     }))}
                 />
 

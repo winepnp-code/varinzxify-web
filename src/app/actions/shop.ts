@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 
-import { fontApi, mailCodeApi, shopApi } from "@/lib/api/endpoints";
+import { accountApi, fontApi, mailCodeApi, shopApi } from "@/lib/api/endpoints";
 import { ensureCartToken } from "@/lib/cart-owner";
 import { demoMode, getActivity } from "@/lib/data";
 
@@ -80,6 +80,11 @@ export async function checkout(input: unknown) {
 
 export async function getPaymentStatus(orderId: string) {
     return run(() => shopApi.paymentStatus(orderId));
+}
+
+/** คำสั่งซื้อที่เพิ่งจ่าย → พิมพ์ใบสรุปในหน้า /payment (payment-status.tsx) · เจ้าของบัญชีเท่านั้น คนที่ไม่ล็อกอินได้ ok: false */
+export async function getPaidOrder(orderId: string) {
+    return run(() => accountApi.order(orderId));
 }
 
 export async function lookupOrder(input: { order_no: string; email: string }) {

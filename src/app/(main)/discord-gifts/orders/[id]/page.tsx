@@ -1,7 +1,9 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
+import { OrderReceipt } from "@/components/features/account/order-receipt";
 import { DiscordThumb } from "@/components/features/discord-gifts/discord-art";
 import { isKind, KIND_LABELS } from "@/components/features/discord-gifts/kinds";
 import { AutoRefresh } from "@/components/features/game-topup/auto-refresh";
@@ -26,7 +28,7 @@ export default async function DiscordGiftOrderPage({ params }: { params: Promise
     });
     const kind = order.product && isKind(order.product.kind) ? order.product.kind : null;
     return (
-        <div className="container-page py-8">
+        <div className="container-page space-y-6 py-8">
             <section className="mx-auto max-w-lg space-y-4 rounded-2xl border border-border bg-card p-5">
                 <h1 className="text-2xl">ของตกแต่ง Discord</h1>
                 <p className="text-sm text-muted-foreground">คำสั่งซื้อ {order.order_no}</p>
@@ -58,6 +60,9 @@ export default async function DiscordGiftOrderPage({ params }: { params: Promise
                     <Link href="/discord-gifts" className="text-primary hover:underline">เลือกของตกแต่งต่อ</Link>
                 </div>
             </section>
+            <Suspense fallback={null}>
+                <OrderReceipt orderId={id} />
+            </Suspense>
         </div>
     );
 }

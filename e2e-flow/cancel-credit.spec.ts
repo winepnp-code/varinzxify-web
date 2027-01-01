@@ -56,6 +56,7 @@ test("ลูกค้าจ่ายก่อน → ร้านส่งไม
     await page.goto(`/account/orders/${order!.id}`);
     await expect(page.getByText(/คืนเครดิต .*129.* เข้ากระเป๋าให้แล้ว/)).toBeVisible();
     await expect(page.getByText(/ไม่สามารถโอนคืนเข้าบัญชีธนาคารได้/)).toBeVisible();
+    await expect(page.getByText("คืนเครดิตแล้ว", { exact: true })).toBeVisible(); // ตราบนใบสรุป (receipt-printer.tsx)
     if (shots) {
         await page.setViewportSize({ width: 390, height: 844 });
         await page.screenshot({ path: `${shots}/3-order-mobile.png` });

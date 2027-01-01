@@ -61,7 +61,8 @@ export async function getProducts(params: Record<string, unknown>) {
     return { items, meta: { page: 1, pageSize: 24, total: items.length, totalPages: 1 } };
 }
 
-export async function getProduct(slug: string) {
+// คำขอเดียวใช้ทั้ง metadata และหน้า
+export const getProduct = cache(async (slug: string) => {
     if (demoMode) return demoProduct(slug);
     try {
         return await storefrontApi.product(slug);
@@ -69,7 +70,7 @@ export async function getProduct(slug: string) {
         if (err instanceof ApiError && err.status === 404) return null;
         throw err;
     }
-}
+});
 
 export const getReviews = cache((limit = 12) =>
     demoMode ? Promise.resolve(demoReviews) : storefrontApi.reviews(limit),

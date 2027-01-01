@@ -44,6 +44,7 @@ export default function LiveTicker({ initial, pastel = false }: { initial: Activ
                 {it.product ? (
                     <Link
                         href={`/products/${it.product.slug}`}
+                        prefetch={false}
                         tabIndex={hidden ? -1 : undefined}
                         className="hover:underline"
                     >

@@ -73,6 +73,8 @@ export default function MobileBottomNav({
             el: (
                 <Link
                     href={href}
+                    // ยังไม่ล็อกอิน = หน้าอื่นพาไปหน้าล็อกอิน ไม่ต้องโหลดรอไว้ · หน้าที่เปิดอยู่ก็ไม่ต้อง
+                    prefetch={account && !active ? undefined : false}
                     aria-current={active ? "page" : undefined}
                     className={cn(
                         "flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 text-center text-[11px] leading-tight hover:bg-muted",

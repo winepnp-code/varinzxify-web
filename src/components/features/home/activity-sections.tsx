@@ -57,7 +57,7 @@ export async function ActivityTimelineSection() {
                         </span>
                         <div className="rounded-xl border border-border bg-card px-4 py-3 text-sm">
                             {it.product ? (
-                                <Link href={`/products/${it.product.slug}`} className="hover:underline">
+                                <Link href={`/products/${it.product.slug}`} prefetch={false} className="hover:underline">
                                     <ActivityText item={it} />
                                 </Link>
                             ) : (

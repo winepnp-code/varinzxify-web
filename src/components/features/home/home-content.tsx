@@ -85,7 +85,7 @@ export default function HomeContent({
             </Suspense>
             {!showcase && robux}
             {/* ร้านแน่น: ส่วนท้าย (สถิติ รีวิว FAQ ฯลฯ) ระยะชิดเท่าส่วนบน → [data-home-dense] ใน styles/globals.css */}
-            <div data-home-dense={design.template === "market" || undefined}>
+            <div data-home-dense={design.template === "market" || undefined} className="render-later-children">
                 {ordered
                     .filter(({ key }) => {
                         if (key === "promo_banner") return !showcase;

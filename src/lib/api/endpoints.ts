@@ -44,6 +44,7 @@ import type { membershipService } from "@api/modules/memberships";
 import type { notificationService } from "@api/modules/notifications";
 import type { orderService } from "@api/modules/orders";
 import type { feelFreePaySettings, paymentService } from "@api/modules/payments";
+import type { advisorService } from "@api/modules/advisor/advisor.service";
 import type { premiumItems, premiumOps, premiumService, providerService } from "@api/modules/premium";
 import type { ProductListQuery, productService } from "@api/modules/products";
 import type { productAgentPrices } from "@api/modules/products/agent-price";
@@ -762,6 +763,13 @@ export const adminApi = {
         api.patch<R<typeof crudService.toggle>>(`/admin/r/${seg(resource)}/${seg(id)}/toggle`, { field, value }),
     deleteResource: (resource: string, id: string) => api.delete(`/admin/r/${seg(resource)}/${seg(id)}`),
 };
+// ที่ปรึกษาร้าน (app/admin/advisor)
+export const advisorApi = {
+    overview: () => api.get<R<typeof advisorService.overview>>("/admin/advisor"),
+    update: (input: unknown) => api.put<R<typeof advisorService.update>>("/admin/advisor", input),
+    ask: (question: string) => api.post<R<typeof advisorService.ask>>("/admin/advisor/ask", { question }),
+};
+
 export const secretaryApi = {
     customer: () => api.get<SecretaryCustomer>("/secretary"),
     customerChat: (input: SecretaryMessage) => api.post<SecretaryReply>("/secretary/chat", input),

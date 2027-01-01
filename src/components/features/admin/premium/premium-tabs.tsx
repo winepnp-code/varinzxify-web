@@ -2,6 +2,8 @@ import Link from "next/link";
 
 import type { Permission } from "@/lib/validators/access";
 
+import ScrollTabs from "./scroll-tabs";
+
 const TABS = [
     // หน้าสินค้าแอป (app/admin/products/apps) อยู่แถบเดียวกับสต๊อก → จัดการแอปพรีเมียมครบในที่เดียว
     { key: "products", label: "สินค้าและราคา", permission: "products.manage", href: "/admin/products/apps" },
@@ -40,17 +42,17 @@ export default function PremiumTabs({
     const stockHref = (key: string) =>
         `/admin/premium?${new URLSearchParams({ tab: key, ...(variant ? { variant } : {}) })}`;
     return (
-        <nav aria-label="แอปพรีเมียม" className="mb-4 flex flex-wrap gap-2">
+        <ScrollTabs label="แอปพรีเมียม" active={active}>
             {tabs.map((t) => (
                 <Link
                     key={t.key}
                     href={"href" in t ? t.href : stockHref(t.key)}
                     aria-current={active === t.key ? "page" : undefined}
-                    className="rounded-full border border-input bg-card px-4 py-1.5 text-sm hover:bg-muted aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:font-medium aria-[current=page]:text-primary-foreground"
+                    className="inline-flex min-h-10 shrink-0 items-center rounded-full border border-input bg-card px-4 text-sm md:min-h-9 hover:bg-muted aria-[current=page]:border-primary aria-[current=page]:bg-primary aria-[current=page]:font-medium aria-[current=page]:text-primary-foreground"
                 >
                     {t.label}
                 </Link>
             ))}
-        </nav>
+        </ScrollTabs>
     );
 }

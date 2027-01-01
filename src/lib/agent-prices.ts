@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { getActor } from "@/lib/auth";
 import { premiumApi } from "@/lib/api/endpoints";
 import { paysWholesale } from "@/lib/validators/access";
@@ -18,14 +20,18 @@ export async function getAgentPrices(productIds: string[]): Promise<Record<strin
  * หน้าสินค้า/หน้าฟอนต์: เปลี่ยนราคาแพ็กเกจเป็นราคาตัวแทนของคนที่ล็อกอิน (ราคาปลีกแสดงขีดฆ่า)
  * ตรงกับราคาในตะกร้าและยอดที่ตัดจริง ← API GET /products/:id/agent-prices · เรียกไม่สำเร็จ = แสดงราคาปลีก
  */
+export const loadAgentPrices = cache(async (productId: string): Promise<Record<string, number>> => {
+    const actor = await getActor().catch(() => null);
+    return paysWholesale(actor) ? premiumApi.agentPrices(productId).catch(() => ({})) : {};
+});
+
 export async function withAgentPrices<T extends { sale_price_satang: number; original_price_satang: number | null }>(
     productId: string,
     items: T[],
     variantId: (item: T) => string,
 ): Promise<T[]> {
-    const actor = await getActor().catch(() => null);
-    if (!paysWholesale(actor) || !items.length) return items;
-    const prices = await premiumApi.agentPrices(productId).catch((): Record<string, number> => ({}));
+    if (!items.length) return items;
+    const prices = await loadAgentPrices(productId);
     return items.map((item) => {
         const price = prices[variantId(item)];
         return price === undefined || price >= item.sale_price_satang

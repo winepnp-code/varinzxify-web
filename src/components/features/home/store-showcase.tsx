@@ -3,15 +3,18 @@ import {
     House, LayoutGrid, PackagePlus, Receipt, ShoppingCart, UserRoundPlus,
 } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties, ReactElement } from "react";
+import { type CSSProperties, type ReactElement, Suspense } from "react";
 
 import { ProductCard, soldOutLast } from "@/components/features/products/product-card";
 import { getAgentPrices } from "@/lib/agent-prices";
+import { Skeleton } from "@/components/ui/badge";
 import { HotBadge, isHot, NewBadge } from "@/components/ui/hot-badge";
 import { APP_LOGOS } from "@/components/ui/app-logos";
 import { CategoryIcon } from "@/components/ui/icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
 import { ShopIcon, type ShopTone } from "@/components/ui/shop-icons";
+import { appIconOf, topupCompany } from "@/components/features/game-topup/app-icons";
+import { ProviderArt } from "@/components/features/game-topup/provider-art";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { getActor } from "@/lib/auth";
 import { channelOn, openChannels } from "@/lib/channels";
@@ -196,8 +199,9 @@ async function Signup({ settings, image, title, text }: {
     const vip = isOn(settings.features, "membership") && !actor?.roles.includes("reseller");
     if (loggedIn && !vip) return null;
     return (
-        <Link className={styles.signup} href={loggedIn ? "/membership" : "/register"} data-image={Boolean(image)}>
-            {image && <img src={image} alt="" width={140} height={140} />}
+        <Link prefetch={false} className={styles.signup} href={loggedIn ? "/membership" : "/register"} data-image={Boolean(image)}>
+            {/* อยู่ล่างสุดของหน้า: lazy ไม่ให้แย่งเน็ตกับแบนเนอร์ */}
+            {image && <img src={image} alt="" width={140} height={140} loading="lazy" />}
             <span>
                 <strong>{loggedIn ? "สมาชิกพรีเมียม" : title}</strong>
                 <span>{loggedIn ? "ดูแพ็กเกจและสิทธิพิเศษสำหรับสมาชิก" : text}</span>
@@ -241,14 +245,15 @@ async function StorePromo({ settings }: { settings: Settings }) {
 
 function Tile({ product }: { product: ProductListItem }) {
     const { slug, name, short_description, from_price_satang: price } = product;
-    const image = publicImageUrl(product.image?.storage_path);
+    const company = topupCompany(product) ?? undefined; // เกม/บัตรเติมเงิน → รูปชุดเดียวกับหน้า /games
+    const image = publicImageUrl(product.image?.storage_path) ?? appIconOf(company);
     const logoKey = slug === "canva-pro" ? "canva" : slug;
     const icon = product.icon || (Object.hasOwn(APP_LOGOS, logoKey) ? `brand:${logoKey}` : null);
     const soldOut = product.status === "out_of_stock" || product.stock_total === 0;
     return (
         <Link href={`/products/${slug}`} prefetch={false} className={styles.tile} data-sold-out={soldOut || undefined}>
             <span className={styles.logo} data-icon={image ? "image" : icon}>
-                {image ? <img src={image} width={96} height={96} alt="" /> : (
+                {image ? <img src={image} width={96} height={96} alt="" /> : company ? <ProviderArt company={company} name={name} /> : (
                     <ProductLogo icon={icon} categoryIcon={product.category?.icon} className="size-[74%]" />
                 )}
             </span>
@@ -321,19 +326,58 @@ function endOfTodayBangkok(now: number) {
     return new Date((Math.floor((now + offset) / day) + 1) * day - offset).toISOString();
 }
 
-export default async function StoreShowcase({ settings, design, showHero, showPromo, tabs, palette }: {
+type ShowcaseProps = {
     settings: Settings;
     design: ResolvedHomeDesign;
     palette: CSSProperties;
     showHero: boolean;
     showPromo: boolean;
     tabs: (keyof typeof SHELVES)[];
-}) {
+};
+
+/** แบนเนอร์และปุ่มหมวดขึ้นทันที ส่วนสินค้าตามมาทีหลัง (Products ด้านล่าง) ไม่ต้องรอฐานข้อมูลก่อนเห็นหน้าแรก */
+export default function StoreShowcase({ settings, design, showHero, showPromo, tabs, palette }: ShowcaseProps) {
     // market = ร้านแน่น: ตารางสินค้าชิดกัน จำนวนตาม design.items · showcase = แถวเลื่อนข้าง 6 ใบ
+    const market = design.template === "market";
+    const categories = design.blocks.includes("categories");
+    const quick = design.blocks.includes("quick_actions");
+    return (
+        <div className={styles.layout} data-variant={market ? "market" : "showcase"}>
+            {/* ร้านแน่นไม่มีเมนูข้าง: คอมใช้แถวเมนูหมวดในหัวเว็บ (layout/market-nav.tsx) · มือถือใช้ลิ้นชัก ☰ (layout/market-menu.tsx) */}
+            {categories && !market && <StoreMenu settings={settings} quick={quick} palette={palette} mascot={DEFAULT_SIGNUP_IMAGE} />}
+            <div className={styles.main}>
+                {showHero && <StoreHero settings={settings} short={market} />}
+                {market && <CategoryChips settings={settings} />}
+                <Suspense fallback={<ProductsFallback />}>
+                    <Products settings={settings} design={design} tabs={tabs} />
+                </Suspense>
+                {/* ร้านแน่นย้ายแถบสมัครสมาชิกไปล่างสุดของหน้า → MarketSignup (เรียกจาก home-content.tsx) */}
+                {quick && !market && (
+                    <Signup settings={settings} image={DEFAULT_SIGNUP_IMAGE} title="สมัครสมาชิก" text="รับสิทธิพิเศษและโปรโมชันก่อนใคร" />
+                )}
+                {showPromo && <StorePromo settings={settings} />}
+            </div>
+        </div>
+    );
+}
+
+/** กันที่สูงเกินหนึ่งจอระหว่างรอสินค้า เนื้อหาด้านล่างจึงไม่กระโดดตอนสินค้าขึ้น */
+function ProductsFallback() {
+    return (
+        <div aria-hidden="true" className="min-h-[160vh] space-y-5">
+            <Skeleton className="h-7 w-40" />
+            <div className="grid grid-cols-3 gap-2 lg:grid-cols-6">
+                {Array.from({ length: 6 }, (_, i) => <Skeleton key={i} className="aspect-[3/4]" />)}
+            </div>
+        </div>
+    );
+}
+
+/** ดีล แท็บสินค้า Robux และสินค้ามาใหม่ */
+async function Products({ settings, design, tabs }: Pick<ShowcaseProps, "settings" | "design" | "tabs">) {
     const market = design.template === "market";
     const perRow = market ? design.items : 6;
     const categories = design.blocks.includes("categories");
-    const quick = design.blocks.includes("quick_actions");
     const channels = openChannels(settings).flatMap(({ key, kind, title, label }) => {
         const type = key === "shop" ? "app" : kind;
         if (!type) return [];
@@ -399,53 +443,44 @@ export default async function StoreShowcase({ settings, design, showHero, showPr
         .filter(group => group.items.length)
         .map(({ key, title, items }) => ({ key, title, content: row(items) }));
     return (
-        <div className={styles.layout} data-variant={market ? "market" : "showcase"}>
-            {/* ร้านแน่นไม่มีเมนูข้าง: คอมใช้แถวเมนูหมวดในหัวเว็บ (layout/market-nav.tsx) · มือถือใช้ลิ้นชัก ☰ (layout/market-menu.tsx) */}
-            {categories && !market && <StoreMenu settings={settings} quick={quick} palette={palette} mascot={DEFAULT_SIGNUP_IMAGE} />}
-            <div className={styles.main}>
-                {showHero && <StoreHero settings={settings} short={market} />}
-                {market && <CategoryChips settings={settings} />}
-                {!!deals.length && (
-                    // กรอบดีลให้ต่างจากแถวสินค้าอื่น (สีรอง --deal ของเทมเพลต) ← store-showcase.module.css .dealsBox
-                    <section aria-labelledby="deals-heading" className={styles.dealsBox}>
-                        <div className={styles.heading}>
-                            {/* ไอคอน HOT ลูกไฟหน้าหัวข้อ (ui/hot-badge.tsx แบบเดียวกับป้ายบนการ์ด) */}
-                            <h2 id="deals-heading"><HotBadge decorative className={styles.dealHot} />ดีลพิเศษวันนี้</h2>
-                            {headEnd && <DealClock endsAt={headEnd} />}
-                            {isOn(settings.features, "promotions") && (
-                                <Link href="/promotions">ดูทั้งหมด <ArrowRight aria-hidden="true" /></Link>
-                            )}
-                        </div>
-                        {/* แถวเลื่อนข้างแบบ Flash Sale · จำนวนการ์ดแอดมินตั้งที่ หลังบ้าน → หน้าแรก (home_design.deals) */}
-                        <DealRail>
-                            {soldOutLast(deals).slice(0, design.deals).map(product => (
-                                <li key={product.id}>
-                                    <DealCard product={product} agentPrice={agent[product.id] ?? null}
-                                        endsAt={dealEnd(product.id) ?? null}
-                                        showStock={settings.product_display?.show_stock ?? false} />
-                                </li>
-                            ))}
-                        </DealRail>
-                    </section>
-                )}
+        <>
+            {!!deals.length && (
+                // กรอบดีลให้ต่างจากแถวสินค้าอื่น (สีรอง --deal ของเทมเพลต) ← store-showcase.module.css .dealsBox
+                <section aria-labelledby="deals-heading" className={styles.dealsBox}>
+                    <div className={styles.heading}>
+                        {/* ไอคอน HOT ลูกไฟหน้าหัวข้อ (ui/hot-badge.tsx แบบเดียวกับป้ายบนการ์ด) */}
+                        <h2 id="deals-heading"><HotBadge decorative className={styles.dealHot} />ดีลพิเศษวันนี้</h2>
+                        {headEnd && <DealClock endsAt={headEnd} />}
+                        {isOn(settings.features, "promotions") && (
+                            <Link href="/promotions" prefetch={false}>ดูทั้งหมด <ArrowRight aria-hidden="true" /></Link>
+                        )}
+                    </div>
+                    {/* แถวเลื่อนข้างแบบ Flash Sale · จำนวนการ์ดแอดมินตั้งที่ หลังบ้าน → หน้าแรก (home_design.deals) */}
+                    <DealRail>
+                        {soldOutLast(deals).slice(0, design.deals).map(product => (
+                            <li key={product.id}>
+                                <DealCard product={product} agentPrice={agent[product.id] ?? null}
+                                    endsAt={dealEnd(product.id) ?? null}
+                                    showStock={settings.product_display?.show_stock ?? false} />
+                            </li>
+                        ))}
+                    </DealRail>
+                </section>
+            )}
+            <div className="render-later">
                 <ShelfTabs groups={groups} />
-                {/* Robux ต่อจากแท็บสินค้า/เติมเกม (ยังไม่เปิดขายที่ /admin/robux = ป้าย "เร็ว ๆ นี้") */}
-                {channelOn(settings, "games") && <RobuxSpotlight />}
-                {market && !!fresh.length && (
-                    <section aria-labelledby="new-heading">
-                        <div className={styles.heading}>
-                            <h2 id="new-heading"><NewBadge className={styles.dealHot} />สินค้ามาใหม่</h2>
-                            <Link href="/products?sort=newest">ดูทั้งหมด <ArrowRight aria-hidden="true" /></Link>
-                        </div>
-                        {row(fresh)}
-                    </section>
-                )}
-                {/* ร้านแน่นย้ายแถบสมัครสมาชิกไปล่างสุดของหน้า → MarketSignup (เรียกจาก home-content.tsx) */}
-                {quick && !market && (
-                    <Signup settings={settings} image={DEFAULT_SIGNUP_IMAGE} title="สมัครสมาชิก" text="รับสิทธิพิเศษและโปรโมชันก่อนใคร" />
-                )}
-                {showPromo && <StorePromo settings={settings} />}
             </div>
-        </div>
+            {/* Robux ต่อจากแท็บสินค้า/เติมเกม (ยังไม่เปิดขายที่ /admin/robux = ป้าย "เร็ว ๆ นี้") */}
+            {channelOn(settings, "games") && <RobuxSpotlight className="render-later" />}
+            {market && !!fresh.length && (
+                <section aria-labelledby="new-heading" className="render-later">
+                    <div className={styles.heading}>
+                        <h2 id="new-heading"><NewBadge className={styles.dealHot} />สินค้ามาใหม่</h2>
+                        <Link href="/products?sort=newest" prefetch={false}>ดูทั้งหมด <ArrowRight aria-hidden="true" /></Link>
+                    </div>
+                    {row(fresh)}
+                </section>
+            )}
+        </>
     );
 }

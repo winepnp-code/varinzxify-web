@@ -570,3 +570,14 @@ html[data-white-store] .vz-page-tint {
         }
     }
 }
+
+/* มือถือ: ส่วนของหน้าแรกที่ยังเลื่อนไม่ถึง เบราว์เซอร์ข้ามการจัดวาง/วาด/แอนิเมชันไว้ก่อน → ภาพแรกขึ้นเร็วและกดแล้วไม่หน่วง
+   ยังค้นหาในหน้าและอ่านด้วย screen reader ได้ตามปกติ · ใช้ใน home-content.tsx, store-showcase.tsx */
+@media (max-width: 63.99rem) {
+    .render-later,
+    .render-later-children > * {
+        content-visibility: auto;
+        contain-intrinsic-size: auto 36rem;
+        overflow-clip-margin: 1.5rem; /* ไม่ตัดเงาของการ์ดที่ขอบ */
+    }
+}
