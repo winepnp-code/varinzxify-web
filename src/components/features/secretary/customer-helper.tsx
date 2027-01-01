@@ -17,7 +17,8 @@ export default async function CustomerSecretary({ page }: { page: "/support" | "
     if (!config?.enabled) return null;
 
     return (
-        <div className="mb-5">
+        // @container: กล่องแชตกว้างพอ → ตัวละครอยู่ซ้าย ช่องพิมพ์อยู่ขวา (chat.tsx)
+        <div className="@container mb-5">
             {actor ? (
                 <SecretaryChat
                     name={config.name}

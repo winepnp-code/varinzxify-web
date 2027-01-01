@@ -1,0 +1,334 @@
+/*
+ * เครื่องพิมพ์ใบสรุปคำสั่งซื้อ (receipt-printer.tsx)
+ * - สีทุกจุดผสมจาก --primary / --accent-foreground ของธีมที่ร้านเปิดใช้ → เปลี่ยนธีมที่หลังบ้านแล้วเครื่องเปลี่ยนตาม
+ * - ตัวเครื่องและกระดาษเป็นสีอ่อนทั้งโหมดสว่างและมืด ตัวอักษรจึงอ่านออกทุกธีม
+ * - ขยับด้วย transform/opacity เท่านั้น ไม่ใช้ blur/filter · จองความสูงไว้แล้ว เนื้อหาด้านล่างไม่กระโดด
+ */
+.printer {
+    --tint: var(--primary);
+    --tint-2: var(--accent-foreground);
+    --ink: color-mix(in srgb, var(--tint) 24%, black);
+    --soft-ink: color-mix(in srgb, var(--ink) 72%, white);
+    --brand-ink: color-mix(in srgb, var(--primary) 88%, black);
+    --paper: color-mix(in srgb, var(--tint) 2%, white);
+    --line: color-mix(in srgb, var(--tint) 30%, white);
+    --cast: color-mix(in srgb, var(--tint) 34%, transparent);
+    --time: 2.6s;
+    width: 100%;
+    max-width: 21rem;
+    margin-inline: auto;
+    color: var(--ink);
+    text-align: left;
+}
+/* ปรับสีธีมให้สว่างสดเท่ากันทุกชุดสี (ใช้เฉพาะโทนสีจากธีม) · เบราว์เซอร์เก่าใช้สีธีมตรงๆ ด้านบน */
+@supports (color: oklch(from red l c h)) {
+    .printer {
+        --tint: oklch(from var(--primary) 0.64 calc(c * 1.15) h);
+        --tint-2: oklch(from var(--accent-foreground) 0.7 calc(c * 1.7) h);
+    }
+}
+/* ธีมมืด: สีหลักเป็นสีอ่อน → ผสมเข้มขึ้นให้อ่านออกบนกระดาษขาว */
+:global(:is(.dark, .dark-store)) .printer {
+    --brand-ink: color-mix(in srgb, var(--primary) 52%, black);
+    --cast: color-mix(in srgb, black 45%, transparent);
+}
+
+/* ---------- ตัวเครื่อง ---------- */
+.machine {
+    position: relative;
+    z-index: 1;
+}
+.fox {
+    display: block;
+    width: 100%;
+    margin-bottom: -2.1rem;
+}
+.ear {
+    fill: color-mix(in srgb, var(--tint) 30%, white);
+}
+.earIn {
+    fill: color-mix(in srgb, var(--tint-2) 42%, white);
+}
+.tail {
+    fill: color-mix(in srgb, var(--tint) 44%, white);
+}
+.tailTip {
+    fill: color-mix(in srgb, var(--tint-2) 16%, white);
+}
+.body {
+    position: relative;
+    padding: 0.75rem 0.75rem 1rem;
+    border-radius: 2.25rem 2.25rem 1.75rem 1.75rem;
+    background: linear-gradient(
+        150deg,
+        color-mix(in srgb, var(--tint) 12%, white),
+        color-mix(in srgb, var(--tint) 32%, white) 55%,
+        color-mix(in srgb, var(--tint-2) 34%, white)
+    );
+    box-shadow:
+        inset 0 2px 0 color-mix(in srgb, white 90%, transparent),
+        inset 0 -5px 0 color-mix(in srgb, var(--tint) 20%, transparent),
+        0 14px 26px -14px var(--cast);
+}
+/* หน้าจอ = ใบหน้าของเครื่อง */
+.screen {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 1.1rem;
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, var(--tint) 42%, black);
+    color: white;
+    box-shadow: inset 0 2px 5px color-mix(in srgb, black 40%, transparent);
+}
+.face {
+    width: 5.25rem;
+    flex: none;
+    fill: color-mix(in srgb, var(--tint) 22%, white);
+}
+.eyesHappy {
+    fill: none;
+    stroke: color-mix(in srgb, var(--tint) 22%, white);
+    stroke-width: 4;
+    stroke-linecap: round;
+}
+.nose {
+    fill: color-mix(in srgb, var(--tint-2) 45%, white);
+}
+.status {
+    display: grid;
+    flex: 1;
+    text-align: right;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+.status > * {
+    grid-area: 1 / 1;
+}
+.eyesOpen,
+.busy {
+    opacity: 0;
+}
+.brand {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.6rem 0.75rem 0.55rem;
+    font-family: var(--font-display);
+    font-weight: 600;
+    line-height: 1.3;
+}
+.brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.brand i {
+    width: 0.6rem;
+    height: 0.6rem;
+    flex: none;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--success) 65%, white);
+    box-shadow: 0 0 0 3px color-mix(in srgb, white 65%, transparent);
+}
+/* ปากเครื่อง: กระดาษออกจากกึ่งกลางช่องนี้ */
+.slot {
+    height: 0.75rem;
+    border-radius: 1rem;
+    background: color-mix(in srgb, var(--tint) 28%, black);
+    box-shadow: 0 1px 0 color-mix(in srgb, white 80%, transparent);
+}
+
+/* ---------- กระดาษ ---------- */
+/* ตัดเฉพาะด้านบน (ใต้ปากเครื่อง) ด้านข้างและล่างเหลือที่ให้เงา */
+.feed {
+    position: relative;
+    z-index: 2;
+    margin: -1.4rem 1.6rem 0;
+    padding-bottom: 1.25rem;
+    clip-path: inset(0 -1.5rem -1.5rem);
+}
+.paper {
+    position: relative;
+    padding: 1.35rem 1.1rem 0.75rem;
+    background: linear-gradient(color-mix(in srgb, var(--tint) 20%, white), var(--paper) 1.1rem);
+    box-shadow: 0 12px 24px -10px var(--cast);
+}
+/* ขอบล่างฉีกเป็นคลื่น */
+.paper::after {
+    content: "";
+    position: absolute;
+    inset: calc(100% - 1px) 0 auto;
+    height: 7px;
+    background: var(--paper);
+    mask: radial-gradient(circle at 50% 0, black 6.5px, transparent 7px) 50% 0 / 14px 7px repeat-x;
+}
+.title {
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    font-size: 0.72rem;
+    color: var(--soft-ink);
+    font-variant-numeric: tabular-nums;
+}
+.items {
+    display: grid;
+    gap: 0.7rem;
+    margin-block: 0.8rem;
+    padding-block: 0.8rem;
+    border-block: 1.5px dashed var(--line);
+}
+.items li {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+.icon {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    border-radius: 0.7rem;
+    background: color-mix(in srgb, var(--tint) 11%, white);
+    color: var(--brand-ink);
+}
+.icon svg {
+    width: 1.05rem;
+    height: 1.05rem;
+}
+.name {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-size: 0.875rem;
+    line-height: 1.35;
+}
+.name small {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--soft-ink);
+}
+.price,
+.sums dd {
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+.sums {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0.15rem;
+    margin-bottom: 0.6rem;
+    font-size: 0.8rem;
+    color: var(--soft-ink);
+}
+.total {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.total small {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--soft-ink);
+}
+.total b {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    font-weight: 600;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+}
+.stamp {
+    padding: 0.2rem 0.65rem;
+    border: 2px solid;
+    border-radius: 0.6rem;
+    outline: 1px solid;
+    outline-offset: 2px;
+    color: var(--brand-ink);
+    font-weight: 600;
+    white-space: nowrap;
+    transform: rotate(-9deg);
+}
+.stamp[data-refunded] {
+    color: color-mix(in srgb, var(--destructive) 75%, black);
+}
+.note {
+    margin-top: 0.85rem;
+    text-align: center;
+    font-size: 0.7rem;
+    color: var(--soft-ink);
+}
+
+/* ---------- ตอนพิมพ์ (เล่น 1 รอบ) ---------- */
+@media (prefers-reduced-motion: no-preference) {
+    :global(html:not([data-motion="off"])) .printer[data-printing] {
+        & .paper {
+            animation: feed var(--time) linear 0.5s both;
+        }
+        & .stamp {
+            animation: stamp 0.35s cubic-bezier(0.3, 1.5, 0.6, 1) calc(var(--time) + 0.65s) both;
+        }
+        & .busy {
+            animation: out 0.2s linear calc(var(--time) + 0.5s) both;
+        }
+        & .done,
+        & .eyesHappy {
+            animation: in 0.2s linear calc(var(--time) + 0.5s) both;
+        }
+        & .eyesOpen {
+            animation:
+                out 0.2s linear calc(var(--time) + 0.5s) both,
+                look 1.3s ease-in-out 2;
+        }
+        & .brand i {
+            animation: led 0.5s steps(2, jump-none) 6 both;
+        }
+        & .tail,
+        & .tailTip {
+            transform-origin: 262px 84px;
+            animation: wag 0.8s ease-in-out 4;
+        }
+    }
+    :global(html[data-motion="calm"]) .printer {
+        --time: 3.6s;
+    }
+}
+/* กระดาษออกทีละช่วงเหมือนเครื่องพิมพ์จริง */
+@keyframes feed {
+    0% { transform: translateY(-102%); }
+    22%, 27% { transform: translateY(-76%); }
+    48%, 53% { transform: translateY(-48%); }
+    74%, 79% { transform: translateY(-20%); }
+    100% { transform: none; }
+}
+@keyframes stamp {
+    from { opacity: 0; transform: rotate(-9deg) scale(1.9); }
+}
+@keyframes out {
+    from { opacity: 1; }
+    to { opacity: 0; }
+}
+@keyframes in {
+    from { opacity: 0; }
+}
+@keyframes look {
+    0%, 60%, 100% { transform: none; }
+    25%, 50% { transform: translateY(3px); }
+}
+@keyframes led {
+    from { opacity: 0.25; }
+}
+@keyframes wag {
+    50% { transform: rotate(5deg); }
+}

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
+import { OrderReceipt } from "@/components/features/account/order-receipt";
 import { AutoRefresh } from "@/components/features/game-topup/auto-refresh";
 import { LineStickerRecommendations } from "@/components/features/line-stickers/line-sticker-recommendations";
 import { ApiError } from "@/lib/api/client";
@@ -35,6 +37,9 @@ export default async function LineStickerOrder({ params }: { params: Promise<{ i
                 {["queued", "processing", "review"].includes(order.status) && <AutoRefresh seconds={6} />}
                 <Link href={`/account/orders/${id}`} className="text-sm text-primary hover:underline">ดูคำสั่งซื้อ</Link>
             </section>
+            <Suspense fallback={null}>
+                <OrderReceipt orderId={id} />
+            </Suspense>
             {order.shop_id === "stickershop" && order.product_code && ["queued", "processing", "review", "succeeded"].includes(order.status) && (
                 <LineStickerRecommendations productCode={order.product_code} />
             )}

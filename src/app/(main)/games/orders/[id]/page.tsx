@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
+import { OrderReceipt } from "@/components/features/account/order-receipt";
 import { AutoRefresh } from "@/components/features/game-topup/auto-refresh";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
@@ -89,6 +91,9 @@ export default async function GameOrderPage({ params }: P) {
                     );
                 })}
             </ul>
+            <Suspense fallback={null}>
+                <OrderReceipt orderId={order.order_id} />
+            </Suspense>
             <div className="flex flex-wrap gap-2">
                 <Link href="/games" className={cn(buttonVariants({ variant: "soft" }))}>
                     สั่งรายการอื่น

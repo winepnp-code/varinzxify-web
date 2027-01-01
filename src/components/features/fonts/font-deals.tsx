@@ -49,7 +49,7 @@ export function FontDeals({ deals: all, flashSaleEndsAt = null, compact = false 
                 {endsAt && <DealClock endsAt={endsAt} />}
             </div>
             {/* หน้าร้าน = เลื่อนแนวนอน · หน้าฟอนต์ (คอลัมน์แคบ) = เรียงลงมา */}
-            <div className={cn(compact ? "flex flex-col gap-3" : "-mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-2")}>
+            <div className={cn(compact ? "flex flex-col gap-3" : "relative -mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-2")}>
                 {deals.map((d, i) => (
                     <article
                         key={d.id}

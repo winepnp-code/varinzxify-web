@@ -10,6 +10,8 @@ import { ProductFaq, ProductReviews } from "@/components/features/products/produ
 import { imageUrl, ProductGrid } from "@/components/features/products/product-card";
 import { Badge } from "@/components/ui/badge";
 import { HotBadge, isHot } from "@/components/ui/hot-badge";
+import { topupCompany } from "@/components/features/game-topup/app-icons";
+import { ProviderArt } from "@/components/features/game-topup/provider-art";
 import { ProductLogo } from "@/components/ui/product-logo";
 import { getBalance } from "@/lib/account-profile";
 import { ApiError, hasAccessToken } from "@/lib/api/client";
@@ -100,6 +102,7 @@ export default async function ProductPage({ params }: { params: Params }) {
         : await withAgentPrices(product.id, product.variants.filter((v) => !premium.some((p) => p.variant_id === v.id)), (v) => v.id);
     const variants = product.variants.map((v) => viaCart.find((c) => c.id === v.id) ?? v);
 
+    const company = topupCompany(product); // เกม/บัตรเติมเงินที่ไม่มีรูป → รูปเกมชุดเดียวกับหน้า /games
     const prices = product.variants.map((v) => v.sale_price_satang);
     const jsonLd = {
         "@context": "https://schema.org",
@@ -140,6 +143,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                             sizes="(min-width:1024px) 560px, 100vw"
                             className="object-cover"
                         />
+                    ) : company ? (
+                        <ProviderArt company={company} name={product.name} />
                     ) : (
                         // ไม่มีรูป → โลโก้แอป/ไอคอนหมวด (ui/product-logo.tsx)
                         <span className="absolute inset-0 grid place-items-center">
@@ -177,12 +182,15 @@ export default async function ProductPage({ params }: { params: Params }) {
                 {product.kind === "font" ? (
                     <p className="rounded-xl bg-muted p-3 text-sm">จัดส่งทางอีเมลภายใน 24 ชั่วโมงหลังชำระเงิน</p>
                 ) : <ul className="flex flex-wrap gap-2">
-                    <li>
-                        <Badge tone="mint">
-                            <Zap className="size-3.5" aria-hidden="true" />
-                            ส่งอัตโนมัติ
-                        </Badge>
-                    </li>
+                    {/* ทุกแพ็กเกจเป็นแบบร้านส่งเอง = ไม่บอกว่าส่งอัตโนมัติ */}
+                    {variants.some((v) => v.delivery_mode !== "manual") && (
+                        <li>
+                            <Badge tone="mint">
+                                <Zap className="size-3.5" aria-hidden="true" />
+                                ส่งอัตโนมัติ
+                            </Badge>
+                        </li>
+                    )}
                     <li>
                         <Badge tone="lavender">
                             <ShieldCheck className="size-3.5" aria-hidden="true" />
@@ -215,8 +223,8 @@ export default async function ProductPage({ params }: { params: Params }) {
                         delivery_login_required: v.delivery_login_required,
                         provider_available: v.provider_available,
                         provider_requires_server: v.provider_requires_server,
-                        // ของค้างสต๊อกที่ระบบดันขาย (ราคาลดแล้วใน sale_price ← api products/clearance.ts)
-                        clearance_badge: v.clearance ? (product.clearance_badge ?? null) : null,
+                        // ของค้างสต๊อกที่ระบบดันขาย (ราคาลดแล้วใน sale_price ← api products/clearance.ts) · ร้านส่งเอง = ไม่ขึ้นป้าย "พร้อมส่งทันที"
+                        clearance_badge: v.clearance && v.delivery_mode !== "manual" ? (product.clearance_badge ?? null) : null,
                     }))}
                 />
 

@@ -1,14 +1,15 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Clock } from "lucide-react";
+import { CircleCheck, Clock } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { celebrate } from "@/components/effects/celebrate";
-import { getPaymentStatus } from "@/app/actions/shop";
+import { getPaidOrder, getPaymentStatus } from "@/app/actions/shop";
+import { canPrint, ReceiptPrinter } from "@/components/features/account/receipt-printer";
 import { Skeleton } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { ErrorState, SuccessState } from "@/components/ui/states";
@@ -19,7 +20,15 @@ import BankAccounts, { buildSlipNote } from "./bank-accounts";
 import SlipUpload from "./slip-upload";
 
 /** แสดง QR/ข้อมูลโอน และตรวจสถานะทุก 3 วินาทีระหว่างรอจ่าย (หยุดเมื่อจ่ายแล้วหรือหมดเวลา) */
-export default function PaymentStatus({ orderId, bank }: { orderId: string; bank: PaymentInfo }) {
+export default function PaymentStatus({
+    orderId,
+    bank,
+    storeName,
+}: {
+    orderId: string;
+    bank: PaymentInfo;
+    storeName: string;
+}) {
     const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ["payment", orderId],
         queryFn: async () => {
@@ -43,6 +52,17 @@ export default function PaymentStatus({ orderId, bank }: { orderId: string; bank
         if (paid) celebrate("purchase", orderId);
     }, [paid, orderId]);
 
+    // จ่ายแล้ว + เป็นเจ้าของบัญชี → ดึงรายการมาพิมพ์ใบสรุป (ไม่ได้ล็อกอิน/โหลดไม่ได้ = แสดงแค่ข้อความสำเร็จ)
+    const { data: printed, isLoading: printing } = useQuery({
+        queryKey: ["paid-order", orderId],
+        enabled: paid,
+        staleTime: Infinity,
+        queryFn: async () => {
+            const res = await getPaidOrder(orderId);
+            return res.ok && canPrint(res.data) ? res.data : null;
+        },
+    });
+
     if (isLoading || scanId) return <Skeleton className="mx-auto aspect-square w-full max-w-xs rounded-xl" />;
     if (isError || !data)
         return (
@@ -54,15 +74,28 @@ export default function PaymentStatus({ orderId, bank }: { orderId: string; bank
         );
 
     if (paid) {
+        if (printing) return <Skeleton className="mx-auto h-96 w-full max-w-xs rounded-xl" />;
+        const hint =
+            data.status === "delivered" ? "ส่งมอบสินค้าแล้ว ดูข้อมูลการใช้งานได้ที่หน้าคำสั่งซื้อ" : "ทีมงานกำลังส่งมอบ จะแจ้งเตือนทางอีเมล";
+        // ใบสรุปอยู่บนสุด ให้เห็นตอนพิมพ์บนมือถือโดยไม่ต้องเลื่อนจอ
+        if (printed)
+            return (
+                <div className="flex flex-col items-center gap-4 text-center">
+                    <div role="status">
+                        <p className="flex items-center justify-center gap-2 font-display text-xl">
+                            <CircleCheck className="size-6 text-success" aria-hidden="true" />
+                            ชำระเงินสำเร็จ
+                        </p>
+                        <p className="text-sm text-muted-foreground">{hint}</p>
+                    </div>
+                    <ReceiptPrinter order={printed} storeName={storeName} printing />
+                    <Link href={`/account/orders/${orderId}`} className={buttonVariants()}>
+                        ดูคำสั่งซื้อ
+                    </Link>
+                </div>
+            );
         return (
-            <SuccessState
-                title="ชำระเงินสำเร็จ"
-                hint={
-                    data.status === "delivered"
-                        ? "ส่งมอบสินค้าแล้ว ดูข้อมูลการใช้งานได้ที่หน้าคำสั่งซื้อ"
-                        : "ทีมงานกำลังส่งมอบ จะแจ้งเตือนทางอีเมล"
-                }
-            >
+            <SuccessState title="ชำระเงินสำเร็จ" hint={hint}>
                 <p className="text-sm">
                     เลขคำสั่งซื้อ <b>{data.order_no}</b>
                 </p>

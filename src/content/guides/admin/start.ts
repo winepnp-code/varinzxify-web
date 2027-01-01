@@ -107,6 +107,31 @@ export const START_GUIDES: Guide[] = [
         ],
     },
     {
+        slug: "advisor",
+        audience: "admin",
+        topic: "start",
+        title: "AI แนะนำราคาและสต๊อก",
+        summary: "ดูทุนต่อจอ ราคาเท่าทุน และจำนวนที่ควรเติม แล้วให้ AI ช่วยแนะนำ",
+        keywords: ["OpenAI", "ทุน", "กำไร", "ขายส่ง", "ตั้งราคา", "ขาดทุน"],
+        permission: "reports.financial",
+        pages: ["/admin/advisor"],
+        blocks: [
+            {
+                type: "step",
+                text: "กรอกทุนทุกครั้งที่ลงสต๊อก เพื่อให้ระบบคิดทุนต่อจอได้",
+                href: "/admin/premium?tab=stock",
+            },
+            {
+                type: "step",
+                text: "ตั้งกำไรที่อยากได้ต่อจอและจำนวนวันที่อยากมีของ แล้วกดบันทึก",
+                href: "/admin/advisor",
+            },
+            { type: "step", text: "พิมพ์คำถามหรือกดคำถามตัวอย่าง แล้วกดให้ AI แนะนำ" },
+            { type: "warning", text: "AI แก้ราคาหรือสต๊อกเองไม่ได้ ต้องกดแก้ที่หน้าสินค้าเอง" },
+            { type: "warning", text: "ราคาเท่าทุนยังไม่รวมค่าธรรมเนียมรับเงิน ส่วนลด VIP และคูปอง" },
+        ],
+    },
+    {
         slug: "help",
         audience: "admin",
         topic: "start",

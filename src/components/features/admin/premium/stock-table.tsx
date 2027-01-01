@@ -222,8 +222,8 @@ export default function StockTable({
         });
     }
 
-    const cell = "px-4 py-3 align-top max-md:p-0";
-    const label = "text-xs text-muted-foreground md:hidden";
+    // สลับตาราง/การ์ดตามความกว้างของกล่อง (ไม่ใช่ของจอ) → แท็บเล็ตที่ตารางกว้างไม่พอได้การ์ด ปุ่มท้ายแถวจึงไม่หลุดขอบ
+    const cell = "px-4 py-3 align-top @max-4xl:p-0";
     return (
         <section aria-label="ตารางสต๊อก" className="flex flex-col gap-3">
             <div className="flex flex-wrap items-center gap-2">
@@ -327,27 +327,28 @@ export default function StockTable({
             ) : !data ? (
                 <Skeleton className="h-64 w-full rounded-2xl" />
             ) : (
+                <div className="@container">
                 <div
                     aria-busy={loading}
                     className={cn(
-                        "transition-opacity md:overflow-x-auto md:rounded-2xl md:border md:border-border md:bg-card md:shadow-sm",
+                        "transition-opacity @4xl:overflow-x-auto @4xl:rounded-2xl @4xl:border @4xl:border-border @4xl:bg-card @4xl:shadow-sm",
                         loading && "opacity-60",
                     )}
                 >
                     {pickable.length > 0 && (
-                        <label className="flex w-fit items-center gap-2 px-4 py-2.5 text-sm max-md:px-0">
+                        <label className="flex min-h-11 w-fit cursor-pointer items-center gap-2 px-4 text-sm @max-4xl:px-0">
                             <input
                                 type="checkbox"
-                                className="size-4 accent-primary"
+                                className="size-5 accent-primary"
                                 checked={allPicked}
                                 onChange={() => setPicked(allPicked ? [] : pickable)}
                             />
                             เลือกทั้งหน้านี้
                         </label>
                     )}
-                    {/* คอม = ตาราง · มือถือ = แต่ละแถวเป็นการ์ด (ชุดเดียวกัน ไม่ render ซ้ำ) */}
-                    <table className="w-full text-sm max-md:block">
-                        <thead className="border-y border-border bg-muted/40 text-left text-xs text-muted-foreground max-md:hidden">
+                    {/* จอกว้าง = ตาราง · มือถือ/แท็บเล็ต = แต่ละแถวเป็นการ์ด บรรทัดแรกคือ ติ๊ก รหัส สถานะ (ชุดเดียวกัน ไม่ render ซ้ำ) */}
+                    <table className="w-full text-sm @max-4xl:block">
+                        <thead className="border-y border-border bg-muted/40 text-left text-xs text-muted-foreground @max-4xl:hidden">
                             <tr>
                                 <th scope="col" className="w-10 px-4 py-2.5">
                                     <span className="sr-only">เลือก</span>
@@ -362,10 +363,10 @@ export default function StockTable({
                                 </th>
                             </tr>
                         </thead>
-                        <tbody className="max-md:grid max-md:gap-3 md:divide-y md:divide-border">
+                        <tbody className="@max-4xl:grid @max-4xl:gap-3 @2xl:@max-4xl:grid-cols-2 @4xl:divide-y @4xl:divide-border">
                             {/* ไม่มีของ = ยังเห็นหัวตาราง พร้อมบอกว่าต้องทำอะไร */}
                             {!items.length && (
-                                <tr className="max-md:rounded-2xl max-md:border max-md:border-border max-md:bg-card">
+                                <tr className="@max-4xl:col-span-full @max-4xl:rounded-2xl @max-4xl:border @max-4xl:border-border @max-4xl:bg-card">
                                     <td colSpan={columns.length + 2} className="p-8 text-center text-muted-foreground">
                                         {filtered
                                             ? "ไม่พบสต๊อกตามที่ค้นหา"
@@ -379,25 +380,28 @@ export default function StockTable({
                                     <tr
                                         key={r.id}
                                         className={cn(
-                                            "max-md:flex max-md:flex-col max-md:gap-2.5 max-md:rounded-2xl max-md:border max-md:border-border max-md:bg-card max-md:p-4 max-md:shadow-sm",
-                                            picked.includes(r.id) && "bg-primary/5 max-md:border-primary",
+                                            "@max-4xl:flex @max-4xl:flex-wrap @max-4xl:items-center @max-4xl:gap-x-3 @max-4xl:gap-y-1.5 @max-4xl:rounded-2xl @max-4xl:border @max-4xl:border-border @max-4xl:bg-card @max-4xl:px-4 @max-4xl:py-2 @max-4xl:shadow-sm",
+                                            picked.includes(r.id) && "bg-primary/5 @max-4xl:border-primary",
                                         )}
                                     >
-                                        <td className={cell}>
+                                        <td className={cn(cell, "@max-4xl:empty:hidden")}>
                                             {canPick(r.status) && (
+                                                // กรอบรอบช่องติ๊กกดได้ 44px ให้พอดีนิ้ว
+                                                <label className="-m-3 flex size-11 cursor-pointer items-center justify-center">
                                                 <input
                                                     type="checkbox"
-                                                    className="size-4 accent-primary"
+                                                    className="size-5 accent-primary"
                                                     aria-label={`เลือก ${r.ref}`}
                                                     checked={picked.includes(r.id)}
                                                     onChange={(e) =>
                                                         setPicked((p) => (e.target.checked ? [...p, r.id] : p.filter((id) => id !== r.id)))
                                                     }
                                                 />
+                                                </label>
                                             )}
                                         </td>
                                         {show("text") && (
-                                            <td className={cn(cell, "md:min-w-80")}>
+                                            <td className={cn(cell, "@4xl:min-w-64 @max-4xl:order-1 @max-4xl:basis-full")}>
                                                 <pre
                                                     tabIndex={0}
                                                     aria-label={`ข้อมูล ${r.ref}`}
@@ -409,12 +413,12 @@ export default function StockTable({
                                         )}
                                         {show("ref") && (
                                             <td className={cell}>
-                                                <span className={label}>รหัสอ้างอิง </span>
+                                                <span className="sr-only">รหัสอ้างอิง </span>
                                                 <code className="text-[13px]">{r.ref}</code>
                                             </td>
                                         )}
                                         {show("status") && (
-                                            <td className={cell}>
+                                            <td className={cn(cell, "@max-4xl:ms-auto @max-4xl:text-right")}>
                                                 {r.status === "available" || r.status === "paused" ? (
                                                     <LocalStatusToggle
                                                         size="sm"
@@ -436,13 +440,13 @@ export default function StockTable({
                                             </td>
                                         )}
                                         {show("updated") && (
-                                            <td className={cn(cell, "text-muted-foreground")}>
-                                                <span className={label}>อัปเดตล่าสุด </span>
+                                            <td className={cn(cell, "text-muted-foreground @max-4xl:order-2 @max-4xl:text-xs")}>
+                                                <span className="@4xl:hidden">อัปเดต </span>
                                                 {thaiTime(r.updated_at)}
                                             </td>
                                         )}
-                                        <td className={cell}>
-                                            <div className="flex gap-1 md:justify-end">
+                                        <td className={cn(cell, "@max-4xl:order-3 @max-4xl:ms-auto")}>
+                                            <div className="flex gap-1 @4xl:justify-end">
                                                 <CopyButton
                                                     text={r.text}
                                                     label={`คัดลอก ${r.ref}`}
@@ -500,6 +504,7 @@ export default function StockTable({
                             })}
                         </tbody>
                     </table>
+                </div>
                 </div>
             )}
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { AdminHeader } from "@/components/features/admin/ui";
+import PackageSelect from "@/components/features/admin/premium/package-select";
 import PremiumTabs, { premiumTabs } from "@/components/features/admin/premium/premium-tabs";
 import PremiumProviders, { type Provider } from "@/components/features/admin/premium/providers";
 import PremiumReport, { type ReportData } from "@/components/features/admin/premium/report";
@@ -74,36 +75,28 @@ export default async function AdminPremium({ searchParams }: { searchParams: Sea
                 <TemplateEditor templates={templates as Template[]} />
             ) : (
                 <>
-                    {/* เลือกแพ็กเกจ (GET form → URL แชร์ได้) */}
-                    <form className="mb-4 flex flex-wrap items-end gap-2">
-                        <input type="hidden" name="tab" value={tab} />
-                        <label className="flex min-w-72 flex-1 flex-col gap-1 text-sm">
-                            แพ็กเกจ
-                            <select
-                                name="variant"
-                                defaultValue={variant?.id ?? ""}
-                                className="h-11 rounded-xl border border-input bg-card px-3"
-                            >
-                                <option value="">— เลือกแพ็กเกจ —</option>
-                                {variants.map((v) => (
-                                    <option key={v.id} value={v.id}>
-                                        {v.product_name} · {v.name}
-                                        {v.premium ? ` · พรีเมียม (พร้อมขาย ${v.available} จอ)` : ""}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <button type="submit" className="h-11 rounded-full bg-secondary px-5 text-sm">
-                            เลือก
-                        </button>
-                    </form>
+                    <PackageSelect
+                        tab={tab}
+                        value={variant?.id ?? ""}
+                        options={variants.map((v) => ({
+                            id: v.id,
+                            label: `${v.product_name} · ${v.name}${v.premium ? ` · พรีเมียม (พร้อมขาย ${v.available} จอ)` : ""}`,
+                        }))}
+                    />
                     {!variant ? (
                         <p className="rounded-xl bg-muted p-4 text-sm text-muted-foreground">
                             เลือกแพ็กเกจก่อน (ที่ต่อท้ายว่า “พรีเมียม” = ตั้งเป็นแอปพรีเมียมแล้ว)
                         </p>
                     ) : tab === "stock" && setup ? (
                         <>
-                            <StockDefaults key={`${variant.id}:${setup.variant.form_template_id}:${setup.variant.rule_set_ids.join(",")}`} setup={setup} canEdit={staff.permissions.has("products.manage")} />
+                            {/* ตั้งครั้งเดียวต่อแพ็กเกจ: ตั้งแล้วพับไว้ ให้ฟอร์มลงของอยู่บนสุด · ยังไม่ตั้ง = เปิดไว้ */}
+                            <details open={!fields} className="mb-4">
+                                <summary className="w-fit cursor-pointer py-3 text-sm text-primary">
+                                    แม่แบบและกฎของแพ็กเกจ
+                                    {fields && " (ตั้งไว้แล้ว กดเพื่อแก้)"}
+                                </summary>
+                                <StockDefaults key={`${variant.id}:${setup.variant.form_template_id}:${setup.variant.rule_set_ids.join(",")}`} setup={setup} canEdit={staff.permissions.has("products.manage")} />
+                            </details>
                             {fields && (
                                 <StockIntake
                                     key={`${variant.id}:${setup.variant.form_template_id}`}
