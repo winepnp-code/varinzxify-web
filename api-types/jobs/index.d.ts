@@ -96,9 +96,10 @@ export declare const jobs: {
     readonly 'premium-fulfil': () => Promise<{
         delivered: number;
     }>;
-    /** ตัดดาวหมดอายุ — วันละครั้ง */
+    /** ตัดดาวหมดอายุ + ให้ดาวออเดอร์ที่ส่งครบช่วงรอแล้ว (กำไรจริงเท่านั้น) — วันละครั้ง */
     readonly 'expire-stars': () => Promise<{
         expired: number;
+        granted: number;
     }>;
     /** แจ้งเตือนแพ็กเกจใกล้หมดอายุ (3 วันก่อน) และปิดแพ็กเกจที่หมดแล้ว — วันละครั้ง */
     readonly 'subscription-reminders': () => Promise<{

@@ -202,7 +202,7 @@ export const demoSettings: StoreSettings = {
         truemoney: true,
         bank_transfer: true,
     },
-    star_rules: { satang_per_star: 1000, expire_days: 365, review_stars: 2, referral_stars: 10, card_slots: 10 },
+    star_rules: { satang_per_star: 10000, expire_days: 180, review_stars: 1, referral_stars: 0, card_slots: 10, hold_days: 7, min_use_stars: 10 },
     features: { reviews: true, rewards: true, membership: true, referrals: true, coupons: true, flash_sale: true },
     product_display: { page_size: 24, show_stock: true, show_sold: true, default_sort: "popular" },
     legal: DEFAULT_LEGAL,
@@ -269,24 +269,8 @@ export const demoContent = {
             perks: ["ส่วนลด 8% แอปพรีเมียมและฟอนต์", "ดาว x2", "คูปองพิเศษ", "เคลมด่วน"],
         },
     ],
-    rewards: [
-        {
-            id: "r1",
-            name: "ส่วนลด 20 บาท",
-            description: "คูปองใช้ได้กับทุกสินค้า",
-            stars_cost: 10,
-            reward_type: "discount",
-            stock: null,
-        },
-        {
-            id: "r2",
-            name: "ต่ออายุฟรี 7 วัน",
-            description: "สำหรับแพ็กเกจที่ร่วมรายการ",
-            stars_cost: 30,
-            reward_type: "free_package",
-            stock: 100,
-        },
-    ],
+    rewards: [],
+
 };
 
 export const demoReviews = [

@@ -25,6 +25,7 @@ export declare const orderRepository: {
         }[];
         paymentMethod: string;
         couponCode?: string;
+        useStars?: boolean;
         idempotencyKey: string;
         holdMinutes: number;
     }): Promise<string>;

@@ -5,6 +5,7 @@ import CheckoutForm, { type Method } from "@/components/features/checkout/checko
 import CheckoutSteps from "@/components/features/checkout/checkout-steps";
 import { EmptyState, PageTitle } from "@/components/ui/states";
 import { getBalance } from "@/lib/account-profile";
+import { accountApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { getCart } from "@/lib/cart";
 import { demoMode, getSettings } from "@/lib/data";
@@ -37,6 +38,11 @@ export default async function CheckoutPage() {
     const balance =
         actor && !demoMode && isOn(settings.features, "wallet")
             ? wallet
+            : null;
+    // ดาวที่ใช้ลดตะกร้านี้ได้ (API คิดจากตะกร้าจริง) · อ่านไม่ได้ = ไม่แสดงช่องใช้ดาว ยังสั่งซื้อได้ตามปกติ
+    const usableStars =
+        actor && !demoMode && isOn(settings.features, "rewards")
+            ? await accountApi.usableStars().catch(() => null)
             : null;
     const hasProviderItem = cart?.lines.some((line) => line.variant.delivery_mode === "provider");
     // โปรร้านฟอนต์ (จับคู่/ซื้อครบ N ฟอนต์) ← API cart font_deal · ยอดจริงคิดอีกครั้งใน place_order
@@ -106,6 +112,7 @@ export default async function CheckoutPage() {
                 subtotal={payable}
                 couponBase={Math.max(0, payable - providerTotal)}
                 fontDeal={fontDeal}
+                usableStars={usableStars}
             />
         </div>
     );

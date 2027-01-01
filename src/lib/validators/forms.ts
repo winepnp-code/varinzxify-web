@@ -15,6 +15,8 @@ export const checkoutInput = z.object({
         .max(40)
         .optional()
         .transform((v) => v || undefined),
+    /** ใช้ดาวเป็นส่วนลด (ใช้พร้อมคูปองไม่ได้) จำนวนดาวคิดที่ฐานข้อมูล ← star_quote */
+    use_stars: z.boolean().default(false),
     /** UUID ที่ฟอร์มสร้างครั้งเดียว — กดยืนยันซ้ำได้คำสั่งซื้อเดิม */
     idempotency_key: z.uuid(),
     accept_terms: z.literal(true, { error: "กรุณายอมรับเงื่อนไขการใช้บริการ" }),

@@ -12,6 +12,7 @@ export declare const checkoutInput: z.ZodObject<{
         wallet: "wallet";
     }>;
     coupon_code: z.ZodPipe<z.ZodOptional<z.ZodString>, z.ZodTransform<string | undefined, string | undefined>>;
+    use_stars: z.ZodDefault<z.ZodBoolean>;
     idempotency_key: z.ZodUUID;
     accept_terms: z.ZodLiteral<true>;
 }, z.core.$strip>;

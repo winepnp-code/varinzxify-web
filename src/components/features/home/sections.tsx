@@ -1,4 +1,4 @@
-import { BadgePercent, Crown, Headset, PackageSearch, ShieldCheck, Star, Ticket } from "lucide-react";
+import { BadgePercent, Crown, Headset, PackageSearch, ShieldCheck, Star } from "lucide-react";
 import Link from "next/link";
 
 import { ProductGrid } from "@/components/features/products/product-card";
@@ -338,18 +338,14 @@ export async function StarRewardsSection() {
                     <span className="flex w-fit items-center gap-1.5 rounded-full bg-pastel-pink px-3 py-1 text-xs text-secondary-foreground">
                         <Star className="size-3.5" aria-hidden="true" /> Star Rewards
                     </span>
-                    <h2 className="text-3xl">ซื้อ รีวิว ชวนเพื่อน รับดาว</h2>
+                    <h2 className="text-3xl">สะสมดาว ใช้แทนส่วนลด</h2>
                     <p className="text-muted-foreground">
-                        ทุก {formatTHB(settings.star_rules.satang_per_star)} รับ 1 ดาว สะสมครบแลกคูปอง ส่วนลด หรือแพ็กเกจฟรี
+                        ซื้อสินค้าร่วมรายการครบทุก {formatTHB(settings.star_rules.satang_per_star)} รับ 1 ดาว ใช้ลดได้ 1 บาทตอนชำระเงิน{" "}
                         ดาวมีอายุ {settings.star_rules.expire_days} วัน
                     </p>
                     <div className="flex flex-wrap gap-2">
                         <Link href="/rewards" className={buttonVariants()}>
                             ดูบัตรสะสมดาว
-                        </Link>
-                        <Link href="/rewards/redeem" className={buttonVariants({ variant: "outline" })}>
-                            <Ticket className="size-4" aria-hidden="true" />
-                            แลกของรางวัล
                         </Link>
                     </div>
                 </div>
