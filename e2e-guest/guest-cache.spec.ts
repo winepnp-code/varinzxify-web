@@ -1,10 +1,12 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
 
-import { guestPath, sitePath } from "@/lib/guest-page";
+import { guestPath, needsLogin, sitePath } from "@/lib/guest-page";
 
 import { ALICE_NAME, ALICE_PRICE, API_PORT, CART_ITEM } from "./fake-api";
 
-const PAGES = ["/", "/games", "/products/netflix"];
+const PAGES = ["/"];
+/** หน้าร้านที่คนไม่ล็อกอินเปิดไม่ได้ */
+const LOCKED = ["/games", "/products/netflix", "/products?category=streaming&q=a", "/cart", "/checkout", "/fonts", "/topup"];
 const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const exp = Math.floor(Date.now() / 1000) + 3600;
 const token = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: "00000000-0000-4000-8000-000000000001", exp, role: "authenticated" })}.${b64("x")}`;
@@ -72,19 +74,49 @@ test("ข้อมูลสมาชิก ตะกร้า และราค
 
 test("ที่อยู่ภายในเปิดตรงไม่ได้ และสมาชิกไม่ถูกส่งเข้าไป", async ({ request }) => {
     for (const cookie of ["", ALICE]) {
-        const direct = await open(request, "/guest/1/games", cookie);
+        const direct = await open(request, "/guest/1", cookie);
         expect(direct.status).toBe(307);
-        expect(direct.headers.location).toMatch(/\/games$/);
+        expect(new URL(direct.headers.location!, "http://localhost").pathname).toBe("/");
     }
+});
+
+test("ไม่ล็อกอินดูได้แค่หน้าแรก หน้าอื่นไปหน้าล็อกอินแล้วกลับหน้าเดิมได้", async ({ request }) => {
+    for (const path of LOCKED) {
+        // คนที่มีตะกร้าค้างแต่ไม่ล็อกอิน และคนที่ปลอมคุกกี้ล็อกอิน ก็เข้าไม่ได้
+        for (const cookie of ["", CART, "sb-127-auth-token=base64-e30"]) {
+            const res = await open(request, path, cookie);
+            expect(res.status, `${path} ${cookie}`).toBe(307);
+            const to = new URL(res.headers.location!, "http://localhost");
+            expect(to.pathname).toBe("/login");
+            expect(to.searchParams.get("next")).toBe(path);
+        }
+    }
+    expect((await open(request, "/products/netflix", ALICE)).status).toBe(200);
+    for (const path of ["/login", "/register", "/terms", "/privacy", "/contact", "/orders", "/sitemap.xml", "/robots.txt", "/sw.js"])
+        expect((await open(request, path)).status, path).toBe(200);
+});
+
+test("หน้าไหนต้องล็อกอิน", () => {
+    for (const path of ["/", "/login", "/auth/callback", "/verify/x", "/fonts/verify/x", "/payment", "/api/store-assistant", "/manifest.webmanifest", "/music/a.mp3"])
+        expect(needsLogin(path), path).toBe(false);
+    for (const path of ["/products", "/fonts", "/fonts/x", "/loginx", "/games/robux", "/rewards", "/membership", "/new-page"])
+        expect(needsLogin(path), path).toBe(true);
+});
+
+test("กดสินค้าจากหน้าแรกโดยไม่ล็อกอิน → หน้าล็อกอิน", async ({ page }) => {
+    await page.goto("/");
+    await page.locator('a[href^="/products/"]:visible').first().click();
+    await expect(page).toHaveURL(/\/login\?next=%2Fproducts%2F/);
+    await expect(page.locator('input[type="password"]')).toBeVisible();
 });
 
 test("เงื่อนไขว่าใครได้หน้าที่เก็บไว้", () => {
     const visit = { method: "GET", path: "/", query: [] as string[], cookies: [] as string[], authorization: false };
     expect(guestPath(visit)).toBe("/guest/1");
-    expect(guestPath({ ...visit, path: "/games", query: ["utm_source", "fbclid"] })).toBe("/guest/1/games");
+    expect(guestPath({ ...visit, query: ["utm_source", "fbclid"] })).toBe("/guest/1");
     expect(guestPath({ ...visit, cookies: ["_ga"] })).toBe("/guest/1");
     for (const change of [
-        { method: "POST" }, { authorization: true }, { query: ["all"] }, { path: "/cart" }, { path: "/account" }, { path: "/checkout" },
+        { method: "POST" }, { authorization: true }, { query: ["all"] }, { path: "/games" }, { path: "/cart" }, { path: "/account" }, { path: "/checkout" },
         ...["vzx_cart", "vzx_session_only", "sb-x-auth-token", "sb-x-auth-token.0", "__Secure-sb-x", "__Host-vzx_cart"].map((name) => ({ cookies: [name] })),
     ]) expect(guestPath({ ...visit, ...change }), JSON.stringify(change)).toBeNull();
     expect(["/guest/1", "/guest/1/games", "/games", "/guests"].map(sitePath)).toEqual(["/", "/games", "/games", "/guests"]);
@@ -96,11 +128,8 @@ test("เปิดในเบราว์เซอร์: ไม่วาดใ
     await page.goto("/");
     await page.waitForLoadState("networkidle");
     await expect(page).toHaveURL(`${baseURL}/`);
-    await page.goto("/games");
-    await page.waitForLoadState("networkidle");
     // React error 418 = HTML ที่เก็บไว้ไม่ตรงกับเบราว์เซอร์ (เช่น อ่านที่อยู่ภายใน)
     expect(errors).toEqual([]);
-    await expect(page).toHaveURL(`${baseURL}/games`);
 
     await context.addCookies([{ name: "vzx_cart", value: "mine", url: baseURL! }]);
     await page.reload();
