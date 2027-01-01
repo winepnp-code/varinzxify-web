@@ -70,7 +70,7 @@ export default function PremiumBuy({
     const [pending, start] = useTransition();
     // key ของการกดซื้อรอบนี้ → เปลี่ยนเมื่อแก้จำนวน/ข้อมูล (ถือเป็นคำสั่งใหม่)
     const key = useRef<string | null>(null);
-    const [method, setMethod] = useState<Method>("wallet");
+    const [chosen, setMethod] = useState<Method | null>(null); // null = ลูกค้ายังไม่ได้เลือกเอง
     const [cardOpen, setCardOpen] = useState(false);
     // จำนวนสูงสุด: ของที่มี (ผู้ให้บริการ = ไม่จำกัด) · โควตาตัวแทนที่เหลือ · ครั้งละไม่เกิน 10
     const quota = info.my?.quota_left ?? null;
@@ -102,6 +102,8 @@ export default function PremiumBuy({
     const price = info.my?.final_unit_satang ?? unitPrice;
     const total = price * qty;
     const pay = usePayMethod({ total, balance: loggedIn ? balance : null });
+    // เงินในกระเป๋าไม่พอและสแกนจ่ายได้ = เลือกพร้อมเพย์ให้เลย เหมือนหน้าซื้ออื่น
+    const method: Method = chosen ?? (pay.ready && pay.short ? "promptpay" : "wallet");
     const short = method === "wallet" && balance !== null && balance < total;
     // ช่องทางที่เลือกได้ (บัตรต้องมี public key ของ Omise ที่หน้าเว็บด้วย)
     const methods: Method[] = [
