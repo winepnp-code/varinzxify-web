@@ -2,11 +2,11 @@
 
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useLayoutEffect, useRef, useState } from "react";
 
 import { AppIcon } from "@/components/ui/app-icon";
 import { Popover, PopoverClose } from "@/components/ui/overlay";
+import { useSitePath } from "@/lib/use-site-path";
 import type { NavItem, NavSection } from "@/lib/store-nav";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +21,7 @@ import { isActive } from "./store-drawer-nav";
  *   วัดจากแถวเงา (ghost) ล่องหนที่กางทุกแท็บไว้ แล้วนับว่าใส่ได้กี่แท็บ
  */
 export function DesktopNav({ main, help, more }: { main: NavItem[]; help: NavItem[]; more: NavSection[] }) {
-    const path = usePathname();
+    const path = useSitePath();
     const navRef = useRef<HTMLElement>(null);
     const ghostRef = useRef<HTMLDivElement>(null);
     // จำนวนแท็บหลักที่โชว์บนแถบ · null = ยังไม่ได้วัด (ตอน render ฝั่งเซิร์ฟเวอร์) → โชว์หมด แต่ตัดส่วนเกินไว้ไม่ให้ล้น
@@ -146,7 +146,7 @@ function NavMenu({
     sections: NavSection[];
     trigger: (active: boolean) => React.ReactElement;
 }) {
-    const path = usePathname();
+    const path = useSitePath();
     const active = sections.some((s) => s.items.some((i) => isActive(path, i.href)));
     return (
         <Popover

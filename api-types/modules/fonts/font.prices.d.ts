@@ -15,9 +15,13 @@ export type TierPrice = {
     sort: number;
     default_price_satang: number | null;
     default_original_satang: number | null;
+    /** ราคาตัวแทน · null = ตัวแทนจ่ายราคาปลีก */
+    default_reseller_satang: number | null;
 };
 /** ประเภทสิทธิ์ที่เปิดอยู่ + ราคากลาง เรียงตามหน้าร้าน (sort, rank) */
 export declare function tierPrices(): Promise<TierPrice[]>;
+/** ราคาตัวแทนที่ใช้ได้ (ไม่เกินราคาขาย) · null = จ่ายราคาปลีก */
+export declare function resellerOf(t: Pick<TierPrice, 'default_price_satang' | 'default_reseller_satang'>): number | null;
 /** ราคาเต็มใช้ได้เฉพาะเมื่อมากกว่าราคาขาย (ไม่งั้นไม่แสดงขีดฆ่า) */
 export declare function originalOf(t: Pick<TierPrice, 'default_price_satang' | 'default_original_satang'>): number | null;
 export declare function syncTierPrices(): Promise<{
@@ -31,6 +35,8 @@ export type CentralPriceRow = {
     recommended: boolean;
     default_price_satang: number | null;
     default_original_satang: number | null;
+    /** ราคาตัวแทน · null = ตัวแทนจ่ายราคาปลีก */
+    default_reseller_satang?: number | null;
 };
 export declare const centralPrices: {
     /** ประเภทที่เปิดใช้ + ราคากลาง ← หน้าเว็บ app/admin/fonts/prices */

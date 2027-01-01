@@ -15,6 +15,8 @@ export interface CartLine {
         duration_days: number | null;
         active: boolean;
         delivery_mode: 'inventory' | 'manual' | 'provider';
+        /** true = ราคานี้คือราคาตัวแทน (ไม่ลดซ้ำด้วยโปร/คูปอง) */
+        agent_price?: boolean;
         /** ราคาลดของค้างสต๊อก (ใส่ใน cart.service ← products/clearance.ts) */
         clearance?: boolean;
         product: {

@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useSearchParams } from "next/navigation";
+import { useSitePath } from "@/lib/use-site-path";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { useUi } from "@/components/ui/ui-provider";
@@ -15,7 +16,7 @@ import { useUi } from "@/components/ui/ui-provider";
  */
 export function RouteProgress() {
     const { route_progress } = useUi();
-    const pathname = usePathname();
+    const pathname = useSitePath();
     const search = useSearchParams();
     const [state, setState] = useState<"idle" | "loading" | "done">("idle");
     const safety = useRef<ReturnType<typeof setTimeout>>(undefined);

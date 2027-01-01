@@ -98,7 +98,7 @@ export default function PackagePicker({
             if (!res.ok)
                 return void toast.error(
                     res.message,
-                    chosen.delivery_login_required && res.code === "unauthorized"
+                    res.code === "unauthorized"
                         ? {
                               action: {
                                   label: "เข้าสู่ระบบ",

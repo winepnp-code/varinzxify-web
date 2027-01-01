@@ -1,9 +1,11 @@
 import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { guestPath, needsLogin, sitePath } from "@/lib/guest-page";
 import { SESSION_ONLY_COOKIE, sessionCookieOptions, supabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
 const PROTECTED = ["/account", "/admin", "/rewards/redeem"];
+const isMemberPage = (path: string) => PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -57,13 +59,35 @@ export async function proxy(request: NextRequest) {
         to.pathname = "/code";
         return NextResponse.rewrite(to);
     }
+    // ที่อยู่ภายในของหน้าชุดผู้เยี่ยมชม: คนนอกเปิดตรง ๆ ไม่ได้ → ส่งไปที่อยู่จริง
+    const real = sitePath(request.nextUrl.pathname);
+    if (real !== request.nextUrl.pathname) {
+        const to = request.nextUrl.clone();
+        to.pathname = real;
+        return NextResponse.redirect(to);
+    }
+    // ยังไม่ล็อกอินและไม่มีตะกร้า → หน้าแรกที่เก็บไว้ใกล้ลูกค้า (lib/guest-page.ts)
+    const guest = guestPath({
+        method: request.method,
+        path: real,
+        query: request.nextUrl.searchParams.keys(),
+        cookies: request.cookies.getAll().map(({ name }) => name),
+        authorization: request.headers.has("authorization"),
+    });
+    if (guest) {
+        const to = request.nextUrl.clone();
+        to.pathname = guest;
+        to.search = "";
+        return NextResponse.rewrite(to);
+    }
     let response = NextResponse.next({ request });
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
     if (!url || !key) return response; // demo mode
 
     const path = request.nextUrl.pathname;
-    const isProtected = PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
+    // หน้าร้านอื่นนอกจากหน้าแรก: ไม่ล็อกอินดูไม่ได้ · ปุ่ม (POST) ที่กดตอนเซสชันหมด ปล่อยให้ API ตอบว่าต้องล็อกอิน
+    const isProtected = isMemberPage(path) || (SAFE_METHODS.has(request.method) && needsLogin(path));
     const hasSession = request.cookies.getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
     // ผู้เยี่ยมชมที่ไม่ได้ล็อกอิน (ส่วนใหญ่ของทราฟฟิก): ไม่ต้องติดต่อ Supabase เลย → หน้าเร็วและรับคนได้มาก
     if (!hasSession) return isProtected ? toLogin(request, path) : response;
@@ -101,7 +125,9 @@ function toLogin(request: NextRequest, path: string) {
     const next =
         path === "/account/wallet/topup" && charge && /^[0-9a-f-]{36}$/i.test(charge)
             ? `${path}?charge=${charge}`
-            : path;
+            : !isMemberPage(path)
+              ? path + request.nextUrl.search // เช่น /products?category=... กลับมาหน้าเดิมพร้อมตัวกรอง
+              : path;
     login.search = `?next=${encodeURIComponent(next)}`;
     return NextResponse.redirect(login);
 }

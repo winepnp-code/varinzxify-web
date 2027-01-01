@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 /**
  * ฟอร์มราคากลาง (หน้า app/admin/fonts/prices): ทุกประเภทใบอนุญาตในตารางเดียว กดบันทึกครั้งเดียว
  *   บันทึก → API PUT /admin/fonts/central/prices (varinzxify-api/src/modules/fonts/font.prices.ts)
- *   ช่องราคาว่าง = ยังไม่ขายประเภทนั้น · ราคาเต็มไม่บังคับ (ต้องมากกว่าราคากลาง จึงแสดงขีดฆ่า)
+ *   ราคาตัวแทนว่าง = ตัวแทนจ่ายราคาปลีก · ช่องราคาว่าง = ยังไม่ขายประเภทนั้น · ราคาเต็มไม่บังคับ (ต้องมากกว่าราคากลาง จึงแสดงขีดฆ่า)
  */
 export type CentralPriceRow = {
     code: string;
@@ -22,6 +22,8 @@ export type CentralPriceRow = {
     recommended: boolean;
     default_price_satang: number | null;
     default_original_satang: number | null;
+    /** ไม่มีช่องนี้ = ฐานข้อมูลยังไม่ได้อัปเดต → ไม่แสดงช่องราคาตัวแทน */
+    default_reseller_satang?: number | null;
 };
 
 // บาท ↔ สตางค์ (API เก็บเป็นสตางค์)
@@ -33,10 +35,21 @@ export default function CentralPrices({ rows }: { rows: CentralPriceRow[] }) {
     const [pending, start] = useTransition();
     const [form, setForm] = useState(() =>
         Object.fromEntries(
-            rows.map((r) => [r.code, { price: toBaht(r.default_price_satang), original: toBaht(r.default_original_satang) }]),
+            rows.map((r) => [
+                r.code,
+                {
+                    price: toBaht(r.default_price_satang),
+                    original: toBaht(r.default_original_satang),
+                    agent: toBaht(r.default_reseller_satang ?? null),
+                },
+            ]),
         ),
     );
-    const set = (code: string, patch: Partial<{ price: string; original: string }>) =>
+    const hasAgent = rows.some((r) => r.default_reseller_satang !== undefined);
+    const columns = hasAgent
+        ? "sm:grid-cols-[minmax(0,1fr)_8rem_8rem_8rem]"
+        : "sm:grid-cols-[minmax(0,1fr)_9rem_9rem]";
+    const set = (code: string, patch: Partial<{ price: string; original: string; agent: string }>) =>
         setForm((all) => ({ ...all, [code]: { ...all[code]!, ...patch } }));
 
     function save() {
@@ -46,11 +59,14 @@ export default function CentralPrices({ rows }: { rows: CentralPriceRow[] }) {
             if (f.original && !f.price) return void toast.error(`ใส่ราคากลางของ ${r.name} ก่อนราคาเต็ม`);
             if (f.original && !(Number(f.original) > Number(f.price)))
                 return void toast.error(`ราคาเต็มของ ${r.name} ต้องมากกว่าราคากลาง`);
+            if (f.agent && !(Number(f.agent) > 0 && Number(f.agent) <= Number(f.price)))
+                return void toast.error(`ราคาตัวแทนของ ${r.name} ต้องมากกว่า 0 และไม่เกินราคากลาง`);
         }
         const prices = rows.map((r) => ({
             code: r.code,
             default_price_satang: toSatang(form[r.code]!.price),
             default_original_satang: toSatang(form[r.code]!.original),
+            ...(hasAgent ? { default_reseller_satang: toSatang(form[r.code]!.agent) } : {}),
         }));
         start(async () => {
             const res = await fontCentralPricesSave({ prices });
@@ -72,10 +88,11 @@ export default function CentralPrices({ rows }: { rows: CentralPriceRow[] }) {
 
     return (
         <section className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5">
-            <div className="hidden grid-cols-[minmax(0,1fr)_9rem_9rem] gap-3 px-3 text-xs font-medium text-muted-foreground sm:grid">
+            <div className={cn("hidden gap-3 px-3 text-xs font-medium text-muted-foreground sm:grid", columns)}>
                 <span>ประเภทใบอนุญาต</span>
                 <span>ราคากลาง (บาท)</span>
                 <span>ราคาเต็ม (บาท) ไม่บังคับ</span>
+                {hasAgent && <span>ราคาตัวแทน (บาท)</span>}
             </div>
             <ul className="flex flex-col gap-2">
                 {rows.map((r) => {
@@ -84,7 +101,8 @@ export default function CentralPrices({ rows }: { rows: CentralPriceRow[] }) {
                         <li
                             key={r.code}
                             className={cn(
-                                "grid items-center gap-3 rounded-xl border p-3 sm:grid-cols-[minmax(0,1fr)_9rem_9rem]",
+                                "grid items-center gap-3 rounded-xl border p-3",
+                                columns,
                                 f.price ? "border-primary/40 bg-primary/5" : "border-border",
                             )}
                         >
@@ -119,6 +137,18 @@ export default function CentralPrices({ rows }: { rows: CentralPriceRow[] }) {
                                 value={f.original}
                                 onChange={(e) => set(r.code, { original: e.target.value })}
                             />
+                            {hasAgent && (
+                                <Input
+                                    type="number"
+                                    inputMode="decimal"
+                                    min={1}
+                                    step="0.01"
+                                    aria-label={`ราคาตัวแทน ${r.name}`}
+                                    placeholder="ราคาตัวแทน ฿"
+                                    value={f.agent}
+                                    onChange={(e) => set(r.code, { agent: e.target.value })}
+                                />
+                            )}
                         </li>
                     );
                 })}
@@ -126,6 +156,7 @@ export default function CentralPrices({ rows }: { rows: CentralPriceRow[] }) {
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-xs text-muted-foreground">
                     บันทึกแล้วฟอนต์ทุกตัวที่ใช้ราคากลางเปลี่ยนราคาทันที · ฟอนต์ที่ติ๊ก «ตั้งราคาเอง» ไม่เปลี่ยน
+                    {hasAgent && " · ราคาตัวแทนว่าง = ตัวแทนจ่ายราคาปลีก"}
                 </p>
                 <Button onClick={save} loading={pending}>
                     <Save aria-hidden="true" />

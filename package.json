@@ -15,6 +15,7 @@
     "check:guides": "node scripts/check-guides.mjs",
     "check:boundaries": "node scripts/check-boundaries.mjs",
     "e2e": "playwright test",
+    "e2e:guest": "playwright test -c playwright.guest.config.ts",
     "e2e:flow": "playwright test -c playwright.flow.config.ts",
     "e2e:oauth": "playwright test -c playwright.oauth.config.ts"
   },

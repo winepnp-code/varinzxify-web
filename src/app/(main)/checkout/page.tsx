@@ -41,9 +41,9 @@ export default async function CheckoutPage() {
     // โปรร้านฟอนต์ (จับคู่/ซื้อครบ N ฟอนต์) ← API cart font_deal · ยอดจริงคิดอีกครั้งใน place_order
     const fontDeal = cart?.font_deal ?? null;
     const payable = (cart?.subtotal_satang ?? 0) - (fontDeal?.discount_satang ?? 0);
-    // คูปองไม่ลดสินค้า wePAY → ใช้ดูว่าควรแสดงช่องคูปองไหม (ส่วนลดจริง API คิดจากตะกร้า ← coupon_quote)
+    // คูปองไม่ลดสินค้า wePAY และสินค้าที่ได้ราคาตัวแทน → ใช้ดูว่าควรแสดงช่องคูปองไหม (ส่วนลดจริง API คิดจากตะกร้า ← coupon_quote)
     const providerTotal = (cart?.lines ?? [])
-        .filter((l) => l.variant.delivery_mode === "provider")
+        .filter((l) => l.variant.delivery_mode === "provider" || l.variant.agent_price)
         .reduce((sum, l) => sum + l.variant.sale_price_satang * l.quantity, 0);
 
     const candidates: (Method | false | null | undefined)[] = [

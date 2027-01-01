@@ -1,9 +1,10 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { useSitePath } from "@/lib/use-site-path";
 import { cn } from "@/lib/utils";
 
 const KEY = "vzx-nav";
@@ -23,7 +24,7 @@ export default function BackButton({
     /** คลาสของกล่องครอบ (ไม่แสดงกล่องเลยที่หน้า root) */
     wrap?: string;
 }) {
-    const path = usePathname();
+    const path = useSitePath();
     const router = useRouter();
     // นับหน้าที่เปิดในเว็บนี้ (ต่อแท็บ) เพื่อรู้ว่าย้อนกลับแล้วยังอยู่ในเว็บ
     useEffect(() => {

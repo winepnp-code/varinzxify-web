@@ -46,6 +46,7 @@ import type { orderService } from "@api/modules/orders";
 import type { feelFreePaySettings, paymentService } from "@api/modules/payments";
 import type { premiumItems, premiumOps, premiumService, providerService } from "@api/modules/premium";
 import type { ProductListQuery, productService } from "@api/modules/products";
+import type { productAgentPrices } from "@api/modules/products/agent-price";
 import type { robuxService } from "@api/modules/robux/robux.service";
 import type { reviewService } from "@api/modules/reviews";
 import type { siteUpdateService } from "@api/modules/site-updates";
@@ -371,6 +372,9 @@ export const premiumApi = {
         api.post<R<typeof premiumService.retryOutbox>>(`/admin/premium/outbox/${seg(id)}/retry`, {}),
     /* ระยะ 3: ราคาตัวแทน · จ่ายตรง QR/บัตร · ต่ออายุ · รายการรอส่ง · รายงาน · ผู้ให้บริการ · Telegram */
     /** ราคาตัวแทนต่ำสุดต่อสินค้า (การ์ดสินค้า · คนที่ไม่ใช่ตัวแทนได้ {}) ← lib/agent-prices.ts */
+    /** ราคาตัวแทนต่อแพ็กเกจของสินค้า { variant_id: สตางค์ } ← lib/agent-prices.ts withAgentPrices */
+    agentPrices: (productId: string) =>
+        api.get<R<typeof productAgentPrices>>(`/products/${seg(productId)}/agent-prices`),
     resellerPrices: (productIds: string[]) =>
         api.get<R<typeof premiumService.resellerFromPrices>>(`/premium/reseller-prices?ids=${encodeURIComponent(productIds.join(","))}`),
     myPrices: (productId: string) =>

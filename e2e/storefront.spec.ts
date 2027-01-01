@@ -82,7 +82,9 @@ test.describe("หน้าร้าน (demo mode)", () => {
 
     test("SEO: robots, sitemap, manifest", async ({ request }) => {
         expect((await request.get("/robots.txt")).ok()).toBeTruthy();
-        expect(await (await request.get("/sitemap.xml")).text()).toContain("/products/netflix");
+        // หน้าสินค้าต้องล็อกอินก่อน จึงไม่ส่งให้ Google (lib/guest-page.ts)
+        expect(await (await request.get("/sitemap.xml")).text()).not.toContain("/products");
+        expect(await (await request.get("/sitemap.xml")).text()).toContain("/contact");
         expect((await (await request.get("/manifest.webmanifest")).json()).short_name).toBe("varinzxify");
     });
 });

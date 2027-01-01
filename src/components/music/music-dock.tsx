@@ -2,11 +2,11 @@
 
 import type { MusicSettings } from "@api/modules/settings/types/settings.type";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { preconnect } from "react-dom";
 
 import { useUi } from "@/components/ui/ui-provider";
+import { useSitePath } from "@/lib/use-site-path";
 import { musicColors, musicCover, musicOnPage } from "@/lib/music-look";
 import { cn } from "@/lib/utils";
 import { activePlaylist } from "@/lib/validators/music";
@@ -96,7 +96,7 @@ export default function MusicDock({
     const tabHidden = useTabHidden();
     const ui = useUi();
     const skin = findSkin(config.style);
-    const pathname = usePathname();
+    const pathname = useSitePath();
     const onPage = musicOnPage(config.pages, pathname, homePath);
     // แหล่ง file / melody ใช้ปุ่มเครื่องดนตรี (instrument-dock.tsx) · youtube ใช้แบบกล่องเดิม
     const fileMode = config.source === "file" || config.source === "melody";

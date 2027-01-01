@@ -2,10 +2,10 @@
 
 import { Ban, RotateCcw, Sparkles, X } from "lucide-react";
 import dynamic from "next/dynamic";
-import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
 import { Popover, PopoverClose } from "@/components/ui/overlay";
+import { useSitePath } from "@/lib/use-site-path";
 import { cn } from "@/lib/utils";
 
 import CelebrateLayer from "./celebrate-layer";
@@ -56,7 +56,7 @@ const subscribe = (l: () => void) => {
 /** สถานะเอฟเฟคที่ใช้ร่วมกันระหว่างตัววาด (FestiveEffects) กับปุ่มเลือก (EffectsButton) */
 function useEffectsView(config: EffectsConfig | null | undefined, homePath: string) {
     const cfg = config ?? DEFAULT_EFFECTS;
-    const path = usePathname();
+    const path = useSitePath();
     const choice = useSyncExternalStore(subscribe, readChoice, () => "auto" as Choice);
     const minute = useSyncExternalStore(subscribeClock, readMinute, () => null);
     const today = minute === null ? null : scheduledEffect(cfg, new Date(minute * 60_000));

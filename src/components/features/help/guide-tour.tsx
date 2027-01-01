@@ -1,7 +1,8 @@
 "use client";
 
+import { useSitePath } from "@/lib/use-site-path";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -18,7 +19,7 @@ const WAIT_MS = 4000; // รอปุ่มโผล่ (หน้าโหล�
  * ไม่บังการคลิก: ผู้ใช้กดปุ่มที่ไฮไลต์ได้จริง
  */
 export default function GuideTour() {
-    const pathname = usePathname();
+    const pathname = useSitePath();
     const router = useRouter();
     const [tour, setTour] = useState<Tour | null>(null);
     const [box, setBox] = useState<Box | null>(null);

@@ -21,10 +21,10 @@ import {
     Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
 
 import { Popover, Sheet } from "@/components/ui/overlay";
+import { useSitePath } from "@/lib/use-site-path";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators/money";
 
@@ -85,7 +85,7 @@ export function AccountMenu({
     account: AccountMenuData | null;
     variant?: "icon" | "bottom" | "label";
 }) {
-    const path = usePathname();
+    const path = useSitePath();
     const desktop = useSyncExternalStore(subscribeToViewport, isDesktop, serverViewport);
     // ปิดเมนูเมื่อเปลี่ยนหน้า รวมถึงการย้ายหน้าจากภายนอกแผง
     return (

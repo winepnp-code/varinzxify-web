@@ -2,12 +2,12 @@
 
 import { House, LayoutGrid, Star, UserRound, Wallet } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { type CSSProperties, type PointerEvent, type ReactNode, useRef } from "react";
 
 import { AccountMenu, type AccountMenuData } from "@/components/features/account/account-menu";
 import CartDrawer, { type CartDrawerData } from "@/components/features/cart/cart-drawer";
 import { useUi } from "@/components/ui/ui-provider";
+import { useSitePath } from "@/lib/use-site-path";
 import { type StoreShortcuts } from "@/lib/channels";
 import { cn } from "@/lib/utils";
 import { ServiceMenu } from "./service-menu";
@@ -58,7 +58,7 @@ export default function MobileBottomNav({
     /** พรีวิวหน้าแรกในหลังบ้าน → ไฮไลต์ปุ่มหน้าแรกเหมือนเว็บจริง ← app/home-design-preview/page.tsx */
     preview?: boolean;
 }) {
-    const pathname = usePathname();
+    const pathname = useSitePath();
     const path = preview ? "/" : pathname;
     const { ref: dock, events: dockEvents } = useDockLift();
     const { tab_bar } = useUi();

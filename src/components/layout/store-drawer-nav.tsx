@@ -2,10 +2,10 @@
 
 import { LayoutDashboard, UserRound } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AppIcon } from "@/components/ui/app-icon";
+import { useSitePath } from "@/lib/use-site-path";
 import type { NavSection } from "@/lib/store-nav";
 import { cn } from "@/lib/utils";
 
@@ -28,7 +28,7 @@ export function StoreDrawerNav({
     backOffice: boolean;
     footer?: ReactNode;
 }) {
-    const path = usePathname();
+    const path = useSitePath();
     const row = (href: string, label: string, icon: ReactNode) => {
         const active = isActive(path, href);
         return (

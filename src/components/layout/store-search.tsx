@@ -2,13 +2,13 @@
 
 import { Search, Wallet } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 
+import { useSitePath } from "@/lib/use-site-path";
 import { currentCatalog, type StoreShortcuts } from "@/lib/channels";
 import { cn } from "@/lib/utils";
 
 export function StoreSearch({ shortcuts, bottom = false }: { shortcuts: StoreShortcuts; bottom?: boolean }) {
-    const path = usePathname();
+    const path = useSitePath();
     const catalog = currentCatalog(path, shortcuts);
     if (!catalog && !shortcuts.topup) return null;
 
