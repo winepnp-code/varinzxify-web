@@ -46,6 +46,7 @@ export async function RobuxSpotlight({ className }: { className?: string }) {
                                 <li key={p.variant_id}>
                                     <Link
                                         href={`/games/robux?robux=${p.robux}`}
+                                        prefetch={false}
                                         className="flex min-h-12 flex-wrap items-center justify-between gap-x-2 rounded-2xl bg-card px-3 py-2 text-sm text-card-foreground transition hover:-translate-y-0.5 hover:shadow-md"
                                     >
                                         <span className="font-medium">{p.name}</span>
@@ -56,6 +57,7 @@ export async function RobuxSpotlight({ className }: { className?: string }) {
                         </ul>
                         <Link
                             href="/games/robux"
+                            prefetch={false}
                             className="flex min-h-11 items-center justify-center gap-2 rounded-full border border-primary-foreground/50 px-4 text-sm font-semibold transition hover:bg-primary-foreground/10"
                         >
                             {all.length > packs.length || shop.soon ? `ดูครบ ${all.length} แพ็กเกจ` : "เติม Robux เลย"}

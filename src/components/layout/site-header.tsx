@@ -165,6 +165,7 @@ export async function SiteHeader({
                 </MobileNav>
                 <Link
                     href="/"
+                    prefetch={false}
                     // คอม: ห้ามโลโก้หด (เดิมโดนเมนูเบียดจนชื่อร้านเหลือ "VA") · มือถือหดได้ ตัดชื่อด้วย ...
                     className="flex min-w-0 items-center gap-1.5 font-display text-lg font-semibold tracking-tight sm:text-xl lg:shrink-0"
                     aria-label={`${settings.store.name} หน้าแรก`}
@@ -234,7 +235,7 @@ export async function SiteHeader({
                     )}
                     {/* หัวเว็บ 3 ชั้นมีช่องค้นหากลางบนคอมแล้ว → ปุ่มค้นหาเหลือเฉพาะมือถือ */}
                     <div className={stack ? "lg:hidden" : "contents"}>
-                        <StoreSearch shortcuts={shortcuts} />
+                        <StoreSearch shortcuts={shortcuts} prefetch={Boolean(account)} />
                     </div>
                     <SiteUpdateBell isAuthenticated={Boolean(account)} />
                     <div className={bottomNav ? "hidden lg:block" : undefined}>

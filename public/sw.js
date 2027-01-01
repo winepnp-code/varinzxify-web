@@ -14,6 +14,8 @@ self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((key) => key.startsWith(CACHE_PREFIX) && key !== CACHE).map((key) => caches.delete(key))))
+      // ขอหน้าเว็บพร้อมกับตอนปลุก service worker ไม่ต้องรอตื่นก่อน (มือถือที่เคยเข้าเว็บเปิดหน้าไวขึ้น)
+      .then(() => self.registration.navigationPreload?.enable())
       .then(() => self.clients.claim()),
   );
 });
@@ -22,7 +24,15 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin || PRIVATE.some((r) => r.test(url.pathname))) return;
+  if (url.origin !== self.location.origin) return;
+  const isPrivate = PRIVATE.some((r) => r.test(url.pathname));
+  if (req.mode === "navigate") {
+    // ใช้คำตอบที่ขอไว้แล้ว (navigation preload) ไม่อย่างนั้นหน้าจะถูกขอซ้ำ 2 ครั้ง · หน้าส่วนตัวไม่มีการเก็บหรือหน้า offline แทน
+    const page = Promise.resolve(e.preloadResponse).then((res) => res || fetch(req));
+    e.respondWith(isPrivate ? page : page.catch(() => caches.match("/offline")));
+    return;
+  }
+  if (isPrivate) return;
 
   const nextAsset = url.pathname.startsWith("/_next/static/");
   if (nextAsset || /\.(?:png|jpg|jpeg|webp|avif|svg|woff2)$/.test(url.pathname)) {
@@ -39,9 +49,5 @@ self.addEventListener("fetch", (e) => {
         return res;
       }),
     );
-    return;
-  }
-  if (req.mode === "navigate") {
-    e.respondWith(fetch(req).catch(() => caches.match("/offline")));
   }
 });

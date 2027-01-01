@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 
 import { ApiError } from "@/lib/api/client";
-import { accountApi, gameTopupApi } from "@/lib/api/endpoints";
+import { getBalance } from "@/lib/account-profile";
+import { gameTopupApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { channelDef } from "@/lib/channels";
 import { requireChannel } from "@/lib/feature-guard";
@@ -68,13 +69,8 @@ export async function loadTopupItem(page: PageKey, slug: string) {
 export async function TopupItemPage({ page, slug }: { page: PageKey; slug: string }) {
     const p = PAGES[page];
     await requireChannel(p.channel);
-    const [item, actor] = await Promise.all([loadTopupItem(page, slug), getActor()]);
-    const balance = actor
-        ? await accountApi
-              .wallet()
-              .then((w) => w.balance_satang)
-              .catch(() => null)
-        : null;
+    const [item, actor, wallet] = await Promise.all([loadTopupItem(page, slug), getActor(), getBalance()]);
+    const balance = actor ? wallet : null;
 
     return (
         <div className="container-page max-w-4xl pb-12">

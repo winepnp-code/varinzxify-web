@@ -1,5 +1,6 @@
 import { type APIRequestContext, expect, test } from "@playwright/test";
 
+import { isPublicCatalog } from "@/lib/api/public-catalog";
 import { guestPath, needsLogin, sitePath } from "@/lib/guest-page";
 
 import { ALICE_NAME, ALICE_PRICE, API_PORT, CART_ITEM } from "./fake-api";
@@ -97,6 +98,31 @@ test("ไม่ล็อกอินดูได้แค่หน้าแร�
     expect(product.body).toContain(ALICE_PRICE);
     for (const path of ["/login", "/register", "/terms", "/privacy", "/contact", "/orders", "/sitemap.xml", "/robots.txt", "/sw.js"])
         expect((await open(request, path)).status, path).toBe(200);
+});
+
+test("คนที่ล็อกอินอ่านแคตตาล็อกจากแคชรวม โดยไม่แนบตัวตน แต่ข้อมูลส่วนตัวยังแนบ", async ({ request }) => {
+    const shared = /^\/(storefront\/(home|activity|stats)|categories|reviews|products(\/[^/]+)?)$/;
+    await calls(request);
+    for (const path of ["/", "/products", "/products/netflix"]) await open(request, path, ALICE);
+    const made = await calls(request);
+    const catalog = made.filter(({ path }) => shared.test(path));
+    expect(catalog.length).toBeGreaterThan(3);
+    expect(catalog.filter(({ personal }) => personal)).toEqual([]);
+    for (const path of ["/me", "/cart", "/wallet", "/me/profile", "/premium/reseller-prices"])
+        expect(made.find((call) => call.path === path)?.personal, path).toBe(true);
+    expect(made.some(({ path, personal }) => path.endsWith("/agent-prices") && personal)).toBe(true);
+
+    // ทีมงานที่เพิ่งเปิดหลังบ้าน: อ่านสด ไม่ผ่านแคช
+    await open(request, "/products", `${ALICE}; vzx_fresh=1`);
+    expect((await calls(request)).find(({ path }) => path === "/products")?.personal).toBe(true);
+});
+
+test("เส้นที่ตอบตามผู้ใช้ต้องแนบตัวตนเสมอ", () => {
+    for (const path of ["/products", "/products/netflix", "/storefront/home", "/fonts/home", "/fonts/items/x", "/categories", "/reviews"])
+        expect(isPublicCatalog("GET", path), path).toBe(true);
+    for (const path of ["/products/x/agent-prices", "/me", "/cart", "/wallet", "/orders", "/game-topup/games", "/robux", "/premium/products/x/me", "/fonts/licenses", "/admin/products", "/storefront/updates"])
+        expect(isPublicCatalog("GET", path), path).toBe(false);
+    expect(isPublicCatalog("POST", "/products")).toBe(false);
 });
 
 test("หน้าไหนต้องล็อกอิน", () => {

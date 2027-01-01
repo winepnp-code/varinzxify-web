@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import CheckoutForm, { type Method } from "@/components/features/checkout/checkout-form";
 import CheckoutSteps from "@/components/features/checkout/checkout-steps";
 import { EmptyState, PageTitle } from "@/components/ui/states";
-import { accountApi, shopApi } from "@/lib/api/endpoints";
+import { getBalance } from "@/lib/account-profile";
 import { getActor } from "@/lib/auth";
-import { hasCart } from "@/lib/cart-owner";
+import { getCart } from "@/lib/cart";
 import { demoMode, getSettings } from "@/lib/data";
 import { isOn } from "@/lib/features";
 import { playerRef } from "@/lib/player-ref";
@@ -15,8 +15,12 @@ import { formatTHB } from "@/lib/validators/money";
 export const metadata: Metadata = { title: "สั่งซื้อสินค้า", robots: { index: false } };
 
 export default async function CheckoutPage() {
-    const [owner, actor, settings] = await Promise.all([hasCart(), getActor(), getSettings()]);
-    const cart = demoMode || !owner ? null : await shopApi.cart();
+    const [cart, actor, settings, wallet] = await Promise.all([
+        demoMode ? null : getCart(),
+        getActor(),
+        getSettings(),
+        getBalance(),
+    ]);
     // ถ้าร้านปิดแพ็กเกจหรือสิทธิ์ฟอนต์หลังใส่ตะกร้า ให้ลูกค้าลบรายการก่อนยืนยันยอด
     if (!demoMode && (!cart?.lines.length || cart.lines.some(({ variant }) => !variant.active || variant.product.status !== "active")))
         redirect("/cart");
@@ -32,10 +36,7 @@ export default async function CheckoutPage() {
         );
     const balance =
         actor && !demoMode && isOn(settings.features, "wallet")
-            ? await accountApi.wallet().then(
-                  (w) => w.balance_satang,
-                  () => null,
-              )
+            ? wallet
             : null;
     const hasProviderItem = cart?.lines.some((line) => line.variant.delivery_mode === "provider");
     // โปรร้านฟอนต์ (จับคู่/ซื้อครบ N ฟอนต์) ← API cart font_deal · ยอดจริงคิดอีกครั้งใน place_order

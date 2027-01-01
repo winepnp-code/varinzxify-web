@@ -83,6 +83,14 @@ const config: NextConfig = {
                 source: "/music/:path*",
                 headers: [{ key: "Cache-Control", value: "public, max-age=2592000" }],
             },
+            // รูปของร้านใน public/ (ไอคอน แบนเนอร์ ตัวละครผู้ช่วย) เดิมเบราว์เซอร์ถามเซิร์ฟเวอร์ซ้ำทุกรูปทุกครั้งที่เปิดหน้า
+            //   เก็บ 1 วัน แล้วเช็กของใหม่เบื้องหลัง · เปลี่ยนรูปชื่อเดิม = ลูกค้าเก่าเห็นรูปใหม่ภายใน 1-2 วัน หรือเปลี่ยนชื่อไฟล์ให้เห็นทันที
+            ...["/shop-icons/:path*", "/home-banners/:path*", "/home-designs/:path*", "/assistant/chars/:path*", "/secretary-avatars/:path*", "/topup/:file(.+\\.(?:png|jpg|webp|avif|svg))"].map(
+                (source) => ({
+                    source,
+                    headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }],
+                }),
+            ),
             {
                 source: "/:path*",
                 headers: [
