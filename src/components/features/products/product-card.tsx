@@ -2,6 +2,8 @@ import { BadgePlus, CalendarDays, Package, PackageCheck, ShoppingCart, Star } fr
 import Image from "next/image";
 import Link from "next/link";
 
+import { topupCompany } from "@/components/features/game-topup/app-icons";
+import { ProviderArt } from "@/components/features/game-topup/provider-art";
 import { Badge } from "@/components/ui/badge";
 import { HotBadge, isHot } from "@/components/ui/hot-badge";
 import { Price } from "@/components/ui/price";
@@ -45,6 +47,7 @@ export function ProductCard({
             ? Math.round((1 - product.from_price_satang / product.original_price_satang) * 100)
             : null;
     const isNew = Date.now() - new Date(product.created_at).getTime() < 14 * 86_400_000;
+    const company = topupCompany(product); // เกม/บัตรเติมเงินที่ไม่มีรูป → รูปเกมชุดเดียวกับหน้า /games
     const purchase = presentation === "purchase";
     const soldOut = product.status === "out_of_stock" || (purchase && product.stock_total === 0);
     // ป้าย HOT: ขายถึงเกณฑ์ + ยังไม่หมด (ui/hot-badge.tsx)
@@ -84,6 +87,8 @@ export function ProductCard({
                         className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         priority={priority}
                     />
+                ) : company ? (
+                    <ProviderArt company={company} name={product.name} />
                 ) : (
                     // ไม่มีรูป → โลโก้แอป/ไอคอนหมวด (ui/product-logo.tsx)
                     <span className="absolute inset-0 grid place-items-center">
@@ -152,7 +157,7 @@ export function ProductCard({
  *   สถานะ: พร้อมส่ง = ซื้อสินค้า · พรีออเดอร์/สั่งทำ = ดูสินค้า · หมด = รูปเทา + ปุ่มเทา "สินค้าหมด"
  *   ราคา: ลูกค้าทั่วไปเห็นราคาปลีก · ตัวแทนเห็นราคาตัวแทน (ราคาจริงคิดใหม่ตอนซื้อเสมอ)
  *   ทั้งใบเป็นลิงก์ไปหน้าเลือกแพ็กเกจ ไม่หยิบลงตะกร้าเองโดยไม่ได้เลือกรายการ
- * รูป: อัปโหลด → ไฟล์ไอคอนแอป (lib/app-icons.ts) → โลโก้ในกรอบสีแบรนด์บนพื้นพาสเทล
+ * รูป: อัปโหลด → ไฟล์ไอคอนแอป (lib/app-icons.ts) → รูปเกม/บัตรเติมเงิน (game-topup/provider-art.tsx) → โลโก้ในกรอบสีแบรนด์บนพื้นพาสเทล
  */
 function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, agentPrice, sizes }: {
     product: ProductListItem; priority: boolean; soldOut: boolean; hot: boolean; discount: number | null;
@@ -162,6 +167,7 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
     const tint = TINTS[product.name.length % TINTS.length];
     const brand = brandOf(product);
     const src = product.image ? imageUrl(product.image.storage_path) : appIconUrl(product);
+    const company = topupCompany(product);
     const preorder = product.sale_badge === "preorder" || product.sale_badge === "made_to_order";
     const agent = agentPrice != null && low != null && agentPrice < low ? agentPrice : null;
     const price = agent ?? low;
@@ -191,6 +197,8 @@ function PurchaseCard({ product, priority, soldOut, hot, discount, showStock, ag
                 {src ? (
                     <Image src={src} alt={product.image?.alt ?? product.name} fill sizes={sizes} priority={priority}
                         className="object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+                ) : company ? (
+                    <ProviderArt company={company} name={product.name} />
                 ) : (
                     // ไม่มีรูป: โลโก้ในกรอบมนสีแบรนด์ กลางพื้นพาสเทล
                     <span className="absolute inset-0 grid place-items-center">
