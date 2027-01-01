@@ -6,7 +6,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/states";
 import { accountApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
-import { demoMode, getSettings } from "@/lib/data";
+import { demoMode, getContent, getSettings } from "@/lib/data";
 import { requireFeature } from "@/lib/feature-guard";
 import { formatTHB } from "@/lib/validators/money";
 
@@ -17,13 +17,17 @@ const REASON: Record<string, string> = {
     review: "รีวิว",
     referral: "แนะนำเพื่อน",
     redeem: "แลกรางวัล",
+    purchase: "ซื้อสินค้า",
+    use: "ใช้เป็นส่วนลด",
+    return: "คืนดาว คำสั่งซื้อไม่สำเร็จ",
+    reclaim: "หักคืน จากรายการที่คืนเงิน",
     expire: "ดาวหมดอายุ",
     adjust: "ปรับโดยร้าน",
 };
 
 export default async function RewardsPage() {
     await requireFeature("rewards");
-    const [actor, settings] = await Promise.all([getActor(), getSettings()]);
+    const [actor, settings, { rewards }] = await Promise.all([getActor(), getSettings(), getContent()]);
     const card = actor && !demoMode ? await accountApi.starCard() : null;
     const history = actor && !demoMode ? await accountApi.starHistory(20) : [];
     const rules = settings.star_rules;
@@ -32,7 +36,7 @@ export default async function RewardsPage() {
         <div className="container-page max-w-4xl pb-10">
             <PageTitle
                 title="สะสมดาว"
-                subtitle={`ทุก ${formatTHB(rules.satang_per_star)} รับ 1 ดาว · รีวิวรับ ${rules.review_stars} ดาว · ชวนเพื่อนรับ ${rules.referral_stars} ดาว`}
+                subtitle={`ซื้อสินค้าร่วมรายการครบทุก ${formatTHB(rules.satang_per_star)} รับ 1 ดาว · 1 ดาว ลดได้ 1 บาท`}
             />
             <div className="grid gap-8 lg:grid-cols-2">
                 <div className="flex flex-col gap-4">
@@ -43,6 +47,7 @@ export default async function RewardsPage() {
                             filled={card.filled}
                             slots={card.slots}
                             toNext={card.to_next_reward}
+                            total={card.stars}
                         />
                     ) : (
                         <StarCardView
@@ -60,12 +65,21 @@ export default async function RewardsPage() {
                             {new Date(card.next_expiry.at).toLocaleDateString("th-TH", { dateStyle: "long" })}
                         </p>
                     )}
-                    <Link
-                        href={actor ? "/rewards/redeem" : "/login?next=/rewards"}
-                        className={buttonVariants({ size: "lg" })}
-                    >
-                        {actor ? "แลกของรางวัล" : "เข้าสู่ระบบเพื่อดูดาวของฉัน"}
+                    <ul className="list-disc space-y-1 rounded-xl border border-border bg-card p-4 pl-8 text-sm text-muted-foreground">
+                        <li>ดาวเข้าบัญชีหลังได้รับสินค้า {rules.hold_days ?? 7} วัน สินค้าบางรายการไม่ร่วมรายการ</li>
+                        <li>มีครบ {rules.min_use_stars ?? 10} ดาว กดใช้ที่หน้าชำระเงินได้เลย ใช้พร้อมคูปองไม่ได้</li>
+                        {rules.review_stars > 0 && <li>รีวิวสินค้าร่วมรายการ รับ {rules.review_stars} ดาว</li>}
+                        {rules.referral_stars > 0 && <li>ชวนเพื่อน รับ {rules.referral_stars} ดาว</li>}
+                        <li>ดาวมีอายุ {rules.expire_days} วัน</li>
+                    </ul>
+                    <Link href={actor ? "/products" : "/login?next=/rewards"} className={buttonVariants({ size: "lg" })}>
+                        {actor ? "เลือกซื้อสินค้า" : "เข้าสู่ระบบเพื่อดูดาวของฉัน"}
                     </Link>
+                    {actor && rewards.length > 0 && (
+                        <Link href="/rewards/redeem" className={buttonVariants({ size: "lg", variant: "outline" })}>
+                            แลกของรางวัล
+                        </Link>
+                    )}
                 </div>
                 <section aria-labelledby="history">
                     <h2 id="history" className="mb-3 text-xl">

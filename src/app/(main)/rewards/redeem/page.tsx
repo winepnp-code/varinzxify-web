@@ -37,7 +37,7 @@ export default async function RedeemPage() {
                     ))}
                 </ul>
             ) : (
-                <EmptyState title="ยังไม่มีของรางวัล" />
+                <EmptyState title="ยังไม่มีของรางวัล" hint="ใช้ดาวเป็นส่วนลดที่หน้าชำระเงินได้เลย 1 ดาว ลด 1 บาท" />
             )}
         </div>
     );

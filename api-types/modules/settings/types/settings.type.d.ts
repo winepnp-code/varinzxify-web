@@ -190,6 +190,12 @@ export interface StoreSettings {
         review_stars: number;
         referral_stars: number;
         card_slots: number;
+        min_net_profit_percent?: number;
+        min_use_stars?: number;
+        use_floor_percent?: number;
+        hold_days?: number;
+        vat_percent?: number;
+        fee_percent?: number;
     };
     features: {
         reviews: boolean;

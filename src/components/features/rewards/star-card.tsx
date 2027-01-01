@@ -9,6 +9,7 @@ export default function StarCardView({
     filled,
     slots,
     toNext,
+    total,
     sample = false,
 }: {
     storeName: string;
@@ -16,6 +17,8 @@ export default function StarCardView({
     filled: number;
     slots: number;
     toNext: number | null;
+    /** ดาวทั้งหมดที่มี (บัตรแสดงแค่ใบปัจจุบัน ถ้ามีเกินจำนวนช่องจะเห็นไม่ครบ) */
+    total?: number;
     sample?: boolean;
 }) {
     return (
@@ -26,7 +29,7 @@ export default function StarCardView({
                     <p className="text-xs tracking-[0.2em] text-muted-foreground">STAR REWARDS CARD</p>
                 </div>
                 <span className="rounded-full bg-card/80 px-3 py-1 text-xs font-medium">
-                    {filled} / {slots}
+                    {total === undefined ? `${filled} / ${slots}` : `มี ${total.toLocaleString("th-TH")} ดาว`}
                 </span>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">Customer ID: {customerCode}</p>
@@ -49,10 +52,10 @@ export default function StarCardView({
                 <figcaption className="mt-4 text-center text-sm">
                     {toNext > 0 ? (
                         <>
-                            สะสมอีก <b className="text-primary">{toNext} ดาว</b> เพื่อแลกรับของรางวัล
+                            สะสมอีก <b className="text-primary">{toNext} ดาว</b> เพื่อเริ่มใช้เป็นส่วนลด
                         </>
                     ) : (
-                        "ครบแล้ว! แลกของรางวัลได้เลย"
+                        "ใช้เป็นส่วนลดตอนชำระเงินได้เลย"
                     )}
                 </figcaption>
             )}

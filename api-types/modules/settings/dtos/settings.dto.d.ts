@@ -692,6 +692,12 @@ export declare const settingSchemas: {
         review_stars: z.ZodNumber;
         referral_stars: z.ZodNumber;
         card_slots: z.ZodNumber;
+        min_net_profit_percent: z.ZodDefault<z.ZodNumber>;
+        min_use_stars: z.ZodDefault<z.ZodNumber>;
+        use_floor_percent: z.ZodDefault<z.ZodNumber>;
+        hold_days: z.ZodDefault<z.ZodNumber>;
+        vat_percent: z.ZodDefault<z.ZodNumber>;
+        fee_percent: z.ZodDefault<z.ZodNumber>;
     }, z.core.$strip>;
     readonly features: z.ZodObject<{
         reviews: z.ZodBoolean;

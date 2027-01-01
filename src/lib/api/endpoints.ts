@@ -176,6 +176,7 @@ export const accountApi = {
     notifications: () => api.get<R<typeof notificationService.listMine>>("/me/notifications"),
     markNotificationsRead: () => api.post<null>("/me/notifications/read-all"),
     starCard: () => api.get<R<typeof rewardService.card>>("/rewards/card"),
+    usableStars: () => api.get<R<typeof rewardService.usable>>("/rewards/usable"),
     starHistory: (limit = 30) => api.get<R<typeof rewardService.history>>("/rewards/history", { limit }),
     redemptions: () => api.get<R<typeof rewardService.redemptions>>("/rewards/redemptions"),
     membership: () => api.get<R<typeof membershipService.current>>("/memberships/current"),

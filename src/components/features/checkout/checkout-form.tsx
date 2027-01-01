@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Star } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -34,6 +35,7 @@ export default function CheckoutForm({
     subtotal,
     couponBase,
     fontDeal = null,
+    usableStars = null,
 }: {
     defaultEmail: string;
     methods: Method[];
@@ -46,10 +48,13 @@ export default function CheckoutForm({
     couponBase: number;
     /** โปรร้านฟอนต์ที่ใช้ (แสดงเป็นบรรทัดส่วนลด) */
     fontDeal?: { discount_satang: number; applied: { title: string; times: number }[] } | null;
+    /** ดาวที่ใช้ลดตะกร้านี้ได้ (1 ดาว = 1 บาท) · null หรือ 0 = ไม่แสดง */
+    usableStars?: { stars: number; discount_satang: number } | null;
 }) {
     const router = useRouter();
     const [pending, start] = useTransition();
     const [coupon, setCoupon] = useState<{ code: string; discount: number } | null>(null);
+    const [useStars, setUseStars] = useState(false);
     const [couponMsg, setCouponMsg] = useState<string | null>(null);
     // คีย์ idempotency ต่อการเปิดฟอร์มหนึ่งครั้ง: กดยืนยันซ้ำไม่สร้างคำสั่งซื้อซ้ำ
     const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
@@ -72,6 +77,7 @@ export default function CheckoutForm({
         },
     });
     const method = watch("payment_method");
+    const starDiscount = usableStars?.discount_satang ?? 0;
 
     async function applyCoupon() {
         const code = getValues("coupon_code")?.trim();
@@ -88,7 +94,13 @@ export default function CheckoutForm({
 
     const onSubmit = (data: Form) =>
         start(async () => {
-            const res = await checkout({ ...data, idempotency_key: idempotencyKey });
+            const res = await checkout({
+                ...data,
+                // ดาวกับคูปองใช้ได้อย่างใดอย่างหนึ่ง
+                coupon_code: useStars ? "" : data.coupon_code,
+                use_stars: useStars,
+                idempotency_key: idempotencyKey,
+            });
             if (!res.ok) {
                 // จ่ายด้วยยอดเงินไม่ผ่าน คำสั่งซื้อถูกยกเลิก: ใช้คีย์ใหม่เพื่อเลือกช่องทางอื่นได้
                 if (data.payment_method === "wallet") setIdempotencyKey(crypto.randomUUID());
@@ -150,7 +162,30 @@ export default function CheckoutForm({
                     )}
                 </fieldset>
 
-                {couponsEnabled && couponBase > 0 && (
+                {usableStars && usableStars.stars > 0 && (
+                    <label
+                        className={cn(
+                            "flex cursor-pointer items-center gap-3 rounded-xl border p-4 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50",
+                            useStars ? "border-primary bg-secondary/60" : "border-border bg-card",
+                        )}
+                    >
+                        <input
+                            type="checkbox"
+                            checked={useStars}
+                            onChange={(e) => setUseStars(e.target.checked)}
+                            className="size-4 accent-[var(--primary)]"
+                        />
+                        <Star className="size-5 shrink-0 fill-current text-primary" aria-hidden="true" />
+                        <span className="flex flex-1 flex-col">
+                            <span className="font-medium">
+                                ใช้ {usableStars.stars} ดาว ลด {formatTHB(usableStars.discount_satang)}
+                            </span>
+                            <span className="text-sm text-muted-foreground">ใช้พร้อมคูปองไม่ได้</span>
+                        </span>
+                    </label>
+                )}
+
+                {couponsEnabled && couponBase > 0 && !useStars && (
                     <section className="flex flex-col gap-2" data-guide="checkout.coupon">
                         <Label htmlFor="coupon">คูปองส่วนลด</Label>
                         <div className="flex gap-2">
@@ -205,7 +240,13 @@ export default function CheckoutForm({
                         <span>-{formatTHB(fontDeal.discount_satang)}</span>
                     </div>
                 )}
-                {coupon && (
+                {useStars && starDiscount > 0 && (
+                    <div className="flex justify-between text-sm text-success">
+                        <span>ใช้ดาว {usableStars?.stars} ดวง</span>
+                        <span>-{formatTHB(starDiscount)}</span>
+                    </div>
+                )}
+                {coupon && !useStars && (
                     <div className="flex justify-between text-sm text-success">
                         <span>คูปอง</span>
                         <span>-{formatTHB(coupon.discount)}</span>
@@ -213,7 +254,7 @@ export default function CheckoutForm({
                 )}
                 <div className="flex justify-between border-t border-border pt-3 text-lg">
                     <span>ยอดชำระ</span>
-                    <b className="tabular-nums">{formatTHB(Math.max(0, subtotal - (coupon?.discount ?? 0)))}</b>
+                    <b className="tabular-nums">{formatTHB(Math.max(0, subtotal - (useStars ? starDiscount : (coupon?.discount ?? 0))))}</b>
                 </div>
                 <p className="text-xs text-muted-foreground">
                     ยอดสุดท้ายคำนวณที่ระบบ (รวมส่วนลด VIP) · สินค้าถูกจองไว้ระหว่างรอชำระ (ดูเวลาที่เหลือในหน้าถัดไป)

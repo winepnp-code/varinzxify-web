@@ -238,7 +238,7 @@ export default function SettingPreview({
                     <h3 className="font-display text-xl">การ์ดสะสมดาว</h3>
                     <p>{step > 0 ? `ยอดซื้อที่เข้าเงื่อนไข ${formatTHB(step)} ได้ 1 ดาว` : "กรอกยอดที่ใช้แลก 1 ดาว"}</p>
                     <PreviewRows
-                        rows={["expire_days", "review_stars", "referral_stars", "card_slots"].map((key) => ({
+                        rows={["min_net_profit_percent", "hold_days", "min_use_stars", "use_floor_percent", "expire_days", "review_stars"].map((key) => ({
                             label: labels[key] ?? key,
                             value: text(key, "—"),
                         }))}
