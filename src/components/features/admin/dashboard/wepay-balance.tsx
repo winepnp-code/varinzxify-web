@@ -14,7 +14,16 @@ export async function WepayBalanceValue() {
     const p = await provider();
     if (p?.balance_baht != null)
         return `฿${p.balance_baht.toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-    return p && !p.configured ? "ยังไม่ได้เชื่อมต่อ" : "เช็กยอดไม่ได้";
+    if (p && !p.configured) return "ยังไม่ได้เชื่อมต่อ";
+    return (
+        <>
+            เช็กยอดไม่ได้
+            {/* บอกสาเหตุจาก API ทันที ไม่ต้องกดเข้าไปดูข้างใน */}
+            {p?.balance_error && (
+                <span className="block whitespace-normal break-words text-xs font-normal leading-snug text-destructive">{p.balance_error}</span>
+            )}
+        </>
+    );
 }
 
 /**
