@@ -38,6 +38,8 @@ export type FontManagerInitial = {
         original_price_satang: number | null;
         default_price_satang?: number | null;
         default_original_satang?: number | null;
+        reseller_price_satang?: number | null;
+        default_reseller_satang?: number | null;
     }[];
 };
 export type FontTierOption = {
@@ -47,6 +49,7 @@ export type FontTierOption = {
     recommended?: boolean;
     default_price_satang?: number | null;
     default_original_satang?: number | null;
+    default_reseller_satang?: number | null;
 };
 
 const STATUS = [
@@ -63,7 +66,7 @@ const SELECT = "h-11 w-full rounded-md border border-input bg-card px-3 text-bas
 const TEXTAREA =
     "min-h-28 w-full rounded-md border border-input bg-card px-3 py-2 text-base outline-none transition-[border-color,box-shadow] focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 md:text-sm";
 
-type PriceRow = { on: boolean; price: string; original: string };
+type PriceRow = { on: boolean; price: string; original: string; agent: string };
 
 export default function FontManager({
     id,
@@ -100,6 +103,7 @@ export default function FontManager({
                         on: initial ? Boolean(p?.active) : true,
                         price: toBaht(p?.sale_price_satang),
                         original: toBaht(p?.original_price_satang),
+                        agent: toBaht(p?.reseller_price_satang),
                     },
                 ];
             }),
@@ -115,6 +119,7 @@ export default function FontManager({
         return {
             price: t?.default_price_satang ?? p?.default_price_satang ?? null,
             original: t?.default_original_satang ?? p?.default_original_satang ?? null,
+            agent: t?.default_reseller_satang ?? p?.default_reseller_satang ?? null,
         };
     };
     const [custom, setCustom] = useState(initial?.custom_prices ?? false);
@@ -132,6 +137,7 @@ export default function FontManager({
                                 ...row,
                                 price: row.price || toBaht(c.price),
                                 original: row.original || toBaht(c.original),
+                                agent: row.agent || toBaht(c.agent),
                             },
                         ];
                     }),
@@ -150,6 +156,8 @@ export default function FontManager({
             if (!(Number(p.price) > 0)) return void toast.error(`กรอกราคาขายของ ${t.name}`);
             if (p.original && !(Number(p.original) > Number(p.price)))
                 return void toast.error(`ราคาเต็มของ ${t.name} ต้องมากกว่าราคาขาย`);
+            if (p.agent && !(Number(p.agent) > 0 && Number(p.agent) <= Number(p.price)))
+                return void toast.error(`ราคาตัวแทนของ ${t.name} ต้องมากกว่า 0 และไม่เกินราคาขาย`);
         }
         if (!id && !picked.length)
             return void toast.error(
@@ -169,6 +177,7 @@ export default function FontManager({
                 tier_code: t.code,
                 sale_price_satang: toSatang(prices[t.code]!.price),
                 original_price_satang: prices[t.code]!.original ? toSatang(prices[t.code]!.original) : null,
+                reseller_price_satang: prices[t.code]!.agent ? toSatang(prices[t.code]!.agent) : null,
             })),
         };
         start(async () => {
@@ -352,7 +361,7 @@ export default function FontManager({
                                 <li
                                     key={t.code}
                                     className={cn(
-                                        "grid items-center gap-3 rounded-xl border p-3 sm:grid-cols-[minmax(0,1fr)_8rem_8rem]",
+                                        "grid items-center gap-3 rounded-xl border p-3 sm:grid-cols-[minmax(0,1fr)_7rem_7rem_7rem]",
                                         p.on ? "border-primary/40 bg-primary/5" : "border-border",
                                     )}
                                 >
@@ -395,6 +404,17 @@ export default function FontManager({
                                         value={p.original}
                                         disabled={!p.on}
                                         onChange={(e) => setPrice(t.code, { original: e.target.value })}
+                                    />
+                                    <Input
+                                        type="number"
+                                        inputMode="decimal"
+                                        min={1}
+                                        step="0.01"
+                                        aria-label={`ราคาตัวแทน ${t.name}`}
+                                        placeholder="ตัวแทน ฿"
+                                        value={p.agent}
+                                        disabled={!p.on}
+                                        onChange={(e) => setPrice(t.code, { agent: e.target.value })}
                                     />
                                 </li>
                             );

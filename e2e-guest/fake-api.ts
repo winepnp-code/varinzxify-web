@@ -70,6 +70,10 @@ export default function startFakeApi() {
             "/premium/reseller-prices": () => member
                 ? send({ data: Object.fromEntries(demoProducts.map(({ id }) => [id, 4321])) }) : denied(),
         };
+        // ราคาตัวแทนต่อแพ็กเกจ (lib/agent-prices.ts withAgentPrices)
+        if (/^\/products\/[^/]+\/agent-prices$/.test(path)) return member
+            ? send({ data: Object.fromEntries(demoProducts.flatMap((p) => demoProduct(p.slug)?.variants ?? []).map(({ id }) => [id, 4321])) })
+            : send({ data: {} });
         const product = path.match(/^\/products\/([^/]+)$/)?.[1];
         if (product) {
             const found = demoProduct(product);

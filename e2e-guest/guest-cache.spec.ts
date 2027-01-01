@@ -91,7 +91,10 @@ test("ไม่ล็อกอินดูได้แค่หน้าแร�
             expect(to.searchParams.get("next")).toBe(path);
         }
     }
-    expect((await open(request, "/products/netflix", ALICE)).status).toBe(200);
+    // ตัวแทนที่ล็อกอินเห็นราคาตัวแทนของแพ็กเกจในหน้าสินค้า
+    const product = await open(request, "/products/netflix", ALICE);
+    expect(product.status).toBe(200);
+    expect(product.body).toContain(ALICE_PRICE);
     for (const path of ["/login", "/register", "/terms", "/privacy", "/contact", "/orders", "/sitemap.xml", "/robots.txt", "/sw.js"])
         expect((await open(request, path)).status, path).toBe(200);
 });

@@ -30,6 +30,7 @@ export default async function AdminFontNew() {
             // ราคากลาง (ตั้งที่ ประเภทใบอนุญาต) → ฟอนต์ใหม่ใช้ราคานี้อัตโนมัติ
             default_price_satang: t.default_price_satang ? Number(t.default_price_satang) : null,
             default_original_satang: t.default_original_satang ? Number(t.default_original_satang) : null,
+            default_reseller_satang: t.default_reseller_satang ? Number(t.default_reseller_satang) : null,
         }));
     return (
         <>
