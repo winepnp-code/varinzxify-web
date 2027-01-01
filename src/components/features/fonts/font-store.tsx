@@ -308,7 +308,8 @@ function Rail({
     return (
         <section>
             <Heading title={title} more={more} />
-            <div className="-mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-3">
+            {/* relative: ให้ข้อความ sr-only ในการ์ดอยู่ในกรอบเลื่อน ไม่งั้นมือถือเห็นหน้ากว้างเกินจอ แล้วป๊อปอัปบีบหน้าจนเพี้ยน */}
+            <div className="relative -mx-1 flex snap-x gap-4 overflow-x-auto px-1 pb-3">
                 {fonts.map((f) => (
                     <FontCard key={f.id} font={f} text={text} className="w-64 shrink-0 snap-start" />
                 ))}
