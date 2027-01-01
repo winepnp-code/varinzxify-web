@@ -100,6 +100,8 @@ function toggleClass(on: boolean, size: "sm" | "md") {
     return cn(
         "inline-flex items-center rounded-full font-medium whitespace-nowrap transition-colors disabled:opacity-70",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        // before = ขยายพื้นที่กดให้พอดีนิ้ว หน้าตาเท่าเดิม
+        "relative before:absolute before:-inset-x-2 before:-inset-y-3",
         size === "sm" ? "gap-2 text-xs" : "gap-2.5 text-sm",
         on ? "text-success" : "text-muted-foreground",
     );

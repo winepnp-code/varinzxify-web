@@ -429,7 +429,7 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
                             <span className="text-xs text-muted-foreground">เกณฑ์ ≤ {v.threshold}</span>
                             <Link
                                 href={`/admin/premium?tab=stock&variant=${v.variant_id}`}
-                                className="ms-auto rounded-full bg-primary px-3 py-1.5 text-xs text-primary-foreground"
+                                className="ms-auto inline-flex min-h-10 items-center rounded-full bg-primary px-4 text-sm text-primary-foreground"
                             >
                                 เติมสต๊อก
                             </Link>

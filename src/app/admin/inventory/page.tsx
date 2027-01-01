@@ -51,8 +51,8 @@ export default async function AdminInventory() {
                                 <StatusBadge value="draft" label={`ส่งแล้ว ${r.delivered}`} />
                             </div>
                         </div>
-                        <details className="mt-3">
-                            <summary className="cursor-pointer text-sm text-primary">จัดการสต๊อก</summary>
+                        <details className="mt-1">
+                            <summary className="w-fit cursor-pointer py-3 text-sm text-primary">จัดการสต๊อก</summary>
                             <div className="mt-4 grid gap-6 lg:grid-cols-2">
                                 {r.delivery_mode === "inventory" ? (
                                     <>
