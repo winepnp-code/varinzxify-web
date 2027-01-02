@@ -19,7 +19,7 @@ import { loadAgentPrices, withAgentPrices } from "@/lib/agent-prices";
 import { premiumApi } from "@/lib/api/endpoints";
 import { getActor } from "@/lib/auth";
 import { channelOn } from "@/lib/channels";
-import { demoMode, getHomeShelves, getProduct, getSettings } from "@/lib/data";
+import { demoMode, getHomeShelves, getProduct, getProductReviews, getSettings } from "@/lib/data";
 import type { ProductListItem } from "@api/modules/products";
 
 type Params = Promise<{ slug: string }>;
@@ -73,8 +73,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 export default async function ProductPage({ params }: { params: Params }) {
     // ข้อมูลของคนที่ล็อกอินเริ่มโหลดพร้อมสินค้า (ไม่ต่อคิวกัน) ใช้คำขอเดียวกับหัวเว็บ
     const member = demoMode ? null : Promise.all([getActor().catch(() => null), getBalance()]);
+    // สินค้าแนะนำท้ายหน้าและรีวิวเริ่มโหลดไปก่อน (ส่วนที่แสดงเรียกฟังก์ชันเดียวกัน ได้ผลชุดนี้เลย)
+    getHomeShelves().catch(() => undefined);
     const [product, settings] = await Promise.all([getProduct((await params).slug), getSettings()]);
     if (!product) notFound();
+    getProductReviews(product.id, product.slug).catch(() => undefined);
     // ฟอนต์มีหน้าของตัวเอง (ทดลองพิมพ์ + ใบอนุญาต) เมื่อเปิดช่องทางฟอนต์ → app/(main)/fonts/[slug]
     if (product.kind === "font" && channelOn(settings, "fonts")) redirect(`/fonts/${product.slug}`);
     // Robux ต้องตรวจชื่อผู้รับก่อนจ่าย จึงซื้อที่หน้าของตัวเองเท่านั้น → app/(main)/games/robux

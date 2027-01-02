@@ -5,13 +5,15 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import { matchHref, type ResolvedGroup } from "./admin-menu";
+import { type CountedGroups, useLateGroups } from "./use-late-groups";
 
 /**
  * แถบแท็บของหน้าที่ทำงานเดียวกัน (เช่น การเงิน = ตรวจสลิป · เติมเงิน)
  * วางครั้งเดียวใน app/admin/layout.tsx เหนือเนื้อหา · ข้อมูลแท็บมาจาก admin-menu.ts (กรองสิทธิ์แล้ว)
  * แสดงเฉพาะหน้าที่เป็นแท็บพอดี (หน้าย่อย เช่น แก้สินค้า /admin/products/123 ไม่แสดง ใช้ปุ่มย้อนกลับแทน)
  */
-export default function SectionTabs({ groups }: { groups: ResolvedGroup[] }) {
+export default function SectionTabs({ groups: initial, counted }: { groups: ResolvedGroup[]; counted: CountedGroups }) {
+    const groups = useLateGroups(initial, counted);
     const pathname = useSitePath();
     const search = useSearchParams();
 

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { TopupPanel } from "@/components/features/channels/topup-panel";
-import { requireActor } from "@/lib/auth";
 import { requireFeature } from "@/lib/feature-guard";
 
 export const metadata: Metadata = { title: "เติมเงินเข้ากระเป๋า", robots: { index: false } };
@@ -13,7 +12,6 @@ export const metadata: Metadata = { title: "เติมเงินเข้า
  */
 export default async function TopupPage({ searchParams }: { searchParams: Promise<{ charge?: string }> }) {
     await requireFeature("wallet");
-    await requireActor("/account/wallet/topup");
     const { charge } = await searchParams;
 
     return (

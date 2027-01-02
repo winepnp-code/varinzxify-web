@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import RedeemButton from "@/components/features/rewards/redeem-button";
 import { EmptyState, PageTitle } from "@/components/ui/states";
 import { accountApi } from "@/lib/api/endpoints";
-import { requireActor } from "@/lib/auth";
+import { memberData } from "@/lib/auth";
 import { demoMode, getContent } from "@/lib/data";
 import { requireFeature } from "@/lib/feature-guard";
 
@@ -11,8 +11,10 @@ export const metadata: Metadata = { title: "แลกของรางวัล
 
 export default async function RedeemPage() {
     await requireFeature("rewards");
-    await requireActor("/rewards/redeem");
-    const [{ rewards }, card] = await Promise.all([getContent(), demoMode ? null : accountApi.starCard()]);
+    const [{ rewards }, card] = await memberData(
+        "/rewards/redeem",
+        Promise.all([getContent(), demoMode ? null : accountApi.starCard()]),
+    );
     const stars = card?.stars ?? 0;
 
     return (

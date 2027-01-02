@@ -5,7 +5,7 @@ import { ORDER_STATUS } from "@/components/features/account/order-list";
 import { ActionButton, ActionForm, SlipViewer } from "@/components/features/admin/controls";
 import { AdminHeader, dt, StatusBadge, thb } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, staffData } from "@/lib/auth";
 import { playerRef } from "@/lib/player-ref";
 
 type Order = {
@@ -72,8 +72,8 @@ const NOTE_LABEL: Record<string, string> = {
 
 export default async function AdminOrderDetail({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
+    const o = (await staffData("orders.manage", adminApi.order(id).catch(() => null))) as Order | null;
     const actor = await requireStaff("orders.manage");
-    const o = (await adminApi.order(id).catch(() => null)) as Order | null;
     if (!o) notFound();
     const canPay = actor.permissions.has("payments.manage");
     return (

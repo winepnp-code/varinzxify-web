@@ -5,6 +5,7 @@ import StarCardView from "@/components/features/rewards/star-card";
 import { buttonVariants } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/states";
 import { accountApi } from "@/lib/api/endpoints";
+import { hasAccessToken } from "@/lib/api/client";
 import { getActor } from "@/lib/auth";
 import { demoMode, getSettings } from "@/lib/data";
 import { requireFeature } from "@/lib/feature-guard";
@@ -23,9 +24,11 @@ const REASON: Record<string, string> = {
 
 export default async function RewardsPage() {
     await requireFeature("rewards");
+    const signedIn = !demoMode && (await hasAccessToken());
+    const stars = signedIn ? Promise.all([accountApi.starCard(), accountApi.starHistory(20)]) : null;
+    stars?.catch(() => undefined); // เซสชันหมดอายุ = แสดงแบบยังไม่ล็อกอิน
     const [actor, settings] = await Promise.all([getActor(), getSettings()]);
-    const card = actor && !demoMode ? await accountApi.starCard() : null;
-    const history = actor && !demoMode ? await accountApi.starHistory(20) : [];
+    const [card, history] = (actor && (await stars)) || [null, []];
     const rules = settings.star_rules;
 
     return (

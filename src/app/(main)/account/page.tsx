@@ -7,6 +7,7 @@ import { TaxProfiles } from "@/components/features/account/tax-profiles";
 import { UsernameSetup } from "@/components/features/account/username-setup";
 import { CopyButton } from "@/components/ui/copy-button";
 import { accountApi, taxApi } from "@/lib/api/endpoints";
+import { getAccountProfile } from "@/lib/account-profile";
 import { requireActor } from "@/lib/auth";
 import { paysWholesale } from "@/lib/validators/access";
 import { demoMode, getSettings } from "@/lib/data";
@@ -23,11 +24,11 @@ type Search = Promise<{ tab?: string; page?: string }>;
  * การ์ดโปรไฟล์/เมนูซ้ายอยู่ใน layout.tsx · API: /me/profile, /orders?kind= (varinzxify-api/src/modules/users, orders)
  */
 export default async function AccountPage({ searchParams }: { searchParams: Search }) {
-    const actor = await requireActor();
-    if (actor.ownerInvitePending) redirect("/auth/owner-setup");
-    if (demoMode) return null;
-    const sp = await searchParams;
-    const settings = await getSettings();
+    if (demoMode) {
+        await requireActor();
+        return null;
+    }
+    const [sp, settings] = await Promise.all([searchParams, getSettings()]);
     const { features } = settings;
 
     // แท็บประวัติสั่งซื้อ: แสดงเฉพาะหมวดที่เปิดขาย (lib/order-groups.ts)
@@ -35,12 +36,19 @@ export default async function AccountPage({ searchParams }: { searchParams: Sear
     const tab = pickOrderTab(tabs, sp.tab);
     const page = Math.max(1, Math.floor(Number(sp.page) || 1));
 
-    // ข้อมูลใบกำกับภาษีมีเฉพาะตัวแทนจำหน่าย
-    const dealer = paysWholesale(actor);
-    const [p, vip, orders, taxProfiles] = await Promise.all([
-        accountApi.profile(),
+    // โหลดพร้อมการตรวจผู้ใช้ (ใช้โปรไฟล์คำขอเดียวกับหัวเว็บ)
+    const mine = Promise.all([
+        getAccountProfile(),
         isOn(features, "membership") ? accountApi.membership() : Promise.resolve(null),
         accountApi.orders({ pageSize: 5, page, ...(tab.key ? { kind: tab.key } : {}) }),
+    ]);
+    mine.catch(() => undefined); // เซสชันหมดอายุ → requireActor พาไปล็อกอินก่อน
+    const actor = await requireActor();
+    if (actor.ownerInvitePending) redirect("/auth/owner-setup");
+    // ข้อมูลใบกำกับภาษีมีเฉพาะตัวแทนจำหน่าย
+    const dealer = paysWholesale(actor);
+    const [[p, vip, orders], taxProfiles] = await Promise.all([
+        mine,
         dealer ? taxApi.profiles().catch(() => []) : [], // โหลดไม่ได้ไม่ขวางหน้าบัญชี
     ]);
 

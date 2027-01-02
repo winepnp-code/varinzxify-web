@@ -12,7 +12,7 @@ import ProductEditor, {
 } from "@/components/features/admin/product-editor";
 import ProductImages from "@/components/features/admin/product-images";
 import { adminApi, premiumApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, staffData } from "@/lib/auth";
 import { publicImageUrl } from "@/lib/storage-url";
 
 export const metadata = { title: "สินค้า" };
@@ -23,15 +23,15 @@ export const metadata = { title: "สินค้า" };
  */
 export default async function AdminProductEdit({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    const staff = await requireStaff("products.manage");
-    const [product, cats, templates, rules, providers] = await Promise.all([
+    const [product, cats, templates, rules, providers] = await staffData("products.manage", Promise.all([
         id === "new" ? Promise.resolve(null) : adminApi.product(id).catch(() => null),
         adminApi.resources("categories", { pageSize: 100 }),
         premiumApi.templates().catch(() => []),
         adminApi.resources("rule_sets", { pageSize: 100 }).catch(() => ({ items: [] })),
         // ตัวเชื่อมผู้ให้บริการ (แอปพรีเมียม ระยะ 3) ← API /admin/premium/providers
         premiumApi.providers().catch(() => [] as ProviderOption[]),
-    ]);
+    ]));
+    const staff = await requireStaff("products.manage");
     if (id !== "new" && !product) notFound();
     // ฟอนต์จัดการที่หน้าแยก /admin/fonts/[id] (ข้อมูล + ราคาตามใบอนุญาต + ไฟล์ฟอนต์ ในหน้าเดียว)
     if (product?.kind === "font") redirect(`/admin/fonts/${id}`);

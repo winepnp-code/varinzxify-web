@@ -6,7 +6,7 @@ import { AdminHeader, dt, flat, type SP, StatusBadge, thb } from "@/components/f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "เติมเงินกระเป๋า" };
 const TABS = [
@@ -24,13 +24,14 @@ const REASONS: Record<string, string> = {
 
 /** ลูกค้าเติมเงินด้วยสลิป → แอดมินตรวจยอดในบัญชีแล้วอนุมัติ = ยอดเข้ากระเป๋าทันที */
 export default async function AdminWallet({ searchParams }: { searchParams: SP }) {
-    await requireStaff(["payments.manage", "wallet.manage"]);
     const sp = flat(await searchParams);
     const status = TABS.find((t) => t.v === sp.status)?.v ?? "pending";
     const q = (sp.q ?? "").trim();
     const reconcile = status === "reconcile";
-    const rows = reconcile ? [] : await adminApi.topups(status, q);
-    const qrRows = reconcile ? await adminApi.qrReconciliation(q) : [];
+    const [rows, qrRows] = await staffData(
+        ["payments.manage", "wallet.manage"],
+        Promise.all([reconcile ? [] : adminApi.topups(status, q), reconcile ? adminApi.qrReconciliation(q) : []]),
+    );
     return (
         <>
             <AdminHeader

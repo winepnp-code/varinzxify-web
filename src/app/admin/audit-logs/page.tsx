@@ -1,6 +1,6 @@
 import { AdminHeader, DataTable, dt, flat, Pager, type SP } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "ประวัติการดำเนินการ" };
 type Row = {
@@ -13,9 +13,8 @@ type Row = {
 };
 
 export default async function AdminAudit({ searchParams }: { searchParams: SP }) {
-    await requireStaff("audit.read");
     const sp = flat(await searchParams);
-    const { items, meta } = await adminApi.auditLogs(sp);
+    const { items, meta } = await staffData("audit.read", adminApi.auditLogs(sp));
     return (
         <>
             <AdminHeader title="ประวัติการดำเนินการ" subtitle="บันทึกอัตโนมัติด้วย trigger ในฐานข้อมูล แก้ไขหรือลบไม่ได้จากหน้าเว็บ" />

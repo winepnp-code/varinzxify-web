@@ -7,14 +7,13 @@ import { ADMIN_CARD, AdminHeader, DataTable, dt, StatusBadge, thb } from "@/comp
 import { Badge } from "@/components/ui/badge";
 import { CopyButton } from "@/components/ui/copy-button";
 import { partnerApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "API เว็บเช่า" };
 
 /** ออกคีย์ให้เว็บเช่าสั่งเติมเกมจากร้านนี้ → API /admin/partners (varinzxify-api/src/modules/partner/README.md) */
 export default async function AdminPartners() {
-    await requireStaff("settings.manage");
-    const data = await partnerApi.list();
+    const data = await staffData("settings.manage", partnerApi.list());
     const card = `${ADMIN_CARD} space-y-3 p-4`;
     return (
         <div className="max-w-5xl space-y-5">

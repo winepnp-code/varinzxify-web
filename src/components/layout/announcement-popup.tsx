@@ -2,6 +2,7 @@
 
 import { Megaphone } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -39,7 +40,11 @@ export default function AnnouncementPopup({
     // เปลี่ยนรูปใหม่ = นับเป็นประกาศใหม่ คนที่เคยกดซ่อนจะเห็นรูปใหม่
     const id = announcement.image_path ? `${announcement.id}/${announcement.image_path}` : announcement.id;
 
+    // ไม่เด้งทับหน้าสั่งซื้อ/จ่ายเงิน (ลูกค้าที่กดเร็วไปถึงก่อนประกาศเด้ง) · เปิดเว็บมาที่หน้านั้นเลย = รอเด้งหน้าถัดไป
+    const paying = /^\/(checkout|payment)(\/|$)/.test(usePathname());
+
     useEffect(() => {
+        if (paying) return;
         try {
             if (localStorage.getItem(KEY) === `${id}:${today()}`) return;
             if (sessionStorage.getItem(KEY) === id) return;
@@ -59,7 +64,7 @@ export default function AnnouncementPopup({
             alive = false;
             window.clearTimeout(t);
         };
-    }, [id, src]);
+    }, [id, src, paying]);
 
     const close = (forToday = false) => {
         if (forToday) {

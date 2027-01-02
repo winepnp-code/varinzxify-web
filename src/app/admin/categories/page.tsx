@@ -1,7 +1,7 @@
 import CategoryTree from "@/components/features/admin/category-tree";
 import { AdminHeader } from "@/components/features/admin/ui";
 import { categoryAdminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "หมวดหมู่" };
 
@@ -10,8 +10,7 @@ export const metadata = { title: "หมวดหมู่" };
  * ข้อมูล/กติกา ← varinzxify-api/src/modules/categories · ฟอร์มเต็ม (รูป ไอคอน ใบกำกับ) ยังอยู่ที่ /admin/r/categories/<id>
  */
 export default async function AdminCategories({ searchParams }: { searchParams: Promise<{ in?: string }> }) {
-    await requireStaff("products.manage");
-    const [rows, sp] = await Promise.all([categoryAdminApi.list(), searchParams]);
+    const [rows, sp] = await staffData("products.manage", Promise.all([categoryAdminApi.list(), searchParams]));
     const current = rows.some((r) => r.id === sp.in) ? sp.in! : null;
     return (
         <div className="max-w-5xl">

@@ -14,16 +14,15 @@ import {
 } from "@/components/features/admin/ui";
 import { OrderGroupBadges, OrderGroupTabs } from "@/components/ui/order-group-tabs";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 import { ADMIN_ORDER_TABS } from "@/lib/order-groups";
 
 export const metadata = { title: "คำสั่งซื้อ" };
 type Row = Awaited<ReturnType<typeof adminApi.orders>>["items"][number];
 
 export default async function AdminOrders({ searchParams }: { searchParams: SP }) {
-    await requireStaff("orders.manage");
     const sp = flat(await searchParams);
-    const { items, meta } = await adminApi.orders(sp);
+    const { items, meta } = await staffData("orders.manage", adminApi.orders(sp));
     // แท็บหมวด: เก็บคำค้น/สถานะเดิมไว้ แต่กลับไปหน้า 1
     const group = ADMIN_ORDER_TABS.find((t) => t.key === sp.group)?.key ?? "";
     const tabHref = (key: string) => {

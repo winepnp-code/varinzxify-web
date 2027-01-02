@@ -3,7 +3,7 @@ import AdvisorConfigForm from "@/components/features/admin/advisor/advisor-confi
 import AdvisorPackages from "@/components/features/admin/advisor/advisor-packages";
 import { ADMIN_CARD, AdminHeader } from "@/components/features/admin/ui";
 import { advisorApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "AI แนะนำราคาและสต๊อก" };
 
@@ -12,8 +12,7 @@ export const metadata = { title: "AI แนะนำราคาและสต�
  * ตัวเลขทั้งหมดคิดที่ API (modules/advisor) · ไม่มีคีย์ OpenAI ก็ยังดูตัวเลขได้
  */
 export default async function AdvisorPage() {
-    await requireStaff("reports.financial");
-    const data = await advisorApi.overview();
+    const data = await staffData("reports.financial", advisorApi.overview());
     return (
         <>
             <AdminHeader title="AI แนะนำราคาและสต๊อก" subtitle="คิดจากทุน จำนวนจอ และยอดขายจริงของแอปพรีเมียม" />

@@ -17,7 +17,7 @@ import {
 } from "@/components/features/admin/ui";
 import { ApiError } from "@/lib/api/client";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 import type { ResourceField } from "@api/modules/admin";
 
 function show(resource: string, f: ResourceField, row: Record<string, unknown>) {
@@ -41,9 +41,8 @@ function show(resource: string, f: ResourceField, row: Record<string, unknown>) 
 
 /** Resource metadata from the API: unknown resource → 404, no permission → back to the dashboard */
 async function loadMeta(resource: string) {
-    await requireStaff();
     try {
-        return await adminApi.resourceMeta(resource);
+        return await staffData(undefined, adminApi.resourceMeta(resource));
     } catch (err) {
         if (err instanceof ApiError && err.status === 403) redirect("/admin?denied=1");
         if (err instanceof ApiError && err.status === 404) notFound();
@@ -59,9 +58,11 @@ export default async function ResourceListPage({
     searchParams: SP;
 }) {
     const { resource } = await params;
-    const r = await loadMeta(resource);
     const sp = flat(await searchParams);
-    const { items, meta } = await adminApi.resources(resource, sp);
+    const list = adminApi.resources(resource, sp);
+    list.catch(() => undefined); // ไม่พบ/ไม่มีสิทธิ์ → loadMeta พาออกก่อน
+    const r = await loadMeta(resource);
+    const { items, meta } = await list;
     const cols = r.fields.filter((f) => f.list);
     return (
         <>

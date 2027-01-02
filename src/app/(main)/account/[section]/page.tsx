@@ -44,12 +44,23 @@ export default async function AccountSectionPage({
     const { section } = await params;
     const meta = ACCOUNT_SECTIONS.find((s) => s.slug === section);
     if (!meta || !section) notFound();
-    const actor = await requireActor(`/account/${section}`);
-    if (hiddenAccountSections((await getSettings()).features, actor).includes(section)) notFound();
-    if (section === "settings" && actor.ownerInvitePending && (await searchParams).mfa === "required") {
-        redirect("/auth/owner-setup");
+    // ตรวจผู้ใช้ไปพร้อมกับโหลดข้อมูลของหัวข้อ · load() รอผลตรวจก่อนคืนข้อมูลเสมอ
+    const gate = (async () => {
+        const actor = await requireActor(`/account/${section}`);
+        if (hiddenAccountSections((await getSettings()).features, actor).includes(section)) notFound();
+        if (section === "settings" && actor.ownerInvitePending && (await searchParams).mfa === "required") {
+            redirect("/auth/owner-setup");
+        }
+        return actor;
+    })();
+    gate.catch(() => undefined);
+    async function load<T>(data: Promise<T>): Promise<T> {
+        data.catch(() => undefined);
+        await gate;
+        return data;
     }
     const title = <h1 className="mb-6 text-3xl">{meta.label}</h1>;
+    if (demoMode) await gate;
     if (demoMode)
         return (
             <>
@@ -60,13 +71,13 @@ export default async function AccountSectionPage({
 
     switch (section) {
         case "receipts": {
-            const receipts = await accountApi.receipts();
+            const receipts = await load(accountApi.receipts());
             return (
                 <>
                     {title}
                     <p className="mb-4 text-sm text-muted-foreground">
                         ออกให้ทุกครั้งที่ชำระเงิน (คำสั่งซื้อที่จ่ายด้วยยอดเงินในกระเป๋า ดูใบเสร็จของรายการเติมเงิน)
-                        {paysWholesale(actor) && (
+                        {paysWholesale(await gate) && (
                             <>
                                 {" · "}
                                 <Link href="/account/tax-invoices" className="text-primary hover:underline">
@@ -84,11 +95,11 @@ export default async function AccountSectionPage({
             const sp = await searchParams;
             const tabs = customerOrderTabs(await getSettings());
             const tab = pickOrderTab(tabs, sp.tab);
-            const { items, meta: paging } = await accountApi.orders({
+            const { items, meta: paging } = await load(accountApi.orders({
                 pageSize: 20,
                 page: Math.max(1, Math.floor(Number(sp.page) || 1)),
                 ...(tab.key ? { kind: tab.key } : {}),
-            });
+            }));
             return (
                 <>
                     {title}
@@ -108,7 +119,7 @@ export default async function AccountSectionPage({
             );
         }
         case "payments": {
-            const { items } = await accountApi.orders({ pageSize: 30 });
+            const { items } = await load(accountApi.orders({ pageSize: 30 }));
             const payments = items.flatMap((o) =>
                 o.payments.map((p) => ({ ...p, order_no: o.order_no, amount: o.amount_satang })),
             );
@@ -149,10 +160,10 @@ export default async function AccountSectionPage({
         }
         case "packages": {
             // สินค้าของฉัน: สินค้าที่ซื้อ (การ์ดรับสินค้า) + แพ็กเกจที่ใช้งานอยู่ (ต่ออายุได้)
-            const [subs, { items: orders }] = await Promise.all([
+            const [subs, { items: orders }] = await load(Promise.all([
                 accountApi.subscriptions(),
                 accountApi.orders({ pageSize: 20 }),
-            ]);
+            ]));
             const bought = orders.filter((o) => o.paid_at);
             if (!subs.length && !bought.length)
                 return (
@@ -214,7 +225,7 @@ export default async function AccountSectionPage({
             );
         }
         case "favorites": {
-            const favs = (await accountApi.favorites()).flatMap((f) => (f.product ? [{ product: f.product }] : []));
+            const favs = (await load(accountApi.favorites())).flatMap((f) => (f.product ? [{ product: f.product }] : []));
             if (!favs.length)
                 return (
                     <>
@@ -238,7 +249,7 @@ export default async function AccountSectionPage({
             );
         }
         case "coupons": {
-            const coupons = (await accountApi.coupons()) as {
+            const coupons = (await load(accountApi.coupons())) as {
                 id: string;
                 code: string;
                 description: string | null;
@@ -277,7 +288,7 @@ export default async function AccountSectionPage({
             );
         }
         case "wallet": {
-            const w = await accountApi.wallet();
+            const w = await load(accountApi.wallet());
             const REASON: Record<string, string> = {
                 topup: "เติมเงิน",
                 purchase: "ซื้อสินค้า",
@@ -372,7 +383,7 @@ export default async function AccountSectionPage({
             );
         }
         case "stars": {
-            const card = await accountApi.starCard();
+            const card = await load(accountApi.starCard());
             return (
                 <>
                     {title}
@@ -386,7 +397,7 @@ export default async function AccountSectionPage({
             );
         }
         case "redemptions": {
-            const rows = (await accountApi.redemptions()) as unknown as {
+            const rows = (await load(accountApi.redemptions())) as unknown as {
                 id: string;
                 stars_spent: number;
                 status: string;
@@ -423,7 +434,7 @@ export default async function AccountSectionPage({
             );
         }
         case "reviews": {
-            const rows = await accountApi.reviews();
+            const rows = await load(accountApi.reviews());
             if (!rows.length)
                 return (
                     <>
@@ -455,7 +466,7 @@ export default async function AccountSectionPage({
             );
         }
         case "claims": {
-            const tickets = (await accountApi.tickets()) as {
+            const tickets = (await load(accountApi.tickets())) as {
                 id: string;
                 ticket_no: string;
                 subject: string;
@@ -490,7 +501,7 @@ export default async function AccountSectionPage({
             );
         }
         case "notifications": {
-            const rows = await accountApi.notifications();
+            const rows = await load(accountApi.notifications());
             return (
                 <>
                     {title}
@@ -530,7 +541,7 @@ export default async function AccountSectionPage({
         }
         case "settings": {
             // ความปลอดภัย: รหัสผ่าน / อีเมล / 2FA / ประวัติการแก้ไขบัญชี (API /me/profile, /me/profile/history)
-            const [me, history] = await Promise.all([accountApi.profile(), accountApi.profileHistory()]);
+            const [me, history] = await load(Promise.all([accountApi.profile(), accountApi.profileHistory()]));
             return (
                 <>
                     {title}
@@ -544,7 +555,7 @@ export default async function AccountSectionPage({
                         <PasswordChangeForm hasPassword={me.has_password} />
                         <EmailChangeForm current={me.email} />
                         {/* 2FA ใช้เฉพาะ super admin · สมาชิกอื่นเห็นเฉพาะตอนเคยเปิดไว้ (ให้กดปิดได้) */}
-                        <MfaSettings allowEnroll={actor.roles.includes("super_admin")} />
+                        <MfaSettings allowEnroll={(await gate).roles.includes("super_admin")} />
                         <section
                             aria-labelledby="history-title"
                             className="flex flex-col gap-2 rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6"

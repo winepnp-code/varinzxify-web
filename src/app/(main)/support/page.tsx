@@ -8,6 +8,7 @@ import CustomerSecretary from "@/components/features/secretary/customer-helper";
 import { buttonVariants } from "@/components/ui/button";
 import { PageTitle } from "@/components/ui/states";
 import { accountApi } from "@/lib/api/endpoints";
+import { hasAccessToken } from "@/lib/api/client";
 import { getActor } from "@/lib/auth";
 import { demoMode, getContent } from "@/lib/data";
 import { requireFeature } from "@/lib/feature-guard";
@@ -52,9 +53,12 @@ async function claimableItems() {
  */
 export default async function SupportPage() {
     const settings = await requireFeature("support");
+    // รายการเคลมโหลดพร้อมการตรวจผู้ใช้ · เซสชันหมดอายุ (actor ว่าง) = ไม่ใช้ผลนี้
+    const claims = (await hasAccessToken()) ? claimableItems() : null;
+    claims?.catch(() => undefined);
     const [actor, { faqs }] = await Promise.all([getActor(), getContent()]);
     const faqOn = isOn(settings.features, "faq") && faqs.length > 0;
-    const items = actor ? await claimableItems() : [];
+    const items = (actor && (await claims)) || [];
 
     // ทางลัดอื่น วางใต้คำถามและยืดเต็มที่เหลือ ให้ 2 คอลัมน์สูงเท่ากัน (ร้านปิด FAQ = ใต้ฟอร์ม)
     const moreHelp = (

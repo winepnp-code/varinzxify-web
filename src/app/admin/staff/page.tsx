@@ -2,7 +2,7 @@ import { grantRole, grantRoleForm } from "@/app/actions/admin";
 import { ActionButton, ActionForm } from "@/components/features/admin/controls";
 import { AdminHeader, DataTable, dt, StatusBadge } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, staffData } from "@/lib/auth";
 
 export const metadata = { title: "ผู้ดูแลหลังบ้าน" };
 const ROLE: Record<string, string> = {
@@ -13,8 +13,8 @@ const ROLE: Record<string, string> = {
 };
 
 export default async function AdminStaff() {
+    const rows = await staffData("staff.manage", adminApi.staff());
     const actor = await requireStaff("staff.manage");
-    const rows = await adminApi.staff();
     return (
         <>
             <AdminHeader title="ผู้ดูแลหลังบ้าน" subtitle="ให้หรือถอนสิทธิ์ Admin/เลขาแก่บัญชีสมาชิก (2FA บังคับเฉพาะ super admin)" />

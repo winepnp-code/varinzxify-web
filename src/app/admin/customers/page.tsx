@@ -15,7 +15,7 @@ import { mainRole, memberAccess } from "@/components/features/admin/member-role"
 import { Avatar } from "@/components/features/account/avatar";
 import { Badge } from "@/components/ui/badge";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, staffData } from "@/lib/auth";
 import { avatarUrl } from "@/lib/storage-url";
 
 export const metadata = { title: "สมาชิก" };
@@ -50,9 +50,9 @@ const brief = (r: Row): MemberBrief => ({
 });
 
 export default async function AdminCustomers({ searchParams }: { searchParams: SP }) {
-    const actor = await requireStaff("customers.read");
     const sp = flat(await searchParams);
-    const { items, meta } = await adminApi.customers(sp);
+    const { items, meta } = await staffData("customers.read", adminApi.customers(sp));
+    const actor = await requireStaff("customers.read");
     return (
         <>
             <AdminHeader

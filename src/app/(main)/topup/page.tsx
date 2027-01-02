@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 
 import { TopupPanel } from "@/components/features/channels/topup-panel";
-import { requireActor } from "@/lib/auth";
 import { requireChannel } from "@/lib/feature-guard";
 
 export const metadata: Metadata = { title: "เติมเงิน", alternates: { canonical: "/topup" } };
@@ -13,7 +12,6 @@ export const metadata: Metadata = { title: "เติมเงิน", alternate
  */
 export default async function TopupChannelPage({ searchParams }: { searchParams: Promise<{ charge?: string }> }) {
     await requireChannel("topup");
-    await requireActor("/topup");
     const { charge } = await searchParams;
 
     return (

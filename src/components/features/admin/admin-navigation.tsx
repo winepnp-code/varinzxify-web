@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 import { matchHref, type ResolvedGroup, type ResolvedItem } from "./admin-menu";
 import AdminPageGuide from "./admin-page-guide";
+import { type CountedGroups, useLateGroups } from "./use-late-groups";
 
 /** เมนูหลังบ้าน (ข้อมูลจาก admin-menu.ts resolveMenu ← app/admin/layout.tsx) */
 export type AdminNavItem = ResolvedItem;
@@ -126,7 +127,8 @@ const ALWAYS_OPEN = "สินค้า";
  * - กลุ่มที่มีหน้าปัจจุบันกางเองเสมอ · กลุ่มที่กางไว้จำใน localStorage (vzx-admin-nav-open)
  * - จุดแดงที่หัวกลุ่ม = มีงานค้างในกลุ่ม (badge จาก admin-menu.ts ← app/admin/layout.tsx)
  */
-function GroupList({ groups }: { groups: AdminNavGroup[] }) {
+function GroupList({ groups: initial, counted }: { groups: AdminNavGroup[]; counted: CountedGroups }) {
+    const groups = useLateGroups(initial, counted);
     const id = useId();
     const pathname = useSitePath();
     const searchParams = useSearchParams();
@@ -215,10 +217,10 @@ export function BackToStore() {
 }
 
 /** เมนูมือถือ (ใน Drawer ← components/layout/mobile-nav.tsx) */
-export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
+export function AdminMobileLinks({ groups, counted }: { groups: AdminNavGroup[]; counted: CountedGroups }) {
     return (
         <nav aria-label="เมนูหลังบ้าน (มือถือ)" className="text-[15px]">
-            <GroupList groups={groups} />
+            <GroupList groups={groups} counted={counted} />
         </nav>
     );
 }
@@ -226,9 +228,11 @@ export function AdminMobileLinks({ groups }: { groups: AdminNavGroup[] }) {
 /** แถบข้างจอใหญ่ (แบบภาพอ้างอิงของเจ้าของ): โลโก้ร้านด้านบน + หมวดเมนู + ปุ่มกลับหน้าบ้านล่างสุด */
 export function AdminNavigation({
     groups,
+    counted,
     brand,
 }: {
     groups: AdminNavGroup[];
+    counted: CountedGroups;
     /** ชื่อ + โลโก้ร้าน (settings.store) */
     brand: { name: string; logo: string | null };
 }) {
@@ -259,7 +263,7 @@ export function AdminNavigation({
             </div>
 
             <div className="flex-1 overflow-y-auto px-3 pb-4">
-                <GroupList groups={groups} />
+                <GroupList groups={groups} counted={counted} />
             </div>
 
             <div className="border-t border-border p-3">

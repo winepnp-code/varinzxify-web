@@ -2,7 +2,7 @@ import { setRolePermission } from "@/app/actions/admin";
 import PermissionToggle from "@/components/features/admin/permission-toggle";
 import { AdminHeader } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "กำหนดสิทธิ์" };
 const ROLES = [
@@ -11,8 +11,7 @@ const ROLES = [
 ] as const;
 
 export default async function AdminPermissions() {
-    await requireStaff("staff.manage");
-    const { permissions, grants } = await adminApi.permissionMatrix();
+    const { permissions, grants } = await staffData("staff.manage", adminApi.permissionMatrix());
     const has = new Set(grants.map((g) => `${g.role_code}:${g.permission_code}`));
     return (
         <>

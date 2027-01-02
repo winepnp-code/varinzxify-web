@@ -7,7 +7,7 @@ import SalesPeriods from "@/components/features/admin/dashboard/sales-periods";
 import TrendChart, { TrendLegend } from "@/components/features/admin/dashboard/trend-chart";
 import { DataTable, ExportButton, flat, type SP, thb } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, staffData } from "@/lib/auth";
 
 export const metadata = { title: "รายงานยอดขาย" };
 
@@ -62,7 +62,6 @@ const sumOf = (rows: Day[]) =>
     );
 
 export default async function AdminReports({ searchParams }: { searchParams: SP }) {
-    const actor = await requireStaff("reports.read");
     const sp = flat(await searchParams);
     const today = iso(new Date());
 
@@ -76,12 +75,13 @@ export default async function AdminReports({ searchParams }: { searchParams: SP 
     const prevFrom = add(from, -n);
     const prevTo = add(from, -1);
 
-    const [r, before, periods] = await Promise.all([
+    const [r, before, periods] = await staffData("reports.read", Promise.all([
         adminApi.salesReport({ from, to }),
         adminApi.salesReport({ from: prevFrom, to: prevTo }).catch(() => null),
         // แถบสรุป 4 ช่อง (ไม่สำคัญถึงขั้นทำให้ทั้งหน้าพัง ถ้าโหลดไม่ได้ก็ซ่อนแถบ)
         adminApi.salesPeriods().catch(() => null),
-    ]);
+    ]));
+    const actor = await requireStaff("reports.read");
     const days = fillDays(r.daily as Day[], from, n);
     const prevDays = before ? fillDays(before.daily as Day[], prevFrom, n) : null;
     const sum = sumOf(days);

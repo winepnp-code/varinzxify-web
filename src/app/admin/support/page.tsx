@@ -1,7 +1,7 @@
 import { TICKET_STATUS } from "@/components/features/admin/labels";
 import { AdminHeader, DataTable, dt, flat, Pager, Select, type SP, StatusBadge } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "แจ้งปัญหา" };
 type Row = {
@@ -15,9 +15,8 @@ type Row = {
 };
 
 export default async function AdminSupport({ searchParams }: { searchParams: SP }) {
-    await requireStaff("support.manage");
     const sp = flat(await searchParams);
-    const { items, meta } = await adminApi.tickets(sp);
+    const { items, meta } = await staffData("support.manage", adminApi.tickets(sp));
     const warranty = sp.type === "warranty";
     return (
         <>

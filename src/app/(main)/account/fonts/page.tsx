@@ -4,7 +4,7 @@ import Link from "next/link";
 import { MyFonts } from "@/components/features/fonts/my-fonts";
 import { EmptyState } from "@/components/ui/states";
 import { fontApi } from "@/lib/api/endpoints";
-import { requireActor } from "@/lib/auth";
+import { memberData } from "@/lib/auth";
 import { requireChannel } from "@/lib/feature-guard";
 
 export const metadata: Metadata = { title: "คลังฟอนต์ของฉัน", robots: { index: false } };
@@ -15,8 +15,7 @@ export const metadata: Metadata = { title: "คลังฟอนต์ของ
  */
 export default async function MyFontsPage() {
     await requireChannel("fonts");
-    await requireActor("/account/fonts");
-    const licenses = await fontApi.licenses();
+    const licenses = await memberData("/account/fonts", fontApi.licenses());
     return (
         <div className="space-y-6">
             <header className="space-y-1">

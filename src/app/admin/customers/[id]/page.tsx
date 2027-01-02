@@ -22,20 +22,20 @@ import { dt, thb } from "@/components/features/admin/ui";
 import { WalletEntry } from "@/components/features/admin/wallet-entry";
 import { Badge } from "@/components/ui/badge";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, staffData } from "@/lib/auth";
 import { avatarUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 import { GENDER_LABEL } from "@/lib/validators/profile";
 
 export default async function AdminCustomer({ params }: { params: Promise<{ id: string }> }) {
     const { id } = await params;
-    const actor = await requireStaff("customers.read");
-    const c = await adminApi.customer(id).catch(() => null);
-    if (!c) notFound();
-    const [wallet, history] = await Promise.all([
+    const [c, wallet, history] = await staffData("customers.read", Promise.all([
+        adminApi.customer(id).catch(() => null),
         adminApi.customerWallet(id, { pageSize: 20 }).catch(() => null),
         adminApi.customerHistory(id).catch(() => []),
-    ]);
+    ]));
+    const actor = await requireStaff("customers.read");
+    if (!c) notFound();
     const p = c.profile as {
         customer_code: string;
         username: string | null;
