@@ -78,6 +78,7 @@ export function ScanPayStatus({ id }: { id: string }) {
         if (status === "done" && orderUrl) {
             celebrate("purchase", orderUrl);
             router.replace(orderUrl);
+            router.refresh(); // ยอดเงินบนแถบเมนู (เศษสตางค์ของ QR เข้ากระเป๋า)
         }
         if (status === "failed") router.refresh(); // ยอดเงินและกระดิ่งแจ้งเตือนด้านบน
     }, [status, orderUrl, router]);

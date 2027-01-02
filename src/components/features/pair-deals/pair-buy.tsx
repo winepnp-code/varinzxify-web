@@ -94,6 +94,7 @@ function PairDialog({ deal, balance, names, onClose }: { deal: PairOffer; balanc
             toast.success("ซื้อคู่สำเร็จ รับข้อมูลทั้ง 2 แอปได้ทันที");
             celebrate("purchase", res.data.order_id);
             router.push(`/account/orders/${res.data.order_id}`);
+            router.refresh(); // ยอดเงินบนแถบเมนูเปลี่ยนทันที
         });
     }
 

@@ -215,6 +215,7 @@ export default function PremiumBuy({
             else toast.success(res.data.existing ? "คำสั่งซื้อนี้สำเร็จแล้ว" : "ซื้อสำเร็จ รับข้อมูลได้ทันที");
             celebrate("purchase", res.data.order_id);
             router.push(`/account/orders/${res.data.order_id}`);
+            router.refresh(); // ยอดเงินบนแถบเมนูเปลี่ยนทันที
         });
     }
 

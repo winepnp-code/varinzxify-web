@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { createServer } from "node:http";
 
 import { expect, type APIRequestContext, test } from "@playwright/test";
 
@@ -34,7 +35,7 @@ async function app(request: APIRequestContext, admin: string, o: { name: string;
             values: { account_email: `${id}@example.test`, password: "demo-1", expires_at: "2030-01-25" },
         }],
     });
-    return { slug, name: o.name };
+    return { slug, name: o.name, variant: variants[0]!.id };
 }
 
 test("แอดมินจับคู่ 2 แอป แล้วลูกค้าปลีกกับตัวแทนซื้อได้ราคาของตัวเอง", async ({ page, browser, request }, info) => {
@@ -105,6 +106,8 @@ test("แอดมินจับคู่ 2 แอป แล้วลูกค�
         // กดรัว = ออเดอร์เดียว
         await pay.evaluate((b: HTMLButtonElement) => [1, 2, 3].forEach(() => b.click()));
         await expect(p).toHaveURL(/\/account\/orders\//);
+        // ยอดเงินบนแถบเมนูเปลี่ยนทันที ไม่ต้องโหลดหน้าใหม่
+        await expect(p.getByRole("link", { name: `กระเป๋าเงิน ยอดคงเหลือ ฿${500 - who.price}` })).toBeVisible();
         await expect(p.getByText(iq.name).first()).toBeVisible();
         await expect(p.getByText(viu.name).first()).toBeVisible();
         await p.waitForTimeout(1500);
@@ -122,4 +125,89 @@ test("แอดมินจับคู่ 2 แอป แล้วลูกค�
     await expect(page.getByText("ปิดอยู่", { exact: true })).toBeVisible();
     await page.goto("/promotions");
     await expect(page.locator("#pairs")).toHaveCount(0);
+});
+
+/** ธนาคารจำลอง (FluxGate) ← fake-bank.mjs ส่งคำขอของ API มาที่นี่ · pay() = ลูกค้าโอนครบ */
+async function fakeBank() {
+    const bills = new Map<string, Record<string, unknown>>();
+    const server = createServer(async (req, res) => {
+        const send = (status: number, body: unknown) => res.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(body));
+        if (req.url === "/api/v1/me") return send(200, { ok: true });
+        if (req.method === "POST" && req.url === "/api/v1/bills") {
+            let raw = "";
+            for await (const part of req) raw += part;
+            const { amount } = JSON.parse(raw) as { amount: number };
+            const code = `PP-E2E${String(bills.size).padStart(4, "0")}`;
+            const bill = {
+                id: `b${bills.size}`, code, reference: req.headers["idempotency-key"], amount, payableAmount: Math.round(amount * 100 + 37) / 100,
+                promptpayPayload: "00020101021229370016A000000677010111", status: "PENDING", paidAt: null,
+                expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+            };
+            bills.set(code, bill);
+            return send(201, bill);
+        }
+        const bill = bills.get(req.url?.split("/").at(-1) ?? "");
+        return bill ? send(200, bill) : send(404, { errorCode: "not_found" });
+    });
+    await new Promise<void>((ready) => server.listen(3203, "127.0.0.1", ready));
+    return {
+        pay: () => Object.assign([...bills.values()].at(-1)!, { status: "PAID", paidAt: new Date().toISOString() }),
+        close: () => server.close(),
+    };
+}
+
+test("สแกนพร้อมเพย์ซื้อคู่: ยกเลิกแล้วของกลับครบ จ่ายแล้วได้ทั้ง 2 แอป", async ({ page, request }, info) => {
+    test.setTimeout(150_000);
+    const bank = await fakeBank();
+    const admin = await adminToken(request);
+    const before = await api<Record<string, unknown>>(request, admin, "GET", "/admin/settings/payment_info");
+    let deal = "";
+    try {
+        const a = await app(request, admin, { name: "iQIYI GOLD", icon: "iqiyi", price: 120, agent: 100, cost: 70 });
+        const b = await app(request, admin, { name: "VIU Premium", icon: "viu", price: 59, agent: 45, cost: 25 });
+        deal = (await api<{ id: string }>(request, admin, "POST", "/admin/pair-deals", {
+            name: "โปรดูโอ้", variant_a: a.variant, variant_b: b.variant, retail_off_satang: 2000, agent_off_satang: 1500,
+            min_profit_satang: 500, active: true, ends_at: null,
+        })).id;
+        await api(request, admin, "PUT", "/admin/robux/connection", { api_key: "fg_live_testkey123456" });
+        await api(request, admin, "PUT", "/admin/settings/payment_info", {
+            ...before, promptpay: true, wallet_credit: { ...(before.wallet_credit as object), qr_provider: "fluxgate", receiver_name: "ร้านทดสอบ" },
+        });
+        await hideAnnouncement(page, request, admin);
+        const email = `pair-scan-${randomUUID().slice(0, 6)}@e2e.local`;
+        const user = await signUp(request, email, "buyer-pass-1234", `pair_scan_${randomUUID().slice(0, 4)}`);
+        const left = async () => (await api<{ id: string; available: number }[]>(request, user.token, "GET", "/pair-deals")).find((d) => d.id === deal)?.available;
+        await loginUi(page, email, "buyer-pass-1234");
+
+        const scan = async () => {
+            await page.goto(`/products/${a.slug}`);
+            await page.getByRole("button", { name: /^ซื้อคู่ / }).click();
+            const button = page.getByRole("dialog", { name: "ซื้อคู่ถูกกว่า" }).getByRole("button", { name: /สร้าง QR ชำระเงิน/ });
+            await expect(button).toBeEnabled();
+            await page.screenshot({ path: info.outputPath("scan-dialog.png") });
+            await button.click();
+            await expect(page).toHaveURL(/\/pay\//);
+            await expect(page.getByText("฿159.37").first()).toBeVisible();
+        };
+        await scan();
+        expect(await left()).toBe(3); // กันของไว้ทั้ง 2 แอป
+        await page.screenshot({ path: info.outputPath("scan-qr.png") });
+        await page.getByRole("button", { name: "ยกเลิกรายการ" }).click();
+        await page.getByRole("button", { name: "ยกเลิกรายการ" }).last().click();
+        await expect(page.getByText("ยกเลิกรายการแล้ว")).toBeVisible();
+        expect(await left()).toBe(4); // ของกลับมาขายต่อครบ
+
+        await scan();
+        bank.pay();
+        await expect(page).toHaveURL(/\/account\/orders\//, { timeout: 30_000 });
+        for (const name of [a.name, b.name]) await expect(page.getByText(name).first()).toBeVisible();
+        // เศษ 37 สตางค์ของ QR อยู่ในกระเป๋า และแถบเมนูแสดงทันที
+        await expect(page.getByRole("link", { name: "กระเป๋าเงิน ยอดคงเหลือ ฿0.37" })).toBeVisible();
+        expect(await left()).toBe(3);
+        await page.screenshot({ path: info.outputPath("scan-order.png") });
+    } finally {
+        await api(request, admin, "PUT", "/admin/settings/payment_info", before);
+        if (deal) await api(request, admin, "DELETE", `/admin/pair-deals/${deal}`);
+        bank.close();
+    }
 });
