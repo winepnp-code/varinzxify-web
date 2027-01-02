@@ -36,6 +36,8 @@ export interface CopyBlock {
     title: string;
     body: string;
     rules: string;
+    /** แอป + เมลของชิ้นนี้: กฎพิมพ์ต่อท้ายทุกเมล ไม่รวมข้ามแอปหรือข้ามเมล (หลายจอของเมลเดียวกัน = กฎครั้งเดียว) */
+    group?: string;
 }
 /** 1 คำสั่งซื้อในข้อความ (เลขที่/เวลาซื้อ ใช้เฉพาะตอนคัดลอกหลายคำสั่งซื้อ) */
 export interface CopyOrder {
@@ -111,6 +113,7 @@ export function unitBlock(item: TextItem, u: TextUnit): CopyBlock {
         title: `⌇🍒 App : ${item.product_name} • ${item.variant_name}${item.units.length > 1 ? ` (ชิ้นที่ ${u.no})` : ""}`,
         body: lines.join("\n"),
         rules: rules && !titled ? `${RULE_HEAD}\n${rules}` : rules,
+        group: [item.product_name, item.variant_name, email?.value].join("\n"),
     };
 }
 
@@ -120,7 +123,7 @@ export const itemBlocks = (item: TextItem) => item.units.filter((u) => !u.under_
 /**
  * รวมเป็นข้อความเดียว: แต่ละชิ้น → กฎ · หลายคำสั่งซื้อขึ้นต้นด้วยเลขที่และคั่นด้วยเส้น
  * ทุกคำสั่งซื้อมีกฎของตัวเองครบ (ลูกค้าแยกส่งต่อทีละคำสั่งซื้อได้)
- * ในคำสั่งซื้อเดียวกัน ชิ้นที่ติดกันและใช้กฎเดียวกัน → พิมพ์กฎครั้งเดียวหลังชิ้นสุดท้าย
+ * กฎอยู่ใต้ข้อมูลของแอปและเมลนั้นทันที · หลายจอของเมลเดียวกันที่ใช้กฎเดียวกัน → พิมพ์กฎครั้งเดียวหลังจอสุดท้าย
  */
 export function copyText(orders: CopyOrder[], withRules: boolean) {
     // นับจากที่เลือกมาทั้งหมด: บางคำสั่งซื้อไม่มีอะไรให้คัดลอก ก็ยังบอกเลขที่ของอันที่เหลือ
@@ -131,7 +134,8 @@ export function copyText(orders: CopyOrder[], withRules: boolean) {
             const head = [`คำสั่งซื้อ ${o.order_no}`, o.paid_at && `ซื้อเมื่อ ${thaiTime(o.paid_at)}`].filter(Boolean);
             const parts = o.blocks.flatMap((b, n) => {
                 const text = [b.title, b.body].filter(Boolean).join("\n");
-                const last = o.blocks[n + 1]?.rules !== b.rules;
+                const next = o.blocks[n + 1];
+                const last = next?.rules !== b.rules || next.group !== b.group;
                 return withRules && b.rules && last ? [text, b.rules] : [text];
             });
             return [...(many ? [head.join("\n")] : []), ...parts].join("\n\n");

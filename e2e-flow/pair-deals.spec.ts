@@ -112,6 +112,12 @@ test("แอดมินจับคู่ 2 แอป แล้วลูกค�
         await expect(p.getByText(viu.name).first()).toBeVisible();
         await p.waitForTimeout(1500);
         await p.screenshot({ path: shot(`${who.key}-order`), fullPage: true });
+        // ข้อมูลที่ลูกค้าได้: กฎอยู่ใต้แอปของตัวเองทันที แม้ 2 แอปใช้กฎเดียวกัน
+        await p.getByRole("button", { name: "ดูข้อมูลการใช้งาน" }).click();
+        const text = (await p.getByLabel("ข้อความที่จะคัดลอก").textContent())!;
+        expect([...text.matchAll(/App :|กฎการใช้งาน/g)].map((m) => m[0])).toEqual(["App :", "กฎการใช้งาน", "App :", "กฎการใช้งาน"]);
+        await p.waitForTimeout(600);
+        await p.screenshot({ path: shot(`${who.key}-delivery`) });
         const wallet = await api<{ balance_satang: number }>(request, user.token, "GET", "/wallet");
         expect(wallet.balance_satang).toBe(50_000 - who.price * 100);
         await context.close();
