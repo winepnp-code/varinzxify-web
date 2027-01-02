@@ -273,6 +273,14 @@ export declare const premiumService: {
         queue_position: number | null;
     }>;
     /**
+     * สแกนจ่าย (modules/scan-pay): สร้างคำสั่งซื้อรอจ่าย ล็อกราคา และกันของไว้ 20 นาที (DB premium_hold) → id คำสั่งซื้อ
+     *   เงินเข้า = จ่ายด้วย paymentService.start เหมือนตะกร้า · ไม่จ่าย = release_order_stock คืนของ
+     *   คำขอเดิม (idempotency_key) ได้คำสั่งซื้อเดิม · กันค้างได้รวม 5 ชิ้นต่อคน
+     */
+    hold(actor: Actor | null, input: unknown): Promise<string>;
+    /** จ่ายคำสั่งซื้อที่กันไว้แล้ว → ทำงานในคิวทันที (เช่น ขอสิทธิ์จากผู้ให้บริการ) ไม่ต้องรองานตั้งเวลา */
+    afterHoldPaid: (orderId: string) => Promise<void>;
+    /**
      * POST /premium/buy-direct — จ่ายตรง QR พร้อมเพย์ / บัตร (Omise) ไม่ใช้ยอดเงิน
      *   DB premium_place_direct สร้างออเดอร์รอจ่าย (ไม่จอง ไม่ตัดสต๊อก) → สร้างชาร์จ Omise
      *   เงินเข้า (webhook omise → mark_order_paid) = ตัดสต๊อกตอนนั้น · ของไม่พอ = "จ่ายแล้วแต่ของไม่พอ" ในงานค้าง
