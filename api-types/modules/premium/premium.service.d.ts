@@ -39,6 +39,59 @@ type Duplicate = {
  * ล้มเหลว = แค่ log (ไม่ทำให้การบันทึกสต๊อกล้ม) · ลูกค้าได้แจ้งเตือนในเว็บจาก DB
  */
 export declare function fulfilWaiting(variantId?: string | null, itemId?: string | null): Promise<number>;
+/**
+ * ตรวจช่องที่ลูกค้ากรอกก่อนซื้อ + สร้างสำเนากฎ/รูปแบบแสดงผล ณ ตอนซื้อ (ร้านแก้ภายหลังไม่กระทบออเดอร์นี้)
+ * ใช้โดย: buy (ยอดเงิน) และ buyDirect (QR/บัตร)
+ */
+export declare function prepareBuy(data: {
+    variant_id: string;
+    inputs: Record<string, string>;
+}): Promise<{
+    inputs: {
+        key: string;
+        label: string;
+        value: string;
+    }[];
+    snapshot: {
+        claim_replacement_limit: number | null;
+        invite_accept_hours: number | null;
+        rules: {
+            id: string;
+            title: string;
+            body: string;
+            phase: "after" | "before" | "both";
+            version: number;
+        }[];
+        display: {
+            key: string;
+            kind: "code" | "email" | "expires_at" | "invite_link" | "link_expires_at" | "note" | "password" | "pin" | "slot" | "text";
+            label: string;
+            secret: boolean;
+        }[];
+    };
+}>;
+/**
+ * ผลจากฟังก์ชันสร้างออเดอร์ในฐานข้อมูล → { order_id, existing }
+ *   out_of_stock:<เหลือ> = 409 พร้อมจำนวนที่เหลือ · reseller_quota:<เหลือ> = 409 โควตาตัวแทน
+ *   คำขอซ้ำพร้อมกันด้วย key เดิมชน unique → คืนออเดอร์ที่สำเร็จแล้ว
+ */
+export declare function placedOrRetry(userId: string, idempotencyKey: string, res: unknown, error: {
+    message: string;
+    code?: string;
+} | null): Promise<{
+    order_id: string;
+    existing: boolean;
+}>;
+export declare function ownOrder(userId: string, orderId: string): Promise<{
+    id: string;
+    order_no: string;
+    status: string;
+    amount_satang: number;
+    user_id: string;
+    reserved_until: string | null;
+}>;
+/** ทำงานคิวของออเดอร์นี้ทันที: อีเมล/แจ้งเตือน (ref = ออเดอร์) + ขอสิทธิ์จากผู้ให้บริการ (ref = รายการ) */
+export declare function runOrderJobs(orderId: string): Promise<void>;
 type PaymentNext = {
     type: 'qr';
     qr_url: string;
@@ -273,6 +326,14 @@ export declare const premiumService: {
         queue_position: number | null;
     }>;
     /**
+     * สแกนจ่าย (modules/scan-pay): สร้างคำสั่งซื้อรอจ่าย ล็อกราคา และกันของไว้ตามเวลาใน scan-pay/scan-time.ts (DB premium_hold) → id คำสั่งซื้อ
+     *   เงินเข้า = จ่ายด้วย paymentService.start เหมือนตะกร้า · ไม่จ่าย = release_order_stock คืนของ
+     *   คำขอเดิม (idempotency_key) ได้คำสั่งซื้อเดิม · กันค้างได้รวม 5 ชิ้นต่อคน
+     */
+    hold(actor: Actor | null, input: unknown): Promise<string>;
+    /** จ่ายคำสั่งซื้อที่กันไว้แล้ว → ทำงานในคิวทันที (เช่น ขอสิทธิ์จากผู้ให้บริการ) ไม่ต้องรองานตั้งเวลา */
+    afterHoldPaid: (orderId: string) => Promise<void>;
+    /**
      * POST /premium/buy-direct — จ่ายตรง QR พร้อมเพย์ / บัตร (Omise) ไม่ใช้ยอดเงิน
      *   DB premium_place_direct สร้างออเดอร์รอจ่าย (ไม่จอง ไม่ตัดสต๊อก) → สร้างชาร์จ Omise
      *   เงินเข้า (webhook omise → mark_order_paid) = ตัดสต๊อกตอนนั้น · ของไม่พอ = "จ่ายแล้วแต่ของไม่พอ" ในงานค้าง
@@ -343,9 +404,9 @@ export declare const premiumService: {
         refunded_satang: number;
     }>;
     /**
-     * GET /admin/premium/worklist — หน้ารวมงานค้าง 4 หมวด (คำนวณสดทุกครั้ง จัดการเสร็จแล้วหายเอง)
+     * GET /admin/premium/worklist — หน้ารวมงานค้าง 5 หมวด (คำนวณสดทุกครั้ง จัดการเสร็จแล้วหายเอง)
      *   problems = ส่งแจ้งเตือนไม่สำเร็จ / ลองใหม่อยู่ · claims = เคลมรอตรวจ + จอเดิมรอตรวจ
-     *   low_stock = จอว่าง ≤ เกณฑ์ · expiring = ชุดหมดอายุใน 7 วัน
+     *   short = ขายบัญชีที่วันเหลือไม่ครบ รอเจ้าของจัดการ · low_stock = จอว่าง ≤ เกณฑ์ · expiring = ชุดหมดอายุใน 7 วัน
      */
     worklist(actor: Actor | null): Promise<{
         problems: {
@@ -388,6 +449,24 @@ export declare const premiumService: {
             can_refund: boolean;
             error: string | null;
         }[];
+        short: {
+            id: string;
+            order_id: string | null;
+            order_no: string;
+            name: string;
+            variant_id: string;
+            set_id: string;
+            form_no: number;
+            slot: number | null;
+            ref: string;
+            sold_at: string;
+            sold_days: number | null;
+            account_ends_at: string;
+            need_until: string;
+            /** วันเหลือของบัญชีตอนนี้ (ปัดลง) · urgent = บัญชีหมดอายุแล้ว ลูกค้าใช้ไม่ได้ */
+            days_left: number;
+            urgent: boolean;
+        }[];
         review_units: {
             id: string;
             slot: number | null;
@@ -411,6 +490,10 @@ export declare const premiumService: {
             available: number;
             sold: number;
         }[];
+    }>;
+    /** POST /admin/premium/short-sales/:id/done — เจ้าของจัดการบัญชีที่วันเหลือไม่ครบให้ลูกค้าแล้ว → หายจากงานค้าง */
+    resolveShortSale(actor: Actor | null, id: string): Promise<{
+        ok: boolean;
     }>;
     /** POST /premium/units/:id/claim — แจ้งเคลม: หน่วยเดิมรอตรวจ + เปิดเรื่องให้แอดมินเปลี่ยน (DB premium_claim_unit) */
     claim(actor: Actor | null, unitId: string, input: unknown, ip: string): Promise<{

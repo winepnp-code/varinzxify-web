@@ -1,6 +1,7 @@
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { mkdtempSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 import { defineConfig, devices } from "@playwright/test";
 
@@ -93,6 +94,8 @@ export default defineConfig({
                 DISCORD_GIFT_WEBHOOK_SECRET: "",
                 INVENTORY_ENCRYPTION_KEY: Buffer.alloc(32, 7).toString("base64"),
                 INTERNAL_API_KEY: internalKey,
+                // FluxGate (QR พร้อมเพย์) ชี้ไปธนาคารจำลองที่เทสต์เปิดเอง (e2e-flow/pair-deals.spec.ts) ไม่ออกไปของจริง
+                NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${pathToFileURL(join(import.meta.dirname, "e2e-flow/fake-bank.mjs"))}`.trim(),
             },
         },
         {

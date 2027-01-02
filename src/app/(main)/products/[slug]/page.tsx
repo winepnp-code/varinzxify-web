@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { PairSection } from "@/components/features/pair-deals/pair-section";
 import PackagePicker from "@/components/features/products/package-picker";
 import { ProductFaq, ProductReviews } from "@/components/features/products/product-help";
 import { imageUrl, ProductGrid } from "@/components/features/products/product-card";
@@ -227,6 +228,13 @@ export default async function ProductPage({ params }: { params: Params }) {
                         clearance_badge: v.clearance && v.delivery_mode !== "manual" ? (product.clearance_badge ?? null) : null,
                     }))}
                 />
+
+                {/* โปรซื้อคู่ที่มีแอปนี้ (components/features/pair-deals) */}
+                {premium.length > 0 && (
+                    <Suspense fallback={null}>
+                        <PairSection product={product.id} limit={2} more="/promotions#pairs" narrow />
+                    </Suspense>
+                )}
 
                 {/* คำถามที่พบบ่อย ใต้ปุ่มซื้อ (components/features/products/product-help.tsx) */}
                 <ProductFaq />

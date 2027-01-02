@@ -89,7 +89,9 @@ export declare const gameTopupService: {
     partner?: {
         merchantId: string;
         reference?: string;
-    }): Promise<{
+    }, 
+    /** สแกนจ่าย (modules/scan-pay): สร้างคำสั่งซื้อรอจ่ายไว้ ยังไม่ตัดเงิน */
+    hold?: boolean): Promise<{
         order_id: string;
         order_no: string;
         amount_satang: number;

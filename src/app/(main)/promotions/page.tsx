@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { PairSection } from "@/components/features/pair-deals/pair-section";
 import { ProductGrid } from "@/components/features/products/product-card";
 import { EmptyState, PageTitle } from "@/components/ui/states";
 import { getHomeShelves, getSettings } from "@/lib/data";
@@ -16,6 +17,7 @@ export default async function PromotionsPage() {
     return (
         <div className="container-page pb-10">
             <PageTitle title="โปรโมชั่น" subtitle="แพ็กเกจราคาพิเศษ คูปอง และ Flash Sale" />
+            <PairSection className="mb-8" />
             {clearance.length > 0 && (
                 <section className="mb-8">
                     <h2 className="mb-1 text-xl">{settings.stock_push?.title || "ของพร้อมส่ง จัดเต็ม"}</h2>

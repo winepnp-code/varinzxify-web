@@ -1,5 +1,15 @@
 import { type Actor } from '../../common/guards/actor.guard';
 export declare const discordGifts: {
+    /** สแกนจ่าย (modules/scan-pay): ตรวจว่าขายได้และราคาตรง ก่อนให้ลูกค้าโอน · ยังไม่ตัดเงิน */
+    prepareBuy(actor: Actor | null, input: unknown): Promise<{
+        title: string;
+        price_satang: number;
+        payload: {
+            sku: string;
+            expected_satang: number;
+            request_id: string;
+        };
+    }>;
     buy(actor: Actor | null, input: unknown): Promise<{
         order_id: string;
     }>;

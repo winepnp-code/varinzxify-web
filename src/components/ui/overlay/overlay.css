@@ -75,7 +75,9 @@
     }
 
     /* ป้องกันผู้ช่วยลอยทับ QR ระหว่างสแกนเติมเครดิตใน WalletOnlineTopup */
-    body:has(.vz-modal [data-topup-qr]) #vixie-assistant {
+    body:has(.vz-modal [data-topup-qr]) #vixie-assistant,
+    /* หน้าสแกนจ่าย /pay/[id] (scan-pay-status.tsx): ผู้ช่วยลอยบังมุม QR บนมือถือ → ซ่อนระหว่างรอจ่าย */
+    body:has([data-scan-qr]) #vixie-assistant {
         display: none;
     }
 

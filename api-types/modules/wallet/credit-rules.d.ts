@@ -14,6 +14,7 @@ export declare const creditRules: z.ZodObject<{
         omise: "omise";
     }>>;
     receiver_name: z.ZodDefault<z.ZodString>;
+    scan_qr_minutes: z.ZodDefault<z.ZodNumber>;
 }, z.core.$strip>;
 export type CreditRules = z.infer<typeof creditRules>;
 /**

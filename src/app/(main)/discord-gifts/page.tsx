@@ -54,7 +54,7 @@ export default async function DiscordGiftPage({ searchParams }: { searchParams: 
                         )}
                     </div>
                 </div>
-                <p className="text-sm text-muted-foreground">ลองสวมก่อนซื้อ จ่ายจากกระเป๋า แล้วรับลิงก์ของขวัญ discord.gift ไปกดรับในบัญชีของคุณเอง ไม่ต้องให้รหัสผ่าน</p>
+                <p className="text-sm text-muted-foreground">ลองสวมก่อนซื้อ จ่ายแล้วรับลิงก์ของขวัญ discord.gift ไปกดรับในบัญชีของคุณเอง ไม่ต้องให้รหัสผ่าน</p>
                 <nav aria-label="หมวดของตกแต่ง Discord" className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-muted/45 px-2">
                     {tabs.map(([key, label]) => (
                         <Link key={label} href={href({ kind: key, category: undefined, page: undefined })} prefetch={false} aria-current={key === kind ? "page" : undefined}

@@ -141,6 +141,30 @@ export declare const settingsService: {
     /** อ่านค่าตั้งค่าหนึ่งคีย์ (รวมคีย์ที่ไม่สาธารณะ) — หลังบ้านเท่านั้น */
     getOne(actor: Actor | null, key: string): Promise<Record<string, unknown>>;
     updateSetting(actor: Actor | null, key: string, value: unknown): Promise<{
+        template: "original";
+    } | {
+        template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
+        primary?: string | undefined;
+        accent?: string | undefined;
+        background?: string | undefined;
+        font?: "kanit" | "prompt" | "store" | undefined;
+        card?: "compact" | "cover" | "purchase" | "standard" | undefined;
+        items?: number | undefined;
+        deals?: number | undefined;
+        signup_image_path?: string | null | undefined;
+        signup_title?: string | undefined;
+        signup_text?: string | undefined;
+        topbar?: {
+            label: string;
+            href: string;
+        }[] | undefined;
+        topbar_right?: {
+            label: string;
+            href: string;
+        }[] | undefined;
+        header?: "bar" | "stack" | undefined;
+        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
+    } | {
         enabled: boolean;
         allow_customer: boolean;
         manual_effect?: "bears" | "bows" | "bubble_burst" | "bubbles" | "butterflies" | "cats" | "christmas_tree" | "clouds" | "coins" | "confetti" | "fireworks" | "flowers" | "foxes" | "halloween" | "heart_pulse" | "hearts" | "krathong" | "lanterns" | "mix" | "moon" | "paws" | "pets" | "rabbits" | "royal" | "sakura" | "snow" | "stars" | "water" | null | undefined;
@@ -192,30 +216,6 @@ export declare const settingsService: {
             to: string;
             label: string;
         }[];
-    } | {
-        template: "original";
-    } | {
-        template: "berry" | "lavender" | "market" | "mint" | "pastel-sidebar" | "rose" | "showcase";
-        primary?: string | undefined;
-        accent?: string | undefined;
-        background?: string | undefined;
-        font?: "kanit" | "prompt" | "store" | undefined;
-        card?: "compact" | "cover" | "purchase" | "standard" | undefined;
-        items?: number | undefined;
-        deals?: number | undefined;
-        signup_image_path?: string | null | undefined;
-        signup_title?: string | undefined;
-        signup_text?: string | undefined;
-        topbar?: {
-            label: string;
-            href: string;
-        }[] | undefined;
-        topbar_right?: {
-            label: string;
-            href: string;
-        }[] | undefined;
-        header?: "bar" | "stack" | undefined;
-        blocks?: ("apps" | "categories" | "fonts" | "games" | "quick_actions")[] | undefined;
     } | {
         google: boolean;
         discord: boolean;
@@ -351,6 +351,7 @@ export declare const settingsService: {
             gift_fee_bps: number;
             qr_provider: "feelfreepay" | "feelfreepay_sandbox" | "fluxgate" | "omise";
             receiver_name: string;
+            scan_qr_minutes: number;
         } | undefined;
         accounts: {
             bank: "baac" | "bay" | "bbl" | "cimb" | "ghb" | "gsb" | "ibank" | "icbc" | "kbank" | "kkp" | "ktb" | "lhb" | "other" | "promptpay" | "scb" | "tcrb" | "tisco" | "truemoney" | "ttb" | "uob";
@@ -452,6 +453,7 @@ export declare const settingsService: {
         on_claim: boolean;
         on_delivery_failed: boolean;
         on_paid_no_stock: boolean;
+        on_stock_short: boolean;
         on_report: boolean;
         on_tax_request: boolean;
         on_topup: boolean;

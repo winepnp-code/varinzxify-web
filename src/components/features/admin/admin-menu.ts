@@ -265,6 +265,8 @@ export const ADMIN_MENU: MenuGroup[] = [
         icon: "badge-percent",
         items: [
             { href: "/admin/r/coupons", icon: "ticket-percent", label: "คูปองส่วนลด", permission: "coupons.manage" },
+            // จับคู่แอปพรีเมียม 2 แพ็กเกจ ซื้อพร้อมกันถูกกว่า (app/admin/pair-deals)
+            { href: "/admin/pair-deals", icon: "package-plus", label: "ซื้อคู่ถูกกว่า", permission: "promotions.manage" },
             { href: "/admin/r/promotions", icon: "tag", label: "โปรโมชั่น", permission: "promotions.manage" },
             { href: "/admin/referrals", icon: "megaphone", label: "แนะนำเพื่อน", permission: "promotions.manage" },
             {

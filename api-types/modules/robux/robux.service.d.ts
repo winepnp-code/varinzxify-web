@@ -19,7 +19,7 @@ export declare const robuxService: {
         message: string;
     }>;
     /** POST /robux/orders — ตรวจผู้รับซ้ำ → หักยอดเงิน → เข้าคิวส่งทันที */
-    order(actor: Actor | null, input: unknown): Promise<{
+    order(actor: Actor | null, input: unknown, /** สแกนจ่าย (modules/scan-pay): ยังไม่ตัดเงิน */ hold?: boolean): Promise<{
         order_id: string;
         order_no: string;
         amount_satang: number;

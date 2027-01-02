@@ -29,6 +29,8 @@ import type { ProductListItem } from "@api/modules/products";
 
 import { RobuxSpotlight } from "@/components/features/game-topup/robux-spotlight";
 
+import { PairSection } from "@/components/features/pair-deals/pair-section";
+
 import { DealCard } from "./deal-card";
 import DealRail from "./deal-rail";
 import HeroCarousel, { type HeroSlide } from "./hero-carousel";
@@ -467,6 +469,8 @@ async function Products({ settings, design, tabs }: Pick<ShowcaseProps, "setting
                     </DealRail>
                 </section>
             )}
+            {/* โปรซื้อคู่ ต่อจากดีลพิเศษ (ไม่มีคู่ = ไม่แสดง) */}
+            <PairSection limit={6} more={isOn(settings.features, "promotions") ? "/promotions#pairs" : undefined} />
             <div className="render-later">
                 <ShelfTabs groups={groups} />
             </div>

@@ -3,10 +3,11 @@ import { Suspense } from "react";
 import DesignedHome, { DesignedSignup } from "@/components/features/home/designed-home";
 import { HOME_REGISTRY, RenderSection, SectionFallback } from "@/components/features/home/registry";
 import { RobuxSpotlight } from "@/components/features/game-topup/robux-spotlight";
+import { PairSection } from "@/components/features/pair-deals/pair-section";
 import { ShelfSection } from "@/components/features/home/sections";
 import { channelOn } from "@/lib/channels";
 import type { getSections, getSettings } from "@/lib/data";
-import { hiddenHomeSections } from "@/lib/features";
+import { hiddenHomeSections, isOn } from "@/lib/features";
 import { parseHomeDesign, resolveHomeDesign } from "@/lib/home-design";
 import { surfaceTheme } from "@/lib/theme";
 import type { HomeDesign } from "@/lib/validators/home-design";
@@ -53,9 +54,17 @@ export default function HomeContent({
     // แบนเนอร์ Robux อยู่ด้านล่าง ต่อจากชั้นสินค้า ไม่อยู่บนสุดของหน้าแรก (เจ้าของร้านสั่ง) · ยังไม่เปิดขาย = ป้าย "เร็ว ๆ นี้"
     //   แบบเดิม = หลังชั้นสินค้าสุดท้าย · showcase/market = ใต้แท็บสินค้า (store-showcase.tsx) · เทมเพลตอื่น = ใต้ DesignedHome
     const robux = channelOn(settings, "games") ? <RobuxSpotlight key="robux" className="container-page py-6" /> : null;
+    // โปรซื้อคู่ (ไม่มีคู่ = ไม่แสดง) · แบบเดิม = ก่อนชั้นสินค้าแรก · showcase/market วางเองใน store-showcase.tsx · เทมเพลตอื่น = ใต้ DesignedHome
+    const pairs = (
+        <Suspense key="pairs" fallback={null}>
+            <PairSection className="container-page py-6" limit={6} more={isOn(settings.features, "promotions") ? "/promotions#pairs" : undefined} />
+        </Suspense>
+    );
     if (design.template === "original") {
+        const first = ordered.findIndex(({ key }) => productShelves.has(key));
         const at = ordered.findLastIndex(({ key }) => productShelves.has(key)) + 1 || ordered.length;
-        return [...ordered.slice(0, at).map(render), robux, ...ordered.slice(at).map(render)];
+        if (first >= 0) return [...ordered.slice(0, first).map(render), pairs, ...ordered.slice(first, at).map(render), robux, ...ordered.slice(at).map(render)];
+        return [...ordered.slice(0, at).map(render), pairs, robux, ...ordered.slice(at).map(render)];
     }
 
     // market (ร้านแน่น) ใช้ชั้นสินค้า/โปรโมชันแบบเดียวกับ showcase → store-market.tsx
@@ -83,6 +92,7 @@ export default function HomeContent({
                     showHero={ordered.some(({ key }) => key === "hero")}
                 />
             </Suspense>
+            {!showcase && pairs}
             {!showcase && robux}
             {/* ร้านแน่น: ส่วนท้าย (สถิติ รีวิว FAQ ฯลฯ) ระยะชิดเท่าส่วนบน → [data-home-dense] ใน styles/globals.css */}
             <div data-home-dense={design.template === "market" || undefined} className="render-later-children">

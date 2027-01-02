@@ -8,6 +8,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { celebrate } from "@/components/effects/celebrate";
 import { premiumBuy, premiumBuyDirect, premiumStock } from "@/app/actions/premium";
+import { usePayMethod } from "@/components/features/scan-pay/pay-method";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError } from "@/components/ui/label";
@@ -69,7 +70,7 @@ export default function PremiumBuy({
     const [pending, start] = useTransition();
     // key ของการกดซื้อรอบนี้ → เปลี่ยนเมื่อแก้จำนวน/ข้อมูล (ถือเป็นคำสั่งใหม่)
     const key = useRef<string | null>(null);
-    const [method, setMethod] = useState<Method>("wallet");
+    const [chosen, setMethod] = useState<Method | null>(null); // null = ลูกค้ายังไม่ได้เลือกเอง
     const [cardOpen, setCardOpen] = useState(false);
     // จำนวนสูงสุด: ของที่มี (ผู้ให้บริการ = ไม่จำกัด) · โควตาตัวแทนที่เหลือ · ครั้งละไม่เกิน 10
     const quota = info.my?.quota_left ?? null;
@@ -100,11 +101,14 @@ export default function PremiumBuy({
     // ราคาจริงของคนนี้ (หลังราคาตัวแทน/ส่วนลด VIP) · ยังไม่ล็อกอิน = ราคาปลีก
     const price = info.my?.final_unit_satang ?? unitPrice;
     const total = price * qty;
+    const pay = usePayMethod({ total, balance: loggedIn ? balance : null });
+    // เงินในกระเป๋าไม่พอและสแกนจ่ายได้ = เลือกพร้อมเพย์ให้เลย เหมือนหน้าซื้ออื่น
+    const method: Method = chosen ?? (pay.ready && pay.short ? "promptpay" : "wallet");
     const short = method === "wallet" && balance !== null && balance < total;
     // ช่องทางที่เลือกได้ (บัตรต้องมี public key ของ Omise ที่หน้าเว็บด้วย)
     const methods: Method[] = [
         "wallet",
-        ...(info.direct?.promptpay ? (["promptpay"] as const) : []),
+        ...(pay.ready || info.direct?.promptpay ? (["promptpay"] as const) : []),
         ...(info.direct?.card && OMISE_PUBLIC_KEY ? (["card"] as const) : []),
     ];
 
@@ -174,6 +178,14 @@ export default function PremiumBuy({
         )
             return;
         if (method === "card") return setCardOpen(true);
+        // สแกนจ่าย: เงินเข้ากระเป๋าแล้วซื้อให้ทันที ของหมดระหว่างจ่าย = เงินอยู่ในกระเป๋า (ใช้แทน QR จ่ายตรงเมื่อร้านเปิดไว้)
+        if (method === "promptpay" && pay.ready)
+            return start(async () => {
+                const problem = await pay.scan("premium", { variant_id: info.variant_id, quantity: qty, inputs });
+                if (!problem) return;
+                setError(problem);
+                void live.refetch();
+            });
         if (method === "promptpay") return payDirect();
         key.current ??= crypto.randomUUID();
         start(async () => {
@@ -203,6 +215,7 @@ export default function PremiumBuy({
             else toast.success(res.data.existing ? "คำสั่งซื้อนี้สำเร็จแล้ว" : "ซื้อสำเร็จ รับข้อมูลได้ทันที");
             celebrate("purchase", res.data.order_id);
             router.push(`/account/orders/${res.data.order_id}`);
+            router.refresh(); // ยอดเงินบนแถบเมนูเปลี่ยนทันที
         });
     }
 
@@ -337,7 +350,9 @@ export default function PremiumBuy({
                     </div>
                     {method !== "wallet" && (
                         <p className="text-xs text-muted-foreground">
-                            ตัดสต๊อกเมื่อเงินเข้า · ถ้าของหมดระหว่างจ่าย ทีมงานส่งให้เมื่อเติมของ หรือคืนเป็นยอดเงินในเว็บ
+                            {method === "promptpay" && pay.ready
+                                ? "ส่งของทันทีเมื่อเงินเข้า · ถ้าสั่งซื้อไม่สำเร็จ เงินเข้ากระเป๋าและแจ้งเตือนให้ทราบ"
+                                : "ตัดสต๊อกเมื่อเงินเข้า · ถ้าของหมดระหว่างจ่าย ทีมงานส่งให้เมื่อเติมของ หรือคืนเป็นยอดเงินในเว็บ"}
                         </p>
                     )}
                 </fieldset>
@@ -369,6 +384,7 @@ export default function PremiumBuy({
                     <Link href="/account/wallet" className="text-primary underline">
                         เติมเงิน
                     </Link>
+                    {pay.ready && " หรือเลือก QR พร้อมเพย์ด้านบน"}
                 </p>
             )}
             <Button size="lg" loading={pending} disabled={max < 1 || soldOut} onClick={buy}>

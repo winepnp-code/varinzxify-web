@@ -216,7 +216,20 @@ export declare const lineStickers: {
         recipient_token: string;
         expires_at: string;
     }>;
-    buy(actor: Actor | null, input: unknown): Promise<{
+    /** สแกนจ่าย (modules/scan-pay): ตรวจราคาและผู้รับก่อนให้ลูกค้าโอน เก็บผู้รับที่ตรวจแล้วไว้ใช้ตอนเงินเข้า · ยังไม่ตัดเงิน */
+    prepareBuy(actor: Actor | null, input: unknown): Promise<{
+        title: string;
+        price_satang: number;
+        payload: {
+            product_code: string;
+            present_message?: string | undefined;
+            price_satang: number;
+            request_id: string;
+            recipient: string;
+        };
+    }>;
+    /** verifiedRecipient = ผู้รับที่ prepareBuy ตรวจแล้ว (ผลตรวจชื่อหมดอายุก่อนเงินเข้าได้) */
+    buy(actor: Actor | null, input: unknown, verifiedRecipient?: string): Promise<{
         order_id: string;
     }>;
     status(actor: Actor | null, orderId: string): Promise<{

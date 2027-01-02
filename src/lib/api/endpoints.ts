@@ -45,10 +45,13 @@ import type { notificationService } from "@api/modules/notifications";
 import type { orderService } from "@api/modules/orders";
 import type { feelFreePaySettings, paymentService } from "@api/modules/payments";
 import type { advisorService } from "@api/modules/advisor/advisor.service";
+import type { pairDeals } from "@api/modules/pair-deals/pair-deals.service";
 import type { premiumItems, premiumOps, premiumService, providerService } from "@api/modules/premium";
 import type { ProductListQuery, productService } from "@api/modules/products";
 import type { productAgentPrices } from "@api/modules/products/agent-price";
 import type { robuxService } from "@api/modules/robux/robux.service";
+import type { scanPayService } from "@api/modules/scan-pay/scan-pay.service";
+import type { ScanKind } from "@api/modules/scan-pay/scan-pay.kinds";
 import type { reviewService } from "@api/modules/reviews";
 import type { siteUpdateService } from "@api/modules/site-updates";
 import type { HelpArticleInput, helpService } from "@api/modules/help";
@@ -318,6 +321,25 @@ export const mailCodeApi = {
  * แอปพรีเมียม: แม่แบบฟอร์ม · เพิ่มสต๊อกหลายฟอร์ม · ซื้อทันที · ข้อมูลรับสินค้า
  * → API varinzxify-api/src/modules/premium (README.md)
  */
+/** ซื้อคู่ถูกกว่า (varinzxify-api/src/modules/pair-deals) · หน้าร้าน: components/features/pair-deals · หลังบ้าน: app/admin/pair-deals */
+export const pairDealApi = {
+    /** คู่ที่ซื้อได้ในราคาของคนที่ล็อกอิน · ใส่ product = เฉพาะคู่ที่มีสินค้านี้ */
+    list: (product?: string) => api.get<R<typeof pairDeals.list>>("/pair-deals", { product }),
+    buy: (input: PairBuyInput & { idempotency_key: string }) => api.post<R<typeof pairDeals.buy>>("/pair-deals/buy", input),
+    admin: () => api.get<R<typeof pairDeals.admin>>("/admin/pair-deals"),
+    create: (input: unknown) => api.post<R<typeof pairDeals.save>>("/admin/pair-deals", input),
+    update: (id: string, input: unknown) => api.put<R<typeof pairDeals.save>>(`/admin/pair-deals/${seg(id)}`, input),
+    remove: (id: string) => api.delete<R<typeof pairDeals.remove>>(`/admin/pair-deals/${seg(id)}`),
+};
+export type PairBuyInput = {
+    deal_id: string;
+    quantity: number;
+    /** ราคารวมที่ลูกค้าเห็น: ราคาจริงแพงกว่า = API ไม่ซื้อให้ */
+    expected_satang: number;
+    /** ข้อมูลที่ลูกค้ากรอกแยกตามแอป { variant_id: { ช่อง: ค่า } } */
+    inputs: Record<string, Record<string, string>>;
+};
+
 export const premiumApi = {
     /* หน้าร้าน */
     product: (productId: string) =>
@@ -527,6 +549,16 @@ export const robuxApi = {
         category_id?: string;
         packages: { robux: number; price_satang: number; cost_satang: number; active: boolean }[];
     }) => api.put<R<typeof robuxService.savePackages>>("/admin/robux/packages", input),
+};
+
+/** สแกนจ่ายพร้อมเพย์แล้วซื้อทันที → varinzxify-api/src/modules/scan-pay (README.md) */
+export const scanPayApi = {
+    options: () => api.get<R<typeof scanPayService.options>>("/scan-pay"),
+    /** input = ข้อมูลเดียวกับที่ส่งตอนซื้อด้วยยอดเงิน (API ใส่เลขกันซ้ำให้เองจาก request_id) */
+    start: (input: { kind: ScanKind; request_id: string; input: Record<string, unknown> }) =>
+        api.post<R<typeof scanPayService.start>>("/scan-pay", input),
+    status: (id: string) => api.get<R<typeof scanPayService.status>>(`/scan-pay/${seg(id)}`),
+    cancel: (id: string) => api.post<R<typeof scanPayService.cancel>>(`/scan-pay/${seg(id)}/cancel`),
 };
 
 export const lineStickerApi = {
