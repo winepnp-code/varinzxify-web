@@ -7,6 +7,8 @@ export interface CartLine {
     font_upgrade_from: string | null;
     /** เลขใบเดิมที่จะอัปเกรด (ใส่ใน cart.service ให้หน้าตะกร้าแสดง) */
     upgrade_license_no?: string | null;
+    /** ของไม่พอตามจำนวนที่ใส่ไว้: เหลือเท่านี้ (0 = หมด) · null = พอ (cart-stock.ts) */
+    stock_left?: number | null;
     variant: {
         id: string;
         name: string;

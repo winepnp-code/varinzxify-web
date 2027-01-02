@@ -31,7 +31,7 @@ export default function CartDrawer({ cart, mobile = false, raised = false }: {
     const [open, setOpen] = useState(false);
     const [clearing, startClear] = useTransition();
     const hasLines = cart.lines.length > 0;
-    const hasUnavailable = cart.lines.some((line) => line.unavailable);
+    const hasUnavailable = cart.lines.some((line) => line.unavailable || line.stock_left != null);
 
     return (
         <Sheet

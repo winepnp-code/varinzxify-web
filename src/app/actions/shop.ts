@@ -48,6 +48,20 @@ export async function updateCartItem(input: { item_id: string; quantity: number 
     );
 }
 
+/** ปรับตะกร้าตามของที่มี: หมด/ปิดขาย = เอาออก · เหลือไม่ครบ = ลดจำนวน ← ปุ่มในหน้าตะกร้า cart-fix.tsx */
+export async function fixCart(lines: { id: string; left: number }[]) {
+    return (
+        demoGuard() ??
+        run(async () => {
+            try {
+                for (const l of lines) await shopApi.updateCart({ item_id: l.id, quantity: l.left });
+            } finally {
+                revalidatePath("/", "layout");
+            }
+        })
+    );
+}
+
 // ล้างตะกร้าทั้งหมด (ปุ่มในลิ้นชักตะกร้า cart-drawer.tsx) → ตั้งจำนวน 0 ทีละรายการผ่าน API /cart
 export async function clearCart() {
     return (
