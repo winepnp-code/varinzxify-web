@@ -29,6 +29,12 @@ export declare const orderRepository: {
         holdMinutes: number;
     }): Promise<string>;
     byId(id: string): Promise<Row | null>;
+    /** คำสั่งซื้อที่จ่ายแล้วของการกดครั้งนี้ (idempotency key) ← order.service checkout */
+    paidByKey(userId: string, key: string): Promise<{
+        id: string;
+        order_no: string;
+        amount_satang: number;
+    } | null>;
     byNoAndEmail(orderNo: string, email: string): Promise<Row | null>;
     listForUser(userId: string, page: {
         page: number;
