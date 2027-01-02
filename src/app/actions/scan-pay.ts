@@ -22,3 +22,8 @@ export async function startScanPay(input: Parameters<typeof scanPayApi.start>[0]
 export async function scanPayStatus(id: string) {
     return run(() => scanPayApi.status(id));
 }
+
+/** ไม่จ่ายแล้ว: คืนของให้คนอื่นซื้อได้ทันที */
+export async function cancelScanPay(id: string) {
+    return run(() => scanPayApi.cancel(id));
+}

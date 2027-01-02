@@ -538,6 +538,7 @@ export const scanPayApi = {
     start: (input: { kind: ScanKind; request_id: string; input: Record<string, unknown> }) =>
         api.post<R<typeof scanPayService.start>>("/scan-pay", input),
     status: (id: string) => api.get<R<typeof scanPayService.status>>(`/scan-pay/${seg(id)}`),
+    cancel: (id: string) => api.post<R<typeof scanPayService.cancel>>(`/scan-pay/${seg(id)}/cancel`),
 };
 
 export const lineStickerApi = {

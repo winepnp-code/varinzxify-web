@@ -4,14 +4,15 @@ import { useQuery } from "@tanstack/react-query";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useTransition } from "react";
 
-import { scanPayStatus } from "@/app/actions/scan-pay";
+import { cancelScanPay, scanPayStatus } from "@/app/actions/scan-pay";
 import { celebrate } from "@/components/effects/celebrate";
 import { useTopupQr } from "@/components/features/account/use-topup-qr";
 import { QrExpiry } from "@/components/features/account/wallet-online-topup";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Loader } from "@/components/ui/loaders/loader";
+import { confirm, toast } from "@/components/ui/overlay";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState, SuccessState } from "@/components/ui/states";
 import type { scanPayApi } from "@/lib/api/endpoints";
@@ -31,6 +32,7 @@ const PAGES: Record<Scan["kind"], { order: string; shop: string }> = {
 
 /**
  * หน้า QR ของการสแกนจ่าย (/pay/[id]) ถามสถานะทุก 4 วินาที (API ตรวจกับผู้ให้บริการให้)
+ *   หมดเวลา/ยกเลิก = ของกลับไปขายต่อ แต่ยังถามต่อจนบิลธนาคารปิด (checking) เผื่อเงินที่โอนไว้แล้วเข้าช้า
  *   จ่ายแล้ว + ซื้อสำเร็จ = ไปหน้าคำสั่งซื้อเอง · ซื้อไม่สำเร็จ = บอกเหตุผลและยอดที่เข้ากระเป๋า
  */
 export function ScanPayStatus({ id }: { id: string }) {
@@ -45,9 +47,23 @@ export function ScanPayStatus({ id }: { id: string }) {
         retry: 2,
         refetchOnWindowFocus: true, // กลับมาจากแอปธนาคาร = ตรวจให้ทันที
         // เน็ตสะดุดระหว่างรอก็ยังถามต่อ · จบแล้วหยุด
-        refetchInterval: ({ state }) =>
-            !state.data || ["done", "failed", "expired"].includes(state.data.status) ? false : state.data.status === "review" ? 30_000 : 4_000,
+        refetchInterval: ({ state: { data } }) => {
+            if (!data || data.status === "done" || data.status === "failed") return false;
+            if (data.status === "expired" || data.status === "cancelled") return data.checking ? 10_000 : false;
+            if (data.status === "review") return 30_000;
+            // ถามอีกครั้งทันทีที่เวลาหมด QR จะได้หายตรงเวลา
+            return Math.min(4_000, Math.max(500, Date.parse(data.topup.expires_at) - Date.now() + 300));
+        },
     });
+    const [cancelling, startCancel] = useTransition();
+    const cancel = async () => {
+        if (!(await confirm({ title: "ยกเลิกรายการนี้?", description: "ถ้าโอนเงินไปแล้ว อย่ากดยกเลิก รอสักครู่ระบบจะยืนยันให้เอง", confirmText: "ยกเลิกรายการ", cancelText: "กลับไปจ่าย", danger: true }))) return;
+        startCancel(async () => {
+            const result = await cancelScanPay(id);
+            if (!result.ok) return void toast.error("ยกเลิกไม่สำเร็จ", { description: result.message });
+            await refetch();
+        });
+    };
     const qr = useTopupQr(data?.status === "waiting" ? data.topup.qr_url : null);
     const orderUrl = data?.order_id ? `${PAGES[data.kind].order}/${data.order_id}` : null;
     const status = data?.status;
@@ -64,6 +80,12 @@ export function ScanPayStatus({ id }: { id: string }) {
         }
         if (status === "failed") router.refresh(); // ยอดเงินและกระดิ่งแจ้งเตือนด้านบน
     }, [status, orderUrl, router]);
+    // การ์ดเปลี่ยนเป็นผลลัพธ์ที่สั้นกว่า QR → กลับขึ้นบน ไม่งั้นมือถือค้างอยู่ท้ายหน้า มองไม่เห็นข้อความ
+    useEffect(() => {
+        if (status && status !== "waiting") {
+            window.scrollTo({ top: 0 });
+        }
+    }, [status]);
 
     if (!data)
         return error ? (
@@ -95,9 +117,16 @@ export function ScanPayStatus({ id }: { id: string }) {
                 </div>
             </section>
         );
-    if (status === "expired")
+    if (status === "expired" || status === "cancelled")
         return (
-            <ErrorState title="QR หมดอายุแล้ว" hint="ถ้าโอนไปแล้ว เงินจะเข้ากระเป๋าและมีแจ้งเตือน ไม่ต้องโอนซ้ำ">
+            <ErrorState
+                title={status === "cancelled" ? "ยกเลิกรายการแล้ว" : "หมดเวลาชำระเงินแล้ว"}
+                hint={
+                    status === "cancelled"
+                        ? "ถ้าโอนเงินไปแล้ว เงินจะเข้ากระเป๋าและมีแจ้งเตือน"
+                        : "ถ้าโอนไปแล้ว ไม่ต้องโอนซ้ำ ระบบจะสั่งซื้อให้เมื่อเงินเข้าและยังมีสินค้า หากสินค้าหมด เงินจะเข้ากระเป๋า"
+                }
+            >
                 <Link href="/account/wallet" className={buttonVariants({ variant: "outline" })}>ดูกระเป๋าเงิน</Link>
                 {shopAgain}
             </ErrorState>
@@ -124,7 +153,9 @@ export function ScanPayStatus({ id }: { id: string }) {
                 <p className="font-display text-3xl tabular-nums text-primary">{formatTHB(topup.amount_satang)}</p>
                 {topup.exact_amount && <p className="text-sm font-medium text-warning">โอนให้ตรงทุกสตางค์ ระบบจึงจะยืนยันเอง</p>}
             </div>
-            <div className="aspect-square w-full max-w-xs">
+            {/* เวลาอยู่เหนือ QR ให้เห็นทันทีบนมือถือ */}
+            <QrExpiry until={topup.expires_at} />
+            <div data-scan-qr className="aspect-square w-full max-w-xs">
                 {qr.url ? (
                     <Image src={qr.url} alt="QR พร้อมเพย์สำหรับชำระเงิน" width={320} height={320} unoptimized className="size-full rounded-xl bg-white object-contain" />
                 ) : qr.url === null ? (
@@ -137,12 +168,12 @@ export function ScanPayStatus({ id }: { id: string }) {
                 )}
             </div>
             {topup.receiver_name && <p className="text-sm">ผู้รับเงิน <b>{topup.receiver_name}</b></p>}
-            {topup.expires_at && <QrExpiry until={topup.expires_at} />}
             <div className="grid w-full max-w-xs gap-2">
                 {qr.url && (
                     <a href={qr.url} download={`VARINZXIFY-${topup.reference_no ?? id}.png`} className={buttonVariants()}>บันทึก QR</a>
                 )}
                 <Button variant="soft" loading={isFetching} onClick={() => void refetch()}>โอนแล้ว ตรวจสถานะ</Button>
+                <Button variant="ghost" loading={cancelling} onClick={() => void cancel()}>ยกเลิกรายการ</Button>
             </div>
             <dl className="w-full space-y-1 border-t border-border pt-3 text-sm tabular-nums">
                 <div className="flex justify-between gap-3"><dt className="text-muted-foreground">ราคาสินค้า</dt><dd>{formatTHB(data.price_satang)}</dd></div>

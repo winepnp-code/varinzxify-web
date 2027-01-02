@@ -60,6 +60,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
         bank: String((storedCredit?.bank_fee_bps ?? 0) / 100),
         qr: String((storedCredit?.qr_fee_bps ?? 0) / 100),
         gift: String((storedCredit?.gift_fee_bps ?? 290) / 100),
+        scan: String(storedCredit?.scan_qr_minutes ?? 5),
     });
     // ข้อมูลเก่ามีแค่บัญชีเดียว → แปลงเป็นรายการให้แก้ต่อได้เลย
     const [rows, setRows] = useState<PaymentAccount[]>(() =>
@@ -128,6 +129,7 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                 bank_fee_bps: Math.round(Number(credit.bank) * 100),
                 qr_fee_bps: Math.round(Number(credit.qr) * 100),
                 gift_fee_bps: Math.round(Number(credit.gift) * 100),
+                scan_qr_minutes: Math.round(Number(credit.scan)),
             },
         };
         start(async () => {
@@ -381,6 +383,21 @@ export default function PaymentInfoEditor({ value }: { value: Value }) {
                                 />
                             </label>
                         ))}
+                        <label className="col-span-2 grid gap-1.5 text-sm">
+                            เวลาสแกนจ่ายซื้อสินค้า (นาที)
+                            <Input
+                                inputMode="numeric"
+                                type="number"
+                                min={3}
+                                max={14}
+                                step="1"
+                                value={credit.scan}
+                                onChange={(e) => setCredit({ ...credit, scan: e.target.value })}
+                            />
+                            <span className="text-xs text-muted-foreground">
+                                ระบบกันสินค้าไว้นานกว่านี้ 1 นาทีเผื่อธนาคารแจ้งช้า ไม่จ่ายแล้วคืนขายเอง (ตั้งได้ 3 ถึง 14 นาที)
+                            </span>
+                        </label>
                         <label className="col-span-2 grid gap-1.5 text-sm">
                             ยอดแนะนำ (บาท คั่นด้วยจุลภาค)
                             <Input
