@@ -194,7 +194,7 @@ test("2 คนกดซื้อชิ้นสุดท้ายพร้อม
     const won = (i: number) => screensOpen[i]!.waitForURL(/\/account\/orders\//).then(() => i);
     const winner = await Promise.any([won(0), won(1)]);
     const lost = screensOpen[1 - winner]!;
-    await expect(lost.getByText("ยังไม่มีการหักเงิน").first()).toBeVisible();
+    await expect(lost.getByText("ขออภัย สินค้ารายการนี้หมดชั่วคราว ระบบยังไม่ได้หักยอดเงินของท่าน").first()).toBeVisible();
     await lost.waitForTimeout(500); // รอแจ้งเตือนเลื่อนเข้าเสร็จก่อนถ่ายภาพ
     await lost.screenshot({ path: info.outputPath("lost.png") });
     expect(await balance(request, buyers[winner]!.token)).toBe(PRICE);
