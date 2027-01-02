@@ -28,18 +28,19 @@ type Search = Promise<Record<string, string | undefined>>;
  *   ?tab=work|stock|units|templates (work = งานค้าง: เคลมรอตรวจ · ส่งมีปัญหา · สต๊อกใกล้หมด · ชุดใกล้หมดอายุ)  &variant=<แพ็กเกจ>
  */
 export default async function AdminPremium({ searchParams }: { searchParams: Search }) {
+    const lists = Promise.all([premiumApi.variants(), premiumApi.templates().catch(() => [] as Template[])]);
+    lists.catch(() => undefined); // ไม่มีสิทธิ์ → requireStaff พาออกก่อน
     const staff = await requireStaff("inventory.manage");
     const q = await searchParams;
     const tabs = premiumTabs(staff.permissions);
     const tab = tabs.some((t) => t.key === q.tab) ? q.tab! : "work";
-    const [variants, templates] = await Promise.all([
-        premiumApi.variants(),
-        premiumApi.templates().catch(() => [] as Template[]),
-    ]);
+    const worklist = tab === "work" ? premiumApi.worklist() : null;
+    worklist?.catch(() => undefined);
+    const [variants, templates] = await lists;
     const variant = variants.find((v) => v.id === q.variant) ?? null;
 
     // งานค้าง: ไม่ต้องเลือกแพ็กเกจ
-    const work = tab === "work" ? ((await premiumApi.worklist()) as unknown as WorkData) : null;
+    const work = worklist ? ((await worklist) as unknown as WorkData) : null;
     // ระยะ 3: รายงาน (ช่วงวันที่จาก URL) · ผู้ให้บริการ
     const report =
         tab === "report" ? ((await premiumApi.report({ from: q.from, to: q.to })) as unknown as ReportData) : null;

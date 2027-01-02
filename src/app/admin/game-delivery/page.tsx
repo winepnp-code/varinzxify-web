@@ -6,7 +6,7 @@ import GameJobActions from "@/components/features/admin/game-job-actions";
 import { AdminHeader, flat, type SP } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 import { playerRef } from "@/lib/player-ref";
 import { formatTHB } from "@/lib/validators/money";
 
@@ -27,9 +27,8 @@ const STATUS = {
  *   ตั้งค่า/นำเข้าเกม → /admin/game-topup
  */
 export default async function GameDeliveryPage({ searchParams }: { searchParams: SP }) {
-    await requireStaff("orders.manage");
     const recent = flat(await searchParams).tab === "done";
-    const { mockEnabled, live, jobs } = await adminApi.gameDeliveryQueue(recent);
+    const { mockEnabled, live, jobs } = await staffData("orders.manage", adminApi.gameDeliveryQueue(recent));
     return (
         <>
             <AdminHeader

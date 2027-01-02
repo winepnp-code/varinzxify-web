@@ -1,5 +1,5 @@
 import SectionsManager from "@/components/features/admin/sections-manager";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 import { getSections, getSettings } from "@/lib/data";
 import { homeChannel } from "@/lib/channels";
 import { parseHomeDesign } from "@/lib/home-design";
@@ -7,8 +7,7 @@ import { parseHomeDesign } from "@/lib/home-design";
 export const metadata = { title: "ลำดับส่วนต่าง ๆ บนหน้าแรก" };
 
 export default async function SectionsPage() {
-    await requireStaff("content.manage");
-    const [sections, settings] = await Promise.all([getSections(), getSettings()]);
+    const [sections, settings] = await staffData("content.manage", Promise.all([getSections(), getSettings()]));
     const usesTemplate = parseHomeDesign(settings.home_design).template !== "original";
     return (
         <div className="flex max-w-6xl flex-col gap-4">

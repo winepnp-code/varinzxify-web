@@ -24,5 +24,10 @@ repo นี้ = หน้าบ้าน (หน้าร้าน + หน้�
 - **ค่าตั้ง** อยู่ใน setting key `ui` (หลังบ้าน → ตั้งค่า → หน้าตา & การเคลื่อนไหว) อ่านด้วย `useUi()` ถ้าจะเพิ่มช่องใหม่ ให้ใส่ `.default()` ใน `settings.dto.ts` ฝั่ง API และ `DEFAULT_UI` ใน `lib/ui-settings.ts`
 - CSS ของ overlay/loader ต้องอยู่ใน `@layer components` (ไม่งั้นทับคลาส Tailwind อย่าง `fixed`)
 
+## ความเร็ว (เหตุผลและตัวเลขทุกหน้าอยู่ที่ `docs/SPEED.md`)
+- หน้าใหม่: เริ่มดึงข้อมูลก่อนแล้วค่อยรอตรวจสิทธิ์ ใช้ `staffData()` / `memberData()` จาก `src/lib/auth.ts` (เฉพาะการอ่าน) · ข้อมูลที่ไม่ขึ้นต่อกันใช้ `Promise.all`
+- โครงหน้าและเมนูห้ามรอตัวเลขประกอบ · ฟอร์มในรายการยาวให้สร้างตอนกดเปิด
+- ห้ามลบสคริปต์ `$RT` ใน `src/app/layout.tsx` · อัปเกรด Next/React แล้วต้องเช็กว่ายังได้ผล
+
 ## แผนระบบในอนาคต
 - แผนและสัญญา API ทุกระบบอยู่ที่ repo API: `../varinzxify-api/docs/ROADMAP.md` (https://github.com/winepnp-code/varinzxify-api/blob/main/docs/ROADMAP.md) อ่านก่อนทำหน้าเว็บของระบบใหม่

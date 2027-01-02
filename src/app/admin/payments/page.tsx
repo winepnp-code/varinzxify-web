@@ -4,7 +4,7 @@ import { rejectSlipForm, reviewSlip, slipImageUrl } from "@/app/actions/admin";
 import { ActionButton, ActionForm, SlipViewer } from "@/components/features/admin/controls";
 import { AdminHeader, dt, flat, type SP, StatusBadge, thb } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "ตรวจสลิป" };
 const TABS = [
@@ -14,10 +14,9 @@ const TABS = [
 ] as const;
 
 export default async function AdminPayments({ searchParams }: { searchParams: SP }) {
-    await requireStaff("payments.manage");
     const sp = flat(await searchParams);
     const status = TABS.find((t) => t.v === sp.status)?.v ?? "pending";
-    const slips = await adminApi.slips(status);
+    const slips = await staffData("payments.manage", adminApi.slips(status));
     return (
         <>
             <AdminHeader

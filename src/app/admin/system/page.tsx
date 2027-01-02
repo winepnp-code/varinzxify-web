@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ADMIN_CARD, AdminHeader, dt } from "@/components/features/admin/ui";
 import { buttonVariants } from "@/components/ui/button";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "สถานะระบบ" };
@@ -50,8 +50,7 @@ function Checks({ title, items }: { title: string; items: Check[] }) {
  *   ระบบตรวจซ้ำทุก 5 นาที แจ้งผู้ดูแล และเรียกคิวซ้ำเมื่อพบงานค้าง
  */
 export default async function AdminSystem() {
-    await requireStaff("settings.manage");
-    const s = await adminApi.systemStatus().catch(() => null);
+    const s = await staffData("settings.manage", adminApi.systemStatus().catch(() => null));
     if (!s)
         return (
             <section className={cn(ADMIN_CARD, "space-y-3 p-4")} role="status">

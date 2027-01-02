@@ -7,15 +7,15 @@ import { ADMIN_CARD, AdminHeader } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { robuxApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, staffData } from "@/lib/auth";
 import { getCategories } from "@/lib/data";
 
 export const metadata = { title: "Robux (FluxGate)" };
 
 /** หลังบ้านขาย Robux ผ่าน FluxGate (คีย์/Webhook อยู่ที่ /admin/money) → API /admin/robux (varinzxify-api/src/modules/robux/robux.service.ts) */
 export default async function AdminRobuxPage() {
+    const [data, categories] = await staffData("settings.manage", Promise.all([robuxApi.admin(), getCategories()]));
     const actor = await requireStaff("settings.manage");
-    const [data, categories] = await Promise.all([robuxApi.admin(), getCategories()]);
     const owner = actor.roles.includes("super_admin");
     const games = categories.filter((c) => c.kind === "game");
     const card = `${ADMIN_CARD} space-y-3 p-4`;

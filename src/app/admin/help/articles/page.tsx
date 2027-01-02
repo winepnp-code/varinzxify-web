@@ -1,7 +1,7 @@
 import { AdminHeader, DataTable, dt, NewButton, StatusBadge } from "@/components/features/admin/ui";
 import { topicLabel } from "@/content/guides/topics";
 import { helpApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "บทความคู่มือของร้าน" };
 
@@ -12,8 +12,7 @@ type Row = Awaited<ReturnType<typeof helpApi.all>>[number];
  * แสดงรวมกับคู่มือของระบบที่ /admin/help และ /help · แก้ที่ ./[id] (new = สร้างใหม่)
  */
 export default async function HelpArticles() {
-    await requireStaff("content.manage");
-    const rows = await helpApi.all();
+    const rows = await staffData("content.manage", helpApi.all());
     return (
         <div className="max-w-5xl">
             <AdminHeader

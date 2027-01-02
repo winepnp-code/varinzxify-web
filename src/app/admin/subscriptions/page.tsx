@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { AdminHeader, DataTable, dt, flat, Pager, type SP, StatusBadge } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "แพ็กเกจและวันหมดอายุ" };
 type Row = {
@@ -15,9 +15,8 @@ type Row = {
 };
 
 export default async function AdminSubscriptions({ searchParams }: { searchParams: SP }) {
-    await requireStaff("orders.manage");
     const sp = flat(await searchParams);
-    const { items, meta } = await adminApi.subscriptions(sp);
+    const { items, meta } = await staffData("orders.manage", adminApi.subscriptions(sp));
     return (
         <>
             <AdminHeader

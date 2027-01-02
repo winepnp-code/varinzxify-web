@@ -9,7 +9,7 @@ import { StatusToggle } from "@/components/features/admin/status-toggle";
 import { AdminHeader, DataTable, flat, NewButton, Pager, SearchBar, type SP, thb } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { fontApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import type { AdminFontFilter, AdminFontMissing, AdminFontRow } from "@api/modules/fonts";
 
@@ -40,10 +40,9 @@ const mb = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
  * API GET /admin/fonts (varinzxify-api/src/modules/fonts/font.admin.ts) · คู่มือ modules/fonts/README.md
  */
 export default async function AdminFonts({ searchParams }: { searchParams: SP }) {
-    await requireStaff("products.manage");
     const sp = flat(await searchParams);
     const filter = (FILTERS.find((f) => f.key === sp.filter)?.key ?? "all") as AdminFontFilter;
-    const { items, summary, meta } = await fontApi.adminList({ q: sp.q, filter, page: sp.page });
+    const { items, summary, meta } = await staffData("products.manage", fontApi.adminList({ q: sp.q, filter, page: sp.page }));
     // ลบแถวสุดท้ายของหน้า → ย้อนมาหน้าที่มีข้อมูลโดยคงคำค้นและตัวกรองไว้
     if (meta.page > meta.totalPages) {
         const params = new URLSearchParams({ page: String(meta.totalPages) });

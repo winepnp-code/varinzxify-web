@@ -6,7 +6,7 @@ import WalletOnlineTopup from "@/components/features/account/wallet-online-topup
 import WalletGiftTopup from "@/components/features/account/wallet-gift-topup";
 import WalletTopup from "@/components/features/account/wallet-topup";
 import { accountApi, taxApi } from "@/lib/api/endpoints";
-import { getActor } from "@/lib/auth";
+import { getActor, memberData } from "@/lib/auth";
 import { visibleAccounts } from "@/lib/banks";
 import { getSettings } from "@/lib/data";
 import { formatTHB } from "@/lib/validators/money";
@@ -34,7 +34,7 @@ type TopupPath = "/topup" | "/account/wallet/topup";
  *   - /account/wallet/topup    ในหน้าบัญชี + หน้ากลับมาจากผู้ให้บริการชำระเงิน (?charge=)
  * ข้อมูล: ยอดเงิน → API GET /wallet · ช่องทางอัตโนมัติ → GET /wallet/topups/methods (varinzxify-api/src/modules/wallet)
  * บัญชีรับโอน: ค่าตั้ง payment_info (หลังบ้าน → ข้อมูลรับชำระเงิน)
- * ผู้เรียกต้องเช็คการเข้าระบบ (requireActor) ก่อน
+ * เช็คการเข้าระบบในนี้ (memberData) พร้อมกับโหลดข้อมูล · ยังไม่ล็อกอิน → ไปหน้าเข้าสู่ระบบแล้วกลับมาที่ basePath
  */
 export async function TopupPanel({
     basePath,
@@ -47,13 +47,13 @@ export async function TopupPanel({
 }) {
     const option = topupOptions.find(({ id }) => id === method);
     if (method !== undefined && !option) notFound();
-    const [settings, wallet, methods, actor, tax] = await Promise.all([
+    const [settings, wallet, methods, actor, tax] = await memberData(basePath, Promise.all([
         getSettings(),
         accountApi.wallet(),
         accountApi.topupMethods(),
         getActor(),
         taxApi.eligible().catch(() => null), // โหลดไม่ได้ = ไม่แสดงหมายเหตุภาษี ไม่ขวางการเติมเงิน
-    ]);
+    ]));
     const taxNote = tax?.allowed && tax.enabled && <TaxBeforePay sameMonth={tax.same_month_only} days={tax.request_days} />;
     const pay = settings.payment_info;
     const accounts = methods.bank === true && pay ? visibleAccounts(pay)

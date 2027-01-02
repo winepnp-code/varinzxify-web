@@ -1,7 +1,7 @@
 import CentralPrices from "@/components/features/admin/central-prices";
 import { AdminHeader } from "@/components/features/admin/ui";
 import { fontApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "ราคากลางฟอนต์" };
 
@@ -11,8 +11,7 @@ export const metadata = { title: "ราคากลางฟอนต์" };
  * ฟอนต์ที่ใช้ราคากลางเปลี่ยนตามทันที · ฟอนต์ที่ติ๊ก "ตั้งราคาเอง" ไม่เปลี่ยน (font-manager.tsx)
  */
 export default async function AdminFontPrices() {
-    await requireStaff("products.manage");
-    const rows = await fontApi.centralPrices();
+    const rows = await staffData("products.manage", fontApi.centralPrices());
     return (
         <>
             <AdminHeader

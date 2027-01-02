@@ -6,7 +6,7 @@ import { ActionButton, ActionForm } from "@/components/features/admin/controls";
 import { StatusToggle } from "@/components/features/admin/status-toggle";
 import { AdminHeader, dt, flat, type SP } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 import { getSettings } from "@/lib/data";
 import { isOn } from "@/lib/features";
 import { cn } from "@/lib/utils";
@@ -33,10 +33,9 @@ const TABS = [
 ] as const;
 
 export default async function AdminReviews({ searchParams }: { searchParams: SP }) {
-    await requireStaff("reviews.moderate");
     const sp = flat(await searchParams);
     const tab = TABS.find((t) => t.key === sp.status)?.key ?? "pending";
-    const [rows, settings] = await Promise.all([adminApi.reviews(tab) as unknown as Promise<Row[]>, getSettings()]);
+    const [rows, settings] = await staffData("reviews.moderate", Promise.all([adminApi.reviews(tab) as unknown as Promise<Row[]>, getSettings()]));
     return (
         <>
             <AdminHeader

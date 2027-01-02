@@ -1,6 +1,6 @@
 import { AdminHeader, DataTable, dt } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "แนะนำเพื่อน" };
 type Row = {
@@ -12,8 +12,7 @@ type Row = {
 };
 
 export default async function AdminReferrals() {
-    await requireStaff("promotions.manage");
-    const rows = (await adminApi.referrals()) as unknown as Row[];
+    const rows = (await staffData("promotions.manage", adminApi.referrals())) as unknown as Row[];
     return (
         <>
             <AdminHeader

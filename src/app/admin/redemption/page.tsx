@@ -4,7 +4,7 @@ import { setRedemption } from "@/app/actions/admin";
 import { ActionButton } from "@/components/features/admin/controls";
 import { AdminHeader, DataTable, dt } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "ของรางวัล" };
 type Row = {
@@ -16,8 +16,7 @@ type Row = {
 };
 
 export default async function AdminRedemption() {
-    await requireStaff("rewards.manage");
-    const rows = (await adminApi.redemptions()) as unknown as Row[];
+    const rows = (await staffData("rewards.manage", adminApi.redemptions())) as unknown as Row[];
     return (
         <>
             <AdminHeader

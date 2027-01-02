@@ -57,3 +57,21 @@ export async function requireStaff(permission?: Permission | readonly Permission
     ) redirect("/admin?denied=1");
     return actor;
 }
+
+/**
+ * ตรวจสิทธิ์หลังบ้านไปพร้อมกับโหลดข้อมูลของหน้า (เดิมรอตรวจเสร็จก่อนค่อยโหลด = เสียเวลา 1 รอบทุกหน้า)
+ *   ใช้: const rows = await staffData("orders.manage", adminApi.orders(sp));
+ * ปลอดภัยเท่าเดิม: API ตรวจสิทธิ์เองทุกคำขอ และไม่มีสิทธิ์ = พาออกก่อนใช้ข้อมูลเสมอ
+ */
+export async function staffData<T>(permission: Parameters<typeof requireStaff>[0], data: Promise<T>): Promise<T> {
+    data.catch(() => undefined); // ไม่มีสิทธิ์: redirect ด้านล่างมาก่อน error ของ API
+    await requireStaff(permission);
+    return data;
+}
+
+/** แบบเดียวกันสำหรับหน้าของลูกค้าที่ต้องล็อกอิน (next = หน้าที่กลับมาหลังล็อกอิน) */
+export async function memberData<T>(next: string, data: Promise<T>): Promise<T> {
+    data.catch(() => undefined);
+    await requireActor(next);
+    return data;
+}

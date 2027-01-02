@@ -3,7 +3,7 @@ import Link from "next/link";
 import FontManager from "@/components/features/admin/font-manager";
 import { AdminHeader } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "เพิ่มฟอนต์" };
 
@@ -12,11 +12,10 @@ export const metadata = { title: "เพิ่มฟอนต์" };
  * เครือ ← /admin/r/font_families (หมวดชนิดฟอนต์) · ประเภทใบอนุญาต ← /admin/r/font_license_tiers
  */
 export default async function AdminFontNew() {
-    await requireStaff("products.manage");
-    const [cats, tierRows] = await Promise.all([
+    const [cats, tierRows] = await staffData("products.manage", Promise.all([
         adminApi.resources("font_families", { pageSize: 100 }),
         adminApi.resources("font_license_tiers", { pageSize: 50 }).catch(() => ({ items: [] })),
-    ]);
+    ]));
     const families = cats.items
         .map((c) => ({ value: String(c.id), label: String(c.name) }));
     const tiers = tierRows.items

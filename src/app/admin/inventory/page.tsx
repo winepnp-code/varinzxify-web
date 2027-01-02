@@ -1,16 +1,13 @@
-import { stockCounterForm, stockImportForm, voidStockForm } from "@/app/actions/admin";
-import { ActionForm } from "@/components/features/admin/controls";
-import StructuredStockForm from "@/components/features/admin/structured-stock-form";
+import InventoryForms from "@/components/features/admin/inventory-forms";
 import { AdminHeader, StatusBadge } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "สต๊อก" };
 const MODE: Record<string, string> = { inventory: "อัตโนมัติจากสต๊อก", manual: "แอดมินส่งเอง", provider: "API ผู้ให้บริการ" };
 
 export default async function AdminInventory() {
-    await requireStaff("inventory.manage");
-    const rows = await adminApi.inventory();
+    const rows = await staffData("inventory.manage", adminApi.inventory());
     const low = rows.filter((r) => r.active && r.available !== null && r.available <= r.low_stock_threshold);
     return (
         <>
@@ -51,111 +48,12 @@ export default async function AdminInventory() {
                                 <StatusBadge value="draft" label={`ส่งแล้ว ${r.delivered}`} />
                             </div>
                         </div>
-                        <details className="mt-1">
-                            <summary className="w-fit cursor-pointer py-3 text-sm text-primary">จัดการสต๊อก</summary>
-                            <div className="mt-4 grid gap-6 lg:grid-cols-2">
-                                {r.delivery_mode === "inventory" ? (
-                                    <>
-                                        {r.delivery_template ? (
-                                            <div className="space-y-4">
-                                                <StructuredStockForm
-                                                    variantId={r.variant_id}
-                                                    template={r.delivery_template}
-                                                />
-                                                <details>
-                                                    <summary className="cursor-pointer text-sm text-primary">
-                                                        นำเข้าหลายชุดด้วย CSV
-                                                    </summary>
-                                                    <ActionForm
-                                                        action={stockImportForm.bind(null, r.variant_id)}
-                                                        submit="นำเข้า CSV"
-                                                        fields={[
-                                                            {
-                                                                name: "mode",
-                                                                label: "รูปแบบ",
-                                                                type: "select",
-                                                                options: [{ value: "csv", label: "CSV" }],
-                                                            },
-                                                            {
-                                                                name: "lines",
-                                                                label: "ข้อมูล CSV",
-                                                                type: "textarea",
-                                                                required: true,
-                                                                placeholder: [
-                                                                    ...r.delivery_template.fields.map(({ key }) => key),
-                                                                    "account_expires_at",
-                                                                ].join(","),
-                                                            },
-                                                            { name: "batch", label: "ชื่อล็อต" },
-                                                        ]}
-                                                    />
-                                                </details>
-                                            </div>
-                                        ) : (
-                                            <ActionForm
-                                                action={stockImportForm.bind(null, r.variant_id)}
-                                                submit="นำเข้า"
-                                                done="นำเข้าแล้ว"
-                                                fields={[
-                                                    {
-                                                        name: "mode",
-                                                        label: "รูปแบบ",
-                                                        type: "select",
-                                                        options: [
-                                                            { value: "lines", label: "ทีละบรรทัด (1 บรรทัด = 1 ชิ้น)" },
-                                                            {
-                                                                value: "csv",
-                                                                label: "CSV (คอลัมน์ secret, note, expires_at)",
-                                                            },
-                                                        ],
-                                                    },
-                                                    {
-                                                        name: "lines",
-                                                        label: "ข้อมูล",
-                                                        type: "textarea",
-                                                        placeholder: "email@x.com | password | PIN 1234",
-                                                        required: true,
-                                                    },
-                                                    {
-                                                        name: "batch",
-                                                        label: "ชื่อล็อต (ไม่บังคับ)",
-                                                        placeholder: "ล็อต ธ.ค. 69",
-                                                    },
-                                                ]}
-                                            />
-                                        )}
-                                        <ActionForm
-                                            action={voidStockForm.bind(null, r.variant_id)}
-                                            submit="ยกเลิกชิ้นที่ยังไม่ขาย"
-                                            done="ยกเลิกแล้ว"
-                                            inline
-                                            fields={[
-                                                {
-                                                    name: "count",
-                                                    label: "จำนวน (ล่าสุดก่อน)",
-                                                    type: "number",
-                                                    required: true,
-                                                },
-                                            ]}
-                                        />
-                                    </>
-                                ) : (
-                                    <ActionForm
-                                        action={stockCounterForm.bind(null, r.variant_id)}
-                                        submit="บันทึกจำนวน"
-                                        inline
-                                        fields={[
-                                            {
-                                                name: "value",
-                                                label: "จำนวนที่ขายได้ (ว่าง = ไม่จำกัด)",
-                                                type: "number",
-                                                defaultValue: r.available === null ? "" : String(r.available),
-                                            },
-                                        ]}
-                                    />
-                                )}
-                            </div>
-                        </details>
+                        <InventoryForms
+                            variantId={r.variant_id}
+                            inventory={r.delivery_mode === "inventory"}
+                            template={r.delivery_template}
+                            available={r.available}
+                        />
                     </li>
                 ))}
             </ul>

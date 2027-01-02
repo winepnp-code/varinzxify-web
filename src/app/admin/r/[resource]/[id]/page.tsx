@@ -5,13 +5,12 @@ import ResourceForm from "@/components/features/admin/resource-form";
 import { AdminHeader } from "@/components/features/admin/ui";
 import { ApiError } from "@/lib/api/client";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 /** Resource metadata from the API: unknown resource → 404, no permission → back to the dashboard */
 async function loadMeta(resource: string) {
-    await requireStaff();
     try {
-        return await adminApi.resourceMeta(resource);
+        return await staffData(undefined, adminApi.resourceMeta(resource));
     } catch (err) {
         if (err instanceof ApiError && err.status === 403) redirect("/admin?denied=1");
         if (err instanceof ApiError && err.status === 404) notFound();
@@ -21,8 +20,9 @@ async function loadMeta(resource: string) {
 
 export default async function ResourceEditPage({ params }: { params: Promise<{ resource: string; id: string }> }) {
     const { resource, id } = await params;
+    const found = id === "new" ? null : adminApi.resource(resource, id).catch(() => null);
     const r = await loadMeta(resource);
-    const row = id === "new" ? null : await adminApi.resource(resource, id).catch(() => null);
+    const row = await found;
     if (id !== "new" && !row) notFound();
     return (
         <div className="max-w-6xl">

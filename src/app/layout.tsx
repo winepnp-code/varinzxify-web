@@ -63,6 +63,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             data-blur={ui.overlay_blur ? "on" : "off"}
         >
             <head>
+                {/* เนื้อหาที่ส่งตามมาทีหลัง (Suspense/loading.tsx) ให้ขึ้นจอทันทีที่มาถึง
+                    เดิม React หน่วงไว้ 0.3 วินาทีต่อชั้นนับจากเวลาใน $RT ทั้งที่ข้อมูลอยู่ในเครื่องลูกค้าแล้ว
+                    ต้องอยู่ก่อนสไตล์และเนื้อหา · ถ้า React เปลี่ยนชื่อตัวแปรนี้ในอนาคต = กลับไปหน่วงแบบเดิม หน้าไม่พัง */}
+                <script
+                    dangerouslySetInnerHTML={{
+                        __html: 'Object.defineProperty(window,"$RT",{get:function(){return -1e3},set:function(){}})',
+                    }}
+                />
                 {/* ค่าสีและฟอนต์ผ่าน normalizeTheme ก่อนฝังใน HTML (lib/theme.ts) */}
                 <style id="theme-vars" dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
             </head>

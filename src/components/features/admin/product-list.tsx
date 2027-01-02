@@ -27,7 +27,7 @@ import { AppIcon } from "@/components/ui/app-icon";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, staffData } from "@/lib/auth";
 import { publicImageUrl } from "@/lib/storage-url";
 import { cn } from "@/lib/utils";
 
@@ -91,13 +91,13 @@ type Row = Awaited<ReturnType<typeof adminApi.products>>["items"][number];
 type Variant = Row["variants"][number];
 
 export default async function ProductList({ view, searchParams }: { view: ProductView; searchParams: SP }) {
-    const staff = await requireStaff("products.manage");
     const sp = flat(await searchParams);
     const v = VIEWS[view];
-    const [{ items, meta }, cats] = await Promise.all([
+    const [{ items, meta }, cats] = await staffData("products.manage", Promise.all([
         adminApi.products({ ...sp, group: v.group }),
         adminApi.resources("categories", { pageSize: 100 }),
-    ]);
+    ]));
+    const staff = await requireStaff("products.manage");
     // ตัวเลือกหมวด: หน้าแอป = หมวดแอป · หน้า wePAY = หมวดเกม/มือถือ/บัตร/บิล · หมวดฟอนต์ไม่เกี่ยว
     const categories = cats.items
         .filter((c) => !INTERNAL_CATEGORIES.includes(String(c.slug)))

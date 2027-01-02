@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { discordGiftApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { requireStaff, staffData } from "@/lib/auth";
 
 export const metadata = { title: "ของตกแต่ง Discord" };
 
@@ -23,11 +23,11 @@ const REASON: Record<string, string> = {
 
 /** หลังบ้านร้าน Discord → API /admin/discord-gifts (varinzxify-api/src/modules/discord-gifts/discord-gift-admin.ts) */
 export default async function AdminDiscordGiftPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-    const actor = await requireStaff("settings.manage");
     const params = await searchParams;
     const text = (key: string) => (typeof params[key] === "string" ? params[key] : undefined);
     const query = { q: text("q"), kind: text("kind"), page: text("page") };
-    const data = await discordGiftApi.admin(query);
+    const data = await staffData("settings.manage", discordGiftApi.admin(query));
+    const actor = await requireStaff("settings.manage");
     const owner = actor.roles.includes("super_admin");
     const card = `${ADMIN_CARD} space-y-3 p-4`;
     return <div className="max-w-5xl space-y-5">

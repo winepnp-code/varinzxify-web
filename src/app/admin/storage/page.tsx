@@ -4,7 +4,7 @@ import type { ComponentType } from "react";
 import RetentionPanel from "@/components/features/admin/retention-panel";
 import { AdminHeader } from "@/components/features/admin/ui";
 import { adminApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 export const metadata = { title: "พื้นที่เก็บข้อมูล" };
@@ -35,8 +35,7 @@ function size(b: number) {
  *   เต็มแล้ว: อัปโหลดรูปสินค้า/โลโก้/แบนเนอร์ไม่ได้ แต่ลูกค้ายังซื้อและส่งสลิปได้
  */
 export default async function AdminStorage() {
-    await requireStaff("settings.manage");
-    const [u, retention] = await Promise.all([adminApi.storage(), adminApi.retention()]);
+    const [u, retention] = await staffData("settings.manage", Promise.all([adminApi.storage(), adminApi.retention()]));
     const pct = u.percent;
     const tone = pct === null ? "bg-primary" : pct >= 100 ? "bg-destructive" : pct >= 80 ? "bg-warning" : "bg-primary";
     // แถบย่อยแต่ละส่วน (สัดส่วนเทียบกับเพดาน หรือยอดรวมถ้าไม่จำกัด)

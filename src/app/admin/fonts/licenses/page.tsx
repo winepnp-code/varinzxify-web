@@ -4,7 +4,7 @@ import { FontRevokeButton } from "@/components/features/admin/font-revoke-button
 import { AdminHeader, DataTable, flat, Pager, SearchBar } from "@/components/features/admin/ui";
 import { Badge } from "@/components/ui/badge";
 import { fontApi } from "@/lib/api/endpoints";
-import { requireStaff } from "@/lib/auth";
+import { staffData } from "@/lib/auth";
 
 export const metadata = { title: "ใบอนุญาตฟอนต์" };
 
@@ -37,9 +37,8 @@ export default async function AdminFontLicenses({
 }: {
     searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-    await requireStaff("orders.manage");
     const sp = flat(await searchParams);
-    const { items, meta } = await fontApi.adminLicenses({ q: sp.q, page: Number(sp.page) || 1 });
+    const { items, meta } = await staffData("orders.manage", fontApi.adminLicenses({ q: sp.q, page: Number(sp.page) || 1 }));
     const rows = items as unknown as Row[];
     return (
         <>
