@@ -1,0 +1,62 @@
+/* กรอบคู่แบบ VS: แบ่งเฉียง 2 สี + เส้นนีออน ← pair-card.tsx
+   สีมาจาก --primary ของธีมทั้งหมด (ฝั่งขวาหมุนโทนสี) ความสว่างคงที่ ตัวอักษรขาวจึงอ่านออกทุกธีม */
+.stage {
+    --left: oklch(from var(--primary) 0.47 c h);
+    --left-deep: oklch(from var(--primary) 0.27 calc(c * 0.8) h);
+    --right: oklch(from var(--primary) 0.47 c calc(h - 75));
+    --right-deep: oklch(from var(--primary) 0.25 calc(c * 0.8) calc(h - 75));
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    overflow: hidden;
+    border-radius: 1.25rem;
+    color: white;
+    isolation: isolate;
+    background: radial-gradient(circle at 62% 50%, var(--right), var(--right-deep) 75%);
+}
+.stage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: radial-gradient(circle at 38% 50%, var(--left), var(--left-deep) 75%);
+    clip-path: polygon(0 0, 56% 0, 44% 100%, 0 100%);
+}
+/* เส้นแบ่งเฉียงเรืองแสง */
+.slash {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: white;
+    clip-path: polygon(55.6% 0, 56.4% 0, 44.4% 100%, 43.6% 100%);
+    opacity: 0.85;
+}
+.side {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 1.1rem 0.75rem 1rem;
+    text-align: center;
+}
+.side:first-of-type { padding-right: 1.5rem; }
+.side:last-of-type { padding-left: 1.5rem; }
+.tile {
+    width: clamp(4.5rem, 26cqw, 6.5rem);
+    box-shadow: 0 0 0 3px white, 0 0 1.4rem color-mix(in oklab, white 55%, transparent);
+}
+.plus {
+    position: absolute;
+    left: 50%;
+    top: calc(1.1rem + clamp(4.5rem, 26cqw, 6.5rem) / 2);
+    translate: -50% -50%;
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    border-radius: 999px;
+    background: white;
+    color: var(--left);
+    box-shadow: 0 0 1.2rem color-mix(in oklab, white 70%, transparent);
+}

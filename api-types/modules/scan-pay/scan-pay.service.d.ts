@@ -24,7 +24,7 @@ export declare const scanPayService: {
     /** GET /scan-pay/:id — หน้าจ่ายเงินถามซ้ำ: เงินเข้าแล้วซื้อให้เลยถ้ายังไม่ได้ซื้อ (เจ้าของเท่านั้น) */
     status(actor: Actor | null, id: string): Promise<{
         id: string;
-        kind: "cart" | "discord" | "game" | "line" | "premium" | "robux";
+        kind: "cart" | "discord" | "game" | "line" | "pair" | "premium" | "robux";
         title: string;
         status: "cancelled" | "done" | "expired" | "failed" | "processing" | "review" | "waiting";
         message: string | null;
@@ -57,7 +57,7 @@ export declare const scanPayService: {
      */
     cancel(actor: Actor | null, id: string): Promise<{
         id: string;
-        kind: "cart" | "discord" | "game" | "line" | "premium" | "robux";
+        kind: "cart" | "discord" | "game" | "line" | "pair" | "premium" | "robux";
         title: string;
         status: "cancelled" | "done" | "expired" | "failed" | "processing" | "review" | "waiting";
         message: string | null;

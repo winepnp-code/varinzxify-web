@@ -24,6 +24,7 @@ type Scan = Awaited<ReturnType<typeof scanPayApi.status>>;
 const PAGES: Record<Scan["kind"], { order: string; shop: string }> = {
     cart: { order: "/account/orders", shop: "/products" },
     premium: { order: "/account/orders", shop: "/products" },
+    pair: { order: "/account/orders", shop: "/promotions" },
     game: { order: "/games/orders", shop: "/games" },
     robux: { order: "/games/orders", shop: "/games/robux" },
     line: { order: "/line-stickers/orders", shop: "/line-stickers" },

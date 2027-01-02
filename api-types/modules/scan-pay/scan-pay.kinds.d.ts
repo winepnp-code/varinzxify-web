@@ -5,7 +5,7 @@
  * ทุก buy ทำซ้ำได้ด้วย request_id เดิม = ได้คำสั่งซื้อเดิม ไม่ตัดเงินซ้ำ
  */
 import type { Actor } from '../../common/guards/actor.guard';
-export declare const SCAN_KINDS: readonly ['cart', 'game', 'robux', 'line', 'discord', 'premium'];
+export declare const SCAN_KINDS: readonly ['cart', 'game', 'robux', 'line', 'discord', 'premium', 'pair'];
 export type ScanKind = (typeof SCAN_KINDS)[number];
 type Input = Record<string, unknown>;
 export type Prepared = {

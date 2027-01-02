@@ -207,4 +207,21 @@ export const PRODUCTS_GUIDES: Guide[] = [
             },
         ],
     },
+    {
+        slug: "pair-deals",
+        audience: "admin",
+        topic: "products",
+        title: "ซื้อคู่ถูกกว่า",
+        summary: "จับคู่ 2 แอปแล้วลดราคาให้ลูกค้าปลีกและตัวแทน",
+        keywords: ["จับคู่", "ดูโอ้", "ส่วนลด", "โปร"],
+        permission: "promotions.manage",
+        pages: ["/admin/pair-deals"],
+        blocks: [
+            { type: "step", text: "กด «จับคู่แอป» แล้วเลือก 2 แอปจากรายการ", href: "/admin/pair-deals" },
+            { type: "step", text: "ใส่ส่วนลดเป็นบาท แยกลูกค้าปลีกกับตัวแทน ดูกำไรที่เหลือก่อนกดบันทึก" },
+            { type: "step", text: "การ์ดคู่ขึ้นที่หน้าแรก หน้าสินค้าของทั้ง 2 แอป และหน้าโปรโมชั่น" },
+            { type: "tip", text: "ราคาแอปลดลงภายหลัง เช่น Flash Sale ระบบลดส่วนลดคู่ลงเองให้เหลือกำไรขั้นต่ำเสมอ" },
+            { type: "warning", text: "ต้องใส่ต้นทุนของทั้ง 2 แอปก่อน และใช้ได้กับแอปพรีเมียมแบบพร้อมส่ง" },
+        ],
+    },
 ];

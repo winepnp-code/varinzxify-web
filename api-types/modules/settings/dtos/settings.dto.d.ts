@@ -642,6 +642,7 @@ export declare const settingSchemas: {
                 omise: "omise";
             }>>;
             receiver_name: z.ZodDefault<z.ZodString>;
+            scan_qr_minutes: z.ZodDefault<z.ZodNumber>;
         }, z.core.$strip>>;
         accounts: z.ZodDefault<z.ZodArray<z.ZodPipe<z.ZodObject<{
             bank: z.ZodEnum<{
@@ -811,6 +812,7 @@ export declare const settingSchemas: {
         on_claim: z.ZodDefault<z.ZodBoolean>;
         on_delivery_failed: z.ZodDefault<z.ZodBoolean>;
         on_paid_no_stock: z.ZodDefault<z.ZodBoolean>;
+        on_stock_short: z.ZodDefault<z.ZodBoolean>;
         on_report: z.ZodDefault<z.ZodBoolean>;
         on_tax_request: z.ZodDefault<z.ZodBoolean>;
         on_topup: z.ZodDefault<z.ZodBoolean>;
