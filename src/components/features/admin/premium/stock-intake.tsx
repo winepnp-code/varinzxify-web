@@ -257,7 +257,7 @@ export default function StockIntake({
         return groups().some((g) => g.list.length > MAX_FORMS) ? `บันทึกได้ครั้งละไม่เกิน ${MAX_FORMS} ฟอร์ม` : null;
     }
 
-    /** หมดอายุก่อนครบจำนวนวันที่ขาย → ระบบไม่หยิบไปขาย (buy_now) จึงเตือนก่อนบันทึก */
+    /** หมดอายุก่อนครบจำนวนวันที่ขาย → ยังขายตามคิว แล้วแจ้งเจ้าของเมื่อขายออก จึงเตือนก่อนบันทึก */
     function expiresTooSoon(f: Form) {
         const pack = packOf(f);
         const key = layout(pack).expiry?.key;
@@ -700,8 +700,8 @@ export default function StockIntake({
                         </p>
                         {summary.expiring.length > 0 && (
                             <p className="rounded-lg bg-pastel-peach p-3">
-                                ฟอร์มที่ {summary.expiring.join(", ")}: วันหมดอายุสั้นกว่าจำนวนวันที่ขาย ระบบจะไม่ขายของชุดนี้
-                                ตรวจวันหมดอายุอีกครั้ง
+                                ฟอร์มที่ {summary.expiring.join(", ")}: วันหมดอายุสั้นกว่าจำนวนวันที่ขาย ระบบยังขายตามคิว
+                                และจะแจ้งเตือนให้คุณจัดการเมื่อขายออก
                             </p>
                         )}
                         {summary.problems.length > 0 && (

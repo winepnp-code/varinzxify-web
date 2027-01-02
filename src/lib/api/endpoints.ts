@@ -369,6 +369,8 @@ export const premiumApi = {
         api.post<R<typeof premiumService.rejectClaim>>(`/admin/premium/claims/${seg(id)}/reject`, { note }),
     bulkUnits: (input: { ids: string[]; action: string; note?: string }) =>
         api.post<R<typeof premiumService.bulkUnits>>("/admin/premium/units/bulk", input),
+    resolveShortSale: (id: string) =>
+        api.post<R<typeof premiumService.resolveShortSale>>(`/admin/premium/short-sales/${seg(id)}/done`, {}),
     retryOutbox: (id: string) =>
         api.post<R<typeof premiumService.retryOutbox>>(`/admin/premium/outbox/${seg(id)}/retry`, {}),
     /* ระยะ 3: ราคาตัวแทน · จ่ายตรง QR/บัตร · ต่ออายุ · รายการรอส่ง · รายงาน · ผู้ให้บริการ · Telegram */

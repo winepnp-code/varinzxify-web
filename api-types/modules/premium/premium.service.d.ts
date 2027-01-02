@@ -351,9 +351,9 @@ export declare const premiumService: {
         refunded_satang: number;
     }>;
     /**
-     * GET /admin/premium/worklist — หน้ารวมงานค้าง 4 หมวด (คำนวณสดทุกครั้ง จัดการเสร็จแล้วหายเอง)
+     * GET /admin/premium/worklist — หน้ารวมงานค้าง 5 หมวด (คำนวณสดทุกครั้ง จัดการเสร็จแล้วหายเอง)
      *   problems = ส่งแจ้งเตือนไม่สำเร็จ / ลองใหม่อยู่ · claims = เคลมรอตรวจ + จอเดิมรอตรวจ
-     *   low_stock = จอว่าง ≤ เกณฑ์ · expiring = ชุดหมดอายุใน 7 วัน
+     *   short = ขายบัญชีที่วันเหลือไม่ครบ รอเจ้าของจัดการ · low_stock = จอว่าง ≤ เกณฑ์ · expiring = ชุดหมดอายุใน 7 วัน
      */
     worklist(actor: Actor | null): Promise<{
         problems: {
@@ -396,6 +396,24 @@ export declare const premiumService: {
             can_refund: boolean;
             error: string | null;
         }[];
+        short: {
+            id: string;
+            order_id: string | null;
+            order_no: string;
+            name: string;
+            variant_id: string;
+            set_id: string;
+            form_no: number;
+            slot: number | null;
+            ref: string;
+            sold_at: string;
+            sold_days: number | null;
+            account_ends_at: string;
+            need_until: string;
+            /** วันเหลือของบัญชีตอนนี้ (ปัดลง) · urgent = บัญชีหมดอายุแล้ว ลูกค้าใช้ไม่ได้ */
+            days_left: number;
+            urgent: boolean;
+        }[];
         review_units: {
             id: string;
             slot: number | null;
@@ -419,6 +437,10 @@ export declare const premiumService: {
             available: number;
             sold: number;
         }[];
+    }>;
+    /** POST /admin/premium/short-sales/:id/done — เจ้าของจัดการบัญชีที่วันเหลือไม่ครบให้ลูกค้าแล้ว → หายจากงานค้าง */
+    resolveShortSale(actor: Actor | null, id: string): Promise<{
+        ok: boolean;
     }>;
     /** POST /premium/units/:id/claim — แจ้งเคลม: หน่วยเดิมรอตรวจ + เปิดเรื่องให้แอดมินเปลี่ยน (DB premium_claim_unit) */
     claim(actor: Actor | null, unitId: string, input: unknown, ip: string): Promise<{

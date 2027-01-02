@@ -72,7 +72,7 @@ export declare const jobs: {
         done: number;
         failed: number;
     }>;
-    /** หน่วยสต๊อกแอปพรีเมียมในชุดที่เลยวันหมดอายุ → หมดอายุ — ทุก 15 นาที (modules/premium) */
+    /** เดิมดึงของที่หมดอายุออกจากคิว · ตอนนี้ขายตามคิวทุกชิ้น DB จึงคืน 0 เสมอ (migration 20270215000000) */
     readonly 'premium-expire': () => Promise<{
         expired: number;
     }>;
