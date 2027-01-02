@@ -4,10 +4,11 @@ import { CalendarClock, Copy, Eye, History, LifeBuoy, RefreshCw, ShoppingBag } f
 import Link from "next/link";
 import { useRef, useState, useTransition } from "react";
 
-import { premiumClaim, premiumDelivery, premiumRenew } from "@/app/actions/premium";
+import { premiumClaim, premiumDelivery } from "@/app/actions/premium";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { confirm, Modal, toast } from "@/components/ui/overlay";
+import { premiumRenew, purchaseUnsure } from "@/lib/purchase-result";
 import { copyToClipboard } from "@/lib/clipboard";
 import { copyText, datesOf, type DeliveryField, shownValue, thaiTime, unitBlock } from "@/lib/delivery-text";
 import { isDateKind } from "@/lib/premium";
@@ -130,7 +131,7 @@ export default function PremiumDelivery({ orderId }: { orderId: string }) {
         start(async () => {
             const res = await premiumRenew(u.unit_id, renewKeys.current.get(u.unit_id)!);
             if (!res.ok) {
-                renewKeys.current.delete(u.unit_id);
+                if (!purchaseUnsure(res.code)) renewKeys.current.delete(u.unit_id); // ผลไม่แน่ = key เดิม กันหักเงินซ้ำ
                 return void toast.error(res.message);
             }
             renewKeys.current.delete(u.unit_id);

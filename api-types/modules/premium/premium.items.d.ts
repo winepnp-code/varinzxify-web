@@ -10,7 +10,7 @@ export declare const premiumItems: {
             status: string;
             text: string;
             missing: string[];
-            /** พร้อมขายแต่ระบบไม่หยิบ เพราะวันหมดอายุสั้นกว่าจำนวนวันที่ขาย */
+            /** วันหมดอายุสั้นกว่าจำนวนวันที่ขาย: ยังขายตามคิว แล้วแจ้งเจ้าของให้จัดการ */
             too_soon: boolean;
             updated_at: string;
         }[];

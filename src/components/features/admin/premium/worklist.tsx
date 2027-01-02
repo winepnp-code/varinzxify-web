@@ -28,6 +28,7 @@ import {
     refundPremiumItem,
     rejectPremiumClaim,
     replacePremiumClaim,
+    resolvePremiumShortSale,
     retryPremiumOutbox,
 } from "@/app/actions/premium";
 import { Badge } from "@/components/ui/badge";
@@ -72,6 +73,22 @@ export interface WorkData {
         quantity: number;
         can_refund: boolean;
         error: string | null;
+    }[];
+    /** ขายบัญชีที่วันเหลือไม่ครบแพ็กเกจ รอเจ้าของจัดการ · urgent = บัญชีหมดอายุแล้ว */
+    short?: {
+        id: string;
+        order_id: string | null;
+        order_no: string;
+        name: string;
+        variant_id: string;
+        form_no: number;
+        slot: number | null;
+        ref: string;
+        sold_days: number | null;
+        account_ends_at: string;
+        need_until: string;
+        days_left: number;
+        urgent: boolean;
     }[];
     review_units: { id: string; slot: number | null; set_id: string; variant_id: string; name: string }[];
     low_stock: { variant_id: string; product_id: string; name: string; available: number; threshold: number }[];
@@ -203,6 +220,15 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
         });
     }
 
+    /** จัดการบัญชีให้ลูกค้าแล้ว → API POST /admin/premium/short-sales/:id/done */
+    function shortDone(id: string) {
+        start(async () => {
+            const res = await resolvePremiumShortSale(id);
+            toast.result(res, "บันทึกว่าจัดการแล้ว");
+            done(res.ok);
+        });
+    }
+
     async function reviewUnit(id: string, action: "reviewed" | "void") {
         if (action === "void" && !(await confirm({ title: "ยกเลิกจอนี้?", description: "จอนี้จะไม่ถูกขายอีก", danger: true })))
             return;
@@ -230,8 +256,10 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
     }
 
     const waiting = data.waiting ?? [];
+    const short = data.short ?? [];
     const total =
         waiting.length +
+        short.length +
         data.problems.length +
         data.claims.length +
         data.review_units.length +
@@ -296,6 +324,48 @@ export default function PremiumWorklist({ data }: { data: WorkData }) {
                                         </Button>
                                     )}
                                 </div>
+                            </li>
+                        ))}
+                    </WorkCard>
+                )}
+                {short.length > 0 && (
+                    <WorkCard
+                        icon={<CalendarClock aria-hidden="true" />}
+                        title="ขายแล้ว · วันของบัญชีไม่ครบ"
+                        hint="ลูกค้าเห็นวันใช้งานเต็มตามที่ซื้อ · ต่ออายุบัญชีแล้วแก้วันหมดอายุในสต๊อก รายการจะหายเอง หรือกดจัดการแล้ว"
+                        count={short.length}
+                        tone="danger"
+                        className="lg:col-span-2"
+                    >
+                        {short.map((s) => (
+                            <li key={s.id} className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-3 text-sm">
+                                {s.order_id && (
+                                    <Link href={`/admin/orders/${s.order_id}`} className="font-medium hover:underline">
+                                        {s.order_no}
+                                    </Link>
+                                )}
+                                <span>{s.name}</span>
+                                <Badge tone={s.urgent ? "pink" : "peach"}>
+                                    {s.urgent ? "ด่วน: บัญชีหมดอายุแล้ว" : `บัญชีเหลือ ${s.days_left} วัน`}
+                                </Badge>
+                                <span className="w-full text-xs text-muted-foreground">
+                                    ฟอร์มที่ {s.form_no} · {slotText(s.slot)} · รหัส {s.ref}
+                                    {s.sold_days ? ` · ขาย ${s.sold_days} วัน` : ""}
+                                </span>
+                                <span className="w-full text-xs text-muted-foreground">
+                                    บัญชีหมด {fmt(s.account_ends_at)} · ลูกค้าต้องใช้ได้ถึง {fmt(s.need_until)}
+                                </span>
+                                <span className="flex flex-wrap gap-2">
+                                    <Button size="sm" disabled={pending} onClick={() => shortDone(s.id)}>
+                                        <CheckCheck aria-hidden="true" /> จัดการแล้ว
+                                    </Button>
+                                    <Link
+                                        href={`/admin/premium?tab=units&variant=${s.variant_id}`}
+                                        className="inline-flex items-center rounded-full px-3 text-sm text-primary hover:bg-primary/10"
+                                    >
+                                        ดูสต๊อก →
+                                    </Link>
+                                </span>
                             </li>
                         ))}
                     </WorkCard>

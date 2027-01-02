@@ -56,7 +56,7 @@ const loadMember = cache(async () => {
     const cartDrawer = {
         count: currentCart?.count ?? 0,
         subtotal: currentCart?.subtotal_satang ?? 0,
-        lines: (currentCart?.lines ?? []).map(({ id, quantity, player_uid, player_server, variant, font_upgrade_from, upgrade_license_no }) => {
+        lines: (currentCart?.lines ?? []).map(({ id, quantity, player_uid, player_server, variant, font_upgrade_from, upgrade_license_no, stock_left }) => {
             const product = variant.product;
             const cover = product.images?.toSorted((a, b) => a.sort - b.sort)[0];
             return {
@@ -71,6 +71,7 @@ const loadMember = cache(async () => {
                 variant: variant.name,
                 unit_price_satang: variant.sale_price_satang,
                 unavailable: !variant.active || product.status !== "active",
+                stock_left,
                 image: cover ? imageUrl(cover.storage_path) : undefined,
             };
         }),

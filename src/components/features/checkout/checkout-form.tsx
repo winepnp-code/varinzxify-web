@@ -7,11 +7,13 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
-import { checkout, previewCoupon } from "@/app/actions/shop";
+import { previewCoupon } from "@/app/actions/shop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError, Label } from "@/components/ui/label";
 import { toast } from "@/components/ui/overlay";
+import { checkout, purchaseUnsure } from "@/lib/purchase-result";
+import { cartBlockedCode } from "@/lib/cart-blocked";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators/money";
 import { checkoutInput } from "@/lib/validators/forms";
@@ -91,8 +93,14 @@ export default function CheckoutForm({
             const res = await checkout({ ...data, idempotency_key: idempotencyKey });
             if (!res.ok) {
                 // จ่ายด้วยยอดเงินไม่ผ่าน คำสั่งซื้อถูกยกเลิก: ใช้คีย์ใหม่เพื่อเลือกช่องทางอื่นได้
-                if (data.payment_method === "wallet") setIdempotencyKey(crypto.randomUUID());
-                return void toast.error("สั่งซื้อไม่สำเร็จ", { description: res.message });
+                if (data.payment_method === "wallet" && !purchaseUnsure(res.code)) setIdempotencyKey(crypto.randomUUID());
+                toast.error("สั่งซื้อไม่สำเร็จ", { description: res.message });
+                // ของหมด/ปิดขายระหว่างอยู่หน้านี้ → ไปหน้าตะกร้า เอารายการนั้นออกแล้วซื้อที่เหลือต่อ
+                if (cartBlockedCode(res.code)) {
+                    router.push("/cart");
+                    router.refresh();
+                }
+                return;
             }
             router.push(res.data.redirect);
         });

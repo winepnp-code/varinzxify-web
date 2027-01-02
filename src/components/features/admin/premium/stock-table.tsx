@@ -435,7 +435,7 @@ export default function StockTable({
                                                     <p className="mt-1 text-xs text-warning">ขาด {r.missing.join(", ")}</p>
                                                 )}
                                                 {r.too_soon && (
-                                                    <p className="mt-1 text-xs text-warning">ใกล้หมดอายุเกินไป ระบบไม่ขาย</p>
+                                                    <p className="mt-1 text-xs text-warning">วันเหลือไม่ครบแพ็กเกจ ขายตามคิวแล้วแจ้งคุณ</p>
                                                 )}
                                             </td>
                                         )}

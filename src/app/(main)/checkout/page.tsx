@@ -7,6 +7,7 @@ import { EmptyState, PageTitle } from "@/components/ui/states";
 import { getBalance } from "@/lib/account-profile";
 import { getActor } from "@/lib/auth";
 import { getCart } from "@/lib/cart";
+import { cartLineBlocked } from "@/lib/cart-blocked";
 import { demoMode, getSettings } from "@/lib/data";
 import { isOn } from "@/lib/features";
 import { playerRef } from "@/lib/player-ref";
@@ -21,8 +22,8 @@ export default async function CheckoutPage() {
         getSettings(),
         getBalance(),
     ]);
-    // ถ้าร้านปิดแพ็กเกจหรือสิทธิ์ฟอนต์หลังใส่ตะกร้า ให้ลูกค้าลบรายการก่อนยืนยันยอด
-    if (!demoMode && (!cart?.lines.length || cart.lines.some(({ variant }) => !variant.active || variant.product.status !== "active")))
+    // ถ้าของหมด หรือร้านปิดแพ็กเกจ/สิทธิ์ฟอนต์หลังใส่ตะกร้า ให้ลูกค้าลบรายการก่อนยืนยันยอด
+    if (!demoMode && (!cart?.lines.length || cart.lines.some(cartLineBlocked)))
         redirect("/cart");
     if (settings.maintenance?.orders_paused || settings.maintenance?.enabled)
         return (

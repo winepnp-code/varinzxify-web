@@ -25,6 +25,8 @@ export interface Line {
     variant: string;
     unit_price_satang: number;
     unavailable: boolean;
+    /** ของไม่พอ: เหลือเท่านี้ (0 = หมด) · null = พอ ← API cart stock_left (ใส่ตะกร้ายังไม่กันของ) */
+    stock_left?: number | null;
 }
 
 export default function CartLines({ lines, compact = false }: { lines: Line[]; compact?: boolean }) {
@@ -74,7 +76,8 @@ export default function CartLines({ lines, compact = false }: { lines: Line[]; c
                                     className="size-10 shrink-0 rounded-xl object-cover"
                                 />
                             )}
-                            <div className="min-w-0 flex-1">
+                            {/* หน้าตะกร้าบนมือถือ: ชื่อ/ข้อความเต็มแถว ปุ่มจำนวนลงบรรทัดถัดไป */}
+                            <div className={compact ? "min-w-0 flex-1" : "min-w-0 basis-full sm:flex-1 sm:basis-0"}>
                                 {compact ? <Dialog.Close asChild>{name}</Dialog.Close> : name}
                                 <p className="text-sm text-muted-foreground">
                                     {l.variant}
@@ -88,6 +91,12 @@ export default function CartLines({ lines, compact = false }: { lines: Line[]; c
                                     </p>
                                 )}
                                 {l.unavailable && <p className="text-sm text-destructive">แพ็กเกจนี้ปิดขายแล้ว กรุณาลบออก</p>}
+                                {!l.unavailable && l.stock_left === 0 && (
+                                    <p className="text-sm text-destructive">ขออภัย สินค้ารายการนี้หมดชั่วคราว</p>
+                                )}
+                                {!l.unavailable && Boolean(l.stock_left) && l.quantity > l.stock_left! && (
+                                    <p className="text-sm text-destructive">เหลือ {l.stock_left} ชิ้น กรุณาลดจำนวน</p>
+                                )}
                             </div>
                             <div className="flex shrink-0 items-center gap-1 rounded-full border border-border p-1">
                                 <button
@@ -114,7 +123,7 @@ export default function CartLines({ lines, compact = false }: { lines: Line[]; c
                                             : "grid size-10 place-items-center rounded-full hover:bg-muted disabled:opacity-40"
                                     }
                                     aria-label={`เพิ่มจำนวน ${l.name}`}
-                                    disabled={pending || l.unavailable || l.quantity >= l.quantityLimit}
+                                    disabled={pending || l.unavailable || l.stock_left != null || l.quantity >= l.quantityLimit}
                                     onClick={() => change(l.id, l.quantity + 1)}
                                 >
                                     <Plus className="size-4" aria-hidden="true" />
@@ -122,7 +131,7 @@ export default function CartLines({ lines, compact = false }: { lines: Line[]; c
                             </div>
                             {!compact && (
                                 <>
-                                    <b className="w-24 text-right tabular-nums">
+                                    <b className="ml-auto w-24 text-right tabular-nums">
                                         {formatTHB(l.unit_price_satang * l.quantity)}
                                     </b>
                                     <button

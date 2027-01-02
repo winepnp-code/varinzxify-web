@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import CartFix from "@/components/features/cart/cart-fix";
 import CartLines from "@/components/features/cart/cart-lines";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState, PageTitle } from "@/components/ui/states";
 import { getCart } from "@/lib/cart";
+import { cartLineBlocked } from "@/lib/cart-blocked";
 import { demoMode } from "@/lib/data";
 import { formatTHB } from "@/lib/validators/money";
 
@@ -37,6 +39,7 @@ export default async function CartPage() {
                             variant: l.variant.name,
                             unit_price_satang: l.variant.sale_price_satang,
                             unavailable: !l.variant.active || l.variant.product.status !== "active",
+                            stock_left: l.stock_left,
                         }))}
                     />
                     <div className="flex flex-col gap-3 rounded-xl bg-muted/50 p-5">
@@ -63,8 +66,14 @@ export default async function CartPage() {
                             <b>{formatTHB(cart.subtotal_satang - (cart.font_deal?.discount_satang ?? 0))}</b>
                         </div>
                         <p className="text-sm text-muted-foreground">ส่วนลดสมาชิก VIP และคูปองคำนวณในขั้นตอนชำระเงิน</p>
-                        {cart.lines.some(({ variant }) => !variant.active || variant.product.status !== "active") ? (
-                            <p className="text-sm text-destructive">กรุณาลบรายการที่ปิดขายก่อนชำระเงิน</p>
+                        {cart.lines.some(cartLineBlocked) ? (
+                            <CartFix
+                                lines={cart.lines.filter(cartLineBlocked).map((l) => ({
+                                    id: l.id,
+                                    left: l.variant.active && l.variant.product.status === "active" ? (l.stock_left ?? 0) : 0,
+                                }))}
+                                allGone={cart.lines.every((l) => cartLineBlocked(l) && !l.stock_left)}
+                            />
                         ) : (
                             <Link href="/checkout" className={buttonVariants({ size: "lg" })}>
                                 ดำเนินการสั่งซื้อ

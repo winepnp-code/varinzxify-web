@@ -159,6 +159,15 @@ export async function bulkPremiumUnits(input: { ids: string[]; action: string; n
     });
 }
 
+/** จัดการบัญชีที่วันเหลือไม่ครบให้ลูกค้าแล้ว → หายจากงานค้าง */
+export async function resolvePremiumShortSale(id: string) {
+    return run(async () => {
+        const r = await premiumApi.resolveShortSale(id);
+        revalidatePath("/admin/premium");
+        return r;
+    });
+}
+
 /** ส่งแจ้งเตือน/อีเมลของออเดอร์เดิมใหม่ (ไม่หักเงิน ไม่ตัดสต๊อกซ้ำ) */
 export async function retryPremiumOutbox(id: string) {
     return run(async () => {

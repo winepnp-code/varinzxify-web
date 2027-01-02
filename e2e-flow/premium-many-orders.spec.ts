@@ -16,7 +16,7 @@ test.use({ actionTimeout: 15_000, permissions: ["clipboard-read", "clipboard-wri
 const PRICE = 4300;
 
 /** สินค้า Netflix ทดสอบ + สต๊อก 1 บัญชีต่อฟอร์ม ตามจอที่ให้ */
-async function stocked(request: APIRequestContext, admin: string, slots: number[][]) {
+async function stocked(request: APIRequestContext, admin: string, slots: number[][], expires = "2030-01-25") {
     const id = randomUUID().slice(0, 8);
     const slug = `many-${id}`;
     const [category] = await api<{ id: string }[]>(request, admin, "GET", "/categories");
@@ -49,7 +49,7 @@ async function stocked(request: APIRequestContext, admin: string, slots: number[
             values: {
                 account_email: `tv${n + 1}-${id}@example.test`,
                 password: `demo-${n + 1}`,
-                expires_at: "2030-01-25",
+                expires_at: expires,
             },
             slots: s,
             note: "1 จอ = 1 เครื่อง\nห้ามเข้าจอผู้อื่น",
@@ -172,4 +172,81 @@ test("ลูกค้าหลายคนซื้อพร้อมกัน�
     await page.goto(`/products/${p.slug}`);
     await expect(page.getByRole("radio", { name: /สินค้าหมด/ })).toBeDisabled();
     await page.screenshot({ path: info.outputPath("soldout-desktop.png") });
+});
+
+test("2 คนกดซื้อชิ้นสุดท้ายพร้อมกันบนหน้าจอ: คนพลาดเห็นว่าของหมด ไม่เสียเงิน", async ({ page, browser, request }, info) => {
+    test.setTimeout(150_000);
+    const admin = await adminToken(request);
+    const p = await stocked(request, admin, [[1]]);
+    await hideAnnouncement(page, request, admin);
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: "th-TH" });
+    const screensOpen = [page, await phone.newPage()];
+    const buyers = [];
+    for (const [n, one] of screensOpen.entries()) {
+        const b = await buyer(request, admin, `last${n}-${p.id}`, PRICE * 2);
+        buyers.push(b);
+        await loginUi(one, b.email, "buyer-pass-1234");
+        await one.goto(`/products/${p.slug}`);
+        await expect(one.getByRole("button", { name: "ซื้อทันทีด้วยยอดเงิน" })).toBeEnabled();
+    }
+    await Promise.all(screensOpen.map((one) => one.getByRole("button", { name: "ซื้อทันทีด้วยยอดเงิน" }).click()));
+
+    const won = (i: number) => screensOpen[i]!.waitForURL(/\/account\/orders\//).then(() => i);
+    const winner = await Promise.any([won(0), won(1)]);
+    const lost = screensOpen[1 - winner]!;
+    await expect(lost.getByText("ขออภัย สินค้ารายการนี้หมดชั่วคราว").first()).toBeVisible();
+    await lost.waitForTimeout(500); // รอแจ้งเตือนเลื่อนเข้าเสร็จก่อนถ่ายภาพ
+    await lost.screenshot({ path: info.outputPath("lost.png") });
+    expect(await balance(request, buyers[winner]!.token)).toBe(PRICE);
+    expect(await balance(request, buyers[1 - winner]!.token)).toBe(PRICE * 2);
+    await phone.close();
+});
+
+test("บัญชีเหลือวันไม่ครบ: ขายตามคิว ลูกค้าเห็นวันเต็ม เจ้าของเห็นในงานค้างแล้วกดจัดการแล้ว", async ({ page, request }, info) => {
+    const admin = await adminToken(request);
+    const soon = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
+    const p = await stocked(request, admin, [[1]], soon);
+    const me = await buyer(request, admin, `short-${p.id}`, PRICE);
+    const res = await buy(request, me.token, p.variant, `short-${p.id}`);
+    expect(res.ok()).toBe(true);
+    const { order_id } = ((await res.json()) as { data: { order_id: string } }).data;
+    const delivery = await api<{ items: { units: { account_expires_at: string }[] }[] }>(request, me.token, "GET", `/premium/orders/${order_id}/delivery`);
+    const until = Date.parse(delivery.items[0]!.units[0]!.account_expires_at);
+    expect(Math.round((until - Date.now()) / 86_400_000)).toBe(30);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await hideAnnouncement(page, request, admin);
+    await loginUi(page, FLOW.adminEmail, FLOW.adminPassword, "/admin/premium");
+    await page.goto("/admin/premium");
+    const row = page.getByRole("listitem").filter({ hasText: p.id }).filter({ hasText: "ลูกค้าต้องใช้ได้ถึง" });
+    await expect(row).toContainText(/บัญชีเหลือ (9|10) วัน/);
+    await row.scrollIntoViewIfNeeded();
+    await page.screenshot({ path: info.outputPath("short-sale.png") });
+    await row.getByRole("button", { name: "จัดการแล้ว" }).click();
+    await expect(row).toHaveCount(0);
+});
+
+test("เน็ตหลุดหลังกดซื้อ แล้วกดใหม่: ได้ออเดอร์เดิม หักเงินครั้งเดียว", async ({ page, request }) => {
+    test.setTimeout(150_000);
+    const admin = await adminToken(request);
+    const p = await stocked(request, admin, [[1, 2, 3]]);
+    const me = await buyer(request, admin, `drop-${p.id}`, PRICE * 3);
+    await hideAnnouncement(page, request, admin);
+    await loginUi(page, me.email, "buyer-pass-1234");
+    await page.goto(`/products/${p.slug}`);
+    const button = page.getByRole("button", { name: "ซื้อทันทีด้วยยอดเงิน" });
+    await expect(button).toBeEnabled();
+    // คำสั่งซื้อถึงร้านและสำเร็จแล้ว แต่คำตอบหายระหว่างทาง
+    await page.route(`**/products/${p.slug}`, async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        await route.fetch();
+        await route.abort("connectionreset");
+    });
+    await button.click();
+    await expect.poll(() => balance(request, me.token)).toBe(PRICE * 2);
+    await page.unroute(`**/products/${p.slug}`);
+    await expect(button).toBeEnabled();
+    await button.click();
+    await expect(page).toHaveURL(/\/account\/orders\//);
+    expect(await balance(request, me.token)).toBe(PRICE * 2);
 });
