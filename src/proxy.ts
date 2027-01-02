@@ -4,7 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { guestPath, needsLogin, sitePath } from "@/lib/guest-page";
 import { FRESH_COOKIE, SESSION_ONLY_COOKIE, sessionCookieOptions, supabaseCookieOptions } from "@/lib/supabase/cookie-options";
 
-const PROTECTED = ["/account", "/admin", "/rewards/redeem"];
+const PROTECTED = ["/account", "/admin", "/pay", "/rewards/redeem"];
 const isMemberPage = (path: string) => PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);

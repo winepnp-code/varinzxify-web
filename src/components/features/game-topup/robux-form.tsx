@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { celebrate } from "@/components/effects/celebrate";
 import { checkRobuxUser, orderRobux } from "@/app/actions/robux";
+import { PayMethodPicker, usePayMethod } from "@/components/features/scan-pay/pay-method";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -41,7 +42,8 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang, initial }: 
     const [pending, start] = useTransition();
     // key กันจ่ายซ้ำ ผูกกับแพ็กเกจและชื่อผู้รับ (เปลี่ยนอย่างใดอย่างหนึ่ง = คำสั่งซื้อใหม่)
     const key = useRef<{ intent: string; id: string } | null>(null);
-    const short = balanceSatang !== null && balanceSatang < pack.price_satang;
+    const pay = usePayMethod({ total: pack.price_satang, balance: signedIn ? balanceSatang : null });
+    const { short } = pay;
 
     function submit(event: React.FormEvent) {
         event.preventDefault();
@@ -55,10 +57,15 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang, initial }: 
             if (!check.data.eligible) return setError(check.data.message);
             const ok = await confirm({
                 title: `ส่ง ${pack.name}?`,
-                description: `ส่งให้ ${username} · ${formatTHB(pack.price_satang)} (หักจากยอดเงิน) — ตรวจชื่อให้ถูก ส่งผิดบัญชีแล้วเรียกคืนไม่ได้`,
+                description: `ส่งให้ ${username} · ${formatTHB(pack.price_satang)} (${pay.method === "scan" ? "สแกนจ่ายพร้อมเพย์" : "หักจากยอดเงิน"}) — ตรวจชื่อให้ถูก ส่งผิดบัญชีแล้วเรียกคืนไม่ได้`,
                 confirmText: "ยืนยันและจ่าย",
             });
             if (!ok) return;
+            if (pay.method === "scan") {
+                const problem = await pay.scan("robux", { variant_id: pack.variant_id, username });
+                if (problem) setError(problem);
+                return;
+            }
             const intent = `${pack.variant_id}:${username.toLowerCase()}`;
             if (key.current?.intent !== intent) key.current = { intent, id: crypto.randomUUID() };
             const result = await orderRobux({ variant_id: pack.variant_id, username, idempotency_key: key.current.id });
@@ -108,15 +115,16 @@ export function RobuxForm({ live, packages, signedIn, balanceSatang, initial }: 
                     )}
                 </dl>
                 <p className="text-xs text-muted-foreground">รายการนี้ไม่ร่วมส่วนลดสมาชิก VIP และคูปอง</p>
+                {live && signedIn && <PayMethodPicker pay={pay} disabled={pending} />}
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 {!live ? (
                     <p className="rounded-xl bg-pastel-peach px-3 py-2 text-sm text-warning">เปิดให้สั่งเร็ว ๆ นี้</p>
                 ) : !signedIn ? (
                     <Link href="/login?next=/games/robux" className={cn(buttonVariants(), "w-full")}>เข้าสู่ระบบเพื่อสั่งซื้อ</Link>
-                ) : short ? (
+                ) : short && pay.method === "wallet" ? (
                     <Link href="/topup" className={cn(buttonVariants(), "w-full")}>ยอดเงินไม่พอ · เติมเงิน</Link>
                 ) : (
-                    <Button type="submit" className="w-full" loading={pending}>ตรวจชื่อและสั่งซื้อ</Button>
+                    <Button type="submit" className="w-full" loading={pending}>{pay.method === "scan" ? "ตรวจชื่อและสร้าง QR" : "ตรวจชื่อและสั่งซื้อ"}</Button>
                 )}
                 <p className="text-xs text-muted-foreground">ส่งไม่สำเร็จ คืนเงินเข้ากระเป๋าอัตโนมัติ</p>
             </aside>

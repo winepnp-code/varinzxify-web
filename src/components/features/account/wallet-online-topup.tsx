@@ -202,7 +202,7 @@ export default function WalletOnlineTopup({
     );
 }
 
-function QrExpiry({ until }: { until: string }) {
+export function QrExpiry({ until }: { until: string }) {
     const [now, setNow] = useState(() => Date.now());
     useEffect(() => {
         const timer = window.setInterval(() => setNow(Date.now()), 1000);

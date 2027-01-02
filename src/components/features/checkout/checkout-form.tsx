@@ -7,6 +7,7 @@ import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 
+import { startScanPay } from "@/app/actions/scan-pay";
 import { checkout, previewCoupon } from "@/app/actions/shop";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,8 @@ export type Method = {
     label: string;
     hint: string;
     short?: boolean;
+    /** สแกนพร้อมเพย์แล้วซื้อทันที (scan-pay) แทนการจ่ายตรงแบบเดิม */
+    scan?: boolean;
 };
 
 export default function CheckoutForm({
@@ -88,6 +91,12 @@ export default function CheckoutForm({
 
     const onSubmit = (data: Form) =>
         start(async () => {
+            if (methods.find((m) => m.value === data.payment_method)?.scan) {
+                const qr = await startScanPay({ kind: "cart", request_id: idempotencyKey, input: data });
+                if (qr.ok) return router.push(`/pay/${qr.data.id}`);
+                setIdempotencyKey(crypto.randomUUID()); // คำสั่งซื้อที่จองไว้ถูกยกเลิกแล้ว
+                return void toast.error("สร้าง QR ไม่สำเร็จ", { description: qr.message });
+            }
             const res = await checkout({ ...data, idempotency_key: idempotencyKey });
             if (!res.ok) {
                 // จ่ายด้วยยอดเงินไม่ผ่าน คำสั่งซื้อถูกยกเลิก: ใช้คีย์ใหม่เพื่อเลือกช่องทางอื่นได้

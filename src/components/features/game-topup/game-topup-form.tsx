@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { celebrate } from "@/components/effects/celebrate";
 import { orderGameTopup } from "@/app/actions/account";
+import { PayMethodPicker, usePayMethod } from "@/components/features/scan-pay/pay-method";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -95,7 +96,8 @@ export function GameTopupForm({
     const [pending, start] = useTransition();
     const key = useRef<string | null>(null);
     const freeServer = game.needsServer && game.servers.length === 0; // เช่น MLBB: UID + Zone ID
-    const short = pkg && balanceSatang !== null && balanceSatang < pkg.price_satang;
+    const pay = usePayMethod({ total: pkg?.price_satang ?? null, balance: signedIn ? balanceSatang : null });
+    const { short } = pay;
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
@@ -116,19 +118,24 @@ export function GameTopupForm({
                       : "";
             const ok = await confirm({
                 title: input === "none" ? `ซื้อ ${pkg.name}?` : `เติม ${pkg.name}?`,
-                description: `${who}${formatTHB(pkg.price_satang)} (หักจากยอดเงิน) — ${t.warn}`,
+                description: `${who}${formatTHB(pkg.price_satang)} (${pay.method === "scan" ? "สแกนจ่ายพร้อมเพย์" : "หักจากยอดเงิน"}) — ${t.warn}`,
                 confirmText: t.confirm,
             });
             if (!ok) return;
-            key.current ??= crypto.randomUUID();
-            const r = await orderGameTopup({
+            const order = {
                 variant_id: pkg.variant_id,
                 // บัตรไม่ต้องส่ง (API ใส่ให้เอง) · มือถือส่งเลขล้วน
                 ...(input === "uid" ? { player_uid: uid.trim() } : {}),
                 ...(input === "phone" ? { player_uid: phoneDigits(uid) } : {}),
                 ...(input === "uid" && server.trim() ? { player_server: server.trim() } : {}),
-                idempotency_key: key.current,
-            });
+            };
+            if (pay.method === "scan") {
+                const problem = await pay.scan("game", order);
+                if (problem) setError(problem);
+                return;
+            }
+            key.current ??= crypto.randomUUID();
+            const r = await orderGameTopup({ ...order, idempotency_key: key.current });
             if (!r.ok) {
                 // ข้อมูลผิด → สั่งใหม่ได้ด้วย key ใหม่ (คำสั่งซื้อเดิมถูกยกเลิกแล้ว)
                 if (r.code !== "rate_limited") key.current = null;
@@ -260,6 +267,7 @@ export function GameTopupForm({
                 </dl>
                 {/* งด VIP ทุกประเภท (เกม มือถือ บัตร) → place_order (migration 20270120000000_vip_scope.sql) */}
                 <p className="text-xs text-muted-foreground">รายการนี้ไม่ร่วมส่วนลดสมาชิก VIP</p>
+                {game.live && signedIn && <PayMethodPicker pay={pay} disabled={pending} />}
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
                         {error}
@@ -272,13 +280,13 @@ export function GameTopupForm({
                     <Link href={`/login?next=${basePath}/${game.slug}`} className={cn(buttonVariants(), "w-full")}>
                         เข้าสู่ระบบเพื่อสั่งซื้อ
                     </Link>
-                ) : short ? (
+                ) : short && pay.method === "wallet" ? (
                     <Link href="/topup" className={cn(buttonVariants(), "w-full")}>
                         ยอดเงินไม่พอ · เติมเงิน
                     </Link>
                 ) : (
                     <Button type="submit" className="w-full" loading={pending} disabled={!pkg}>
-                        {t.button}
+                        {pay.method === "scan" ? "สร้าง QR สแกนจ่าย" : t.button}
                     </Button>
                 )}
                 <p className="text-xs text-muted-foreground">

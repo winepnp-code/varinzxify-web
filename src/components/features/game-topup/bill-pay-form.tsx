@@ -6,6 +6,7 @@ import { useRef, useState, useTransition } from "react";
 
 import { celebrate } from "@/components/effects/celebrate";
 import { orderGameTopup } from "@/app/actions/account";
+import { PayMethodPicker, usePayMethod } from "@/components/features/scan-pay/pay-method";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -49,18 +50,19 @@ export function BillPayForm({
     const [pending, start] = useTransition();
     const key = useRef<string | null>(null); // กันกดซ้ำ: ใช้ key เดิมจนกว่าสั่งสำเร็จ
 
+    const amountBaht = Number(amount);
+    const amountSatang = Number.isFinite(amountBaht) ? Math.round(amountBaht * 100) : 0;
+    const fee = pkg?.price_satang ?? 0;
+    const total = amountSatang > 0 ? amountSatang + fee : null;
+    const pay = usePayMethod({ total, balance: signedIn ? balanceSatang : null });
+    const { short } = pay;
+
     if (!pkg || !bill)
         return (
             <p className="rounded-xl border border-dashed border-border bg-card p-6 text-center text-muted-foreground">
                 บิลนี้ยังไม่เปิดรับชำระ
             </p>
         );
-
-    const amountBaht = Number(amount);
-    const amountSatang = Number.isFinite(amountBaht) ? Math.round(amountBaht * 100) : 0;
-    const fee = pkg.price_satang;
-    const total = amountSatang > 0 ? amountSatang + fee : null;
-    const short = total !== null && balanceSatang !== null && balanceSatang < total;
 
     function submit(e: React.FormEvent) {
         e.preventDefault();
@@ -75,17 +77,22 @@ export function BillPayForm({
         start(async () => {
             const ok = await confirm({
                 title: `จ่ายบิล ${item.name}?`,
-                description: `${bill!.refs.map((r) => `${r.name}: ${refs[r.key].trim()}`).join(" · ")} — หักจากยอดเงิน ${formatTHB(total!)} (ยอดบิล ${formatTHB(amountSatang)} + ค่าบริการ ${formatTHB(fee)}) · ตรวจเลขอ้างอิงให้ถูก จ่ายผิดบัญชีแล้วเรียกคืนไม่ได้`,
+                description: `${bill!.refs.map((r) => `${r.name}: ${refs[r.key].trim()}`).join(" · ")} — ${pay.method === "scan" ? "สแกนจ่ายพร้อมเพย์" : "หักจากยอดเงิน"} ${formatTHB(total!)} (ยอดบิล ${formatTHB(amountSatang)} + ค่าบริการ ${formatTHB(fee)}) · ตรวจเลขอ้างอิงให้ถูก จ่ายผิดบัญชีแล้วเรียกคืนไม่ได้`,
                 confirmText: "ยืนยันจ่ายบิล",
             });
             if (!ok) return;
-            key.current ??= crypto.randomUUID();
-            const r = await orderGameTopup({
+            const order = {
                 variant_id: pkg!.variant_id,
                 bill_amount: amountSatang / 100,
                 ...Object.fromEntries(bill!.refs.map((x) => [`bill_${x.key}`, refs[x.key].trim()])),
-                idempotency_key: key.current,
-            });
+            };
+            if (pay.method === "scan") {
+                const problem = await pay.scan("game", order);
+                if (problem) setError(problem);
+                return;
+            }
+            key.current ??= crypto.randomUUID();
+            const r = await orderGameTopup({ ...order, idempotency_key: key.current });
             if (!r.ok) {
                 if (r.code !== "rate_limited") key.current = null;
                 setError(r.message);
@@ -159,6 +166,7 @@ export function BillPayForm({
                         </div>
                     )}
                 </dl>
+                {item.live && signedIn && <PayMethodPicker pay={pay} disabled={pending} />}
                 {error && (
                     <p role="alert" className="text-sm text-destructive">
                         {error}
@@ -170,13 +178,13 @@ export function BillPayForm({
                     <Link href={`/login?next=/bills/${item.slug}`} className={cn(buttonVariants(), "w-full")}>
                         เข้าสู่ระบบเพื่อจ่ายบิล
                     </Link>
-                ) : short ? (
+                ) : short && pay.method === "wallet" ? (
                     <Link href="/topup" className={cn(buttonVariants(), "w-full")}>
                         ยอดเงินไม่พอ · เติมเงิน
                     </Link>
                 ) : (
                     <Button type="submit" className="w-full" loading={pending}>
-                        จ่ายบิลเลย
+                        {pay.method === "scan" ? "สร้าง QR สแกนจ่าย" : "จ่ายบิลเลย"}
                     </Button>
                 )}
                 <p className="text-xs text-muted-foreground">
