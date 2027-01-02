@@ -173,3 +173,56 @@ test("ลูกค้าหลายคนซื้อพร้อมกัน�
     await expect(page.getByRole("radio", { name: /สินค้าหมด/ })).toBeDisabled();
     await page.screenshot({ path: info.outputPath("soldout-desktop.png") });
 });
+
+test("2 คนกดซื้อชิ้นสุดท้ายพร้อมกันบนหน้าจอ: คนพลาดเห็นว่าของหมด ไม่เสียเงิน", async ({ page, browser, request }, info) => {
+    test.setTimeout(150_000);
+    const admin = await adminToken(request);
+    const p = await stocked(request, admin, [[1]]);
+    await hideAnnouncement(page, request, admin);
+    const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: "th-TH" });
+    const screensOpen = [page, await phone.newPage()];
+    const buyers = [];
+    for (const [n, one] of screensOpen.entries()) {
+        const b = await buyer(request, admin, `last${n}-${p.id}`, PRICE * 2);
+        buyers.push(b);
+        await loginUi(one, b.email, "buyer-pass-1234");
+        await one.goto(`/products/${p.slug}`);
+        await expect(one.getByRole("button", { name: "ซื้อทันทีด้วยยอดเงิน" })).toBeEnabled();
+    }
+    await Promise.all(screensOpen.map((one) => one.getByRole("button", { name: "ซื้อทันทีด้วยยอดเงิน" }).click()));
+
+    const won = (i: number) => screensOpen[i]!.waitForURL(/\/account\/orders\//).then(() => i);
+    const winner = await Promise.any([won(0), won(1)]);
+    const lost = screensOpen[1 - winner]!;
+    await expect(lost.getByText("ยังไม่มีการหักเงิน").first()).toBeVisible();
+    await lost.waitForTimeout(500); // รอแจ้งเตือนเลื่อนเข้าเสร็จก่อนถ่ายภาพ
+    await lost.screenshot({ path: info.outputPath("lost.png") });
+    expect(await balance(request, buyers[winner]!.token)).toBe(PRICE);
+    expect(await balance(request, buyers[1 - winner]!.token)).toBe(PRICE * 2);
+    await phone.close();
+});
+
+test("เน็ตหลุดหลังกดซื้อ แล้วกดใหม่: ได้ออเดอร์เดิม หักเงินครั้งเดียว", async ({ page, request }) => {
+    test.setTimeout(150_000);
+    const admin = await adminToken(request);
+    const p = await stocked(request, admin, [[1, 2, 3]]);
+    const me = await buyer(request, admin, `drop-${p.id}`, PRICE * 3);
+    await hideAnnouncement(page, request, admin);
+    await loginUi(page, me.email, "buyer-pass-1234");
+    await page.goto(`/products/${p.slug}`);
+    const button = page.getByRole("button", { name: "ซื้อทันทีด้วยยอดเงิน" });
+    await expect(button).toBeEnabled();
+    // คำสั่งซื้อถึงร้านและสำเร็จแล้ว แต่คำตอบหายระหว่างทาง
+    await page.route(`**/products/${p.slug}`, async (route) => {
+        if (route.request().method() !== "POST") return route.fallback();
+        await route.fetch();
+        await route.abort("connectionreset");
+    });
+    await button.click();
+    await expect.poll(() => balance(request, me.token)).toBe(PRICE * 2);
+    await page.unroute(`**/products/${p.slug}`);
+    await expect(button).toBeEnabled();
+    await button.click();
+    await expect(page).toHaveURL(/\/account\/orders\//);
+    expect(await balance(request, me.token)).toBe(PRICE * 2);
+});

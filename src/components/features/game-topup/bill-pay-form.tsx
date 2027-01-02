@@ -5,11 +5,11 @@ import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 
 import { celebrate } from "@/components/effects/celebrate";
-import { orderGameTopup } from "@/app/actions/account";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
+import { orderGameTopup, purchaseUnsure } from "@/lib/purchase-result";
 import { cn } from "@/lib/utils";
 import { formatTHB } from "@/lib/validators/money";
 
@@ -87,7 +87,7 @@ export function BillPayForm({
                 idempotency_key: key.current,
             });
             if (!r.ok) {
-                if (r.code !== "rate_limited") key.current = null;
+                if (!purchaseUnsure(r.code)) key.current = null; // ผลไม่แน่ = key เดิม กันหักเงินซ้ำ
                 setError(r.message);
                 toast.error(r.message);
                 return;

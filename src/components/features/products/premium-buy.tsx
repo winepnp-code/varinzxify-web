@@ -7,11 +7,12 @@ import { useQuery } from "@tanstack/react-query";
 import { useRef, useState, useTransition } from "react";
 
 import { celebrate } from "@/components/effects/celebrate";
-import { premiumBuy, premiumBuyDirect, premiumStock } from "@/app/actions/premium";
+import { premiumStock } from "@/app/actions/premium";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FieldError } from "@/components/ui/label";
 import { confirm, toast } from "@/components/ui/overlay";
+import { premiumBuy, premiumBuyDirect, purchaseUnsure } from "@/lib/purchase-result";
 import { formatTHB } from "@/lib/validators/money";
 
 import CardTokenForm, { OMISE_PUBLIC_KEY } from "./card-token-form";
@@ -145,7 +146,7 @@ export default function PremiumBuy({
                 card_token: cardToken,
             });
             if (!res.ok) {
-                key.current = null;
+                if (!purchaseUnsure(res.code)) key.current = null;
                 setError(res.message);
                 toast.error(res.message);
                 void live.refetch();
@@ -184,8 +185,8 @@ export default function PremiumBuy({
                 idempotency_key: key.current!,
             });
             if (!res.ok) {
-                // ไม่สำเร็จ = ไม่ถูกหักเงิน (ของไม่พอ/เงินไม่พอ) → ให้กดใหม่ด้วย key ใหม่
-                key.current = null;
+                // ของไม่พอ/เงินไม่พอ = ไม่ถูกหักเงิน → กดใหม่ด้วย key ใหม่ · ผลไม่แน่ (เน็ตหลุด) = key เดิม กันหักเงินซ้ำ
+                if (!purchaseUnsure(res.code)) key.current = null;
                 setError(res.message);
                 if (res.code === "insufficient_balance")
                     toast.error(res.message, {

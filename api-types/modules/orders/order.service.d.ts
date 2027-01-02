@@ -19,6 +19,8 @@ export declare const orderService: {
             expires_at: string | null;
         } | null;
     }>;
+    /** กดซ้ำหลังเน็ตหลุด (key เดิม) แต่ตัดเงินสำเร็จไปแล้ว → คำสั่งซื้อเดิม ไม่หักเงินซ้ำ · ยังไม่เคยจ่าย = null ← order.controller */
+    alreadyPaid(actor: Actor, owner: CartOwner, input: unknown): Promise<CheckoutResult | null>;
     getForActor(actor: Actor | null, orderId: string): Promise<OrderView>;
     /** ออเดอร์เก่าของผู้ซื้อแบบไม่สมัครสมาชิก (ตอนนี้ต้องล็อกอินก่อนซื้อ) ตรวจสถานะด้วยเลขคำสั่งซื้อ + อีเมล */
     lookup(input: unknown, ip: string): Promise<Omit<OrderView & {
